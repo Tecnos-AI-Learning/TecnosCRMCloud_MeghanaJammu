@@ -94,5 +94,9 @@ It asks for the password twice, without showing it. Results:
 - a validation message, for a bad email, a password shorter than 8 characters, or a password over
   72 bytes ("Password must be at most 72 bytes (fewer if it has non-English characters).")
   (exit code 1)
+- `Full name must be 1 to 100 characters.` for an empty (after trimming) or too-long name
+  (exit code 1)
+- `The two passwords do not match. Nothing was changed.` when the two typed passwords differ
+  (exit code 1)
 - `JWT_SECRET` is missing, shorter than 32 characters, or the placeholder: the command (like the
   server) refuses to start, with a message saying how to fix `.env` (exit code 1)

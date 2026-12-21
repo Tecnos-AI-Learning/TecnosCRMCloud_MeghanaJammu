@@ -70,6 +70,9 @@ Each decision lists what was chosen, why, and what else was considered.
   fixed dummy hash, so the answer takes about as long as for a real email (SC-004).
 - **Time in tests**: all "now" values come from `app/clock.py`, which tests replace to jump
   forward 15 minutes.
+- **Accepted risk**: two simultaneous first failed logins for an email that has no
+  `login_attempts` row yet can both try to insert the row, so one of them fails with
+  `500 internal_error`. Very unlikely in a small internal app; not tested.
 - **Alternatives**: in-memory counter (lost on restart; breaks with more than one worker); per
   source address (spec says per email); a rate-limit library (more than needed).
 
@@ -126,6 +129,10 @@ Each decision lists what was chosen, why, and what else was considered.
   unique index on the stored value.
 - **Rationale**: this meets the spec's case-insensitive rule without depending on the MySQL
   collation.
+- **Accepted risk**: MySQL's default collation (`utf8mb4_0900_ai_ci`) also ignores accents, so
+  for example `josé@…` and `jose@…` count as the same email, both at login and for the unique
+  rule. Accepted because company emails use plain letters. Moving the column to an exact-compare
+  collation (`utf8mb4_bin`) with a migration is future work.
 
 ## 10. First-administrator setup command
 

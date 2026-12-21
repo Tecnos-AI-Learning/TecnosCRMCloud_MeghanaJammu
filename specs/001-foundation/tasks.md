@@ -122,10 +122,10 @@ sidebar and home page (quickstart M4).
 
 ### Implementation for User Story 3
 
-- [ ] T036 [P] [US3] Create the sidebar list in `frontend/src/nav.js` with the "Home" entry only (`{label, path, adminOnly}`); later stories and features append their own entries (spec FR-018)
-- [ ] T037 [US3] Implement `frontend/src/components/Sidebar.jsx` (renders `nav.js`, hiding `adminOnly` entries for standard users) and add it to `frontend/src/components/Layout.jsx`
-- [ ] T038 [P] [US3] Implement `frontend/src/pages/HomePage.jsx` (welcome message with the user's full name; FR-019)
-- [ ] T039 [P] [US3] Implement `frontend/src/pages/NotFoundPage.jsx` ("Page not found" inside the layout, link to Home; US3-6) and add Home and the catch-all route in `frontend/src/App.jsx`
+- [x] T036 [P] [US3] Create the sidebar list in `frontend/src/nav.js` with the "Home" entry only (`{label, path, adminOnly}`); later stories and features append their own entries (spec FR-018)
+- [x] T037 [US3] Implement `frontend/src/components/Sidebar.jsx` (renders `nav.js`, hiding `adminOnly` entries for standard users) and add it to `frontend/src/components/Layout.jsx`
+- [x] T038 [P] [US3] Implement `frontend/src/pages/HomePage.jsx` (welcome message with the user's full name; FR-019)
+- [x] T039 [P] [US3] Implement `frontend/src/pages/NotFoundPage.jsx` ("Page not found" inside the layout, link to Home; US3-6) and add Home and the catch-all route in `frontend/src/App.jsx`
 
 **Checkpoint**: manual check M4 (header, Home, 404). "Users" and "My Password" appear when US5 and US6 add them.
 
@@ -141,13 +141,13 @@ test the permission module directly.
 
 ### Tests for User Story 4
 
-- [ ] T040 [P] [US4] Write `backend/tests/test_health.py`: 200 `{"status":"ok","database":"ok"}` without login; `degraded`/`unreachable` when the database check fails (simulated); no user data in the body (US4-3, FR-021)
-- [ ] T041 [P] [US4] Write `backend/tests/test_access_rules.py` with a list of protected endpoints: each one returns 401 `not_authenticated` "Please log in." without a token (US4-2, FR-020, SC-003). At this checkpoint the list holds only the endpoints that exist (`GET /api/me`); T044 and T054 add the US5 and US6 endpoints to the same list
-- [ ] T042 [P] [US4] Write `backend/tests/test_permissions.py`: `can` allows read/create/edit/delete for an active user and refuses an inactive one; `visible_records` returns the query unchanged for an active user; `can_manage_users` is true only for an active admin (US4-4, US4-5, FR-022)
+- [x] T040 [P] [US4] Write `backend/tests/test_health.py`: 200 `{"status":"ok","database":"ok"}` without login; `degraded`/`unreachable` when the database check fails (simulated); no user data in the body (US4-3, FR-021)
+- [x] T041 [P] [US4] Write `backend/tests/test_access_rules.py` with a list of protected endpoints: each one returns 401 `not_authenticated` "Please log in." without a token (US4-2, FR-020, SC-003). At this checkpoint the list holds only the endpoints that exist (`GET /api/me`); T044 and T054 add the US5 and US6 endpoints to the same list
+- [x] T042 [P] [US4] Write `backend/tests/test_permissions.py`: `can` allows read/create/edit/delete for an active user and refuses an inactive one; `visible_records` returns the query unchanged for an active user; `can_manage_users` is true only for an active admin (US4-4, US4-5, FR-022)
 
 ### Implementation for User Story 4
 
-- [ ] T043 [US4] Implement `GET /api/health` in `backend/app/routers/health.py` (database check with a simple query; always 200 with a status body) and include it in `backend/app/main.py`
+- [x] T043 [US4] Implement `GET /api/health` in `backend/app/routers/health.py` (database check with a simple query; always 200 with a status body) and include it in `backend/app/main.py`
 
 **Checkpoint**: tests T040–T042 pass; manual check M2 (pages redirect to login).
 
