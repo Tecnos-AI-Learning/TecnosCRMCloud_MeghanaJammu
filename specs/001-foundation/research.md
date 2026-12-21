@@ -61,6 +61,9 @@ Each decision lists what was chosen, why, and what else was considered.
      When an administrator changes a user's email, delete the row for the **old** email.
      Deactivation and reactivation do not touch the row.
   Unknown emails get rows as well, so real and unknown emails behave the same (spec Edge Cases).
+- **Limits**: `LOGIN_MAX_FAILURES` (default 5), `LOGIN_WINDOW_MINUTES` (default 15) and
+  `LOGIN_BLOCK_MINUTES` (default 15) come from settings. The `login_blocked` message is built from
+  `LOGIN_BLOCK_MINUTES`, so it always states the real block length.
 - **Rationale**: stored in the database, so blocks survive a server restart and testing doesn't
   depend on server memory.
 - **Same-message rule**: for an unknown email, the server still runs one bcrypt check against a
@@ -194,5 +197,11 @@ Each decision lists what was chosen, why, and what else was considered.
   Please log in again."; `session_ended` (deactivated, or password/email changed by an
   administrator, or a login from before a deactivation) → "You have been logged out. Please log in again."; `not_authenticated` → no
   message.
+- **Exception**: a 401 from `POST /api/auth/login` (`invalid_credentials`) is a normal login
+  failure: it does not clear the token or redirect, and the login page shows its message.
+- **Noticing changes at the next click**: `RequireLogin` calls `GET /api/me` on every route
+  change, so expiry, deactivation and administrator changes are noticed even on pages that call
+  no other API (Home, Page not found). The fresh user from that call is stored in `AuthContext`
+  and used by the header, the sidebar and `RequireAdmin`, so a changed user type shows at once.
 - **Rationale**: one place handles FR-004, FR-014 and FR-025 for every page, including pages
   that later features add.

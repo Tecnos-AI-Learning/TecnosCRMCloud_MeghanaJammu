@@ -80,6 +80,7 @@ see the home page, log out, and confirm the app pages can no longer be opened.
 4. **Given** 5 failed login attempts for the same email within 15 minutes, **When** a 6th attempt
    is made for that email (even with the correct password), **Then** it is refused with the
    message "Too many failed attempts. Login is blocked for 15 minutes; please try again later."
+   (with the default settings)
 5. **Given** login for an email was blocked, **When** 15 minutes have passed since the block
    started, **Then** the user can log in again with the correct password.
 6. **Given** login for a user's email is blocked, **When** an administrator sets a new password
@@ -104,7 +105,7 @@ see the home page, log out, and confirm the app pages can no longer be opened.
 
 ### User Story 2 - First administrator from the setup step (Priority: P1)
 
-When the app is installed, the person installing it runs a setup step that creates one System
+When the app is installed, the person installing it runs a setup step that creates one
 Administrator account, so the very first login is possible without any sign-up page.
 
 **Why this priority**: without a first user, nobody could log in to create other users.
@@ -115,7 +116,7 @@ administrator.
 **Acceptance Scenarios**:
 
 1. **Given** a new installation with no users, **When** the setup step is run with an
-   administrator name, email and password, **Then** one active System Administrator user exists
+   administrator name, email and password, **Then** one active Administrator user exists
    and can log in.
 2. **Given** at least one user of any type already exists, **When** the setup step is run (with
    any name, email and password), **Then** no account is created or changed, and the step reports
@@ -321,9 +322,10 @@ log in with the new password.
   answer MUST take about the same time in all three cases, so timing does not reveal which emails
   exist.
 - **FR-003**: The system MUST block login for an email for 15 minutes after 5 failed attempts for
-  that email within a fixed 15-minute window that starts at the first failure. During the block
-  every attempt MUST be refused with "Too many failed attempts. Login is blocked for 15 minutes;
-  please try again later.", without checking the password; these attempts MUST NOT count as
+  that email within a fixed 15-minute window that starts at the first failure (these three
+  numbers are configured defaults; see Assumptions). During the block every attempt MUST be
+  refused with "Too many failed attempts. Login is blocked for N minutes; please try again
+  later.", where N is the configured block length (15 by default), without checking the password; these attempts MUST NOT count as
   failures or extend the block. This applies equally to emails that belong to no user. An inactive
   user's attempt counts as a failure even with the correct password. A successful login resets the
   count. When an administrator sets a new password for a user, the system MUST lift any block on
@@ -341,7 +343,8 @@ log in with the new password.
 **First administrator**
 
 - **FR-007**: The system MUST provide a setup step, run by the person installing the app, that
-  creates one active System Administrator with a given full name, email and password.
+  creates one active Administrator (user type Administrator) with a given full name, email and
+  password.
 - **FR-008**: The setup step MUST work only when no users exist. If any user exists, it MUST
   create and change nothing and MUST report that setup was already done.
 

@@ -88,6 +88,8 @@ US = user story; the number after it is the scenario number in spec.md.
 | FR-022 list visibility, user-management rule | T | test_permissions.py |
 | US6-1..US6-4 own password | T + M | test_own_password.py; M7 |
 | FR-015 72-byte maximum (incl. Japanese) | T | test_users_admin.py, test_own_password.py, test_seed.py |
+| SC-001 login under 10 s, SC-006 first-time user | M | M1 |
+| SC-002 create a user under 1 min | M | M6 |
 | FR-026 JWT_SECRET startup check | T | test_config.py |
 | FR-027 test-database guard | T | test_config.py |
 
@@ -95,6 +97,10 @@ US = user story; the number after it is the scenario number in spec.md.
 
 - **M1 Login page**: no sign-up link. A wrong password shows "Email or password is incorrect.".
   The right password goes to Home. Opening `/login` again goes straight to Home.
+  **Timing (SC-001)**: from the empty login page to Home, including typing, takes under 10
+  seconds.
+  **First-time user (SC-006)**: give someone who has not seen the app only the address and their
+  login details; without help they log in, find Home and log out.
 - **M2 Logout**: click "Log out", land on Login, press Back: you stay on Login. Typing
   `http://localhost:5173/users` sends you to Login.
 - **M3 Expiry**: in DevTools, replace the saved token with an expired one (or set
@@ -106,7 +112,8 @@ US = user story; the number after it is the scenario number in spec.md.
   with a link to Home.
 - **M5 Standard user**: typing `/users` shows "You do not have permission to do this.".
 - **M6 Users**: create a standard user and check it in the list (sorted by name, shows type and
-  status). A duplicate email in different case shows the error next to Email. Then, with the new
+  status). **Timing (SC-002)**: from clicking "New user" to the saved user in the list takes
+  under 1 minute, and the new user can log in straight away. A duplicate email in different case shows the error next to Email. Then, with the new
   user logged in in another browser: change their email, then their password, then deactivate
   them. After each change, their next click goes to Login. Reactivate them: their old browser
 tab still goes to Login, and they must log in again.

@@ -76,7 +76,7 @@ Every error uses this one shape:
 | 409 | `cannot_remove_own_access` | an administrator deactivating or demoting themselves | Administrators cannot remove their own access. |
 | 409 | `last_admin` | the change would leave no active administrator | At least one active administrator must remain. |
 | 422 | `validation_error` | missing or invalid fields; wrong current password (field `current_password`: "Current password is incorrect."); password too short ("Password must be at least 8 characters.") or too long ("Password must be at most 72 bytes (fewer if it has non-English characters).") on `password` / `new_password` | Some fields are not valid. |
-| 429 | `login_blocked` | email is blocked after 5 failures (real or unknown email); the attempt is not counted and does not extend the block | Too many failed attempts. Login is blocked for 15 minutes; please try again later. |
+| 429 | `login_blocked` | email is blocked after `LOGIN_MAX_FAILURES` failures (default 5; real or unknown email); the attempt is not counted and does not extend the block | Too many failed attempts. Login is blocked for N minutes; please try again later. (N = `LOGIN_BLOCK_MINUTES`, default 15; built from the settings) |
 | 500 | `internal_error` | anything unexpected, including the database being down | Something went wrong, please try again. |
 
 ## Setup command (not HTTP)

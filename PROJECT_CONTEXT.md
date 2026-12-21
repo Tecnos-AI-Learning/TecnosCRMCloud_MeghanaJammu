@@ -74,7 +74,7 @@ Foundation design decisions (details in `specs/001-foundation/`):
 |---|---|
 | Setup: Spec Kit, README, CLAUDE.md, .gitignore, GitHub repo | Done, pushed (Dec 21) |
 | Constitution v1.0.0 | Written, reviewed (Dec 21) |
-| 001 Foundation | Spec clarified, plan + design docs done, security checklist reviewed (39/39). Next: `/speckit-tasks`, `/speckit-analyze`, then implement |
+| 001 Foundation | Spec, plan, checklist (39/39) and tasks (61) done; `/speckit-analyze` passed with fixes applied. Next: implement in chunks (Setup + Foundational, then US1 + US2, then US3 + US4, then US5, then US6), testing and committing after each |
 | 002 – 007 | Not started |
 
 ## 7. Environment notes (Windows)

@@ -64,11 +64,12 @@ risk ([research.md](./research.md) §14).
 | email | varchar(254), primary key | normalised email as typed at login (may not belong to any user) |
 | failed_count | integer, not null | failures in the current window |
 | window_started_at | datetime, not null | first failure of the current window |
-| blocked_until | datetime, null | set when failed_count reaches 5; null otherwise |
+| blocked_until | datetime, null | set to now + `LOGIN_BLOCK_MINUTES` (default 15) when failed_count reaches `LOGIN_MAX_FAILURES` (default 5); null otherwise |
 
 The rules are in [research.md](./research.md) §5. Summary:
 
-- The window is fixed: 15 minutes from `window_started_at` (the first failure).
+- The window is fixed: `LOGIN_WINDOW_MINUTES` (default 15) from `window_started_at` (the first
+  failure).
 - A failure is: unknown email, wrong password, or an inactive user (even with the correct
   password).
 - Attempts while `blocked_until` is in the future change nothing in the row.
