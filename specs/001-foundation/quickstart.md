@@ -79,7 +79,7 @@ US = user story; the number after it is the scenario number in spec.md.
 | US4-2 requests refused | T | test_access_rules.py |
 | US4-3 health | T | test_health.py |
 | US4-4, US4-5 permission check | T | test_permissions.py |
-| US4-6 standard user refused | T + M | test_access_rules.py; M5 |
+| US4-6 standard user refused | T + M | test_users_admin.py; M5 |
 | US5-1..US5-11 user management | T + M | test_users_admin.py, test_sessions.py; M6 |
 | US5-12 last active administrator (one change at a time; simultaneous changes are an accepted risk, not tested) | T | test_users_admin.py |
 | US5-13 admin changes own password / email on Users page | T + M | test_sessions.py; M6 |

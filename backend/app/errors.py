@@ -31,6 +31,7 @@ INTERNAL_ERROR = ("internal_error", "Something went wrong, please try again.")
 
 FIELD_REQUIRED_MESSAGE = "This field is required."
 INVALID_EMAIL_MESSAGE = "Enter a valid email address."
+CURRENT_PASSWORD_INCORRECT_MESSAGE = "Current password is incorrect."
 
 
 class AppError(Exception):

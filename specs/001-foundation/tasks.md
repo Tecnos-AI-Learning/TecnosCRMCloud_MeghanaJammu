@@ -190,12 +190,12 @@ logged in.
 
 ### Tests for User Story 6
 
-- [ ] T054 [P] [US6] Write `backend/tests/test_own_password.py`: correct current password → 204 and the same token still works (US6-1, FR-016); wrong current password → 422 with field `current_password` "Current password is incorrect." (US6-2); too-short / over-72-byte new password refused (US6-3); afterwards only the new password logs in (US6-4). Also add `PUT /api/me/password` to the protected-endpoint list in `backend/tests/test_access_rules.py` (T041)
+- [x] T054 [P] [US6] Write `backend/tests/test_own_password.py`: correct current password → 204 and the same token still works (US6-1, FR-016); wrong current password → 422 with field `current_password` "Current password is incorrect." (US6-2); too-short / over-72-byte new password refused (US6-3); afterwards only the new password logs in (US6-4). Also add `PUT /api/me/password` to the protected-endpoint list in `backend/tests/test_access_rules.py` (T041)
 
 ### Implementation for User Story 6
 
-- [ ] T055 [US6] Add `ChangeOwnPassword` to `backend/app/schemas/auth.py`, `change_own_password` (does not change data-model.md users.token_version) to `backend/app/services/auth_service.py`, and `PUT /api/me/password` to `backend/app/routers/me.py`
-- [ ] T056 [US6] Implement `frontend/src/pages/MyPasswordPage.jsx` (current password, new password twice, compared on screen, success message), add the `/my-password` route in `frontend/src/App.jsx` and the `{label: "My Password", path: "/my-password"}` entry in `frontend/src/nav.js`
+- [x] T055 [US6] Add `ChangeOwnPassword` to `backend/app/schemas/auth.py`, `change_own_password` (does not change data-model.md users.token_version) to `backend/app/services/auth_service.py`, and `PUT /api/me/password` to `backend/app/routers/me.py`
+- [x] T056 [US6] Implement `frontend/src/pages/MyPasswordPage.jsx` (current password, new password twice, compared on screen, success message), add the `/my-password` route in `frontend/src/App.jsx` and the `{label: "My Password", path: "/my-password"}` entry in `frontend/src/nav.js`
 
 **Checkpoint**: test T054 passes; manual check M7.
 
@@ -203,10 +203,10 @@ logged in.
 
 ## Phase 9: Polish & Cross-Cutting Concerns
 
-- [ ] T057 Run `uv run pytest` in `backend/` and fix any failure; confirm every row of the quickstart.md coverage table has a passing test or a manual check
-- [ ] T058 [P] Search `backend/app/` for any place a password or password hash could reach a log, error response or response body, and fix it (spec FR-015)
-- [ ] T059 [P] Review all screen wording in `frontend/src/` against spec FR-024 (own wording, no Salesforce names) and the exact messages in contracts/api.md
-- [ ] T060 [P] Update `README.md` with a short "Run locally" section that links to `specs/001-foundation/quickstart.md`
+- [x] T057 Run `uv run pytest` in `backend/` and fix any failure; confirm every row of the quickstart.md coverage table has a passing test or a manual check
+- [x] T058 [P] Search `backend/app/` for any place a password or password hash could reach a log, error response or response body, and fix it (spec FR-015)
+- [x] T059 [P] Review all screen wording in `frontend/src/` against spec FR-024 (own wording, no Salesforce names) and the exact messages in contracts/api.md
+- [x] T060 [P] Update `README.md` with a short "Run locally" section that links to `specs/001-foundation/quickstart.md`
 - [ ] T061 Run the manual browser checks M1–M7 in `specs/001-foundation/quickstart.md` with the developer, including the timing notes (login under 10 seconds, SC-001; create a user under 1 minute, SC-002) and the first-time-user check (SC-006)
 
 ---

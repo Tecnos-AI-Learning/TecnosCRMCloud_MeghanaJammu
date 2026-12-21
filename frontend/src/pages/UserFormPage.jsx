@@ -11,13 +11,18 @@ import { api, goToLogin } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import FieldError from '../components/FieldError.jsx'
 import { statusLabel, USER_TYPE_OPTIONS, userTypeLabel } from '../userLabels.js'
+import NotFoundPage from './NotFoundPage.jsx'
 
 const PASSWORDS_DIFFER = 'The two passwords do not match.'
+// A user id is a positive whole number: /users/abc is not a user page at all.
+const USER_ID_PATTERN = /^[1-9][0-9]*$/
 
 export default function UserFormPage() {
   const { id } = useParams()
+  if (id === undefined) return <NewUser />
+  if (!USER_ID_PATTERN.test(id)) return <NotFoundPage />
   // key: a different user id gives a fresh form.
-  return id ? <EditUser key={id} id={id} /> : <NewUser />
+  return <EditUser key={id} id={id} />
 }
 
 // An API error: field messages next to the fields, the message at the top.
