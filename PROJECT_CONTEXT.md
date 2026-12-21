@@ -75,7 +75,7 @@ Foundation design decisions (details in `specs/001-foundation/`):
 | Setup: Spec Kit, README, CLAUDE.md, .gitignore, GitHub repo | Done, pushed (Dec 21) |
 | Constitution v1.0.0 | Written, reviewed (Dec 21) |
 | Environment | `.env` safety hook committed (98e2cd6). MySQL databases `tecnos_crm` and `tecnos_crm_test` (utf8mb4) exist, user `tecnos_app` has rights on both; `backend/.env` filled in by the developer. Branch `001-foundation` pushed (Dec 21) |
-| 001 Foundation | Spec, plan, checklist (39/39) and tasks (61) done; `/speckit-analyze` passed. Implementing in chunks, testing and committing after each. **Phase 1 Setup (T001–T004)**: done, committed (9dd1a17). **Phase 2 Foundational (T005–T023)**: done Dec 21, not committed yet; migration 0001 applied, 22 tests pass, backend starts, frontend builds. Next: US1 + US2 (T024–T035) |
+| 001 Foundation | Spec, plan, checklist (39/39) and tasks (61) done; `/speckit-analyze` passed. Implementing in chunks, testing and committing after each. **Phase 1 Setup (T001–T004)**: done, committed (9dd1a17). **Phase 2 Foundational (T005–T023)**: done, committed (03d7fa7). **US1 + US2 (T024–T035)**: done Dec 21, not committed yet; 73 tests pass, frontend builds; browser check (M1, M2) and first `app.seed` run by the developer. Next: US3 + US4 (T036–T043) |
 | 002 – 007 | Not started |
 
 ## 7. Environment notes (Windows)

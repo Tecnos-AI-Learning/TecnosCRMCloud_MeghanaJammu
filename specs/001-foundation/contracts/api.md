@@ -64,6 +64,9 @@ Every error uses this one shape:
 `fields` is present only for `validation_error`. Error responses never contain technical details
 (stack traces, SQL or database messages, internal exception names).
 
+A known `/api` path called with a method it does not have (for example `DELETE /api/users/1`)
+returns `404 not_found`, the same as an unknown path.
+
 | HTTP | code | When | Message |
 |---|---|---|---|
 | 401 | `invalid_credentials` | unknown email, wrong password, or inactive user (even with the correct password) at login; counts as a failed attempt; takes about the same time in all cases | Email or password is incorrect. |

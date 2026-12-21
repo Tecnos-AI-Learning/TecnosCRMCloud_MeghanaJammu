@@ -10,6 +10,12 @@ USER_TYPE_STANDARD = "standard"
 USER_TYPES = (USER_TYPE_ADMIN, USER_TYPE_STANDARD)
 
 
+def normalize_email(email: str) -> str:
+    """Emails are trimmed and lower-cased before saving and before every lookup
+    (data-model.md users.email, research.md §9)."""
+    return email.strip().lower()
+
+
 class User(TimestampMixin, Base):
     __tablename__ = "users"
 

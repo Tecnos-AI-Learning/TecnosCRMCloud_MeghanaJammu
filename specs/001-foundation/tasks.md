@@ -75,19 +75,19 @@ browser), log in, see the app, log out, and confirm pages need a login again.
 
 ### Tests for User Story 1
 
-- [ ] T024 [P] [US1] Write `backend/tests/test_login.py`: correct login returns token, `expires_at` and user (US1-1); wrong password, unknown email and inactive user with the correct password all give 401 `invalid_credentials` "Email or password is incorrect." (US1-2, US1-3, US1-10); email matched case-insensitively and trimmed, password not trimmed; an unknown email still runs one password check against the dummy hash (FR-002)
-- [ ] T025 [P] [US1] Write `backend/tests/test_login_blocking.py`: 5 failures then 429 `login_blocked` even with the correct password (US1-4); allowed again after 15 minutes via the clock fixture (US1-5); fixed window from the first failure; attempts during a block neither count nor extend it; unknown emails blocked the same way (US1-11); success resets the count; inactive correct-password attempt counts (US1-10)
-- [ ] T026 [P] [US1] Write `backend/tests/test_sessions.py` (login part): a token older than 8 hours gives 401 `session_expired` (US1-8); a token with a wrong `tv` gives `session_ended`; `GET /api/me` works with a valid token
+- [x] T024 [P] [US1] Write `backend/tests/test_login.py`: correct login returns token, `expires_at` and user (US1-1); wrong password, unknown email and inactive user with the correct password all give 401 `invalid_credentials` "Email or password is incorrect." (US1-2, US1-3, US1-10); email matched case-insensitively and trimmed, password not trimmed; an unknown email still runs one password check against the dummy hash (FR-002)
+- [x] T025 [P] [US1] Write `backend/tests/test_login_blocking.py`: 5 failures then 429 `login_blocked` even with the correct password (US1-4); allowed again after 15 minutes via the clock fixture (US1-5); fixed window from the first failure; attempts during a block neither count nor extend it; unknown emails blocked the same way (US1-11); success resets the count; inactive correct-password attempt counts (US1-10)
+- [x] T026 [P] [US1] Write `backend/tests/test_sessions.py` (login part): a token older than 8 hours gives 401 `session_expired` (US1-8); a token with a wrong `tv` gives `session_ended`; `GET /api/me` works with a valid token
 
 ### Implementation for User Story 1
 
-- [ ] T027 [P] [US1] Create login request/response schemas in `backend/app/schemas/auth.py` (`LoginRequest`, `LoginResponse` with `access_token`, `token_type`, `expires_at`, `user`) and the public `UserOut` (no password hash, no `token_version`) in `backend/app/schemas/user.py`, per contracts/api.md
-- [ ] T028 [US1] Implement blocking in `backend/app/services/login_throttle.py`: `check_blocked(db, email)`, `record_failure(db, email)`, `clear(db, email)` following the rules in research.md §5, using data-model.md login_attempts.failed_count, login_attempts.window_started_at, login_attempts.blocked_until and the settings limits; build the `login_blocked` message from `LOGIN_BLOCK_MINUTES` (spec FR-003)
-- [ ] T029 [US1] Implement `login(db, email, password)` in `backend/app/services/auth_service.py`: normalise email (data-model.md users.email), check block first, verify password (dummy hash for unknown email), treat inactive users as failures, clear on success, return token (spec FR-001 to FR-004)
-- [ ] T030 [US1] Implement `POST /api/auth/login` in `backend/app/routers/auth.py` and `GET /api/me` in `backend/app/routers/me.py`; include both in `backend/app/main.py`
-- [ ] T031 [P] [US1] Implement `frontend/src/components/RequireLogin.jsx`: redirect to `/login` when there is no token; on every route change call `GET /api/me` (a 401 is handled by `api.js`, T020) and store the fresh user in `AuthContext`, so expiry, deactivation and administrator changes are noticed at the next click on any page, and the header, sidebar and `RequireAdmin` always use the fresh user (research.md §15; spec US1-8, FR-004, FR-014, FR-025)
-- [ ] T032 [US1] Implement `frontend/src/pages/LoginPage.jsx`: email and password fields, error message from the API, the message passed after expiry/logout-by-admin, redirect to Home when already logged in (US1-9), no sign-up link (US2-3, FR-006)
-- [ ] T033 [US1] Implement `frontend/src/components/Header.jsx` ("Tecnos CRM Cloud", user's full name, "Log out" calling `logout()`) and `frontend/src/components/Layout.jsx` (header + page outlet); add `/login` and a protected `/` route in `frontend/src/App.jsx`
+- [x] T027 [P] [US1] Create login request/response schemas in `backend/app/schemas/auth.py` (`LoginRequest`, `LoginResponse` with `access_token`, `token_type`, `expires_at`, `user`) and the public `UserOut` (no password hash, no `token_version`) in `backend/app/schemas/user.py`, per contracts/api.md
+- [x] T028 [US1] Implement blocking in `backend/app/services/login_throttle.py`: `check_blocked(db, email)`, `record_failure(db, email)`, `clear(db, email)` following the rules in research.md §5, using data-model.md login_attempts.failed_count, login_attempts.window_started_at, login_attempts.blocked_until and the settings limits; build the `login_blocked` message from `LOGIN_BLOCK_MINUTES` (spec FR-003)
+- [x] T029 [US1] Implement `login(db, email, password)` in `backend/app/services/auth_service.py`: normalise email (data-model.md users.email), check block first, verify password (dummy hash for unknown email), treat inactive users as failures, clear on success, return token (spec FR-001 to FR-004)
+- [x] T030 [US1] Implement `POST /api/auth/login` in `backend/app/routers/auth.py` and `GET /api/me` in `backend/app/routers/me.py`; include both in `backend/app/main.py`
+- [x] T031 [P] [US1] Implement `frontend/src/components/RequireLogin.jsx`: redirect to `/login` when there is no token; on every route change call `GET /api/me` (a 401 is handled by `api.js`, T020) and store the fresh user in `AuthContext`, so expiry, deactivation and administrator changes are noticed at the next click on any page, and the header, sidebar and `RequireAdmin` always use the fresh user (research.md §15; spec US1-8, FR-004, FR-014, FR-025)
+- [x] T032 [US1] Implement `frontend/src/pages/LoginPage.jsx`: email and password fields, error message from the API, the message passed after expiry/logout-by-admin, redirect to Home when already logged in (US1-9), no sign-up link (US2-3, FR-006)
+- [x] T033 [US1] Implement `frontend/src/components/Header.jsx` ("Tecnos CRM Cloud", user's full name, "Log out" calling `logout()`) and `frontend/src/components/Layout.jsx` (header + page outlet); add `/login` and a protected `/` route in `frontend/src/App.jsx`
 
 **Checkpoint**: tests T024–T026 pass; in the browser, login, wrong-password message and logout work (quickstart M1, M2).
 
@@ -102,11 +102,11 @@ running it again changes nothing.
 
 ### Tests for User Story 2
 
-- [ ] T034 [P] [US2] Write `backend/tests/test_seed.py`: creates one active admin when no users exist (US2-1); refuses with "Setup was already done..." and changes nothing when any user exists, including only inactive users (US2-2); refuses an invalid email, a 7-character password and a 25-Japanese-character password (75 bytes) (FR-015)
+- [x] T034 [P] [US2] Write `backend/tests/test_seed.py`: creates one active admin when no users exist (US2-1); refuses with "Setup was already done..." and changes nothing when any user exists, including only inactive users (US2-2); refuses an invalid email, a 7-character password and a 25-Japanese-character password (75 bytes) (FR-015)
 
 ### Implementation for User Story 2
 
-- [ ] T035 [US2] Implement the setup command in `backend/app/seed.py` (`python -m app.seed --name ... --email ...`): password asked twice with `getpass`, `validate_password` from T013, creates data-model.md users.user_type `admin` with users.is_active true; outputs and exit codes as in contracts/api.md §Setup command (spec FR-007, FR-008)
+- [x] T035 [US2] Implement the setup command in `backend/app/seed.py` (`python -m app.seed --name ... --email ...`): password asked twice with `getpass`, `validate_password` from T013, creates data-model.md users.user_type `admin` with users.is_active true; outputs and exit codes as in contracts/api.md §Setup command (spec FR-007, FR-008)
 
 **Checkpoint**: `uv run python -m app.seed ...` creates the first admin, who can log in.
 
