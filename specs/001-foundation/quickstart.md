@@ -1,0 +1,117 @@
+# Quickstart and Validation: Foundation (001)
+
+All commands are for PowerShell 5.1: run each command on its own line.
+
+## Prerequisites
+
+- uv, Node.js LTS, and MySQL 8 running locally.
+- Two empty databases, created once in the MySQL client (type the root password into the
+  terminal, never into chat):
+  ```sql
+  CREATE DATABASE tecnos_crm CHARACTER SET utf8mb4;
+  CREATE DATABASE tecnos_crm_test CHARACTER SET utf8mb4;
+  ```
+
+## Backend setup
+
+```powershell
+cd backend
+Copy-Item .env.example .env
+```
+
+Fill in `.env` (`DATABASE_URL`, `TEST_DATABASE_URL`, `JWT_SECRET`; see `.env.example` for the list).
+`TEST_DATABASE_URL` must point at `tecnos_crm_test`, never at the real database, or the tests
+refuse to run. Make a `JWT_SECRET` with the command below and paste the output into `.env`; the
+backend refuses to start with a missing, short (under 32 characters) or placeholder secret.
+
+```powershell
+uv run python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+```powershell
+uv sync
+uv run alembic upgrade head
+uv run python -m app.seed --name "Your Name" --email you@example.com
+uv run uvicorn app.main:app --reload
+```
+
+Check: open `http://localhost:8000/api/health` and expect `{"status":"ok","database":"ok"}`.
+
+## Backend tests
+
+```powershell
+cd backend
+uv run pytest
+```
+
+Expected: all tests pass.
+
+## Frontend
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173`.
+
+## Acceptance scenario coverage
+
+Every acceptance scenario has either a pytest test (**T**) or a manual browser check (**M**).
+US = user story; the number after it is the scenario number in spec.md.
+
+| Scenario | How | Where |
+|---|---|---|
+| US1-1 correct login | T + M | test_login.py; M1 |
+| US1-2, US1-3 same message | T | test_login.py |
+| US1-4, US1-5 block and unblock | T | test_login_blocking.py |
+| US1-6 admin password set lifts block | T | test_login_blocking.py |
+| US1-7 logout, Back button | M | M2 |
+| US1-8 expiry message | T + M | test_sessions.py; M3 |
+| US1-9 login page while logged in | M | M1 |
+| US1-10 inactive user, correct password, counts as failure | T | test_login_blocking.py |
+| US1-11 unknown emails blocked the same way | T | test_login_blocking.py |
+| US2-1, US2-2 setup command | T | test_seed.py |
+| US2-3 no sign-up | M | M1 |
+| US3-1..US3-6 layout, sidebar, home, 404 | M (US3-6 API part: T) | M4; test_errors.py |
+| US4-1 pages redirect to login | M | M2 |
+| US4-2 requests refused | T | test_access_rules.py |
+| US4-3 health | T | test_health.py |
+| US4-4, US4-5 permission check | T | test_permissions.py |
+| US4-6 standard user refused | T + M | test_access_rules.py; M5 |
+| US5-1..US5-11 user management | T + M | test_users_admin.py, test_sessions.py; M6 |
+| US5-12 last active administrator (one change at a time; simultaneous changes are an accepted risk, not tested) | T | test_users_admin.py |
+| US5-13 admin changes own password / email on Users page | T + M | test_sessions.py; M6 |
+| US5-14 email change clears block on old email | T | test_login_blocking.py |
+| FR-002 similar response time | T | test_login.py (unknown email still runs one password check) |
+| FR-022 list visibility, user-management rule | T | test_permissions.py |
+| US6-1..US6-4 own password | T + M | test_own_password.py; M7 |
+| FR-015 72-byte maximum (incl. Japanese) | T | test_users_admin.py, test_own_password.py, test_seed.py |
+| FR-026 JWT_SECRET startup check | T | test_config.py |
+| FR-027 test-database guard | T | test_config.py |
+
+## Manual browser checks
+
+- **M1 Login page**: no sign-up link. A wrong password shows "Email or password is incorrect.".
+  The right password goes to Home. Opening `/login` again goes straight to Home.
+- **M2 Logout**: click "Log out", land on Login, press Back: you stay on Login. Typing
+  `http://localhost:5173/users` sends you to Login.
+- **M3 Expiry**: in DevTools, replace the saved token with an expired one (or set
+  `JWT_EXPIRE_MINUTES=1` in `.env` and wait), click any menu entry, and see "Your session has
+  expired. Please log in again." on Login.
+- **M4 Layout**: the header shows "Tecnos CRM Cloud", your full name and "Log out". As an
+  administrator the sidebar shows Home, Users, My Password; as a standard user it shows Home and
+  My Password. Home greets you by name. `/nothing-here` shows "Page not found" inside the layout,
+  with a link to Home.
+- **M5 Standard user**: typing `/users` shows "You do not have permission to do this.".
+- **M6 Users**: create a standard user and check it in the list (sorted by name, shows type and
+  status). A duplicate email in different case shows the error next to Email. Then, with the new
+  user logged in in another browser: change their email, then their password, then deactivate
+  them. After each change, their next click goes to Login. Reactivate them: their old browser
+tab still goes to Login, and they must log in again.
+  Your own row offers no way to deactivate or demote yourself, and no user has a delete option.
+  Set your own password on the Users page: you are sent to Login and must log in with it.
+- **M7 My Password**: a wrong current password shows "Current password is incorrect.";
+  confirmation that does not match shows an error; a valid change shows success and you stay
+  logged in. Log out, and only the new password works.

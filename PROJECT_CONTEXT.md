@@ -23,6 +23,7 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
 - **Claude Code in VS Code** runs the `/speckit-*` skills and makes all code changes.
 - **A second Claude chat** (Claude desktop app) plans with the developer, writes the prompts to paste into VS Code Claude, and reviews what VS Code Claude produced (specs, plans, code, tests).
 - Commits, merges and pushes only when the developer says so.
+- Work on each feature happens on its own branch (e.g. `001-foundation`), merged into `main` when the feature is finished.
 
 ## 4. Build order (one spec per feature, each one a safe stopping point)
 
@@ -54,13 +55,26 @@ Rules that keep later features safe to add or to leave out:
 | Spec Kit | CLI 1.5.1, set up with `specify init --here --integration claude --script py` (Python scripts, so PowerShell 7 is not needed). No extensions installed (the git extension auto-commits, so it was left out). |
 | Constitution | v1.0.0 (Dec 21): six principles. `/speckit-clarify` and `/speckit-analyze` are required for every feature. `/speckit-checklist` is required for large features (001, 003) and optional for small ones; `plan.md` records which. |
 
+Foundation design decisions (details in `specs/001-foundation/`):
+
+| Area | Decision |
+|---|---|
+| Error format | Every API error is `{"error": {"code", "message", "fields"}}` (`fields` only for validation errors) |
+| Permissions | One module, `backend/app/permissions.py`: actions read / create / edit / delete, list visibility, user management. Allows everything for active users until 005 / 006 |
+| Record owner | `OwnedMixin` adds `owner_id` (→ users) to every business table from 002 |
+| Ending logins | `token_version` on each user, carried in the JWT; raised to end all of a user's logins |
+| Login blocking | Per email, 5 failures in a fixed 15-minute window from the first failure → blocked 15 minutes |
+| Passwords | At least 8 characters, at most 72 bytes (UTF-8) |
+| First admin | Setup command creates it only when no users exist |
+| Tests | Separate test database; tests refuse to run if it is missing or the same as the real one |
+
 ## 6. Status
 
 | Step | Status |
 |---|---|
 | Setup: Spec Kit, README, CLAUDE.md, .gitignore, GitHub repo | Done, pushed (Dec 21) |
 | Constitution v1.0.0 | Written, reviewed (Dec 21) |
-| 001 Foundation | Next: `/speckit-specify` |
+| 001 Foundation | Spec clarified, plan + design docs done, security checklist reviewed (39/39). Next: `/speckit-tasks`, `/speckit-analyze`, then implement |
 | 002 – 007 | Not started |
 
 ## 7. Environment notes (Windows)

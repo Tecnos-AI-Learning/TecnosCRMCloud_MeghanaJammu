@@ -1,0 +1,91 @@
+# Data Model: Foundation (001)
+
+All times are stored in UTC. Table names are plural and lower-case.
+
+## users
+
+| Column | Type | Rules |
+|---|---|---|
+| id | integer, primary key, auto-increment | |
+| full_name | varchar(100), not null | trimmed; 1 to 100 characters |
+| email | varchar(254), not null, **unique** | trimmed and lower-cased before saving; must be a valid email |
+| password_hash | varchar(60), not null | bcrypt hash; the plain password is never stored or returned |
+| user_type | varchar(20), not null | `admin` or `standard` (shown as "Administrator" / "Standard User") |
+| is_active | boolean, not null, default true | shown as "Active" / "Inactive" |
+| token_version | integer, not null, default 0 | increased to end all of this user's logins |
+| created_at | datetime, not null | set on insert |
+| updated_at | datetime, not null | set on insert and on every update |
+
+**Password rule** (create, admin set, own change, setup command): at least 8 Unicode characters
+and at most 72 bytes in UTF-8 (a Japanese character is 3 bytes); used exactly as typed, never
+trimmed. Messages: "Password must be at least 8
+characters." / "Password must be at most 72 bytes (fewer if it has non-English characters)."
+See [research.md](./research.md) §13.
+
+**Never deleted**: there is no delete endpoint, service function or screen (FR-011).
+
+### State changes
+
+```text
+            create (admin) / setup command
+                       │
+                       ▼
+   ┌──────────── Active ◄──────────┐
+   │ deactivate (admin, not self)  │ reactivate (admin)
+   ▼                               │
+ Inactive ─────────────────────────┘
+```
+
+| Event | is_active | token_version | Logins |
+|---|---|---|---|
+| Admin deactivates | → false | +1 | all end; login refused while inactive; login_attempts row unchanged |
+| Admin reactivates | → true | unchanged | tokens from before the deactivation stay invalid; user must log in again; login_attempts row unchanged |
+| Admin sets password | unchanged | +1 | all end; login_attempts row for the email deleted (block lifted) |
+| Admin changes email | unchanged | +1 | all end; login_attempts row for the **old** email deleted |
+| Admin changes full name / user type | unchanged | unchanged | continue; new type applies at the next request |
+| User changes own password | unchanged | unchanged | continue (FR-016) |
+
+The rows above also apply when an administrator acts on their **own** account on the Users page
+(setting their own password or changing their own email ends their own logins, including the
+current one). Only "My Password" keeps the user logged in.
+
+**Self-protection** (FR-012): an administrator cannot set their own `is_active` to false, or their
+own `user_type` to `standard` (`409 cannot_remove_own_access`).
+
+**Last active administrator** (FR-028): no change may leave zero users with `user_type = admin`
+and `is_active = true` (`409 last_admin`). The check is a simple count just before the change,
+with no row locking; two administrators removing each other at the same moment is an accepted
+risk ([research.md](./research.md) §14).
+
+## login_attempts
+
+| Column | Type | Rules |
+|---|---|---|
+| email | varchar(254), primary key | normalised email as typed at login (may not belong to any user) |
+| failed_count | integer, not null | failures in the current window |
+| window_started_at | datetime, not null | first failure of the current window |
+| blocked_until | datetime, null | set when failed_count reaches 5; null otherwise |
+
+The rules are in [research.md](./research.md) §5. Summary:
+
+- The window is fixed: 15 minutes from `window_started_at` (the first failure).
+- A failure is: unknown email, wrong password, or an inactive user (even with the correct
+  password).
+- Attempts while `blocked_until` is in the future change nothing in the row.
+- A row is deleted when a login succeeds, when an administrator sets a new password for the user
+  with that email, or when an administrator changes a user's email away from it (the old email).
+
+## OwnedMixin (for business tables from feature 002)
+
+Not a table. A shared column definition that every business table must use:
+
+| Column | Type | Rules |
+|---|---|---|
+| owner_id | integer, not null, foreign key → users.id | the user who owns the record (constitution III) |
+
+## Relationships
+
+- In 001: none between tables (`login_attempts` is linked by email text, not a foreign key, because
+  it must also cover emails that do not exist).
+- From 002: each business record → one owner user. Users are never deleted, so owners never
+  disappear.
