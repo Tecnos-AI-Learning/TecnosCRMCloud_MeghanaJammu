@@ -1,50 +1,116 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+<!--
+Sync Impact Report
+- Version change: (template, unversioned) → 1.0.0
+- Principles defined (first adoption):
+  - I. Always Working, Built in Slices
+  - II. Spec First
+  - III. Security by Default
+  - IV. Keep It Simple
+  - V. Tested Against the Spec
+  - VI. Original Product
+- Added sections: Technical Constraints; Development Workflow; Governance
+- Development Workflow: /speckit-checklist required for large features, optional for small
+  ones; /speckit-clarify and /speckit-analyze required for every feature
+- Removed sections: none
+- Templates: not modified by this command (they read the constitution at runtime)
+- Deferred TODOs: none
+-->
+
+# Tecnos CRM Cloud Constitution
+
+Tecnos CRM Cloud is a sales CRM web app (leads, accounts, contacts, opportunities, users,
+profiles, roles). It is a training project with a fixed deadline, built one feature at a time.
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Always Working, Built in Slices
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+- Every feature MUST be its own spec folder, numbered in order (`specs/001-...`,
+  `specs/002-...`).
+- When a feature is finished, the whole app MUST still start and work.
+- A later feature MUST NOT break an earlier one. Earlier features' tests MUST still pass.
+- A feature that is not finished MUST be left out (not half-merged), and the app MUST still work
+  without it.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+**Why**: with a fixed deadline, we can stop after any feature and still have a working product.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### II. Spec First
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+- Code for a feature MUST NOT be written until its `spec.md`, `plan.md` and `tasks.md` exist and
+  the developer has reviewed them.
+- If requirements change, the spec MUST be updated first, then the plan and tasks, then the code.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+**Why**: the spec is the single source of truth; code that drifts from it cannot be checked.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### III. Security by Default
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+- Passwords MUST be hashed with bcrypt. Plain-text passwords MUST NEVER be stored or logged.
+- Login MUST use JWT, sent as `Authorization: Bearer <token>`.
+- Every API endpoint MUST require a logged-in user, except login and health.
+- Every business record (lead, account, contact, opportunity, etc.) MUST have an owner (a user).
+- All reads and writes of business records MUST go through one central permission-check layer.
+  Until profiles and roles are built, this layer allows everything. Later security features MUST
+  plug into this layer without rewriting screens or endpoints.
+- Database access MUST go through SQLAlchemy. SQL MUST NOT be built from strings.
+- Secrets MUST live only in `.env` files, which are never committed. `.env.example` MUST hold
+  placeholders for every required setting.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+**Why**: adding security late means rewriting everything; one central check layer avoids that.
+
+### IV. Keep It Simple
+
+- Backend: Python 3.13 (managed by uv), FastAPI, SQLAlchemy 2.0, Pydantic v2, MySQL.
+- Frontend: React + Vite, plain JavaScript, plain CSS, no state-management library.
+- A new library MAY be added only when it clearly saves work, and the plan MUST say why.
+
+**Why**: fewer moving parts means fewer surprises and faster learning before the deadline.
+
+### V. Tested Against the Spec
+
+- Every acceptance scenario in a spec MUST have either a backend test (pytest) or a written
+  manual browser check.
+- A feature is done only when `/speckit-converge` reports Converged AND the developer has tested
+  it in the browser.
+
+**Why**: "done" must mean "does what the spec says", proven, not assumed.
+
+### VI. Original Product
+
+- The app MUST use our own name, look and wording.
+- Salesforce names, logos and design MUST NOT be used.
+- General CRM terms (Lead, Account, Contact, Opportunity) are fine.
+
+**Why**: this is our own product, not a copy of someone else's.
+
+## Technical Constraints
+
+- **API errors**: every API error MUST use one consistent JSON format across all endpoints
+  (the exact shape is fixed in the first feature's plan and reused after that).
+- **Developer environment**: Windows 11 with PowerShell 5.1. Commands given to the developer
+  MUST NOT use `&&` or `<` redirection; each command goes on its own line.
+- **Configuration**: all environment-specific settings (database URL, JWT secret, etc.) come
+  from `.env`.
+
+## Development Workflow
+
+- Spec Kit commands are used in this order per feature: `/speckit-specify` → `/speckit-clarify`
+  → `/speckit-plan` → `/speckit-checklist` → `/speckit-tasks` → `/speckit-analyze` →
+  `/speckit-implement` → `/speckit-converge`.
+- `/speckit-clarify` and `/speckit-analyze` MUST be run for every feature.
+- `/speckit-checklist` MUST be run for large features (such as the foundation and
+  opportunities) and MAY be skipped for small ones. The developer decides which size a feature
+  is, and `plan.md` records whether the checklist was run or skipped.
+- Only one feature is worked on at a time.
+- Commits, merges and pushes happen ONLY when the developer says so.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+- This constitution wins over every other project document, including `CLAUDE.md`, specs and
+  plans. If they conflict, this document applies.
+- Changes to this constitution MUST be approved by the developer before they are written.
+- Versioning: MAJOR for removing or redefining a principle; MINOR for adding a principle or
+  section or materially expanding one; PATCH for wording fixes and clarifications.
+- Every `plan.md` MUST include a Constitution Check against these principles, and
+  `/speckit-analyze` MUST treat any conflict with a MUST rule as a critical issue.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: 2026-12-21 | **Last Amended**: 2026-12-21

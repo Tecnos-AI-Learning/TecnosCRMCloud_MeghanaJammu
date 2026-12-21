@@ -4,6 +4,7 @@ A sales CRM web app (leads, accounts, contacts, opportunities, users, profiles, 
 
 ## Read first
 
+- **Plan, schedule, build order and current status:** `PROJECT_CONTEXT.md`. Read it before starting any work, and update its status section when a step is finished.
 - **Project rules:** `.specify/memory/constitution.md`. It wins over everything else here.
 - **Feature documents:** `specs/<number>-<feature>/` (`spec.md`, `plan.md`, `tasks.md`).
 

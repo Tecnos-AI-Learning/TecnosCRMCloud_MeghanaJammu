@@ -1,0 +1,71 @@
+# PROJECT_CONTEXT.md: Tecnos CRM Cloud
+
+Hand-off note for any new Claude chat. Read this, `CLAUDE.md` and `.specify/memory/constitution.md` first, then run `git log --oneline -10` and check section 6 to see where we are.
+
+## 1. What this is
+
+A training assignment: build a sales CRM web app (similar in features to a Sales Cloud CRM, but our own product) using **spec-driven development (SDD)** with [GitHub Spec Kit](https://github.com/github/spec-kit).
+
+- GitHub: `https://github.com/Tecnos-AI-Learning/TecnosCRMCloud_MeghanaJammu` (branch `main`)
+- Local folder: `C:\Users\jammu.meghana\Downloads\TecnosCRMCloud_MeghanaJammu`
+- Managers review the whole project folder, so the `specs/` documents matter as much as the code.
+- The developer knows Salesforce well (studied for the Platform Administrator exam), so Salesforce ideas such as profiles, roles and lead conversion can be used as a guide. But the name, look and wording must be our own (constitution principle VI).
+
+## 2. Deadline and schedule
+
+- **Presentation (PPT): Jan 5, 2027.** PPT is prepared on Jan 4.
+- Holidays Dec 29 – Jan 3. Dec 28 is a company party: do not plan work for it.
+- Available time: **Mon Dec 21, Wed Dec 23, Fri Dec 25: at least 6 hours each. Tue Dec 22, Thu Dec 24: at most 4 hours each.** About 26 hours in total.
+- Managers said: build as much as you can. So the **build order matters**: the app must work after every feature, and features not finished in time are simply left out.
+
+## 3. How we work (two Claude chats)
+
+- **Claude Code in VS Code** runs the `/speckit-*` skills and makes all code changes.
+- **A second Claude chat** (Claude desktop app) plans with the developer, writes the prompts to paste into VS Code Claude, and reviews what VS Code Claude produced (specs, plans, code, tests).
+- Commits, merges and pushes only when the developer says so.
+
+## 4. Build order (one spec per feature, each one a safe stopping point)
+
+| # | Feature | Planned day | If we stop after this, the app has… |
+|---|---|---|---|
+| 001 | **Foundation**: login (JWT), users, first admin created by a seed script (no self-registration), app layout with sidebar, health check, the central permission-check layer (allows everything for now), the API error format | Mon Dec 21 | A working app shell with login |
+| 002 | **Accounts + Contacts**: create, view, edit, delete, list; an account shows its contacts | Tue Dec 22 | A basic customer list |
+| 003 | **Opportunities + pipeline board** ⭐ most important: stage, amount, close date, probability, linked account, a board by stage, won / lost | Wed Dec 23 | A real sales CRM |
+| 004 | **Leads + lead conversion**: lead status; convert a lead into an Account + Contact + Opportunity | Thu Dec 24 | The full sales cycle |
+| 005 | **Profiles**: create / read / edit / delete rights per object, one profile per user | Fri Dec 25 (first half) | Security: what each user can do |
+| 006 | **Roles + record visibility**: role hierarchy; users see their own records plus those of people below them | Fri Dec 25 (second half) | Security: whose records each user can see |
+| 007 | **Dashboard**: pipeline by stage, won vs lost, amounts by month | Only if time is left | Charts |
+
+Rules that keep later features safe to add or to leave out:
+- **Every business record has an owner (a user) from the start**, so roles (006) only change who can see what, with no table changes.
+- **One central permission-check layer exists from 001** and allows everything. Profiles (005) and roles (006) fill it in, so no screen or endpoint has to be rewritten. If 005 / 006 are not built, everyone simply has full rights.
+- If Friday is too short, finish 005 and move 006 to "future work".
+
+**Out of scope** (put on a "future work" slide): record types, page layouts, permission set groups, a report builder, data-science features (such as win probability or forecasting). Permission sets are a possible small add-on to 005, only if time allows.
+
+## 5. Decisions so far
+
+| Area | Decision |
+|---|---|
+| Backend | Python 3.13 (managed by uv, not installed system-wide; the system Python is 3.15), FastAPI, SQLAlchemy 2.0, Pydantic v2 |
+| Database | MySQL (already installed on the PC) |
+| Frontend | React + Vite, plain JavaScript, plain CSS, no state library |
+| Auth | bcrypt passwords, JWT as `Authorization: Bearer <token>` |
+| Spec Kit | CLI 1.5.1, set up with `specify init --here --integration claude --script py` (Python scripts, so PowerShell 7 is not needed). No extensions installed (the git extension auto-commits, so it was left out). |
+| Constitution | v1.0.0 (Dec 21): six principles. `/speckit-clarify` and `/speckit-analyze` are required for every feature. `/speckit-checklist` is required for large features (001, 003) and optional for small ones; `plan.md` records which. |
+
+## 6. Status
+
+| Step | Status |
+|---|---|
+| Setup: Spec Kit, README, CLAUDE.md, .gitignore, GitHub repo | Done, pushed (Dec 21) |
+| Constitution v1.0.0 | Written, reviewed (Dec 21) |
+| 001 Foundation | Next: `/speckit-specify` |
+| 002 – 007 | Not started |
+
+## 7. Environment notes (Windows)
+
+- Windows 11, PowerShell 5.1: no `&&` and no `<` redirection, so run each command on its own line.
+- `uv` and the `specify` CLI are installed for the user.
+- MySQL asks for the root password. **Type the password in the terminal; never paste it into chat.**
+- The Git name and email are set for this repo only (`git config` without `--global`).
