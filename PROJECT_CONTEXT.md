@@ -35,14 +35,23 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
 | 004 | **Leads + lead conversion**: lead status; convert a lead into an Account + Contact + Opportunity | Thu Dec 24 | The full sales cycle |
 | 005 | **Profiles**: create / read / edit / delete rights per object, one profile per user | Fri Dec 25 (first half) | Security: what each user can do |
 | 006 | **Roles + record visibility**: role hierarchy; users see their own records plus those of people below them | Fri Dec 25 (second half) | Security: whose records each user can see |
+| 008 | **AI assistant**: an assistant inside the app, using the Anthropic API (key in `backend/.env` only), that reads CRM data only through the central permission layer, so each user's assistant sees only records that user may see. What it does exactly is decided in its own spec | After 006 | An AI assistant that respects each user's rights |
 | 007 | **Dashboard**: pipeline by stage, won vs lost, amounts by month | Only if time is left | Charts |
+
+The build order is 001–006, then 008 AI assistant, then 007 Dashboard if time is left. The AI assistant keeps the number 008 for its spec folder even though it is built before 007.
+
+**Planned additions (only if time is left, after 008):**
+- 003 (decide in its spec): linking Contacts to an Opportunity (which people take part in a deal).
+- Import from CSV for Accounts and Contacts (goes through the permission layer and sets the owner).
+- Japanese screen language with an EN / 日本語 switch in the header.
+- Multi-currency: more currencies on Opportunities, with exchange rates kept by an administrator, and totals converted to JPY.
 
 Rules that keep later features safe to add or to leave out:
 - **Every business record has an owner (a user) from the start**, so roles (006) only change who can see what, with no table changes.
 - **One central permission-check layer exists from 001** and allows everything. Profiles (005) and roles (006) fill it in, so no screen or endpoint has to be rewritten. If 005 / 006 are not built, everyone simply has full rights.
 - If Friday is too short, finish 005 and move 006 to "future work".
 
-**Out of scope** (put on a "future work" slide): record types, page layouts, permission set groups, a report builder, data-science features (such as win probability or forecasting). Permission sets are a possible small add-on to 005, only if time allows.
+**Out of scope** (put on a "future work" slide): record types, page layouts, permission set groups, a report builder, profile picture, data-science features (such as win probability or forecasting). The AI assistant (008) is **in scope**; only win probability and forecasting stay out. Permission sets are a possible small add-on to 005, only if time allows.
 
 ## 5. Decisions so far
 
@@ -54,6 +63,10 @@ Rules that keep later features safe to add or to leave out:
 | Auth | bcrypt passwords, JWT as `Authorization: Bearer <token>` |
 | Spec Kit | CLI 1.5.1, set up with `specify init --here --integration claude --script py` (Python scripts, so PowerShell 7 is not needed). No extensions installed (the git extension auto-commits, so it was left out). |
 | Constitution | v1.0.0 (Dec 21): six principles. `/speckit-clarify` and `/speckit-analyze` are required for every feature. `/speckit-checklist` is required for large features (001, 003) and optional for small ones; `plan.md` records which. |
+| AI | Anthropic API key provided; used only by the backend; the key lives only in `backend/.env`. |
+| Times | Stored in UTC (as in 001); shown to every user in Japan time (Asia/Tokyo, JST), whatever their computer's setting. "Today" (e.g. an overdue close date) is counted in JST. Date-only fields (e.g. close date) have no time zone. |
+| Currency | JPY is the main currency. From 003, every money amount is stored with a currency code (default and, for now, only choice: JPY), so multi-currency can be added later without changing tables. Confirm in 003's spec. |
+| Screen language | English for now. All API errors have fixed codes, so a later Japanese toggle can translate messages on the screen by code. |
 
 Foundation design decisions (details in `specs/001-foundation/`):
 
@@ -75,8 +88,9 @@ Foundation design decisions (details in `specs/001-foundation/`):
 | Setup: Spec Kit, README, CLAUDE.md, .gitignore, GitHub repo | Done, pushed (Dec 21) |
 | Constitution v1.0.0 | Written, reviewed (Dec 21) |
 | Environment | `.env` safety hook committed (98e2cd6). MySQL databases `tecnos_crm` and `tecnos_crm_test` (utf8mb4) exist, user `tecnos_app` has rights on both; `backend/.env` filled in by the developer. Branch `001-foundation` pushed (Dec 21) |
-| 001 Foundation | Spec, plan, checklist (39/39) and tasks (61) done; `/speckit-analyze` passed. Implementing in chunks, testing and committing after each. **Phase 1 Setup (T001–T004)**: done, committed (9dd1a17). **Phase 2 Foundational (T005–T023)**: done, committed (03d7fa7). **US1 + US2 (T024–T035)**: done, committed (e4b5175). **US3 + US4 (T036–T043)**: done, committed (8945317); browser checks M2 and M4 still to be done by the developer. Docs: contracts/api.md setup messages and two accepted risks in research.md (§5, §9) added. **US5 (T044–T053)**: done, committed (7363349); browser checks M5 and M6 still to be done by the developer. **US6 (T054–T056) + Polish (T057–T060)**: done, committed (a091916); 210 tests pass, frontend builds. **T061**: done Dec 21: the developer ran browser checks M1–M7 and all passed, including the timings (SC-001, SC-002); the SC-006 first-time-user check is **not done yet** and must be done before the presentation. **`/speckit-converge` (Dec 21): Converged**, no tasks added. Next: merge `001-foundation` into `main` (when the developer says so), then 002 Accounts + Contacts |
-| 002 – 007 | Not started |
+| 001 Foundation | Spec, plan, checklist (39/39) and tasks (61) done; `/speckit-analyze` passed. Implementing in chunks, testing and committing after each. **Phase 1 Setup (T001–T004)**: done, committed (9dd1a17). **Phase 2 Foundational (T005–T023)**: done, committed (03d7fa7). **US1 + US2 (T024–T035)**: done, committed (e4b5175). **US3 + US4 (T036–T043)**: done, committed (8945317); browser checks M2 and M4 still to be done by the developer. Docs: contracts/api.md setup messages and two accepted risks in research.md (§5, §9) added. **US5 (T044–T053)**: done, committed (7363349); browser checks M5 and M6 still to be done by the developer. **US6 (T054–T056) + Polish (T057–T060)**: done, committed (a091916); 210 tests pass, frontend builds. **T061**: done Dec 21: the developer ran browser checks M1–M7 and all passed, including the timings (SC-001, SC-002); the SC-006 first-time-user check is **not done yet** and must be done before the presentation. **`/speckit-converge` (Dec 21): Converged**, no tasks added. **Merged into `main` (Dec 21)** (c6470ca). SC-006 first-time-user check still open |
+| 002 Accounts + Contacts | Started Dec 21 on branch `002-accounts-contacts`: `/speckit-specify` run |
+| 003 – 008 | Not started |
 
 ## 7. Environment notes (Windows)
 
