@@ -27,10 +27,10 @@ own.
 
 **Purpose**: Create the two projects and their configuration.
 
-- [ ] T001 Create the backend uv project in `backend/pyproject.toml` (Python 3.13) with the dependencies from plan.md Technical Context (fastapi, uvicorn, sqlalchemy 2.0, pydantic v2, pydantic-settings, email-validator, pymysql, cryptography, bcrypt, pyjwt, alembic; dev: pytest, httpx), and empty packages `backend/app/__init__.py`, `backend/app/models/__init__.py`, `backend/app/schemas/__init__.py`, `backend/app/services/__init__.py`, `backend/app/routers/__init__.py`, `backend/tests/__init__.py`
-- [ ] T002 [P] Create `backend/.env.example` with placeholders for `DATABASE_URL`, `TEST_DATABASE_URL`, `JWT_SECRET` (exactly `change-me-to-a-random-secret-of-at-least-32-characters`, research.md §12), `JWT_EXPIRE_MINUTES=480`, `LOGIN_MAX_FAILURES=5`, `LOGIN_WINDOW_MINUTES=15`, `LOGIN_BLOCK_MINUTES=15`; confirm the root `.gitignore` ignores `.env`, `.venv/`, `node_modules/` and `dist/`
-- [ ] T003 [P] Create the frontend Vite + React project (plain JavaScript) in `frontend/package.json`, `frontend/index.html`, `frontend/vite.config.js` (proxy `/api` → `http://localhost:8000`), with `react-router-dom` as the only extra dependency (research.md §8)
-- [ ] T004 Add pytest settings (`testpaths = ["tests"]`) to `backend/pyproject.toml` under `[tool.pytest.ini_options]`
+- [X] T001 Create the backend uv project in `backend/pyproject.toml` (Python 3.13) with the dependencies from plan.md Technical Context (fastapi, uvicorn, sqlalchemy 2.0, pydantic v2, pydantic-settings, email-validator, pymysql, cryptography, bcrypt, pyjwt, alembic; dev: pytest, httpx), and empty packages `backend/app/__init__.py`, `backend/app/models/__init__.py`, `backend/app/schemas/__init__.py`, `backend/app/services/__init__.py`, `backend/app/routers/__init__.py`, `backend/tests/__init__.py`
+- [X] T002 [P] Create `backend/.env.example` with placeholders for `DATABASE_URL`, `TEST_DATABASE_URL`, `JWT_SECRET` (exactly `change-me-to-a-random-secret-of-at-least-32-characters`, research.md §12), `JWT_EXPIRE_MINUTES=480`, `LOGIN_MAX_FAILURES=5`, `LOGIN_WINDOW_MINUTES=15`, `LOGIN_BLOCK_MINUTES=15`; confirm the root `.gitignore` ignores `.env`, `.venv/`, `node_modules/` and `dist/`
+- [X] T003 [P] Create the frontend Vite + React project (plain JavaScript) in `frontend/package.json`, `frontend/index.html`, `frontend/vite.config.js` (proxy `/api` → `http://localhost:8000`), with `react-router-dom` as the only extra dependency (research.md §8)
+- [X] T004 Add pytest settings (`testpaths = ["tests"]`) to `backend/pyproject.toml` under `[tool.pytest.ini_options]`
 
 ---
 

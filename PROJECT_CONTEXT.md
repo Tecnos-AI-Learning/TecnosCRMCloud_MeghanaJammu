@@ -74,13 +74,13 @@ Foundation design decisions (details in `specs/001-foundation/`):
 |---|---|
 | Setup: Spec Kit, README, CLAUDE.md, .gitignore, GitHub repo | Done, pushed (Dec 21) |
 | Constitution v1.0.0 | Written, reviewed (Dec 21) |
-| 001 Foundation | Spec, plan, checklist (39/39) and tasks (61) done; `/speckit-analyze` passed with fixes applied. Next: implement in chunks (Setup + Foundational, then US1 + US2, then US3 + US4, then US5, then US6), testing and committing after each |
+| 001 Foundation | Spec, plan, checklist (39/39) and tasks (61) done; `/speckit-analyze` passed with fixes applied. Next: implement in chunks (Setup + Foundational, then US1 + US2, then US3 + US4, then US5, then US6), testing and committing after each. **Phase 1 Setup (T001–T004) done Dec 21, not committed**; next: Phase 2 Foundational (T005–T023) |
 | 002 – 007 | Not started |
 
-**Before the first `/speckit-implement`** (item 1 done, not committed yet; items 2–3 not done yet):
-1. ~~Copy the `.env` safety hook~~ Done Dec 21: `.claude/settings.json` (deny rule for `.env` and `**/.env`, plus the PreToolUse hook entry) and the two hook files; `node .claude/hooks/test-block-env.mjs` passes. Originally: copy the `.env` safety hook from the Tokyo project (`C:\Users\jammu.meghana\Downloads\WebApp_MeghanaJammu\.claude\`: `hooks/block-env.mjs`, `hooks/test-block-env.mjs` and the `.env` deny rule and hook entry in `settings.json`). Leave out `build-client.mjs`, which was for that project's client.
-2. Create the two MySQL databases `tecnos_crm` and `tecnos_crm_test` (utf8mb4), and fill in `backend/.env` once T002 has created `.env.example`.
-3. The branch `001-foundation` is committed locally but not pushed yet.
+**Before the first `/speckit-implement`**: all done (Dec 21).
+1. `.env` safety hook: committed (`.claude/settings.json` deny rule + PreToolUse hook; `node .claude/hooks/test-block-env.mjs` passes).
+2. MySQL databases `tecnos_crm` and `tecnos_crm_test` (utf8mb4) created, with user `tecnos_app` that has rights on both. The developer fills in `backend/.env` after T002.
+3. Branch `001-foundation` pushed to origin.
 
 ## 7. Environment notes (Windows)
 
