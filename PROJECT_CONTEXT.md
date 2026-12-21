@@ -74,13 +74,9 @@ Foundation design decisions (details in `specs/001-foundation/`):
 |---|---|
 | Setup: Spec Kit, README, CLAUDE.md, .gitignore, GitHub repo | Done, pushed (Dec 21) |
 | Constitution v1.0.0 | Written, reviewed (Dec 21) |
-| 001 Foundation | Spec, plan, checklist (39/39) and tasks (61) done; `/speckit-analyze` passed with fixes applied. Next: implement in chunks (Setup + Foundational, then US1 + US2, then US3 + US4, then US5, then US6), testing and committing after each. **Phase 1 Setup (T001–T004) done Dec 21, not committed**; next: Phase 2 Foundational (T005–T023) |
+| Environment | `.env` safety hook committed (98e2cd6). MySQL databases `tecnos_crm` and `tecnos_crm_test` (utf8mb4) exist, user `tecnos_app` has rights on both; `backend/.env` filled in by the developer. Branch `001-foundation` pushed (Dec 21) |
+| 001 Foundation | Spec, plan, checklist (39/39) and tasks (61) done; `/speckit-analyze` passed. Implementing in chunks, testing and committing after each. **Phase 1 Setup (T001–T004)**: done, committed (9dd1a17). **Phase 2 Foundational (T005–T023)**: done Dec 21, not committed yet; migration 0001 applied, 22 tests pass, backend starts, frontend builds. Next: US1 + US2 (T024–T035) |
 | 002 – 007 | Not started |
-
-**Before the first `/speckit-implement`**: all done (Dec 21).
-1. `.env` safety hook: committed (`.claude/settings.json` deny rule + PreToolUse hook; `node .claude/hooks/test-block-env.mjs` passes).
-2. MySQL databases `tecnos_crm` and `tecnos_crm_test` (utf8mb4) created, with user `tecnos_app` that has rights on both. The developer fills in `backend/.env` after T002.
-3. Branch `001-foundation` pushed to origin.
 
 ## 7. Environment notes (Windows)
 
