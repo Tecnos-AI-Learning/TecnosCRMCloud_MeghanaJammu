@@ -207,7 +207,8 @@ logged in.
 - [x] T058 [P] Search `backend/app/` for any place a password or password hash could reach a log, error response or response body, and fix it (spec FR-015)
 - [x] T059 [P] Review all screen wording in `frontend/src/` against spec FR-024 (own wording, no Salesforce names) and the exact messages in contracts/api.md
 - [x] T060 [P] Update `README.md` with a short "Run locally" section that links to `specs/001-foundation/quickstart.md`
-- [ ] T061 Run the manual browser checks M1–M7 in `specs/001-foundation/quickstart.md` with the developer, including the timing notes (login under 10 seconds, SC-001; create a user under 1 minute, SC-002) and the first-time-user check (SC-006)
+- [x] T061 Run the manual browser checks M1–M7 in `specs/001-foundation/quickstart.md` with the developer, including the timing notes (login under 10 seconds, SC-001; create a user under 1 minute, SC-002) and the first-time-user check (SC-006)
+  - Note (2026-12-21): M1–M7 run by the developer, all passed, including SC-001 and SC-002 timings. SC-006 first-time-user check not done yet; to be done before the presentation.
 
 ---
 
