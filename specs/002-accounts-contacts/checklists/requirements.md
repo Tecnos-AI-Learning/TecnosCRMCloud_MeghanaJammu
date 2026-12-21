@@ -31,12 +31,9 @@
 
 ## Notes
 
-- 3 [NEEDS CLARIFICATION] markers remain, on purpose: the developer listed them as open
-  questions for `/speckit-clarify`:
-  1. User Story 5, scenario 4 (and FR-004): what happens to Contacts when their Account is deleted.
-  2. User Story 6, scenario 2 (and FR-014): whether the owner can be changed, by whom, and whether
-     the new owner may be inactive.
-  3. Edge Cases (last item): which fields have maximum lengths and format checks, and the messages.
+- No [NEEDS CLARIFICATION] markers remain: the three open questions (Contacts of a deleted
+  Account, changing the owner, field rules) and the industry list were answered in
+  `/speckit-clarify` (2026-12-21) and recorded in the spec's Clarifications section.
 - The spec names the 001 "central permission check" and "standard error format" as behaviour,
   not as code; the function names from the feature description (`can` / `require` /
   `visible_records`) are left for `plan.md`.

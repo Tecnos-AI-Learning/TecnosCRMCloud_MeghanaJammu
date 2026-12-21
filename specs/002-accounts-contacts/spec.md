@@ -280,6 +280,10 @@ Every logged-in user finds Accounts and Contacts in the sidebar.
   or "ｉｎｆｏ＠ｅｘａｍｐｌｅ．ｃｏｍ") is converted to half-width ("03-1234-5678",
   "info@example.com") before it is checked and saved; the converted value is what is shown
   afterwards. Lengths are checked after conversion and trimming.
+- In phone and postal code, common dash characters that this conversion does not change (the
+  katakana long-vowel mark "ー" U+30FC, the minus sign "−" U+2212, and U+2010 to U+2015 such as
+  "‐" and "–") are also converted to "-" before checking and saving (for example "078ー123ー4567"
+  is saved as "078-123-4567").
 - A phone number with words in it (such as "ext. 12") is refused under the phone rule (FR-022);
   extensions go in the description.
 - A website typed as "example.com" is saved as "https://example.com"; one starting with any other
@@ -301,7 +305,7 @@ Every logged-in user finds Accounts and Contacts in the sidebar.
   be refused with "Account name is required."
 - **FR-004**: Users MUST be able to delete an Account after confirming. Deletion is permanent.
   Its linked Contacts MUST NOT be deleted: they MUST be kept with no Account. The confirmation
-  MUST say how many Contacts will lose their Account.
+  MUST say how many of the linked Contacts that the user may see will lose their Account.
 - **FR-005**: The Accounts list MUST show the Accounts the user may see, sorted by name (ignoring
   upper/lower case), with at least name, industry, phone, city and owner, each row linking to the
   Account's page.
@@ -339,7 +343,9 @@ Every logged-in user finds Accounts and Contacts in the sidebar.
     Construction and Real Estate, Transport and Logistics, Government and Public, Other. Any other
     value MUST be refused: "Choose an industry from the list."
   - Before checking, full-width letters, digits, symbols and spaces in email, website, phone and
-    postal code MUST be converted to half-width.
+    postal code MUST be converted to half-width. In phone and postal code, common dash characters
+    that this conversion does not change (the katakana long-vowel mark "ー" U+30FC, the minus sign
+    "−" U+2212, and U+2010 to U+2015 such as "‐" and "–") MUST also be converted to "-".
   - Email, if given, MUST be a valid email address: "Enter a valid email address."
   - Website, if given, MUST start with "http://" or "https://"; if it has no scheme, "https://"
     MUST be added in front. Any other scheme MUST be refused: "Enter a web address starting with
