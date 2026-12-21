@@ -77,6 +77,11 @@ Foundation design decisions (details in `specs/001-foundation/`):
 | 001 Foundation | Spec, plan, checklist (39/39) and tasks (61) done; `/speckit-analyze` passed with fixes applied. Next: implement in chunks (Setup + Foundational, then US1 + US2, then US3 + US4, then US5, then US6), testing and committing after each |
 | 002 – 007 | Not started |
 
+**Before the first `/speckit-implement`** (not done yet):
+1. Copy the `.env` safety hook from the Tokyo project (`C:\Users\jammu.meghana\Downloads\WebApp_MeghanaJammu\.claude\`: `hooks/block-env.mjs`, `hooks/test-block-env.mjs` and the `.env` deny rule and hook entry in `settings.json`). Leave out `build-client.mjs`, which was for that project's client.
+2. Create the two MySQL databases `tecnos_crm` and `tecnos_crm_test` (utf8mb4), and fill in `backend/.env` once T002 has created `.env.example`.
+3. The branch `001-foundation` is committed locally but not pushed yet.
+
 ## 7. Environment notes (Windows)
 
 - Windows 11, PowerShell 5.1: no `&&` and no `<` redirection, so run each command on its own line.
