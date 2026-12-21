@@ -12,6 +12,17 @@ NOT_AUTHENTICATED = {"error": {"code": "not_authenticated", "message": "Please l
 # (method, path, json body or None)
 PROTECTED_ENDPOINTS = [
     ("GET", "/api/me", None),
+    # US5 (T044): user management.
+    ("GET", "/api/users", None),
+    (
+        "POST",
+        "/api/users",
+        {"full_name": "Ken Sato", "email": "ken@example.com", "password": "starting-password",
+         "user_type": "standard"},
+    ),
+    ("GET", "/api/users/1", None),
+    ("PATCH", "/api/users/1", {"full_name": "Changed"}),
+    ("PUT", "/api/users/1/password", {"new_password": "brand-new-pass"}),
 ]
 
 

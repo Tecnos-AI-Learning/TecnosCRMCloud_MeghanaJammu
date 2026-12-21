@@ -146,3 +146,71 @@ def test_inactive_user_with_the_correct_password_counts_as_a_failure(client, mak
         assert _login(client, "aiko@example.com", PASSWORD).status_code == 401
     assert _row(db, "aiko@example.com").failed_count == 5
     assert _login(client, "aiko@example.com", PASSWORD).status_code == 429
+
+
+# ---------------------------------------------------------------------------
+# Administrator changes (US1-6, US5-14; research.md §5 rule 5)
+
+
+def _admin_headers(make_user, auth_header):
+    return auth_header(make_user(email="admin@example.com", user_type="admin"))
+
+
+def test_admin_setting_a_password_lifts_the_block(client, make_user, auth_header, db, clock):
+    ken = make_user(email="ken@example.com")
+    headers = _admin_headers(make_user, auth_header)
+    _fail(client, "ken@example.com", 5)
+    assert _login(client, "ken@example.com", PASSWORD).status_code == 429
+
+    response = client.put(
+        f"/api/users/{ken.id}/password", json={"new_password": "brand-new-pass"}, headers=headers
+    )
+    assert response.status_code == 204
+
+    assert _row(db, "ken@example.com") is None
+    assert _login(client, "ken@example.com", "brand-new-pass").status_code == 200
+
+
+def test_admin_setting_a_password_clears_failed_attempts(client, make_user, auth_header, db, clock):
+    ken = make_user(email="ken@example.com")
+    headers = _admin_headers(make_user, auth_header)
+    _fail(client, "ken@example.com", 4)
+
+    client.put(f"/api/users/{ken.id}/password", json={"new_password": "brand-new-pass"}, headers=headers)
+
+    assert _row(db, "ken@example.com") is None
+    _fail(client, "ken@example.com", 4)  # a fresh count: 4 more do not block
+    assert _login(client, "ken@example.com", "brand-new-pass").status_code == 200
+
+
+def test_email_change_clears_the_old_emails_row(client, make_user, auth_header, db, clock):
+    ken = make_user(email="ken@example.com")
+    headers = _admin_headers(make_user, auth_header)
+    _fail(client, "ken@example.com", 5)
+    _fail(client, "kenji@example.com", 2)  # failures already on the new email stay
+
+    response = client.patch(
+        f"/api/users/{ken.id}", json={"email": "kenji@example.com"}, headers=headers
+    )
+    assert response.status_code == 200
+
+    assert _row(db, "ken@example.com") is None
+    assert _row(db, "kenji@example.com").failed_count == 2
+    assert _login(client, "kenji@example.com", PASSWORD).status_code == 200
+
+
+def test_deactivation_and_reactivation_leave_the_row_unchanged(
+    client, make_user, auth_header, db, clock
+):
+    ken = make_user(email="ken@example.com")
+    headers = _admin_headers(make_user, auth_header)
+    _fail(client, "ken@example.com", 5)
+    before = _row(db, "ken@example.com")
+    expected = (before.failed_count, before.window_started_at, before.blocked_until)
+
+    for is_active in (False, True):
+        client.patch(f"/api/users/{ken.id}", json={"is_active": is_active}, headers=headers)
+        row = _row(db, "ken@example.com")
+        assert (row.failed_count, row.window_started_at, row.blocked_until) == expected
+
+    assert _login(client, "ken@example.com", PASSWORD).status_code == 429

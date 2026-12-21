@@ -41,7 +41,9 @@ export class ApiError extends Error {
   }
 }
 
-function goToLogin(message) {
+// Clear the token and load /login, showing the message there once. Used for 401s below, and
+// by the Users pages after administrators change their own password or email.
+export function goToLogin(message) {
   clearToken()
   if (message) {
     sessionStorage.setItem(LOGIN_MESSAGE_KEY, message)
