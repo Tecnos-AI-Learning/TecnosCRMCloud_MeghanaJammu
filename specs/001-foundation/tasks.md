@@ -1,0 +1,293 @@
+---
+
+description: "Task list for feature 001 Foundation (login, users, app layout)"
+---
+
+# Tasks: Foundation (Login, Users, App Layout)
+
+**Input**: Design documents from `specs/001-foundation/`
+
+**Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/api.md, quickstart.md
+
+**Tests**: Included. Constitution principle V requires every acceptance scenario to have a pytest
+test or a manual browser check; the mapping is in [quickstart.md](./quickstart.md).
+
+**Organization**: Tasks are grouped by user story, so each story can be built and tested on its
+own.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: Can run in parallel (different files, no dependencies on unfinished tasks)
+- **[Story]**: Which user story the task belongs to (US1 to US6, as in spec.md)
+- Paths are relative to the repository root: `backend/` and `frontend/` (plan.md, Project Structure)
+
+---
+
+## Phase 1: Setup (Shared Infrastructure)
+
+**Purpose**: Create the two projects and their configuration.
+
+- [X] T001 Create the backend uv project in `backend/pyproject.toml` (Python 3.13) with the dependencies from plan.md Technical Context (fastapi, uvicorn, sqlalchemy 2.0, pydantic v2, pydantic-settings, email-validator, pymysql, cryptography, bcrypt, pyjwt, alembic; dev: pytest, httpx), and empty packages `backend/app/__init__.py`, `backend/app/models/__init__.py`, `backend/app/schemas/__init__.py`, `backend/app/services/__init__.py`, `backend/app/routers/__init__.py`, `backend/tests/__init__.py`
+- [X] T002 [P] Create `backend/.env.example` with placeholders for `DATABASE_URL`, `TEST_DATABASE_URL`, `JWT_SECRET` (exactly `change-me-to-a-random-secret-of-at-least-32-characters`, research.md §12), `JWT_EXPIRE_MINUTES=480`, `LOGIN_MAX_FAILURES=5`, `LOGIN_WINDOW_MINUTES=15`, `LOGIN_BLOCK_MINUTES=15`; confirm the root `.gitignore` ignores `.env`, `.venv/`, `node_modules/` and `dist/`
+- [X] T003 [P] Create the frontend Vite + React project (plain JavaScript) in `frontend/package.json`, `frontend/index.html`, `frontend/vite.config.js` (proxy `/api` → `http://localhost:8000`), with `react-router-dom` as the only extra dependency (research.md §8)
+- [X] T004 Add pytest settings (`testpaths = ["tests"]`) to `backend/pyproject.toml` under `[tool.pytest.ini_options]`
+
+---
+
+## Phase 2: Foundational (Blocking Prerequisites)
+
+**Purpose**: Settings, database, models, error format, security helpers, current-user check and
+the central permission module that every story uses.
+
+**⚠️ CRITICAL**: No user story work can begin until this phase is complete.
+
+- [x] T005 Implement settings in `backend/app/config.py` with pydantic-settings reading `backend/.env`; refuse to load (clear message, how to fix) when `JWT_SECRET` is missing, shorter than 32 characters, or equal to the `.env.example` placeholder (spec FR-026, research.md §12)
+- [x] T006 [P] Implement `utcnow()` returning a timezone-aware UTC time in `backend/app/clock.py`, so tests can replace it (research.md §5)
+- [x] T007 Implement engine, `SessionLocal` and the `get_db` dependency in `backend/app/database.py` using `DATABASE_URL` from settings
+- [x] T008 Implement `Base`, `TimestampMixin` (`created_at`, `updated_at` from `clock.utcnow`) and `OwnedMixin` (data-model.md OwnedMixin.owner_id) in `backend/app/models/base.py`
+- [x] T009 [P] Implement the User model in `backend/app/models/user.py` with data-model.md users.id, users.full_name, users.email (unique), users.password_hash, users.user_type, users.is_active, users.token_version, users.created_at, users.updated_at
+- [x] T010 [P] Implement the LoginAttempt model in `backend/app/models/login_attempt.py` with data-model.md login_attempts.email (primary key), login_attempts.failed_count, login_attempts.window_started_at, login_attempts.blocked_until
+- [x] T011 Configure Alembic (`backend/alembic.ini`, `backend/alembic/env.py` using settings and `Base.metadata`) and create migration `backend/alembic/versions/0001_users_and_login_attempts.py` for the `users` and `login_attempts` tables (depends on T009, T010)
+- [x] T012 Implement the standard error format in `backend/app/errors.py`: an `AppError(status, code, message, fields=None)` class and handlers for `AppError`, `HTTPException` (including 404 `not_found` for unknown `/api` paths), `RequestValidationError` (→ 422 `validation_error` with `fields`) and any other exception (→ 500 `internal_error`, "Something went wrong, please try again.", no technical details); codes and messages exactly as in contracts/api.md §Errors (spec FR-023)
+- [x] T013 Implement security helpers in `backend/app/security.py`: bcrypt `hash_password` / `verify_password`, a fixed dummy hash for unknown emails, JWT `create_token(user)` with claims `sub`, `tv`, `iat`, `exp` (now + `JWT_EXPIRE_MINUTES`) and `decode_token`, and `validate_password(pw)` (at least 8 Unicode characters, at most 72 UTF-8 bytes, never trimmed, messages as in research.md §13; spec FR-015)
+- [x] T014 Implement `get_current_user` in `backend/app/deps.py`: read `Authorization: Bearer`, raise 401 `not_authenticated` (missing/broken token), `session_expired` (expired), `session_ended` (user missing, inactive, or `token_version` ≠ `tv`) per research.md §2 and contracts/api.md
+- [x] T015 Implement the central permission module in `backend/app/permissions.py`: `can(user, action, object_type, record=None)` with actions `read`/`create`/`edit`/`delete`, `require(...)` raising 403 `forbidden` ("You do not have permission to do this."), `visible_records(user, object_type, query)` and `can_manage_users(user)`, per research.md §7; add the `require_user_admin` dependency to `backend/app/deps.py` calling `can_manage_users` (spec FR-022, FR-013)
+- [x] T016 Create the FastAPI app in `backend/app/main.py`: load settings at startup, register the error handlers from T012, and mount routers under `/api` (routers are added by the story phases)
+- [x] T017 Implement `backend/tests/conftest.py`: before anything else, stop the run with `pytest.exit` if `TEST_DATABASE_URL` is missing/empty or points at the same host, port and database as `DATABASE_URL` (spec FR-027, research.md §11); create tables once on the test database, empty them before each test, override `get_db`, and provide fixtures `client`, `make_user(...)`, `auth_header(user)` and a controllable clock (patching `app.clock.utcnow`)
+- [x] T018 [P] Write `backend/tests/test_config.py`: startup refused for missing, 31-character and placeholder `JWT_SECRET`; test guard refuses a missing `TEST_DATABASE_URL` and one equal to `DATABASE_URL` written differently (spec FR-026, FR-027)
+- [x] T019 [P] Write `backend/tests/test_errors.py`: unknown `/api/...` path gives 404 in the standard shape; a validation error has `code`, `message`, `fields`; an unexpected exception gives 500 `internal_error` with no technical details (spec FR-023)
+- [x] T020 [P] Implement the fetch wrapper in `frontend/src/api.js`: add `Authorization: Bearer` from storage, parse the standard error JSON into `{status, code, message, fields}`, and on a 401 clear the token and go to `/login` with the message for `session_expired` / `session_ended`, **except** a 401 from `POST /api/auth/login`, which does not clear anything or redirect and is returned to the login page so it can show the message (research.md §15; spec US1-2, US1-3)
+- [x] T021 [P] Create the base look (own colours and wording, no Salesforce design; spec FR-024) in `frontend/src/styles.css`, plus `frontend/src/components/FieldError.jsx` for field messages
+- [x] T022 Implement `AuthContext` in `frontend/src/auth.jsx`: token in `localStorage` (research.md §4), current user, `login(email, password)`, `logout()` (browser-only, research.md §3), and loading the user from `GET /api/me` on start
+- [x] T023 Create `frontend/src/main.jsx` and the route skeleton in `frontend/src/App.jsx` (router + `AuthContext` provider; story phases add routes)
+
+**Checkpoint**: backend starts, `uv run pytest` runs test_config and test_errors; frontend starts.
+
+---
+
+## Phase 3: User Story 1 - Log in and log out (Priority: P1) 🎯 MVP
+
+**Goal**: email/password login with the same message for every failure, per-email blocking, fixed
+8-hour logins, logout.
+
+**Independent Test**: with a user created by a test fixture (or by US2's setup command in the
+browser), log in, see the app, log out, and confirm pages need a login again.
+
+### Tests for User Story 1
+
+- [x] T024 [P] [US1] Write `backend/tests/test_login.py`: correct login returns token, `expires_at` and user (US1-1); wrong password, unknown email and inactive user with the correct password all give 401 `invalid_credentials` "Email or password is incorrect." (US1-2, US1-3, US1-10); email matched case-insensitively and trimmed, password not trimmed; an unknown email still runs one password check against the dummy hash (FR-002)
+- [x] T025 [P] [US1] Write `backend/tests/test_login_blocking.py`: 5 failures then 429 `login_blocked` even with the correct password (US1-4); allowed again after 15 minutes via the clock fixture (US1-5); fixed window from the first failure; attempts during a block neither count nor extend it; unknown emails blocked the same way (US1-11); success resets the count; inactive correct-password attempt counts (US1-10)
+- [x] T026 [P] [US1] Write `backend/tests/test_sessions.py` (login part): a token older than 8 hours gives 401 `session_expired` (US1-8); a token with a wrong `tv` gives `session_ended`; `GET /api/me` works with a valid token
+
+### Implementation for User Story 1
+
+- [x] T027 [P] [US1] Create login request/response schemas in `backend/app/schemas/auth.py` (`LoginRequest`, `LoginResponse` with `access_token`, `token_type`, `expires_at`, `user`) and the public `UserOut` (no password hash, no `token_version`) in `backend/app/schemas/user.py`, per contracts/api.md
+- [x] T028 [US1] Implement blocking in `backend/app/services/login_throttle.py`: `check_blocked(db, email)`, `record_failure(db, email)`, `clear(db, email)` following the rules in research.md §5, using data-model.md login_attempts.failed_count, login_attempts.window_started_at, login_attempts.blocked_until and the settings limits; build the `login_blocked` message from `LOGIN_BLOCK_MINUTES` (spec FR-003)
+- [x] T029 [US1] Implement `login(db, email, password)` in `backend/app/services/auth_service.py`: normalise email (data-model.md users.email), check block first, verify password (dummy hash for unknown email), treat inactive users as failures, clear on success, return token (spec FR-001 to FR-004)
+- [x] T030 [US1] Implement `POST /api/auth/login` in `backend/app/routers/auth.py` and `GET /api/me` in `backend/app/routers/me.py`; include both in `backend/app/main.py`
+- [x] T031 [P] [US1] Implement `frontend/src/components/RequireLogin.jsx`: redirect to `/login` when there is no token; on every route change call `GET /api/me` (a 401 is handled by `api.js`, T020) and store the fresh user in `AuthContext`, so expiry, deactivation and administrator changes are noticed at the next click on any page, and the header, sidebar and `RequireAdmin` always use the fresh user (research.md §15; spec US1-8, FR-004, FR-014, FR-025)
+- [x] T032 [US1] Implement `frontend/src/pages/LoginPage.jsx`: email and password fields, error message from the API, the message passed after expiry/logout-by-admin, redirect to Home when already logged in (US1-9), no sign-up link (US2-3, FR-006)
+- [x] T033 [US1] Implement `frontend/src/components/Header.jsx` ("Tecnos CRM Cloud", user's full name, "Log out" calling `logout()`) and `frontend/src/components/Layout.jsx` (header + page outlet); add `/login` and a protected `/` route in `frontend/src/App.jsx`
+
+**Checkpoint**: tests T024–T026 pass; in the browser, login, wrong-password message and logout work (quickstart M1, M2).
+
+---
+
+## Phase 4: User Story 2 - First administrator from the setup step (Priority: P1)
+
+**Goal**: a one-time command creates the first Administrator.
+
+**Independent Test**: on an empty database run the command, then log in as that administrator;
+running it again changes nothing.
+
+### Tests for User Story 2
+
+- [x] T034 [P] [US2] Write `backend/tests/test_seed.py`: creates one active admin when no users exist (US2-1); refuses with "Setup was already done..." and changes nothing when any user exists, including only inactive users (US2-2); refuses an invalid email, a 7-character password and a 25-Japanese-character password (75 bytes) (FR-015)
+
+### Implementation for User Story 2
+
+- [x] T035 [US2] Implement the setup command in `backend/app/seed.py` (`python -m app.seed --name ... --email ...`): password asked twice with `getpass`, `validate_password` from T013, creates data-model.md users.user_type `admin` with users.is_active true; outputs and exit codes as in contracts/api.md §Setup command (spec FR-007, FR-008)
+
+**Checkpoint**: `uv run python -m app.seed ...` creates the first admin, who can log in.
+
+---
+
+## Phase 5: User Story 3 - App layout (Priority: P1)
+
+**Goal**: every page has the header and a sidebar that shows only sections that exist; welcome
+home page; "Page not found" inside the layout.
+
+**Independent Test**: log in as an administrator and as a standard user and compare header,
+sidebar and home page (quickstart M4).
+
+### Implementation for User Story 3
+
+- [x] T036 [P] [US3] Create the sidebar list in `frontend/src/nav.js` with the "Home" entry only (`{label, path, adminOnly}`); later stories and features append their own entries (spec FR-018)
+- [x] T037 [US3] Implement `frontend/src/components/Sidebar.jsx` (renders `nav.js`, hiding `adminOnly` entries for standard users) and add it to `frontend/src/components/Layout.jsx`
+- [x] T038 [P] [US3] Implement `frontend/src/pages/HomePage.jsx` (welcome message with the user's full name; FR-019)
+- [x] T039 [P] [US3] Implement `frontend/src/pages/NotFoundPage.jsx` ("Page not found" inside the layout, link to Home; US3-6) and add Home and the catch-all route in `frontend/src/App.jsx`
+
+**Checkpoint**: manual check M4 (header, Home, 404). "Users" and "My Password" appear when US5 and US6 add them.
+
+---
+
+## Phase 6: User Story 4 - Access rules and the central permission check (Priority: P1)
+
+**Goal**: everything except login and health needs a logged-in active user; the permission
+module answers correctly; health check works without login.
+
+**Independent Test**: call every endpoint without a token (refused), call health (works), and
+test the permission module directly.
+
+### Tests for User Story 4
+
+- [x] T040 [P] [US4] Write `backend/tests/test_health.py`: 200 `{"status":"ok","database":"ok"}` without login; `degraded`/`unreachable` when the database check fails (simulated); no user data in the body (US4-3, FR-021)
+- [x] T041 [P] [US4] Write `backend/tests/test_access_rules.py` with a list of protected endpoints: each one returns 401 `not_authenticated` "Please log in." without a token (US4-2, FR-020, SC-003). At this checkpoint the list holds only the endpoints that exist (`GET /api/me`); T044 and T054 add the US5 and US6 endpoints to the same list
+- [x] T042 [P] [US4] Write `backend/tests/test_permissions.py`: `can` allows read/create/edit/delete for an active user and refuses an inactive one; `visible_records` returns the query unchanged for an active user; `can_manage_users` is true only for an active admin (US4-4, US4-5, FR-022)
+
+### Implementation for User Story 4
+
+- [x] T043 [US4] Implement `GET /api/health` in `backend/app/routers/health.py` (database check with a simple query; always 200 with a status body) and include it in `backend/app/main.py`
+
+**Checkpoint**: tests T040–T042 pass; manual check M2 (pages redirect to login).
+
+---
+
+## Phase 7: User Story 5 - User management by administrators (Priority: P2)
+
+**Goal**: administrators list, create, edit, set passwords for, deactivate and reactivate users;
+no deletes; self-protection and the last-administrator rule; ending logins.
+
+**Independent Test**: as an administrator create a standard user, log in as them, deactivate them
+(refused at next action), reactivate (must log in again).
+
+### Tests for User Story 5
+
+- [x] T044 [P] [US5] Write `backend/tests/test_users_admin.py`: list sorted by full name with type and status (US5-1); create (US5-2); duplicate email in different case → 409 `email_taken` (US5-3); field validation incl. too-short, over-72-byte and Japanese passwords (US5-4, FR-015); edit name/type keeps login (US5-5); self-deactivate/self-demote → 409 `cannot_remove_own_access` (US5-10); last active admin → 409 `last_admin` (US5-12); no DELETE route (US5-11); standard user and demoted admin get 403 `forbidden` (US4-6, US5-5). Also add the five `/api/users...` endpoints to the protected-endpoint list in `backend/tests/test_access_rules.py` (T041)
+- [x] T045 [P] [US5] Extend `backend/tests/test_sessions.py`: admin email change, password set and deactivation each end the user's logins with `session_ended` (US5-6, US5-7, US5-8, FR-025); reactivation does not revive old tokens (US5-9); an admin setting their own password or email on `/api/users` ends their own current token (US5-13); name/type change does not end logins
+- [x] T046 [P] [US5] Extend `backend/tests/test_login_blocking.py`: admin password set lifts the block (US1-6); email change clears the old email's row (US5-14); deactivation and reactivation leave the row unchanged
+
+### Implementation for User Story 5
+
+- [x] T047 [P] [US5] Add `UserCreate`, `UserUpdate` and `SetPassword` schemas to `backend/app/schemas/user.py` with data-model.md users.full_name, users.email, users.user_type validation and `validate_password` from T013
+- [x] T048 [US5] Implement `backend/app/services/user_service.py`: `list_users`, `create_user`, `get_user`, `update_user` (raise data-model.md users.token_version once on email change and/or deactivation; delete the old email's login_attempts row; self-protection then last-admin count, no locking, research.md §14) and `set_password` (raise token_version, clear the email's login_attempts row) (spec FR-010 to FR-012, FR-025, FR-028)
+- [x] T049 [US5] Implement `GET/POST /api/users`, `GET/PATCH /api/users/{id}`, `PUT /api/users/{id}/password` in `backend/app/routers/users.py`, all behind `require_user_admin`; no DELETE; include in `backend/app/main.py`
+- [x] T050 [P] [US5] Implement `frontend/src/components/RequireAdmin.jsx`: uses the fresh user from `AuthContext` (T031) and shows "You do not have permission to do this." for non-administrators (US4-6, US5-5)
+- [x] T051 [P] [US5] Implement `frontend/src/pages/UsersPage.jsx`: table of full name, email, type ("Administrator"/"Standard User"), status ("Active"/"Inactive"), link to edit, "New user" button; show `error.message` from any failed request (e.g. 403 after being demoted)
+- [x] T052 [US5] Implement `frontend/src/pages/UserFormPage.jsx`: create (password typed twice, compared on screen), edit name/email/type, set password (typed twice), deactivate/reactivate; hide self-deactivate and self-demote; field errors via `FieldError`, and `error.message` from any failed request shown at the top (e.g. 403, 409 `email_taken`, `last_admin`); after changing one's own password or email, go to the login page
+- [x] T053 [US5] Add `/users`, `/users/new`, `/users/:id` routes wrapped in `RequireAdmin` in `frontend/src/App.jsx`, and the `{label: "Users", path: "/users", adminOnly: true}` entry in `frontend/src/nav.js`
+
+**Checkpoint**: tests T044–T046 pass; manual checks M5, M6.
+
+---
+
+## Phase 8: User Story 6 - Change own password (Priority: P3)
+
+**Goal**: any logged-in user changes their own password after entering the current one, and stays
+logged in.
+
+**Independent Test**: change the password on "My Password", log out, log in with the new one.
+
+### Tests for User Story 6
+
+- [x] T054 [P] [US6] Write `backend/tests/test_own_password.py`: correct current password → 204 and the same token still works (US6-1, FR-016); wrong current password → 422 with field `current_password` "Current password is incorrect." (US6-2); too-short / over-72-byte new password refused (US6-3); afterwards only the new password logs in (US6-4). Also add `PUT /api/me/password` to the protected-endpoint list in `backend/tests/test_access_rules.py` (T041)
+
+### Implementation for User Story 6
+
+- [x] T055 [US6] Add `ChangeOwnPassword` to `backend/app/schemas/auth.py`, `change_own_password` (does not change data-model.md users.token_version) to `backend/app/services/auth_service.py`, and `PUT /api/me/password` to `backend/app/routers/me.py`
+- [x] T056 [US6] Implement `frontend/src/pages/MyPasswordPage.jsx` (current password, new password twice, compared on screen, success message), add the `/my-password` route in `frontend/src/App.jsx` and the `{label: "My Password", path: "/my-password"}` entry in `frontend/src/nav.js`
+
+**Checkpoint**: test T054 passes; manual check M7.
+
+---
+
+## Phase 9: Polish & Cross-Cutting Concerns
+
+- [x] T057 Run `uv run pytest` in `backend/` and fix any failure; confirm every row of the quickstart.md coverage table has a passing test or a manual check
+- [x] T058 [P] Search `backend/app/` for any place a password or password hash could reach a log, error response or response body, and fix it (spec FR-015)
+- [x] T059 [P] Review all screen wording in `frontend/src/` against spec FR-024 (own wording, no Salesforce names) and the exact messages in contracts/api.md
+- [x] T060 [P] Update `README.md` with a short "Run locally" section that links to `specs/001-foundation/quickstart.md`
+- [x] T061 Run the manual browser checks M1–M7 in `specs/001-foundation/quickstart.md` with the developer, including the timing notes (login under 10 seconds, SC-001; create a user under 1 minute, SC-002) and the first-time-user check (SC-006)
+  - Note (2026-12-21): M1–M7 run by the developer, all passed, including SC-001 and SC-002 timings. SC-006 first-time-user check not done yet; to be done before the presentation.
+
+---
+
+## Dependencies & Execution Order
+
+### Phase Dependencies
+
+- **Setup (Phase 1)**: none.
+- **Foundational (Phase 2)**: needs Setup; blocks every story.
+- **US1, US2, US3, US4**: each needs only Foundational.
+- **US5**: needs Foundational; its frontend needs US1's `Layout`/`Header` (T033) and US3's `nav.js` (T036).
+- **US6**: needs Foundational; its frontend needs T033 and T036; T055 edits files created in US1 (T027, T029, T030).
+- **Polish (Phase 9)**: after the stories you decide to ship.
+
+### Notes on cross-story checks
+
+- The browser check for US1 needs a user: use US2's setup command (T035), or run US2 first.
+- US3's sidebar shows "Users" and "My Password" only after US5 and US6 add them (by design: only sections that exist).
+- US1-6 (admin password set lifts a block) and US4-6 (standard user refused on Users) are tested in US5's phase, because they need US5's endpoints.
+
+### Within Each Story
+
+- Tests and schemas first ([P]), then services, then routers, then frontend.
+- `backend/app/main.py`, `frontend/src/App.jsx` and `frontend/src/nav.js` are edited by several stories: do those edits one at a time.
+
+---
+
+## Parallel Example: User Story 1
+
+```text
+# Tests together:
+Task: "T024 Write backend/tests/test_login.py"
+Task: "T025 Write backend/tests/test_login_blocking.py"
+Task: "T026 Write backend/tests/test_sessions.py"
+
+# Alongside them:
+Task: "T027 Create schemas in backend/app/schemas/auth.py and backend/app/schemas/user.py"
+Task: "T031 Implement frontend/src/components/RequireLogin.jsx"
+```
+
+## Parallel Example: User Story 5
+
+```text
+Task: "T044 Write backend/tests/test_users_admin.py"
+Task: "T045 Extend backend/tests/test_sessions.py"
+Task: "T046 Extend backend/tests/test_login_blocking.py"
+Task: "T047 Add schemas to backend/app/schemas/user.py"
+Task: "T050 Implement frontend/src/components/RequireAdmin.jsx"
+Task: "T051 Implement frontend/src/pages/UsersPage.jsx"
+```
+
+---
+
+## Implementation Strategy
+
+### MVP First
+
+1. Phase 1 Setup, Phase 2 Foundational.
+2. Phase 3 (US1) and Phase 4 (US2): login works with a real first administrator.
+3. **Stop and validate**: tests pass; M1 and M2 in the browser.
+
+### Incremental Delivery (the order to build in)
+
+1. Setup + Foundational → backend and frontend start.
+2. US1 + US2 → log in and log out (MVP).
+3. US3 → header, sidebar, home page, 404.
+4. US4 → health check and access-rule tests.
+5. US5 → user management.
+6. US6 → My Password.
+7. Polish → full test run and manual checks M1–M7.
+
+Each step leaves the app working (constitution principle I). If time runs out, US6 and then US5
+can be left out; the app still works with the first administrator.
+
+---
+
+## Notes
+
+- [P] tasks = different files, no dependencies on unfinished tasks
+- [Story] label maps each task to a user story in spec.md
+- Commit only when the developer says so (CLAUDE.md)
+- Stop at any checkpoint to check the story on its own

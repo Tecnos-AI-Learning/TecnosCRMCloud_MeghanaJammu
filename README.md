@@ -36,6 +36,34 @@ Every feature goes through the Spec Kit steps, and its documents are kept in `sp
 | Build | `/speckit-implement` | code |
 | Compare code with the spec | `/speckit-converge` | new tasks, or "Converged" |
 
-## Setup
+## Run locally
 
-Setup steps will be added when the first feature is built.
+You need uv, Node.js LTS and MySQL 8. The full steps (creating the databases, filling in
+`backend/.env`, creating the first administrator, and the manual checks) are in
+[specs/001-foundation/quickstart.md](specs/001-foundation/quickstart.md).
+
+The commands are for Windows PowerShell 5.1: run each one on its own line.
+
+Backend (first time: `uv sync`, `uv run alembic upgrade head`, then create the first
+administrator with `uv run python -m app.seed --name "Your Name" --email you@example.com`):
+
+```powershell
+cd backend
+uv run uvicorn app.main:app --reload
+```
+
+Frontend, in a second terminal (first time: `npm install`):
+
+```powershell
+cd frontend
+npm run dev
+```
+
+Then open `http://localhost:5173`.
+
+Backend tests (they use the separate test database from `TEST_DATABASE_URL`):
+
+```powershell
+cd backend
+uv run pytest
+```

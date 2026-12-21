@@ -1,0 +1,137 @@
+"""The one standard error format (spec FR-023, contracts/api.md §Errors).
+
+Every error response has the shape
+    {"error": {"code": "...", "message": "...", "fields": {...}}}
+where "fields" is present only for validation_error. Responses never contain technical
+details or the values that were sent (so a password can never be echoed back).
+"""
+
+import logging
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+logger = logging.getLogger("app.errors")
+
+# Codes and messages exactly as in contracts/api.md §Errors.
+INVALID_CREDENTIALS = ("invalid_credentials", "Email or password is incorrect.")
+NOT_AUTHENTICATED = ("not_authenticated", "Please log in.")
+SESSION_EXPIRED = ("session_expired", "Your session has expired. Please log in again.")
+SESSION_ENDED = ("session_ended", "You have been logged out. Please log in again.")
+FORBIDDEN = ("forbidden", "You do not have permission to do this.")
+NOT_FOUND = ("not_found", "The requested item was not found.")
+EMAIL_TAKEN = ("email_taken", "This email is already used by another user.")
+CANNOT_REMOVE_OWN_ACCESS = ("cannot_remove_own_access", "Administrators cannot remove their own access.")
+LAST_ADMIN = ("last_admin", "At least one active administrator must remain.")
+VALIDATION_ERROR = ("validation_error", "Some fields are not valid.")
+LOGIN_BLOCKED_CODE = "login_blocked"  # message is built from LOGIN_BLOCK_MINUTES (T028)
+INTERNAL_ERROR = ("internal_error", "Something went wrong, please try again.")
+
+FIELD_REQUIRED_MESSAGE = "This field is required."
+INVALID_EMAIL_MESSAGE = "Enter a valid email address."
+CURRENT_PASSWORD_INCORRECT_MESSAGE = "Current password is incorrect."
+
+
+class AppError(Exception):
+    """An error the app raises on purpose; turned into the standard error JSON."""
+
+    def __init__(self, status: int, code: str, message: str, fields: dict[str, str] | None = None):
+        super().__init__(message)
+        self.status = status
+        self.code = code
+        self.message = message
+        self.fields = fields
+
+
+def error_body(code: str, message: str, fields: dict[str, str] | None = None) -> dict:
+    error: dict = {"code": code, "message": message}
+    if fields is not None:
+        error["fields"] = fields
+    return {"error": error}
+
+
+def error_response(
+    status: int,
+    code: str,
+    message: str,
+    fields: dict[str, str] | None = None,
+    headers: dict[str, str] | None = None,
+) -> JSONResponse:
+    return JSONResponse(status_code=status, content=error_body(code, message, fields), headers=headers)
+
+
+# ---------------------------------------------------------------------------
+# Handlers
+
+
+async def _app_error_handler(request: Request, exc: AppError) -> JSONResponse:
+    return error_response(exc.status, exc.code, exc.message, exc.fields)
+
+
+# HTTP errors raised by FastAPI/Starlette themselves (e.g. an unknown path), mapped to our codes.
+_HTTP_STATUS_TO_ERROR = {
+    401: (401, *NOT_AUTHENTICATED),
+    403: (403, *FORBIDDEN),
+    404: (404, *NOT_FOUND),
+    # A known path with a method it does not have (e.g. DELETE /api/users/1) is
+    # reported as "not found": that endpoint does not exist.
+    405: (404, *NOT_FOUND),
+}
+
+
+async def _http_error_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+    mapped = _HTTP_STATUS_TO_ERROR.get(exc.status_code)
+    if mapped is not None:
+        status, code, message = mapped
+    elif exc.status_code < 500:
+        status, (code, message) = exc.status_code, VALIDATION_ERROR
+    else:
+        status, (code, message) = 500, INTERNAL_ERROR
+    headers = getattr(exc, "headers", None) if status == exc.status_code else None
+    return error_response(status, code, message, headers=headers)
+
+
+_LOCATION_PARTS = {"body", "query", "path", "header", "cookie"}
+
+
+def _field_name(loc: tuple) -> str:
+    parts = [str(p) for p in loc if isinstance(p, str) and p not in _LOCATION_PARTS]
+    return ".".join(parts) if parts else "body"
+
+
+def _field_message(err: dict) -> str:
+    """A user-facing message for one validation problem. Never includes the input value."""
+    err_type = err.get("type", "")
+    if err_type == "missing":
+        return FIELD_REQUIRED_MESSAGE
+    if err_type == "value_error":
+        ctx_error = (err.get("ctx") or {}).get("error")
+        if ctx_error is not None:
+            # A ValueError raised by our own validators: its text is our message.
+            return str(ctx_error)
+        if "email address" in err.get("msg", ""):
+            return INVALID_EMAIL_MESSAGE
+    return err.get("msg") or VALIDATION_ERROR[1]
+
+
+async def _validation_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    fields: dict[str, str] = {}
+    for err in exc.errors():
+        name = _field_name(tuple(err.get("loc", ())))
+        fields.setdefault(name, _field_message(err))
+    return error_response(422, *VALIDATION_ERROR, fields=fields)
+
+
+async def _unexpected_error_handler(request: Request, exc: Exception) -> JSONResponse:
+    # The traceback goes to the server log only; the response has no details.
+    logger.exception("Unexpected error on %s %s", request.method, request.url.path)
+    return error_response(500, *INTERNAL_ERROR)
+
+
+def register_error_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(AppError, _app_error_handler)
+    app.add_exception_handler(StarletteHTTPException, _http_error_handler)
+    app.add_exception_handler(RequestValidationError, _validation_error_handler)
+    app.add_exception_handler(Exception, _unexpected_error_handler)

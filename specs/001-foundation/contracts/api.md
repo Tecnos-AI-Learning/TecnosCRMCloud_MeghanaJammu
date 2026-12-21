@@ -1,0 +1,102 @@
+# API Contract: Foundation (001)
+
+Base path: `/api`. Request and response bodies are JSON. Every endpoint except
+`POST /api/auth/login` and `GET /api/health` needs `Authorization: Bearer <token>`.
+
+## User object (returned by several endpoints)
+
+```json
+{ "id": 1, "full_name": "Aiko Tanaka", "email": "aiko@example.com",
+  "user_type": "admin", "is_active": true,
+  "created_at": "2026-12-21T09:00:00Z", "updated_at": "2026-12-21T09:00:00Z" }
+```
+
+The password hash and `token_version` are never returned.
+
+## Endpoints
+
+| # | Method and path | Who | Success | Spec |
+|---|---|---|---|---|
+| 1 | `GET /api/health` | anyone | 200 `{"status":"ok","database":"ok"}`, or 200 `{"status":"degraded","database":"unreachable"}` | FR-021 |
+| 2 | `POST /api/auth/login` | anyone | 200 `{"access_token","token_type":"bearer","expires_at","user":User}` | US1, FR-001..004 |
+| 3 | `GET /api/me` | logged in | 200 User | US3 |
+| 4 | `PUT /api/me/password` | logged in | 204 | US6, FR-016 |
+| 5 | `GET /api/users` | administrator | 200 `[User, ...]` sorted by full_name | US5 |
+| 6 | `POST /api/users` | administrator | 201 User | US5 |
+| 7 | `GET /api/users/{id}` | administrator | 200 User | US5 |
+| 8 | `PATCH /api/users/{id}` | administrator | 200 User | US5, FR-012, FR-025 |
+| 9 | `PUT /api/users/{id}/password` | administrator | 204 | US5, FR-003, FR-025 |
+
+### Request bodies
+
+- **2 login**: `{"email": "...", "password": "..."}`
+- **4 own password**: `{"current_password": "...", "new_password": "..."}`. The "type it twice"
+  confirmation is checked on the screen only.
+- **6 create user**: `{"full_name", "email", "password", "user_type": "admin" | "standard"}`.
+  The screen asks for the starting password twice and checks that both match; the API receives
+  it once.
+- **8 edit user**: any of `{"full_name", "email", "user_type", "is_active"}`. Deactivation and
+  reactivation are `{"is_active": false}` and `{"is_active": true}`. A changed `email`, or
+  `is_active` changing from true to false, increases `token_version` (both together increase it
+  once). Reactivation does not change it. A changed `email` also deletes the `login_attempts`
+  row for the **old** email. Deactivating or changing to `standard` is refused with
+  `cannot_remove_own_access` on one's own account, and with `last_admin` if it would leave no
+  active administrator.
+- **9 set password**: `{"new_password": "..."}`. The screen asks for the new password twice
+  and checks that both match; the API receives it once. It increases `token_version` and deletes
+  the `login_attempts` row for the user's email.
+- **8 and 9 on one's own account**: allowed (except the self-protection rule above). Because
+  `token_version` increases, the administrator's own current token stops working; the response
+  is still a success, and the frontend then goes to the login page.
+- Passwords in every request are used exactly as sent: never trimmed. Passwords never appear in
+  any response, error or log.
+
+There is **no** DELETE endpoint for users, and no registration endpoint.
+
+## Errors
+
+Every error uses this one shape:
+
+```json
+{ "error": { "code": "<code>", "message": "<text for the user>", "fields": { "<field>": "<text>" } } }
+```
+
+`fields` is present only for `validation_error`. Error responses never contain technical details
+(stack traces, SQL or database messages, internal exception names).
+
+A known `/api` path called with a method it does not have (for example `DELETE /api/users/1`)
+returns `404 not_found`, the same as an unknown path.
+
+| HTTP | code | When | Message |
+|---|---|---|---|
+| 401 | `invalid_credentials` | unknown email, wrong password, or inactive user (even with the correct password) at login; counts as a failed attempt; takes about the same time in all cases | Email or password is incorrect. |
+| 401 | `not_authenticated` | no token, or a broken token | Please log in. |
+| 401 | `session_expired` | token older than 8 hours | Your session has expired. Please log in again. |
+| 401 | `session_ended` | user inactive, or token_version changed (admin set password, changed email, or deactivated) | You have been logged out. Please log in again. |
+| 403 | `forbidden` | permission check refused (e.g. a standard user calling /api/users) | You do not have permission to do this. |
+| 404 | `not_found` | unknown user id or unknown /api path | The requested item was not found. |
+| 409 | `email_taken` | create or edit with an email already used | This email is already used by another user. |
+| 409 | `cannot_remove_own_access` | an administrator deactivating or demoting themselves | Administrators cannot remove their own access. |
+| 409 | `last_admin` | the change would leave no active administrator | At least one active administrator must remain. |
+| 422 | `validation_error` | missing or invalid fields; wrong current password (field `current_password`: "Current password is incorrect."); password too short ("Password must be at least 8 characters.") or too long ("Password must be at most 72 bytes (fewer if it has non-English characters).") on `password` / `new_password` | Some fields are not valid. |
+| 429 | `login_blocked` | email is blocked after `LOGIN_MAX_FAILURES` failures (default 5; real or unknown email); the attempt is not counted and does not extend the block | Too many failed attempts. Login is blocked for N minutes; please try again later. (N = `LOGIN_BLOCK_MINUTES`, default 15; built from the settings) |
+| 500 | `internal_error` | anything unexpected, including the database being down | Something went wrong, please try again. |
+
+## Setup command (not HTTP)
+
+```powershell
+uv run python -m app.seed --name "Full Name" --email admin@example.com
+```
+
+It asks for the password twice, without showing it. Results:
+- `Administrator created: admin@example.com` (exit code 0)
+- `Setup was already done: users already exist. Nothing was changed.` (exit code 1)
+- a validation message, for a bad email, a password shorter than 8 characters, or a password over
+  72 bytes ("Password must be at most 72 bytes (fewer if it has non-English characters).")
+  (exit code 1)
+- `Full name must be 1 to 100 characters.` for an empty (after trimming) or too-long name
+  (exit code 1)
+- `The two passwords do not match. Nothing was changed.` when the two typed passwords differ
+  (exit code 1)
+- `JWT_SECRET` is missing, shorter than 32 characters, or the placeholder: the command (like the
+  server) refuses to start, with a message saying how to fix `.env` (exit code 1)

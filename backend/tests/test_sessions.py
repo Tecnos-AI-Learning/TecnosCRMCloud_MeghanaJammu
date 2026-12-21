@@ -1,0 +1,275 @@
+"""Login tokens (US1-8; research.md §1, §2) and the administrator changes that end them
+(US5-6 to US5-9, US5-13; FR-025; data-model.md State changes)."""
+
+from datetime import timedelta
+
+import jwt
+import pytest
+
+from app import security
+from app.config import get_settings
+
+NOT_AUTHENTICATED = {"error": {"code": "not_authenticated", "message": "Please log in."}}
+SESSION_EXPIRED = {
+    "error": {"code": "session_expired", "message": "Your session has expired. Please log in again."}
+}
+SESSION_ENDED = {
+    "error": {"code": "session_ended", "message": "You have been logged out. Please log in again."}
+}
+
+
+def _me(client, headers=None):
+    return client.get("/api/me", headers=headers or {})
+
+
+def test_me_works_with_a_valid_token(client, make_user, auth_header, clock):
+    user = make_user(full_name="Aiko Tanaka", email="aiko@example.com")
+    response = _me(client, auth_header(user))
+    assert response.status_code == 200
+    assert response.json() == {
+        "id": user.id,
+        "full_name": "Aiko Tanaka",
+        "email": "aiko@example.com",
+        "user_type": "standard",
+        "is_active": True,
+        "created_at": "2026-12-21T09:00:00Z",
+        "updated_at": "2026-12-21T09:00:00Z",
+    }
+
+
+def test_login_token_works_with_me(client, make_user, clock):
+    user = make_user(email="aiko@example.com")
+    token = client.post(
+        "/api/auth/login", json={"email": "aiko@example.com", "password": "correct-password"}
+    ).json()["access_token"]
+    assert _me(client, {"Authorization": f"Bearer {token}"}).json()["id"] == user.id
+
+
+def test_token_still_works_just_before_8_hours(client, make_user, auth_header, clock):
+    headers = auth_header(make_user())
+    clock.advance(hours=7, minutes=59)
+    assert _me(client, headers).status_code == 200
+
+
+def test_token_older_than_8_hours_gives_session_expired(client, make_user, auth_header, clock):
+    headers = auth_header(make_user())
+    clock.advance(hours=8)
+    response = _me(client, headers)
+    assert response.status_code == 401
+    assert response.json() == SESSION_EXPIRED
+
+
+def test_using_the_app_does_not_extend_the_login(client, make_user, auth_header, clock):
+    headers = auth_header(make_user())
+    for _ in range(4):
+        clock.advance(hours=2)
+        _me(client, headers)
+    assert _me(client, headers).json() == SESSION_EXPIRED
+
+
+def test_token_with_a_wrong_token_version_gives_session_ended(client, make_user, auth_header, db):
+    user = make_user()
+    headers = auth_header(user)
+    user.token_version += 1
+    db.commit()
+    response = _me(client, headers)
+    assert response.status_code == 401
+    assert response.json() == SESSION_ENDED
+
+
+def test_token_of_an_inactive_user_gives_session_ended(client, make_user, auth_header, db):
+    user = make_user()
+    headers = auth_header(user)
+    user.is_active = False
+    db.commit()
+    assert _me(client, headers).json() == SESSION_ENDED
+
+
+def test_no_token_gives_not_authenticated(client):
+    response = _me(client)
+    assert response.status_code == 401
+    assert response.json() == NOT_AUTHENTICATED
+
+
+def test_broken_token_gives_not_authenticated(client):
+    assert _me(client, {"Authorization": "Bearer not-a-token"}).json() == NOT_AUTHENTICATED
+    assert _me(client, {"Authorization": "Basic abc"}).json() == NOT_AUTHENTICATED
+
+
+def test_token_signed_with_another_secret_gives_not_authenticated(client, make_user, clock):
+    user = make_user()
+    now = clock.now
+    forged = jwt.encode(
+        {
+            "sub": str(user.id),
+            "tv": 0,
+            "iat": int(now.timestamp()),
+            "exp": int((now + timedelta(hours=8)).timestamp()),
+        },
+        "another-secret-that-is-at-least-32-characters-long",
+        algorithm=security.JWT_ALGORITHM,
+    )
+    assert _me(client, {"Authorization": f"Bearer {forged}"}).json() == NOT_AUTHENTICATED
+
+
+def test_token_without_a_version_claim_gives_not_authenticated(client, make_user, clock):
+    user = make_user()
+    now = clock.now
+    token = jwt.encode(
+        {"sub": str(user.id), "iat": int(now.timestamp()), "exp": int((now + timedelta(hours=1)).timestamp())},
+        get_settings().jwt_secret,
+        algorithm=security.JWT_ALGORITHM,
+    )
+    assert _me(client, {"Authorization": f"Bearer {token}"}).json() == NOT_AUTHENTICATED
+
+
+# ---------------------------------------------------------------------------
+# Administrator changes on the Users pages (US5-6 to US5-9, US5-13; FR-025)
+
+PASSWORD = "correct-password"
+
+
+def _reload(db, user):
+    # See what the requests committed (MySQL REPEATABLE READ keeps the old snapshot).
+    db.rollback()
+    db.refresh(user)
+    return user
+
+
+def _login(client, email, password):
+    return client.post("/api/auth/login", json={"email": email, "password": password})
+
+
+def _admin_and_user(make_user, auth_header):
+    admin = make_user(full_name="Aiko Tanaka", email="aiko@example.com", user_type="admin")
+    ken = make_user(full_name="Ken Sato", email="ken@example.com")
+    return auth_header(admin), ken, auth_header(ken)
+
+
+def test_email_change_ends_the_users_logins(client, make_user, auth_header, db):
+    admin_headers, ken, ken_headers = _admin_and_user(make_user, auth_header)
+
+    response = client.patch(
+        f"/api/users/{ken.id}", json={"email": "kenji@example.com"}, headers=admin_headers
+    )
+    assert response.status_code == 200
+
+    assert _me(client, ken_headers).json() == SESSION_ENDED
+    assert _reload(db, ken).token_version == 1
+    assert _login(client, "ken@example.com", PASSWORD).status_code == 401
+    assert _login(client, "kenji@example.com", PASSWORD).status_code == 200
+
+
+def test_password_set_ends_the_users_logins(client, make_user, auth_header, db):
+    admin_headers, ken, ken_headers = _admin_and_user(make_user, auth_header)
+
+    response = client.put(
+        f"/api/users/{ken.id}/password", json={"new_password": "brand-new-pass"}, headers=admin_headers
+    )
+    assert response.status_code == 204
+
+    assert _me(client, ken_headers).json() == SESSION_ENDED
+    assert _reload(db, ken).token_version == 1
+    assert _login(client, "ken@example.com", "brand-new-pass").status_code == 200
+
+
+def test_deactivation_ends_the_users_logins(client, make_user, auth_header, db):
+    admin_headers, ken, ken_headers = _admin_and_user(make_user, auth_header)
+
+    client.patch(f"/api/users/{ken.id}", json={"is_active": False}, headers=admin_headers)
+
+    assert _me(client, ken_headers).json() == SESSION_ENDED
+    assert _reload(db, ken).token_version == 1
+
+
+def test_email_change_and_deactivation_together_raise_the_version_once(
+    client, make_user, auth_header, db
+):
+    admin_headers, ken, _ = _admin_and_user(make_user, auth_header)
+    client.patch(
+        f"/api/users/{ken.id}",
+        json={"email": "kenji@example.com", "is_active": False},
+        headers=admin_headers,
+    )
+    assert _reload(db, ken).token_version == 1
+
+
+def test_reactivation_does_not_bring_old_logins_back(client, make_user, auth_header, db):
+    admin_headers, ken, ken_headers = _admin_and_user(make_user, auth_header)
+    client.patch(f"/api/users/{ken.id}", json={"is_active": False}, headers=admin_headers)
+
+    response = client.patch(f"/api/users/{ken.id}", json={"is_active": True}, headers=admin_headers)
+    assert response.status_code == 200
+
+    assert _reload(db, ken).token_version == 1  # reactivation leaves it unchanged
+    assert _me(client, ken_headers).json() == SESSION_ENDED
+    token = _login(client, "ken@example.com", PASSWORD).json()["access_token"]
+    assert _me(client, {"Authorization": f"Bearer {token}"}).status_code == 200
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"full_name": "Kenji Sato"},
+        {"user_type": "admin"},
+        {"email": "KEN@Example.com"},  # the same email in another letter case: no change
+        {"is_active": True},  # already active
+        {},
+    ],
+    ids=["name", "type", "same email", "already active", "nothing"],
+)
+def test_changes_that_keep_the_users_logins(client, make_user, auth_header, db, body):
+    admin_headers, ken, ken_headers = _admin_and_user(make_user, auth_header)
+
+    assert client.patch(f"/api/users/{ken.id}", json=body, headers=admin_headers).status_code == 200
+
+    assert _me(client, ken_headers).status_code == 200
+    assert _reload(db, ken).token_version == 0
+
+
+def test_deactivating_an_inactive_user_again_does_not_raise_the_version(
+    client, make_user, auth_header, db
+):
+    admin_headers, _, _ = _admin_and_user(make_user, auth_header)
+    yui = make_user(is_active=False, token_version=3)
+    client.patch(f"/api/users/{yui.id}", json={"is_active": False}, headers=admin_headers)
+    assert _reload(db, yui).token_version == 3
+
+
+def test_administrator_setting_their_own_password_ends_their_own_login(
+    client, make_user, auth_header, db
+):
+    admin = make_user(email="aiko@example.com", user_type="admin")
+    headers = auth_header(admin)
+
+    response = client.put(
+        f"/api/users/{admin.id}/password", json={"new_password": "brand-new-pass"}, headers=headers
+    )
+    assert response.status_code == 204  # still a success
+
+    assert _me(client, headers).json() == SESSION_ENDED
+    assert _reload(db, admin).token_version == 1
+    assert _login(client, "aiko@example.com", "brand-new-pass").status_code == 200
+
+
+def test_administrator_changing_their_own_email_ends_their_own_login(
+    client, make_user, auth_header, db
+):
+    admin = make_user(email="aiko@example.com", user_type="admin")
+    headers = auth_header(admin)
+
+    response = client.patch(
+        f"/api/users/{admin.id}", json={"email": "aiko.t@example.com"}, headers=headers
+    )
+    assert response.status_code == 200  # still a success
+    assert response.json()["email"] == "aiko.t@example.com"
+
+    assert _me(client, headers).json() == SESSION_ENDED
+    assert _login(client, "aiko.t@example.com", PASSWORD).status_code == 200
+
+
+def test_administrator_changing_their_own_name_stays_logged_in(client, make_user, auth_header):
+    admin = make_user(user_type="admin")
+    headers = auth_header(admin)
+    client.patch(f"/api/users/{admin.id}", json={"full_name": "New Name"}, headers=headers)
+    assert _me(client, headers).json()["full_name"] == "New Name"

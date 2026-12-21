@@ -1,0 +1,108 @@
+// The one way the frontend talks to the backend (research.md §15).
+// - Adds "Authorization: Bearer <token>" when a token is stored.
+// - Turns every error into an ApiError {status, code, message, fields}.
+// - On any 401 (except a failed login), clears the token and goes to /login,
+//   passing the message for session_expired / session_ended.
+
+const TOKEN_KEY = 'tecnos_crm_token'
+const LOGIN_MESSAGE_KEY = 'tecnos_crm_login_message'
+const LOGIN_PATH = '/auth/login'
+const GENERAL_ERROR_MESSAGE = 'Something went wrong, please try again.'
+
+// 401 codes whose message is shown on the login page; not_authenticated shows none.
+const MESSAGE_ON_LOGIN_PAGE = new Set(['session_expired', 'session_ended'])
+
+export function getToken() {
+  return localStorage.getItem(TOKEN_KEY)
+}
+
+export function setToken(token) {
+  localStorage.setItem(TOKEN_KEY, token)
+}
+
+export function clearToken() {
+  localStorage.removeItem(TOKEN_KEY)
+}
+
+// The message to show once on the login page (after expiry or a logout by an administrator).
+export function takeLoginMessage() {
+  const message = sessionStorage.getItem(LOGIN_MESSAGE_KEY)
+  sessionStorage.removeItem(LOGIN_MESSAGE_KEY)
+  return message
+}
+
+export class ApiError extends Error {
+  constructor({ status, code, message, fields }) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.code = code
+    this.fields = fields
+  }
+}
+
+// Clear the token and load /login, showing the message there once. Used for 401s below, and
+// by the Users pages after administrators change their own password or email.
+export function goToLogin(message) {
+  clearToken()
+  if (message) {
+    sessionStorage.setItem(LOGIN_MESSAGE_KEY, message)
+  }
+  // A full page load also resets everything kept in memory for the old login.
+  if (window.location.pathname !== '/login') {
+    window.location.assign('/login')
+  }
+}
+
+async function readJson(response) {
+  const text = await response.text()
+  if (!text) return null
+  try {
+    return JSON.parse(text)
+  } catch {
+    return null
+  }
+}
+
+export async function apiFetch(path, { method = 'GET', body } = {}) {
+  const headers = { Accept: 'application/json' }
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  const token = getToken()
+  if (token) headers.Authorization = `Bearer ${token}`
+
+  let response
+  try {
+    response = await fetch(`/api${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch {
+    // The server could not be reached at all.
+    throw new ApiError({ status: 0, code: 'network_error', message: GENERAL_ERROR_MESSAGE, fields: {} })
+  }
+
+  const data = await readJson(response)
+  if (response.ok) return data
+
+  const error = data?.error ?? {}
+  const apiError = new ApiError({
+    status: response.status,
+    code: error.code ?? 'internal_error',
+    message: error.message ?? GENERAL_ERROR_MESSAGE,
+    fields: error.fields ?? {},
+  })
+
+  const isLoginAttempt = method === 'POST' && path === LOGIN_PATH
+  if (response.status === 401 && !isLoginAttempt) {
+    goToLogin(MESSAGE_ON_LOGIN_PAGE.has(apiError.code) ? apiError.message : null)
+  }
+  throw apiError
+}
+
+export const api = {
+  get: (path) => apiFetch(path),
+  post: (path, body) => apiFetch(path, { method: 'POST', body }),
+  put: (path, body) => apiFetch(path, { method: 'PUT', body }),
+  patch: (path, body) => apiFetch(path, { method: 'PATCH', body }),
+}
