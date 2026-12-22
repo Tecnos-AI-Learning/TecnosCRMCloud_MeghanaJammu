@@ -105,4 +105,6 @@ export const api = {
   post: (path, body) => apiFetch(path, { method: 'POST', body }),
   put: (path, body) => apiFetch(path, { method: 'PUT', body }),
   patch: (path, body) => apiFetch(path, { method: 'PATCH', body }),
+  // DELETE answers 204 with an empty body: readJson gives null for it.
+  del: (path) => apiFetch(path, { method: 'DELETE' }),
 }

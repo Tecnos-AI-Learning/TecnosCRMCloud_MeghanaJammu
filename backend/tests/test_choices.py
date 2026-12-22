@@ -1,0 +1,94 @@
+"""Drop-down lists: GET /api/choices/owners, /accounts, /industries
+(contracts/api.md endpoints 20-22; spec FR-012, US6-8 list part, FR-022 industry list)."""
+
+import pytest
+
+from app.models import USER_TYPE_ADMIN, USER_TYPE_STANDARD
+
+
+@pytest.mark.parametrize("caller_type", [USER_TYPE_STANDARD, USER_TYPE_ADMIN])
+def test_owners_lists_active_users_sorted_by_full_name(
+    client, make_user, auth_header, caller_type
+):
+    caller = make_user(full_name="Mika Caller", user_type=caller_type)
+    zed = make_user(full_name="Zed Yamada")
+    aiko = make_user(full_name="aiko Tanaka")
+    ken = make_user(full_name="Ken Sato")
+    make_user(full_name="Inactive Person", is_active=False)
+
+    response = client.get("/api/choices/owners", headers=auth_header(caller))
+
+    assert response.status_code == 200
+    assert response.json() == [
+        {"id": aiko.id, "full_name": "aiko Tanaka"},
+        {"id": ken.id, "full_name": "Ken Sato"},
+        {"id": caller.id, "full_name": "Mika Caller"},
+        {"id": zed.id, "full_name": "Zed Yamada"},
+    ]
+
+
+def test_owners_items_have_only_id_and_full_name(client, make_user, auth_header):
+    caller = make_user()
+    response = client.get("/api/choices/owners", headers=auth_header(caller))
+    for item in response.json():
+        assert set(item) == {"id", "full_name"}  # no email or other user data
+
+
+def test_owners_with_equal_names_keep_id_order(client, make_user, auth_header):
+    caller = make_user(full_name="Caller")
+    first = make_user(full_name="Same Name")
+    second = make_user(full_name="same name")
+    response = client.get("/api/choices/owners", headers=auth_header(caller))
+    ids = [item["id"] for item in response.json()]
+    assert ids == [caller.id, first.id, second.id]
+
+
+def test_accounts_returns_id_and_name_sorted_by_name(
+    client, make_user, make_account, auth_header
+):
+    caller = make_user()
+    gamma = make_account(name="Gamma Foods", industry="Retail and Wholesale", city="Osaka")
+    alpha_upper = make_account(name="Alpha")
+    beta = make_account(name="beta works")
+    alpha_lower = make_account(name="alpha")
+
+    response = client.get("/api/choices/accounts", headers=auth_header(caller))
+
+    assert response.status_code == 200
+    assert response.json() == [
+        {"id": alpha_upper.id, "name": "Alpha"},
+        {"id": alpha_lower.id, "name": "alpha"},
+        {"id": beta.id, "name": "beta works"},
+        {"id": gamma.id, "name": "Gamma Foods"},
+    ]
+
+
+def test_accounts_includes_accounts_of_other_owners(client, make_user, make_account, auth_header):
+    caller = make_user()
+    mine = make_account(owner=caller, name="Mine")
+    theirs = make_account(name="Theirs")
+    response = client.get("/api/choices/accounts", headers=auth_header(caller))
+    assert [item["id"] for item in response.json()] == [mine.id, theirs.id]
+
+
+def test_accounts_empty(client, make_user, auth_header):
+    response = client.get("/api/choices/accounts", headers=auth_header(make_user()))
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_industries_in_the_spec_order(client, make_user, auth_header):
+    response = client.get("/api/choices/industries", headers=auth_header(make_user()))
+    assert response.status_code == 200
+    assert response.json() == [
+        "Manufacturing",
+        "IT and Software",
+        "Finance and Insurance",
+        "Retail and Wholesale",
+        "Healthcare",
+        "Education",
+        "Construction and Real Estate",
+        "Transport and Logistics",
+        "Government and Public",
+        "Other",
+    ]

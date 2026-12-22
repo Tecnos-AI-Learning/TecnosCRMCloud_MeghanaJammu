@@ -110,6 +110,8 @@ US = user story; the number after it is the scenario number in spec.md.
   administrator the sidebar shows Home, Users, My Password; as a standard user it shows Home and
   My Password. Home greets you by name. `/nothing-here` shows "Page not found" inside the layout,
   with a link to Home.
+  Since 002 the sidebar has more entries: its check is now 002 quickstart M1 (Home, Accounts,
+  Contacts, [Users], My Password).
 - **M5 Standard user**: typing `/users` shows "You do not have permission to do this.".
 - **M6 Users**: create a standard user and check it in the list (sorted by name, shows type and
   status). **Timing (SC-002)**: from clicking "New user" to the saved user in the list takes

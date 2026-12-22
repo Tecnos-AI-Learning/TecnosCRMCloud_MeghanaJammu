@@ -4,6 +4,10 @@
 
 const nav = [
   { label: 'Home', path: '/', adminOnly: false },
+  // 002: marked as current on every /accounts/... and /contacts/... page (Sidebar: only
+  // Home uses `end`).
+  { label: 'Accounts', path: '/accounts', adminOnly: false },
+  { label: 'Contacts', path: '/contacts', adminOnly: false },
   { label: 'Users', path: '/users', adminOnly: true },
   { label: 'My Password', path: '/my-password', adminOnly: false },
 ]

@@ -24,6 +24,7 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
 - **A second Claude chat** (Claude desktop app) plans with the developer, writes the prompts to paste into VS Code Claude, and reviews what VS Code Claude produced (specs, plans, code, tests).
 - Commits, merges and pushes only when the developer says so.
 - Work on each feature happens on its own branch (e.g. `001-foundation`), merged into `main` when the feature is finished.
+- **Independent review (fixed step, from 002 on)**: in every feature's last phase, after the polish tasks and before `/speckit-converge`, run `/code-review high` and `/security-review` on the feature branch, fix what they find (spec / research first if a rule changes), then re-run the tests.
 
 ## 4. Build order (one spec per feature, each one a safe stopping point)
 
@@ -35,14 +36,23 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
 | 004 | **Leads + lead conversion**: lead status; convert a lead into an Account + Contact + Opportunity | Thu Dec 24 | The full sales cycle |
 | 005 | **Profiles**: create / read / edit / delete rights per object, one profile per user | Fri Dec 25 (first half) | Security: what each user can do |
 | 006 | **Roles + record visibility**: role hierarchy; users see their own records plus those of people below them | Fri Dec 25 (second half) | Security: whose records each user can see |
+| 008 | **AI assistant**: an assistant inside the app, using the Anthropic API (key in `backend/.env` only), that reads CRM data only through the central permission layer, so each user's assistant sees only records that user may see. What it does exactly is decided in its own spec | After 006 | An AI assistant that respects each user's rights |
 | 007 | **Dashboard**: pipeline by stage, won vs lost, amounts by month | Only if time is left | Charts |
+
+The build order is 001–006, then 008 AI assistant, then 007 Dashboard if time is left. The AI assistant keeps the number 008 for its spec folder even though it is built before 007.
+
+**Planned additions (only if time is left, after 008):**
+- 003 (decide in its spec): linking Contacts to an Opportunity (which people take part in a deal).
+- Import from CSV for Accounts and Contacts (goes through the permission layer and sets the owner).
+- Japanese screen language with an EN / 日本語 switch in the header.
+- Multi-currency: more currencies on Opportunities, with exchange rates kept by an administrator, and totals converted to JPY.
 
 Rules that keep later features safe to add or to leave out:
 - **Every business record has an owner (a user) from the start**, so roles (006) only change who can see what, with no table changes.
 - **One central permission-check layer exists from 001** and allows everything. Profiles (005) and roles (006) fill it in, so no screen or endpoint has to be rewritten. If 005 / 006 are not built, everyone simply has full rights.
 - If Friday is too short, finish 005 and move 006 to "future work".
 
-**Out of scope** (put on a "future work" slide): record types, page layouts, permission set groups, a report builder, data-science features (such as win probability or forecasting). Permission sets are a possible small add-on to 005, only if time allows.
+**Out of scope** (put on a "future work" slide): record types, page layouts, permission set groups, a report builder, profile picture, data-science features (such as win probability or forecasting). The AI assistant (008) is **in scope**; only win probability and forecasting stay out. Permission sets are a possible small add-on to 005, only if time allows.
 
 ## 5. Decisions so far
 
@@ -54,6 +64,10 @@ Rules that keep later features safe to add or to leave out:
 | Auth | bcrypt passwords, JWT as `Authorization: Bearer <token>` |
 | Spec Kit | CLI 1.5.1, set up with `specify init --here --integration claude --script py` (Python scripts, so PowerShell 7 is not needed). No extensions installed (the git extension auto-commits, so it was left out). |
 | Constitution | v1.0.0 (Dec 21): six principles. `/speckit-clarify` and `/speckit-analyze` are required for every feature. `/speckit-checklist` is required for large features (001, 003) and optional for small ones; `plan.md` records which. |
+| AI | Anthropic API key provided; used only by the backend; the key lives only in `backend/.env`. |
+| Times | Stored in UTC (as in 001); shown to every user in Japan time (Asia/Tokyo, JST), whatever their computer's setting. "Today" (e.g. an overdue close date) is counted in JST. Date-only fields (e.g. close date) have no time zone. |
+| Currency | JPY is the main currency. From 003, every money amount is stored with a currency code (default and, for now, only choice: JPY), so multi-currency can be added later without changing tables. Confirm in 003's spec. |
+| Screen language | English for now. All API errors have fixed codes, so a later Japanese toggle can translate messages on the screen by code. |
 
 Foundation design decisions (details in `specs/001-foundation/`):
 
@@ -75,8 +89,19 @@ Foundation design decisions (details in `specs/001-foundation/`):
 | Setup: Spec Kit, README, CLAUDE.md, .gitignore, GitHub repo | Done, pushed (Dec 21) |
 | Constitution v1.0.0 | Written, reviewed (Dec 21) |
 | Environment | `.env` safety hook committed (98e2cd6). MySQL databases `tecnos_crm` and `tecnos_crm_test` (utf8mb4) exist, user `tecnos_app` has rights on both; `backend/.env` filled in by the developer. Branch `001-foundation` pushed (Dec 21) |
-| 001 Foundation | Spec, plan, checklist (39/39) and tasks (61) done; `/speckit-analyze` passed. Implementing in chunks, testing and committing after each. **Phase 1 Setup (T001–T004)**: done, committed (9dd1a17). **Phase 2 Foundational (T005–T023)**: done, committed (03d7fa7). **US1 + US2 (T024–T035)**: done, committed (e4b5175). **US3 + US4 (T036–T043)**: done, committed (8945317); browser checks M2 and M4 still to be done by the developer. Docs: contracts/api.md setup messages and two accepted risks in research.md (§5, §9) added. **US5 (T044–T053)**: done, committed (7363349); browser checks M5 and M6 still to be done by the developer. **US6 (T054–T056) + Polish (T057–T060)**: done, committed (a091916); 210 tests pass, frontend builds. **T061**: done Dec 21: the developer ran browser checks M1–M7 and all passed, including the timings (SC-001, SC-002); the SC-006 first-time-user check is **not done yet** and must be done before the presentation. **`/speckit-converge` (Dec 21): Converged**, no tasks added. Next: merge `001-foundation` into `main` (when the developer says so), then 002 Accounts + Contacts |
-| 002 – 007 | Not started |
+| 001 Foundation | Spec, plan, checklist (39/39) and tasks (61) done; `/speckit-analyze` passed. Implementing in chunks, testing and committing after each. **Phase 1 Setup (T001–T004)**: done, committed (9dd1a17). **Phase 2 Foundational (T005–T023)**: done, committed (03d7fa7). **US1 + US2 (T024–T035)**: done, committed (e4b5175). **US3 + US4 (T036–T043)**: done, committed (8945317); browser checks M2 and M4 still to be done by the developer. Docs: contracts/api.md setup messages and two accepted risks in research.md (§5, §9) added. **US5 (T044–T053)**: done, committed (7363349); browser checks M5 and M6 still to be done by the developer. **US6 (T054–T056) + Polish (T057–T060)**: done, committed (a091916); 210 tests pass, frontend builds. **T061**: done Dec 21: the developer ran browser checks M1–M7 and all passed, including the timings (SC-001, SC-002); the SC-006 first-time-user check is **not done yet** and must be done before the presentation. **`/speckit-converge` (Dec 21): Converged**, no tasks added. **Merged into `main` (Dec 21)** (c6470ca). SC-006 first-time-user check still open |
+| 002 Accounts + Contacts | Started Dec 21 on branch `002-accounts-contacts`. Spec done and clarified (4 questions: Contacts kept when their Account is deleted; owner changeable by editors to active users; field rules with full-width → half-width; fixed industry list). `/speckit-plan` done (Dec 21): plan, research, data model, contracts, quickstart; `/speckit-checklist` skipped (small feature). Plan reviewed; small document fixes (Dec 21): edit forms send owner / Account only when changed, inactive owner shown as "(inactive)", website scheme only at the start, dash characters in phone / postal code, no `passive_deletes`, M5 / M6 additions. `/speckit-tasks` done (Dec 21): 57 tasks in 5 phases (T001–T014 setup + foundational, T015–T028 Accounts + owners + "Accounts" sidebar entry, T029–T042 Contacts + "Contacts" sidebar entry, T043–T053 search + delete, T054–T057 polish and final checks). `/speckit-analyze` passed (Dec 21): 0 critical; all 13 findings fixed in the documents. **Phase 1 Setup + Foundational (T001–T014)**: done Dec 22, committed (97f4942): models, migration 0002, field rules, search helper, `/api/choices/*` (endpoints 20–22), fixtures, route check; 409 tests passed. **Phase 2 Accounts + owners + "Accounts" sidebar entry (T015–T028)**: done Dec 22, committed (f2a86c7): endpoints 10–13, `services/owners.py`, Accounts list / page / form, JST times, sidebar entry; 474 tests passed, frontend builds. The developer ran browser checks M1 (Accounts part), M2 (without search), M6 and M7: all passed. **Phase 3 Contacts + Account's Contacts section + "Contacts" sidebar entry (T029–T042)**: done Dec 22, committed (1ea9068): endpoints 15–18 (a Contact's `account` always checked through `visible_records`, one query per list), Contacts list / page / form, Contacts section on the Account page, sidebar entry, 001 quickstart M4 note; 543 tests passed, frontend builds. The developer ran browser checks M3 (with the SC-001 timing) and the full M1: both passed. **Phase 4 Search + delete (T043–T053)**: done Dec 22, committed (49ad7dc): `?q=` on endpoints 10 and 15 (applied after `visible_records`), endpoints 14 and 19 `DELETE` (204; the database's ON DELETE SET NULL keeps an Account's Contacts), search box on both lists, Delete on the Account page (count from its Contacts section) and the Contact page; 584 tests pass, frontend builds. SC-002 timing (500 Accounts, 1,000 Contacts, test database): Accounts search 0.014 s, Contacts search 0.016 s, Accounts full list 0.035 s, Contacts full list 0.071 s (limit 2 s). The developer ran browser checks M4 and M5: both passed. **Phase 5 Polish + final checks (T054–T057)**: done Dec 22, fixes committed (d242daf). Two phase 4 review fixes: the "every endpoint 10–22" spy check is now one parametrized test (one case per endpoint, each passes alone) instead of a shared set checked by a last test; on the Account page, Delete also works when the Contacts section fails to load (the question then gives no number). **T054** review: no problems found in the 002 backend files or screen text. **Independent review** (`/code-review high` + `/security-review` on the branch): 2 findings fixed (the Contact edit form now also sends an unchanged, non-empty `account_id`, so a save after its Account was deleted is refused next to the Account field; an Account deleted between the check and the commit gives the same 422 `account_id` instead of a 500) plus 1 security note fixed (`?account_id=` of an Account the user may not see answers `[]`, like an unknown one); research.md §1, §9, §13 updated. **T055**: 603 tests pass, `alembic current` = `0002 (head)`, frontend builds. **T056**: the developer ran M1, a final pass of M2–M7 and the "Account deleted while the Contact edit form is open" check: all passed. **M8 (SC-006, first-time user) still open**: to be done before the presentation. **T057**: this row. All 57 tasks done. **Commits**: phase 1 97f4942, phase 2 f2a86c7, phase 3 1ea9068, phase 4 49ad7dc, phase 5 fixes d242daf. **Next**: `/speckit-converge`, then merge into `main` when the developer says so; then 003 on Dec 23; then the `001-review-fixes` branch on Dec 24, before 004 |
+| 003 – 008 | Not started |
+
+**001 review findings (Dec 22)**
+
+- To fix on a separate branch `001-review-fixes`, after 002 is merged (planned Dec 24, before 004):
+  - (a) login blocking counted atomically (no lost updates, no 500 on the first insert);
+  - (b) a limit on wrong current-password attempts on My Password;
+  - (c) the logout race in `auth.jsx` that can loop between `/` and `/login`;
+  - (d) settings `JWT_EXPIRE_MINUTES` and the `LOGIN_*` limits must be at least 1;
+  - (e) delete expired `login_attempts` rows.
+- Accepted, already documented in 001 `research.md`: changing your own password keeps your other logins (§2, §3); blocking per email only (§5); the last-administrator race (§14).
 
 ## 7. Environment notes (Windows)
 

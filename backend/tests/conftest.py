@@ -9,14 +9,14 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, insert
 from sqlalchemy.orm import sessionmaker
 
 from app import clock as app_clock
 from app import security
 from app.config import ConfigError, get_settings
 from app.database import get_db
-from app.models import USER_TYPE_STANDARD, Base, User
+from app.models import USER_TYPE_STANDARD, Account, Base, Contact, User
 from tests.db_guard import check_test_database
 
 
@@ -111,6 +111,66 @@ def make_user(db):
         return user
 
     return _make_user
+
+
+@pytest.fixture
+def make_account(db, make_user):
+    """Create and save an Account: make_account(owner=None, name="...", ...).
+
+    The owner defaults to a new user. Values are saved exactly as given, without the field
+    rules (002 T009).
+    """
+    counter = itertools.count(1)
+
+    def _make_account(owner: User | None = None, **fields) -> Account:
+        n = next(counter)
+        fields.setdefault("name", f"Test Account {n}")
+        account = Account(owner_id=(owner or make_user()).id, **fields)
+        db.add(account)
+        db.commit()
+        db.refresh(account)
+        return account
+
+    return _make_account
+
+
+@pytest.fixture
+def make_contact(db, make_user):
+    """Create and save a Contact: make_contact(owner=None, account=None, last_name="...", ...).
+
+    The owner defaults to a new user; no Account unless one is given. Values are saved
+    exactly as given, without the field rules (002 T009).
+    """
+    counter = itertools.count(1)
+
+    def _make_contact(
+        owner: User | None = None, account: Account | None = None, **fields
+    ) -> Contact:
+        n = next(counter)
+        fields.setdefault("last_name", f"Test Contact {n}")
+        contact = Contact(
+            owner_id=(owner or make_user()).id,
+            account_id=account.id if account is not None else None,
+            **fields,
+        )
+        db.add(contact)
+        db.commit()
+        db.refresh(contact)
+        return contact
+
+    return _make_contact
+
+
+@pytest.fixture
+def bulk_insert(db):
+    """bulk_insert(Model, rows): insert many rows with ONE insert statement, then commit
+    (used by the SC-002 timing test). Each row is a dict of column values."""
+
+    def _bulk_insert(model, rows: list[dict]) -> None:
+        db.execute(insert(model), rows)
+        db.commit()
+
+    return _bulk_insert
 
 
 @pytest.fixture
