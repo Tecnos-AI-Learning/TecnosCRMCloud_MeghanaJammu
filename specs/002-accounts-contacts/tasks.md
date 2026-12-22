@@ -229,9 +229,9 @@ Manual: **M4**, **M5** (including deleting a Contact opened from an Account's pa
 **Independent Test**: full pytest run, frontend build, and the final M1 check.
 
 - [X] T054 Review the new backend files (`backend/app/models/`, `schemas/`, `services/`, `routers/` from this feature): no `from app.permissions import`, no permission rule outside `permissions.py`, no SQL built from strings, every list goes through `visible_records` before search / sort / filter, no per-row queries in the two lists; and check that all new screen text and file names use our own wording, with no Salesforce names (spec FR-021, constitution VI); fix anything found (constitution III, research.md §1)
-- [ ] T055 Full run: `uv run pytest` (all 001 and 002 tests, including the route check from T011 with all 13 endpoints 10–22 listed; SC-003, SC-007), `npm run build`, `uv run alembic current` = `0002 (head)`; fix any failure
-- [ ] T056 Developer runs the final manual checks in `specs/002-accounts-contacts/quickstart.md`: **M1** (sidebar as a standard user and as an administrator, current section, logged-out redirect; US6-6, US7) and a final pass of M2–M7; **M8** (SC-006, first-time user) may be done later but before the presentation
-- [ ] T057 Update section 6 "Status" of `PROJECT_CONTEXT.md`: 002 row with tasks done, commits per phase, test count, manual checks done / still open (M8), and the next step (`/speckit-converge`, then merge when the developer says so)
+- [X] T055 Full run: `uv run pytest` (all 001 and 002 tests, including the route check from T011 with all 13 endpoints 10–22 listed; SC-003, SC-007), `npm run build`, `uv run alembic current` = `0002 (head)`; fix any failure
+- [X] T056 Developer runs the final manual checks in `specs/002-accounts-contacts/quickstart.md`: **M1** (sidebar as a standard user and as an administrator, current section, logged-out redirect; US6-6, US7) and a final pass of M2–M7; **M8** (SC-006, first-time user) may be done later but before the presentation. *Done Dec 22: M1, M2–M7 and the "Account deleted while the Contact edit form is open" check all passed. **M8 still open**: to be done before the presentation.*
+- [X] T057 Update section 6 "Status" of `PROJECT_CONTEXT.md`: 002 row with tasks done, commits per phase, test count, manual checks done / still open (M8), and the next step (`/speckit-converge`, then merge when the developer says so)
 
 **End of phase 5: run and check**
 
