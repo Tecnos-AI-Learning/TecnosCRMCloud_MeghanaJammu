@@ -4,9 +4,11 @@
 import re
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
+from sqlalchemy.exc import IntegrityError
 
-from app.models import Contact
+from app.models import Account, Contact
+from app.services import contact_service
 
 API_TIME = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 VALIDATION = "validation_error"
@@ -184,6 +186,82 @@ def test_patch_with_unknown_account_is_refused(client, db, headers, make_account
     saved = _saved(db, contact.id)
     assert saved.account_id == account.id  # nothing changed
     assert saved.job_title == "Buyer"
+
+
+def test_patch_with_old_account_after_it_was_deleted_is_refused(
+    client, db, headers, make_account, make_contact
+):
+    """The edit form sends the unchanged, current Account (research.md §9). If that Account
+    was deleted while the form was open, the save is refused next to the Account field and
+    nothing else is saved (US2-6, spec Edge Cases)."""
+    account = make_account()
+    contact = make_contact(account=account, job_title="Buyer")
+    old_account_id = account.id
+    assert client.delete(f"/api/accounts/{old_account_id}", headers=headers).status_code == 204
+
+    response = client.patch(
+        f"/api/contacts/{contact.id}",
+        json={"account_id": old_account_id, "job_title": "Manager"},
+        headers=headers,
+    )
+    assert _field_error(response, "account_id") == ACCOUNT_MESSAGE
+    saved = _saved(db, contact.id)
+    assert saved.account_id is None  # cleared by the Account delete, not re-linked
+    assert saved.job_title == "Buyer"
+
+
+@pytest.mark.parametrize("method", ["POST", "PATCH"])
+def test_account_deleted_between_check_and_save_is_refused(
+    client, db, headers, make_account, make_contact, monkeypatch, TestSession, method
+):
+    """The Account passes _check_account and is deleted before the commit: the foreign key
+    fails, and the answer is 422 account_id, nothing saved (research.md §9)."""
+    account = make_account()
+    contact = make_contact(job_title="Buyer")
+    real_check = contact_service._check_account
+
+    def check_then_delete(db_, user, account_id):
+        real_check(db_, user, account_id)
+        with TestSession() as other:  # another user's request, in its own session
+            other.execute(delete(Account).where(Account.id == account_id))
+            other.commit()
+
+    monkeypatch.setattr(contact_service, "_check_account", check_then_delete)
+
+    if method == "POST":
+        response = client.post(
+            "/api/contacts", json={"last_name": "Tanaka", "account_id": account.id},
+            headers=headers,
+        )
+    else:
+        response = client.patch(
+            f"/api/contacts/{contact.id}",
+            json={"account_id": account.id, "job_title": "Manager"},
+            headers=headers,
+        )
+    assert _field_error(response, "account_id") == ACCOUNT_MESSAGE
+    assert _count(db) == 1  # only the existing Contact
+    saved = _saved(db, contact.id)
+    assert saved.account_id is None
+    assert saved.job_title == "Buyer"
+
+
+def test_other_integrity_error_is_raised_unchanged():
+    """Without an account_id in the request, an IntegrityError is not turned into 422."""
+
+    class FailingSession:
+        rolled_back = False
+
+        def commit(self):
+            raise IntegrityError("INSERT ...", {}, Exception("duplicate"))
+
+        def rollback(self):
+            self.rolled_back = True
+
+    session = FailingSession()
+    with pytest.raises(IntegrityError):
+        contact_service._commit(session, account_id_sent=False)
+    assert session.rolled_back
 
 
 # ---------------------------------------------------------------------------

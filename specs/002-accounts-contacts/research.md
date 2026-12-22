@@ -19,7 +19,10 @@ storage, Alembic, the test-database guard (§11) and `api.js` 401 handling (§15
     Account's Contacts section (`GET /api/contacts?account_id=`), and the Account choice
     (`GET /api/choices/accounts`) call `permissions.require(user, "read", type)` and then pass
     their `select` through `permissions.visible_records(user, type, query)` **before** search,
-    sort or the account filter is added.
+    sort or the account filter is added. `GET /api/contacts?account_id=` of an Account that
+    `visible_records(user, "account", ...)` does not return answers `[]`, exactly like an
+    unknown Account (FR-016); that check also gives the Account's name for the answers, so
+    the list still makes one `visible_records(..., "account", ...)` call.
   - **Checks on chosen values**: the Account chosen on a Contact must be found by
     `visible_records(user, "account", ...)`. The owner chosen on a record must be found by
     `visible_records(user, "user", ...)` and be active. If not, the request fails with a
@@ -201,11 +204,23 @@ storage, Alembic, the test-database guard (§11) and `api.js` 401 handling (§15
   …)`) or answers `422` with field `owner_id`: "Choose an active user as owner." When it is not
   sent, the owner is not touched, so a record whose owner was later deactivated can still be
   saved (spec Edge Cases). Changing an Account's owner does not change its Contacts' owners.
-- **Edit forms send only what changed for owner and Account**: the Account and Contact edit
-  forms send `owner_id` only when the user picked a different owner, and the Contact edit form
-  sends `account_id` only when the user picked a different Account (or removed it). Other fields
-  are sent as usual. So saving other fields never re-checks, and never changes, the owner or the
-  Account (spec US6-2, US6-7).
+- **What the edit forms send for owner and Account**: the Account and Contact edit forms send
+  `owner_id` only when the user picked a different owner, so saving other fields never
+  re-checks, and never changes, the owner (spec US6-2, US6-7). The Contact edit form sends
+  `account_id`:
+  - when the user picked a different Account (its id) or removed it (`null` for "No Account");
+  - also when the user left it unchanged and it is not empty (the Contact's current, visible
+    Account). So if that Account was deleted in the meantime, the save is refused with
+    "Choose an Account from the list." next to the Account field (spec Edge Cases, US2-6)
+    instead of quietly saving the Contact without an Account;
+  - **nothing** only when the Contact had no visible Account and the user left "No Account".
+    A link to an Account the user may not see (shown as `account: null`, §1) is then kept.
+  Other fields are sent as usual.
+- **Account deleted between the check and the save**: the service checks a sent `account_id`
+  through `visible_records` and then commits. If the Account is deleted in between, the
+  foreign key makes the commit fail with `IntegrityError`; when an `account_id` was set in that
+  request, the service rolls back and answers the same `422` field `account_id` "Choose an
+  Account from the list." Any other `IntegrityError` is raised unchanged (`500`).
 - **Current owner not in the list**: the owner choice (`GET /api/choices/owners`) lists active
   users only. If the record's current owner is not in it (deactivated), the edit form still
   shows the current owner as the selected option, labelled "<full name> (inactive)", taken from
@@ -254,11 +269,14 @@ storage, Alembic, the test-database guard (§11) and `api.js` 401 handling (§15
   `/accounts/...` pages as the current section (spec US7-3). Delete confirmation uses the
   browser's `window.confirm` with our own text. One `SearchBox` component is shared by both
   lists. No new npm packages.
-- **Owner and Account on the edit forms**: as in §9, the edit forms send `owner_id` and
-  `account_id` only when the user changed them, and the owner drop-down keeps showing a
-  deactivated current owner as "<full name> (inactive)". Because `account_id` is sent only when
-  changed, a link to an Account the user may not see (shown as `account: null`, §1, from 006)
-  is also kept when other fields are saved.
+- **Owner and Account on the edit forms**: as in §9, the edit forms send `owner_id` only when
+  the user changed it, and the owner drop-down keeps showing a deactivated current owner as
+  "<full name> (inactive)". The Contact edit form sends `account_id` when the user changed it
+  (`null` for "No Account") and also when it is unchanged and not empty, so a save with an
+  Account deleted in the meantime is refused (spec Edge Cases, US2-6). It sends nothing only
+  when the Contact had no visible Account and "No Account" was left, so a link to an Account
+  the user may not see (shown as `account: null`, §1, from 006) is kept when other fields are
+  saved.
 - **Back to the Account page after deleting a Contact** (spec US5-1): the Account's Contacts
   section opens a Contact with router state `{ fromAccountId }`, and the Contact page's delete
   uses it. Accepted rare path: after Account → Contact → Edit → Save → Delete, the user lands on

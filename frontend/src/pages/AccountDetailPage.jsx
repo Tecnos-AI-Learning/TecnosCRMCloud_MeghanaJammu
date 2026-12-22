@@ -21,8 +21,10 @@ export default function AccountDetailPage() {
 }
 
 // The confirmation text, e.g. "Delete Kobe Steel Works? 2 Contacts will be kept without an
-// Account." With no Contacts only the question is asked.
+// Account." With no Contacts only the question is asked. contactCount is null when the
+// Contacts section could not be loaded: then the question gives no number.
 function deleteQuestion(name, contactCount) {
+  if (contactCount === null) return `Delete ${name}? Its Contacts will be kept without an Account.`
   if (contactCount === 0) return `Delete ${name}?`
   const contacts = contactCount === 1 ? '1 Contact' : `${contactCount} Contacts`
   return `Delete ${name}? ${contacts} will be kept without an Account.`
@@ -33,8 +35,11 @@ function AccountDetail({ id }) {
   const [account, setAccount] = useState(null)
   const [error, setError] = useState(null)
   const [notFound, setNotFound] = useState(false)
-  // Number of Contacts in the Contacts section; null until that section has loaded.
+  // Number of Contacts in the Contacts section; null until that section has loaded, and
+  // still null if it failed to load.
   const [contactCount, setContactCount] = useState(null)
+  // True once the Contacts section has either loaded or failed: Delete waits for that.
+  const [contactsDone, setContactsDone] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState(null)
 
@@ -97,8 +102,9 @@ function AccountDetail({ id }) {
             type="button"
             className="btn btn-danger"
             onClick={handleDelete}
-            // The count in the question needs the Contacts section first.
-            disabled={contactCount === null || deleting}
+            // The count in the question needs the Contacts section first; if that section
+            // failed, Delete still works and the question gives no number.
+            disabled={!contactsDone || deleting}
           >
             Delete
           </button>
@@ -137,7 +143,14 @@ function AccountDetail({ id }) {
         </dl>
       </div>
 
-      <AccountContacts accountId={account.id} onLoaded={(list) => setContactCount(list.length)} />
+      <AccountContacts
+        accountId={account.id}
+        onLoaded={(list) => {
+          setContactCount(list.length)
+          setContactsDone(true)
+        }}
+        onFailed={() => setContactsDone(true)}
+      />
     </section>
   )
 }
@@ -146,8 +159,8 @@ function AccountDetail({ id }) {
 // that the user may see. A name opens the Contact's page with { fromAccountId } in the router
 // state, so its back link returns here. "New Contact" opens the form with this Account chosen.
 // onLoaded(list) passes the loaded list up to the page (for the count in the delete question),
-// so the list is loaded only once.
-function AccountContacts({ accountId, onLoaded }) {
+// so the list is loaded only once. onFailed() tells the page the section could not be loaded.
+function AccountContacts({ accountId, onLoaded, onFailed }) {
   const [contacts, setContacts] = useState(null)
   const [error, setError] = useState(null)
 
@@ -161,7 +174,9 @@ function AccountContacts({ accountId, onLoaded }) {
         onLoaded?.(list)
       })
       .catch((err) => {
-        if (!cancelled) setError(err.message)
+        if (cancelled) return
+        setError(err.message)
+        onFailed?.()
       })
     return () => {
       cancelled = true

@@ -5,10 +5,11 @@
 //   pre-selects that Account, but only if it is in the list.
 // - Edit only: the owner drop-down works as in AccountFormPage (a current owner who is not in
 //   the list is shown as "<full name> (inactive)").
-// - Edit: owner_id and account_id are sent ONLY when the user changed them (research.md §9,
-//   §13). Picking "No Account" after there was one sends account_id: null. A Contact whose
-//   Account the user may not see shows "No Account"; leaving it sends nothing, so the link
-//   is kept.
+// - Edit: owner_id is sent ONLY when the user changed it. account_id is sent when the user
+//   changed it ("No Account" sends null) AND when it is unchanged and not empty, so a save
+//   with an Account deleted in the meantime is refused next to the Account field (US2-6).
+//   It is left out only when the Contact had no visible Account and "No Account" was left:
+//   a Contact whose Account the user may not see then keeps that link (research.md §9, §13).
 // - Field problems are shown next to their field (account_id included); the general message
 //   at the top.
 // - After saving: back to the Account's page when opened with ?accountId= (US3-3), otherwise
@@ -153,7 +154,8 @@ function ContactForm({ id, fromAccountId }) {
     setSaving(true)
     const body = { ...form }
     if (isEdit) {
-      if (accountId !== initialAccountId) body.account_id = accountId ? Number(accountId) : null
+      // Left out only for "No Account" before and after (keeps a hidden link).
+      if (accountId || initialAccountId) body.account_id = accountId ? Number(accountId) : null
       if (ownerId !== String(contact.owner.id)) body.owner_id = Number(ownerId)
     } else if (accountId) {
       body.account_id = Number(accountId)

@@ -14,6 +14,7 @@ The owner is loaded together with the records (joinedload), so a list needs no q
 """
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from app import permissions
@@ -68,10 +69,27 @@ def to_out(db: Session, user: User, contact: Contact) -> ContactOut:
     return _to_out(contact, _visible_account_names(db, user, ids))
 
 
+def _account_error() -> AppError:
+    return AppError(422, *VALIDATION_ERROR, fields={"account_id": ACCOUNT_MESSAGE})
+
+
 def _check_account(db: Session, user: User, account_id: int) -> None:
     """A chosen Account must be one the user may see; otherwise 422 field account_id."""
     if not _visible_account_names(db, user, {account_id}):
-        raise AppError(422, *VALIDATION_ERROR, fields={"account_id": ACCOUNT_MESSAGE})
+        raise _account_error()
+
+
+def _commit(db: Session, account_id_sent: bool) -> None:
+    """Commit. If a chosen Account was deleted between _check_account and this commit, the
+    foreign key fails: answer 422 account_id as for any gone Account (US2-6, research.md §9).
+    Any other IntegrityError is raised unchanged."""
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        if account_id_sent:
+            raise _account_error() from None
+        raise
 
 
 # ---------------------------------------------------------------------------
@@ -85,10 +103,17 @@ def list_contacts(
     name, first name (any case; collation), then id (US2-4, US3-1, FR-010, FR-011). An
     unknown account_id simply matches nothing. With a search text, only Contacts whose
     first name, last name or "First Last" contains it (US4, FR-013); an empty or
-    spaces-only text means no filter."""
+    spaces-only text means no filter. An account_id of an Account the user may not see
+    gives [] too, so it looks like an unknown one (FR-016)."""
     permissions.require(user, "read", "contact")
     query = permissions.visible_records(user, "contact", select(Contact))
+    account_names = None
     if account_id is not None:
+        # The one visible_records(..., "account", ...) call of this list: it decides whether
+        # the Account may be seen and gives its name for every Contact of the result.
+        account_names = _visible_account_names(db, user, {account_id})
+        if not account_names:
+            return []
         query = query.where(Contact.account_id == account_id)
     condition = name_contains(
         [
@@ -104,8 +129,9 @@ def list_contacts(
         Contact.last_name, Contact.first_name, Contact.id
     )
     contacts = list(db.scalars(query))
-    ids = {c.account_id for c in contacts if c.account_id is not None}
-    account_names = _visible_account_names(db, user, ids)
+    if account_names is None:
+        ids = {c.account_id for c in contacts if c.account_id is not None}
+        account_names = _visible_account_names(db, user, ids)
     return [_to_out(contact, account_names) for contact in contacts]
 
 
@@ -130,7 +156,7 @@ def create_contact(db: Session, user: User, data: ContactCreate) -> Contact:
         _check_account(db, user, data.account_id)
     contact = Contact(**data.model_dump(), owner_id=user.id)
     db.add(contact)
-    db.commit()
+    _commit(db, account_id_sent=data.account_id is not None)
     db.refresh(contact)
     return contact
 
@@ -141,8 +167,9 @@ def update_contact(db: Session, user: User, contact_id: int, data: ContactUpdate
     Account the user may not see (US2-5). A sent owner_id is checked as for Accounts."""
     contact = get_contact(db, user, contact_id, "edit")
     changes = data.model_dump(exclude_unset=True)
+    account_id_sent = changes.get("account_id") is not None
 
-    if changes.get("account_id") is not None:
+    if account_id_sent:
         _check_account(db, user, changes["account_id"])
     if "owner_id" in changes:
         contact.owner = owners.check_new_owner(db, user, changes.pop("owner_id"))
@@ -150,7 +177,7 @@ def update_contact(db: Session, user: User, contact_id: int, data: ContactUpdate
     for name, value in changes.items():
         setattr(contact, name, value)
 
-    db.commit()
+    _commit(db, account_id_sent)
     db.refresh(contact)
     return contact
 
