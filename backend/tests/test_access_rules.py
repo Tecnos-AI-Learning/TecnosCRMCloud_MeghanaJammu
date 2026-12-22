@@ -3,11 +3,19 @@
 PROTECTED_ENDPOINTS is the full list of endpoints that need a login. Every new endpoint
 MUST be added here: US5 (T044) adds the five /api/users endpoints, US6 (T054) adds
 PUT /api/me/password, and later features add theirs.
+
+002 adds its endpoints (10 to 22) phase by phase, in the same phase as the endpoint itself:
+a path that does not exist yet would answer 404, not 401, so it cannot be listed early.
+test_every_api_route_is_listed fails as soon as an endpoint exists without being listed
+here (SC-003 "checked against the full list").
 """
 
 import pytest
 
 NOT_AUTHENTICATED = {"error": {"code": "not_authenticated", "message": "Please log in."}}
+
+# Routes that need no login (constitution III).
+PUBLIC_ROUTES = {("POST", "/api/auth/login"), ("GET", "/api/health")}
 
 # (method, path, json body or None)
 PROTECTED_ENDPOINTS = [
@@ -29,6 +37,10 @@ PROTECTED_ENDPOINTS = [
     ("GET", "/api/users/1", None),
     ("PATCH", "/api/users/1", {"full_name": "Changed"}),
     ("PUT", "/api/users/1/password", {"new_password": "brand-new-pass"}),
+    # 002 phase 1 (T010): drop-down lists, endpoints 20, 21, 22.
+    ("GET", "/api/choices/accounts", None),
+    ("GET", "/api/choices/owners", None),
+    ("GET", "/api/choices/industries", None),
 ]
 
 
@@ -68,3 +80,47 @@ def test_login_needs_no_login(client):
     )
     assert response.status_code == 401
     assert response.json()["error"]["code"] == "invalid_credentials"
+
+
+def _all_routes(routes):
+    """Every route of the app, as objects with .path, .methods and .path_regex.
+
+    FastAPI 0.168 keeps an included router as one wrapper entry in app.routes; its routes
+    (with the prefix already applied) come from effective_route_contexts(). Older versions
+    list the routes themselves. Both forms are handled.
+    """
+    for route in routes:
+        contexts = getattr(route, "effective_route_contexts", None)
+        if callable(contexts):
+            yield from contexts()
+        else:
+            yield route
+
+
+def test_every_api_route_is_listed():
+    """Every /api/... route and method except login and health has at least one
+    PROTECTED_ENDPOINTS entry with the same method whose path matches the route
+    (entries use real ids such as /api/users/1, routes use templates such as
+    /api/users/{user_id}) (002 T011, SC-003)."""
+    from app.main import app
+
+    checked = 0
+    missing = []
+    for route in _all_routes(app.routes):
+        path = getattr(route, "path", "")
+        methods = getattr(route, "methods", None)
+        if not path.startswith("/api/") or not methods:
+            continue
+        for method in sorted(methods - {"HEAD", "OPTIONS"}):
+            if (method, path) in PUBLIC_ROUTES:
+                continue
+            checked += 1
+            listed = any(
+                entry_method == method and route.path_regex.match(entry_path)
+                for entry_method, entry_path, _ in PROTECTED_ENDPOINTS
+            )
+            if not listed:
+                missing.append(f"{method} {path}")
+
+    assert checked > 0, "no /api routes were found; the check would prove nothing"
+    assert missing == [], f"endpoints missing from PROTECTED_ENDPOINTS: {missing}"
