@@ -308,6 +308,50 @@ a:hover {
   margin: 0;
 }
 
+/* Search box above a list (002). */
+.search-box {
+  display: flex;
+  gap: 0.5rem;
+  max-width: 560px;
+  margin-bottom: 1rem;
+}
+
+.search-box input {
+  flex: 1;
+  padding: 0.45rem 0.6rem;
+  font: inherit;
+  color: inherit;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.search-box input:focus {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 0;
+  border-color: var(--color-brand);
+}
+
+/* A button that looks like a link, e.g. "Clear search". */
+.link-button {
+  padding: 0;
+  font: inherit;
+  color: var(--color-brand);
+  background: none;
+  border: none;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.link-button:hover {
+  color: var(--color-brand-dark);
+}
+
+.header-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
 /* Records linked to the one on the page, e.g. an Account's Contacts (002). */
 .related-section {
   margin-top: 2rem;

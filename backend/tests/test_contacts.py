@@ -1,5 +1,5 @@
-"""Contacts: create, read, edit, list, the Account link and an Account's Contacts
-(spec US2, US3, FR-006 to FR-008, FR-010, FR-011, FR-022; contracts/api.md endpoints 15-18)."""
+"""Contacts: create, read, edit, list, delete, the Account link and an Account's Contacts
+(spec US2, US3, US5, FR-006 to FR-011, FR-022; contracts/api.md endpoints 15-19)."""
 
 import re
 
@@ -320,7 +320,7 @@ def test_get_returns_every_field_account_owner_and_times(
     assert API_TIME.match(body["updated_at"])
 
 
-@pytest.mark.parametrize("method", ["GET", "PATCH"])
+@pytest.mark.parametrize("method", ["GET", "PATCH", "DELETE"])
 def test_unknown_id_is_not_found(client, headers, method):
     response = client.request(
         method, "/api/contacts/999999", json={"job_title": "x"}, headers=headers
@@ -372,3 +372,41 @@ def test_new_contact_from_an_account_is_in_its_list(client, headers, make_accoun
     assert _ids(client.get(f"/api/contacts?account_id={account.id}", headers=headers)) == [
         created["id"]
     ]
+
+
+# ---------------------------------------------------------------------------
+# Delete (US5-1, US5-5, FR-009; phase 4, T045)
+
+
+def test_delete_contact(client, db, headers, make_account, make_contact):
+    """US5-1: 204 with an empty body; gone from the list and from its Account's Contacts;
+    the Account itself is unchanged."""
+    account = make_account(name="Kobe Steel Works", city="Kobe")
+    kept = make_contact(account=account, last_name="Abe")
+    contact = make_contact(account=account, last_name="Tanaka")
+    before = client.get(f"/api/accounts/{account.id}", headers=headers).json()
+
+    response = client.delete(f"/api/contacts/{contact.id}", headers=headers)
+    assert response.status_code == 204
+    assert response.content == b""
+
+    assert _ids(client.get("/api/contacts", headers=headers)) == [kept.id]
+    assert _ids(client.get(f"/api/contacts?account_id={account.id}", headers=headers)) == [
+        kept.id
+    ]
+    assert client.get(f"/api/accounts/{account.id}", headers=headers).json() == before
+    assert _count(db) == 1
+
+
+@pytest.mark.parametrize("method", ["GET", "PATCH", "DELETE"])
+def test_deleted_contact_is_not_found(client, db, headers, make_contact, method):
+    """US5-5: deleted by someone else in the meantime -> 404, and nothing is created."""
+    contact = make_contact(last_name="Tanaka")
+    assert client.delete(f"/api/contacts/{contact.id}", headers=headers).status_code == 204
+
+    response = client.request(
+        method, f"/api/contacts/{contact.id}", json={"last_name": "Again"}, headers=headers
+    )
+    assert response.status_code == 404
+    assert response.json() == NOT_FOUND
+    assert _count(db) == 0

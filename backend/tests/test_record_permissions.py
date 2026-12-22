@@ -4,7 +4,7 @@ US6-4, US6-5, FR-015 to FR-017, SC-004; contracts/api.md "Permission check"; res
 The module functions permissions.can / require / visible_records are replaced
 (monkeypatch) to record the calls, to refuse an action, or to hide records. This works
 because the app calls them through the module (`permissions.require(...)`).
-Phase 3 adds Contacts (15-18), phase 4 adds delete (14, 19).
+Phase 3 adds Contacts (15-18), phase 4 adds search and delete (14, 19).
 """
 
 import pytest
@@ -22,6 +22,10 @@ NOT_FOUND = {"error": {"code": "not_found", "message": "The requested item was n
 
 # The id column of each object type, for hide(type, ids).
 ID_COLUMNS = {"account": Account.id, "contact": Contact.id, "user": User.id}
+
+# Endpoint numbers (contracts/api.md) whose permission calls a spy test has checked; the
+# last test of this file requires all of 10-22 (SC-004, T046).
+SPIED_ENDPOINTS: set[int] = set()
 
 
 # ---------------------------------------------------------------------------
@@ -136,12 +140,14 @@ def test_10_list_accounts_calls(client, headers, spy):
     _assert_calls_include(
         spy, [("require", "read", "account"), ("visible_records", None, "account")]
     )
+    SPIED_ENDPOINTS.add(10)
 
 
 def test_11_create_account_calls(client, headers, spy):
     response = client.post("/api/accounts", json={"name": "Kobe"}, headers=headers)
     assert response.status_code == 201
     _assert_calls_include(spy, [("require", "create", "account")])
+    SPIED_ENDPOINTS.add(11)
 
 
 @pytest.mark.parametrize(("method", "action"), [("GET", "read"), ("PATCH", "edit")])
@@ -155,6 +161,7 @@ def test_12_13_one_account_calls_in_order(client, headers, make_account, spy, me
     required = ("require", action, "account")
     _assert_calls_include(spy, [visible, required])
     assert spy.index(visible) < spy.index(required)  # 404 is decided before 403
+    SPIED_ENDPOINTS.add({"GET": 12, "PATCH": 13}[method])
 
 
 def test_13_owner_change_checks_the_user_through_visible_records(
@@ -181,16 +188,19 @@ def test_20_account_choices_calls(client, headers, spy):
     _assert_calls_include(
         spy, [("require", "read", "account"), ("visible_records", None, "account")]
     )
+    SPIED_ENDPOINTS.add(20)
 
 
 def test_21_owner_choices_calls(client, headers, spy):
     assert client.get("/api/choices/owners", headers=headers).status_code == 200
     _assert_calls_include(spy, [("visible_records", None, "user")])
+    SPIED_ENDPOINTS.add(21)
 
 
 def test_22_industry_choices_needs_login_only(client, headers, spy):
     assert client.get("/api/choices/industries", headers=headers).status_code == 200
     assert spy == []  # login only, no permission function (contracts/api.md)
+    SPIED_ENDPOINTS.add(22)
 
 
 # ---------------------------------------------------------------------------
@@ -356,6 +366,7 @@ def test_15_list_contacts_calls(client, headers, spy, path):
     _assert_calls_include(
         spy, [("require", "read", "contact"), ("visible_records", None, "contact")]
     )
+    SPIED_ENDPOINTS.add(15)
 
 
 def test_16_create_contact_calls(client, headers, make_account, spy):
@@ -367,6 +378,7 @@ def test_16_create_contact_calls(client, headers, make_account, spy):
     _assert_calls_include(spy, [("require", "create", "contact"), VISIBLE_ACCOUNT])
     # the permission check comes before the chosen Account is looked at
     assert spy.index(("require", "create", "contact")) < spy.index(VISIBLE_ACCOUNT)
+    SPIED_ENDPOINTS.add(16)
 
 
 @pytest.mark.parametrize(("method", "action"), [("GET", "read"), ("PATCH", "edit")])
@@ -380,6 +392,7 @@ def test_17_18_one_contact_calls_in_order(client, headers, make_contact, spy, me
     required = ("require", action, "contact")
     _assert_calls_include(spy, [visible, required])
     assert spy.index(visible) < spy.index(required)  # 404 is decided before 403
+    SPIED_ENDPOINTS.add({"GET": 17, "PATCH": 18}[method])
 
 
 def test_18_account_change_checks_the_account_through_visible_records(
@@ -572,3 +585,93 @@ def test_patch_of_other_fields_keeps_a_hidden_account_link(
     saved = _saved_contact(db, contact.id)
     assert saved.account_id == hidden.id  # ... but still linked
     assert saved.job_title == "Buyer"
+
+
+# ===========================================================================
+# Search and delete, endpoints 10 / 15 with ?q= and 14 / 19 (phase 4, T046)
+
+DELETE_ENDPOINTS = {"account": 14, "contact": 19}
+
+
+@pytest.mark.parametrize(
+    ("path", "object_type"),
+    [("/api/accounts?q=kobe", "account"), ("/api/contacts?q=tana", "contact")],
+)
+def test_search_makes_the_list_calls(client, headers, spy, path, object_type):
+    assert client.get(path, headers=headers).status_code == 200
+    _assert_calls_include(
+        spy, [("require", "read", object_type), ("visible_records", None, object_type)]
+    )
+
+
+def _make(object_type, make_account, make_contact):
+    return make_account() if object_type == "account" else make_contact()
+
+
+def _exists(db, object_type, record_id):
+    db.rollback()  # new snapshot: MySQL REPEATABLE READ
+    model = Account if object_type == "account" else Contact
+    return db.get(model, record_id) is not None
+
+
+@pytest.mark.parametrize("object_type", ["account", "contact"])
+def test_14_19_delete_calls_in_order(
+    client, headers, make_account, make_contact, spy, object_type
+):
+    record = _make(object_type, make_account, make_contact)
+    response = client.delete(f"/api/{object_type}s/{record.id}", headers=headers)
+    assert response.status_code == 204
+    visible = ("visible_records", None, object_type)
+    required = ("require", "delete", object_type)
+    _assert_calls_include(spy, [visible, required])
+    assert spy.index(visible) < spy.index(required)  # 404 is decided before 403
+    SPIED_ENDPOINTS.add(DELETE_ENDPOINTS[object_type])
+
+
+@pytest.mark.parametrize("object_type", ["account", "contact"])
+def test_refused_delete_keeps_the_record(
+    client, db, headers, make_account, make_contact, refuse, object_type
+):
+    """US6-4: refusing delete -> 403 and the record still exists; reading still works."""
+    record = _make(object_type, make_account, make_contact)
+    refuse(object_type, "delete")
+    response = client.delete(f"/api/{object_type}s/{record.id}", headers=headers)
+    assert response.status_code == 403
+    assert response.json() == FORBIDDEN
+    assert _exists(db, object_type, record.id)
+    assert client.get(f"/api/{object_type}s/{record.id}", headers=headers).status_code == 200
+
+
+@pytest.mark.parametrize("object_type", ["account", "contact"])
+def test_hidden_record_cannot_be_deleted(
+    client, db, headers, make_account, make_contact, hide, object_type
+):
+    """US6-5: a record the user may not see -> 404, and it still exists."""
+    record = _make(object_type, make_account, make_contact)
+    hide(object_type, ids=[record.id])
+    response = client.delete(f"/api/{object_type}s/{record.id}", headers=headers)
+    assert response.status_code == 404
+    assert response.json() == NOT_FOUND
+    assert _exists(db, object_type, record.id)
+
+
+def test_account_delete_clears_hidden_contacts_too(
+    client, db, headers, make_account, make_contact, hide
+):
+    """The database clears account_id on every Contact of the deleted Account, also on a
+    Contact the user may not see (research.md §5, spec Edge Cases)."""
+    account = make_account()
+    hidden = make_contact(account=account)
+    hide("contact", ids=[hidden.id])
+    assert client.delete(f"/api/accounts/{account.id}", headers=headers).status_code == 204
+    assert _saved_contact(db, hidden.id).account_id is None
+
+
+# ---------------------------------------------------------------------------
+# Keep last: the spy saw every endpoint 10-22 (SC-004)
+
+
+def test_zz_spy_saw_every_endpoint():
+    """Every endpoint 10-22 had its permission calls checked by a spy test above. Runs
+    last in this file (pytest keeps file order); fails if one is missing or was skipped."""
+    assert sorted(set(range(10, 23)) - SPIED_ENDPOINTS) == []

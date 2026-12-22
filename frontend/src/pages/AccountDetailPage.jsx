@@ -1,9 +1,10 @@
-// An Account's page (/accounts/:id; US1-6, US3, FR-002, FR-011): every field, the owner's
-// full name and when it was created and last changed, in Japan time, then its Contacts
-// section. Delete comes in phase 4.
+// An Account's page (/accounts/:id; US1-6, US3, US5, FR-002, FR-004, FR-011): every field,
+// the owner's full name and when it was created and last changed, in Japan time, then its
+// Contacts section. "Delete" asks first, saying how many Contacts (of those the user may see,
+// research.md §5) will be kept without an Account.
 
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api.js'
 import RecordNotFound from '../components/RecordNotFound.jsx'
 import { contactFullName } from '../contactName.js'
@@ -19,10 +20,37 @@ export default function AccountDetailPage() {
   return <AccountDetail key={id} id={id} />
 }
 
+// The confirmation text, e.g. "Delete Kobe Steel Works? 2 Contacts will be kept without an
+// Account." With no Contacts only the question is asked.
+function deleteQuestion(name, contactCount) {
+  if (contactCount === 0) return `Delete ${name}?`
+  const contacts = contactCount === 1 ? '1 Contact' : `${contactCount} Contacts`
+  return `Delete ${name}? ${contacts} will be kept without an Account.`
+}
+
 function AccountDetail({ id }) {
+  const navigate = useNavigate()
   const [account, setAccount] = useState(null)
   const [error, setError] = useState(null)
   const [notFound, setNotFound] = useState(false)
+  // Number of Contacts in the Contacts section; null until that section has loaded.
+  const [contactCount, setContactCount] = useState(null)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState(null)
+
+  async function handleDelete() {
+    if (!window.confirm(deleteQuestion(account.name, contactCount))) return // US5-2
+    setDeleting(true)
+    setDeleteError(null)
+    try {
+      await api.del(`/accounts/${account.id}`)
+      navigate('/accounts')
+    } catch (err) {
+      // e.g. 403 from the central permission check, or 404 if already deleted.
+      setDeleteError(err.message)
+      setDeleting(false)
+    }
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -61,10 +89,23 @@ function AccountDetail({ id }) {
       </p>
       <div className="page-header">
         <h1>{account.name}</h1>
-        <Link to={`/accounts/${account.id}/edit`} className="btn btn-primary">
-          Edit
-        </Link>
+        <div className="header-actions">
+          <Link to={`/accounts/${account.id}/edit`} className="btn btn-primary">
+            Edit
+          </Link>
+          <button
+            type="button"
+            className="btn btn-danger"
+            onClick={handleDelete}
+            // The count in the question needs the Contacts section first.
+            disabled={contactCount === null || deleting}
+          >
+            Delete
+          </button>
+        </div>
       </div>
+
+      {deleteError && <p className="alert alert-error">{deleteError}</p>}
 
       <div className="card">
         <dl className="detail-grid">
@@ -96,7 +137,7 @@ function AccountDetail({ id }) {
         </dl>
       </div>
 
-      <AccountContacts accountId={account.id} />
+      <AccountContacts accountId={account.id} onLoaded={(list) => setContactCount(list.length)} />
     </section>
   )
 }
@@ -104,7 +145,9 @@ function AccountDetail({ id }) {
 // The Account's Contacts section (US3-1, US3-2, FR-011): the Contacts linked to this Account
 // that the user may see. A name opens the Contact's page with { fromAccountId } in the router
 // state, so its back link returns here. "New Contact" opens the form with this Account chosen.
-function AccountContacts({ accountId }) {
+// onLoaded(list) passes the loaded list up to the page (for the count in the delete question),
+// so the list is loaded only once.
+function AccountContacts({ accountId, onLoaded }) {
   const [contacts, setContacts] = useState(null)
   const [error, setError] = useState(null)
 
@@ -113,7 +156,9 @@ function AccountContacts({ accountId }) {
     api
       .get(`/contacts?account_id=${accountId}`)
       .then((list) => {
-        if (!cancelled) setContacts(list)
+        if (cancelled) return
+        setContacts(list)
+        onLoaded?.(list)
       })
       .catch((err) => {
         if (!cancelled) setError(err.message)

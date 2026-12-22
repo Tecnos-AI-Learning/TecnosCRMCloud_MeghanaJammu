@@ -1,9 +1,8 @@
-"""Contacts (spec US2, US3, US6; contracts/api.md endpoints 15-18; research.md §1).
+"""Contacts (spec US2, US3, US4, US5, US6; contracts/api.md endpoints 15-19; research.md §1).
 
 Every decision about who may do what is asked of the central module (app/permissions.py)
 through `permissions.<function>`, never decided here:
-- lists: require(read) and visible_records BEFORE the account_id filter and sorting
-  (and, in phase 4, search);
+- lists: require(read) and visible_records BEFORE the account_id filter, search and sorting;
 - one record: visible_records (no row -> 404 not_found), then require(action, record) -> 403,
   then the chosen account_id / owner_id -> 422 (contracts/api.md "Order of checks");
 - create: require(create); the owner is always the caller.
@@ -14,7 +13,7 @@ null (research.md §1). For a list that check is ONE query for all the Accounts 
 The owner is loaded together with the records (joinedload), so a list needs no query per row.
 """
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
 from app import permissions
@@ -25,6 +24,7 @@ from app.models.user import User
 from app.schemas.choices import AccountChoice, OwnerChoice
 from app.schemas.contact import ContactCreate, ContactOut, ContactUpdate
 from app.services import owners
+from app.services.search import name_contains
 
 ACCOUNT_MESSAGE = "Choose an Account from the list."
 
@@ -78,14 +78,28 @@ def _check_account(db: Session, user: User, account_id: int) -> None:
 # Endpoints
 
 
-def list_contacts(db: Session, user: User, account_id: int | None = None) -> list[ContactOut]:
+def list_contacts(
+    db: Session, user: User, account_id: int | None = None, q: str | None = None
+) -> list[ContactOut]:
     """Every Contact the user may see, optionally only those of one Account, sorted by last
     name, first name (any case; collation), then id (US2-4, US3-1, FR-010, FR-011). An
-    unknown account_id simply matches nothing."""
+    unknown account_id simply matches nothing. With a search text, only Contacts whose
+    first name, last name or "First Last" contains it (US4, FR-013); an empty or
+    spaces-only text means no filter."""
     permissions.require(user, "read", "contact")
     query = permissions.visible_records(user, "contact", select(Contact))
     if account_id is not None:
         query = query.where(Contact.account_id == account_id)
+    condition = name_contains(
+        [
+            Contact.first_name,
+            Contact.last_name,
+            func.concat(func.coalesce(Contact.first_name, ""), " ", Contact.last_name),
+        ],
+        q,
+    )
+    if condition is not None:
+        query = query.where(condition)
     query = query.options(joinedload(Contact.owner)).order_by(
         Contact.last_name, Contact.first_name, Contact.id
     )
@@ -139,3 +153,11 @@ def update_contact(db: Session, user: User, contact_id: int, data: ContactUpdate
     db.commit()
     db.refresh(contact)
     return contact
+
+
+def delete_contact(db: Session, user: User, contact_id: int) -> None:
+    """Delete one Contact (US5-1, FR-009): 404 when not visible, 403 when refused. Its
+    Account is not changed."""
+    contact = get_contact(db, user, contact_id, "delete")
+    db.delete(contact)
+    db.commit()

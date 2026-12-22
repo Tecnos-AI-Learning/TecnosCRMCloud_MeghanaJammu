@@ -1,8 +1,8 @@
-"""Accounts (spec US1, US6; contracts/api.md endpoints 10-13; research.md §1).
+"""Accounts (spec US1, US4, US5, US6; contracts/api.md endpoints 10-14; research.md §1).
 
 Every decision about who may do what is asked of the central module (app/permissions.py)
 through `permissions.<function>`, never decided here:
-- lists: require(read) and visible_records BEFORE sorting (and, in phase 4, search);
+- lists: require(read) and visible_records BEFORE search and sorting;
 - one record: visible_records (no row -> 404 not_found), then require(action, record) -> 403;
 - create: require(create); the owner is always the caller.
 The owner is loaded together with the records (joinedload), so a list needs no query per row.
@@ -17,13 +17,18 @@ from app.models.account import Account
 from app.models.user import User
 from app.schemas.account import AccountCreate, AccountUpdate
 from app.services import owners
+from app.services.search import name_contains
 
 
-def list_accounts(db: Session, user: User) -> list[Account]:
+def list_accounts(db: Session, user: User, q: str | None = None) -> list[Account]:
     """Every Account the user may see, sorted by name (any case; collation), then id, so
-    equal names keep their creation order (US1-4, FR-005)."""
+    equal names keep their creation order (US1-4, FR-005). With a search text, only names
+    containing it (US4, FR-013); an empty or spaces-only text means no filter."""
     permissions.require(user, "read", "account")
     query = permissions.visible_records(user, "account", select(Account))
+    condition = name_contains([Account.name], q)
+    if condition is not None:
+        query = query.where(condition)
     query = query.options(joinedload(Account.owner)).order_by(Account.name, Account.id)
     return list(db.scalars(query))
 
@@ -67,3 +72,12 @@ def update_account(db: Session, user: User, account_id: int, data: AccountUpdate
     db.commit()
     db.refresh(account)
     return account
+
+
+def delete_account(db: Session, user: User, account_id: int) -> None:
+    """Delete one Account (US5-3, US5-4, FR-004): 404 when not visible, 403 when refused.
+    Its Contacts are kept: the database's ON DELETE SET NULL clears their account_id in the
+    same statement, including Contacts the user may not see (research.md §5)."""
+    account = get_account(db, user, account_id, "delete")
+    db.delete(account)
+    db.commit()

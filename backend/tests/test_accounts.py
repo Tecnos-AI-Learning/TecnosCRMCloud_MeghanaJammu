@@ -1,5 +1,5 @@
-"""Accounts: create, read, edit, list (spec US1, FR-001 to FR-005, FR-022;
-contracts/api.md endpoints 10-13)."""
+"""Accounts: create, read, edit, list, delete (spec US1, US5, FR-001 to FR-005, FR-022;
+contracts/api.md endpoints 10-14)."""
 
 import re
 
@@ -10,6 +10,7 @@ from app.models import Account
 
 API_TIME = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 VALIDATION = "validation_error"
+NOT_FOUND = {"error": {"code": "not_found", "message": "The requested item was not found."}}
 
 ALL_FIELDS = {
     "name": "Kobe Steel Works",
@@ -264,10 +265,63 @@ def test_times_are_utc(client, headers, clock):
 # Unknown id
 
 
-@pytest.mark.parametrize("method", ["GET", "PATCH"])
+@pytest.mark.parametrize("method", ["GET", "PATCH", "DELETE"])
 def test_unknown_id_is_not_found(client, headers, method):
     response = client.request(method, "/api/accounts/999999", json={"city": "Kobe"}, headers=headers)
     assert response.status_code == 404
-    assert response.json() == {
-        "error": {"code": "not_found", "message": "The requested item was not found."}
-    }
+    assert response.json() == NOT_FOUND
+
+
+# ---------------------------------------------------------------------------
+# Delete (US5-3, US5-4, US5-5, FR-004; phase 4, T044)
+
+
+def test_delete_account_without_contacts(client, db, headers, make_account):
+    """US5-3: 204 with an empty body; gone from the list and the Account choices."""
+    kept = make_account(name="Osaka Foods")
+    account = make_account(name="Kobe Steel Works")
+
+    response = client.delete(f"/api/accounts/{account.id}", headers=headers)
+    assert response.status_code == 204
+    assert response.content == b""
+
+    listed = client.get("/api/accounts", headers=headers).json()
+    assert [item["id"] for item in listed] == [kept.id]
+    choices = client.get("/api/choices/accounts", headers=headers).json()
+    assert [item["id"] for item in choices] == [kept.id]
+    assert _count(db) == 1
+
+
+def test_delete_account_keeps_its_contacts_without_an_account(
+    client, headers, make_account, make_contact, make_user
+):
+    """US5-4: both Contacts (one owned by another user) still exist, with account null.
+    Checked through the API: the database cleared account_id, not the ORM (research.md §5)."""
+    account = make_account(name="Kobe Steel Works")
+    mine = make_contact(account=account, last_name="Tanaka")
+    theirs = make_contact(owner=make_user(), account=account, last_name="Tanabe")
+
+    response = client.delete(f"/api/accounts/{account.id}", headers=headers)
+    assert response.status_code == 204
+
+    for contact in (mine, theirs):
+        response = client.get(f"/api/contacts/{contact.id}", headers=headers)
+        assert response.status_code == 200
+        assert response.json()["account"] is None
+    listed = client.get("/api/contacts", headers=headers).json()
+    assert {item["id"] for item in listed} == {mine.id, theirs.id}
+    assert client.get(f"/api/contacts?account_id={account.id}", headers=headers).json() == []
+
+
+@pytest.mark.parametrize("method", ["GET", "PATCH", "DELETE"])
+def test_deleted_account_is_not_found(client, db, headers, make_account, method):
+    """US5-5: deleted by someone else in the meantime -> 404, and nothing is created."""
+    account = make_account(name="Kobe")
+    assert client.delete(f"/api/accounts/{account.id}", headers=headers).status_code == 204
+
+    response = client.request(
+        method, f"/api/accounts/{account.id}", json={"name": "Again"}, headers=headers
+    )
+    assert response.status_code == 404
+    assert response.json() == NOT_FOUND
+    assert _count(db) == 0

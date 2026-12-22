@@ -52,6 +52,11 @@ PROTECTED_ENDPOINTS = [
     ("POST", "/api/contacts", {"last_name": "Tanaka"}),
     ("GET", "/api/contacts/1", None),
     ("PATCH", "/api/contacts/1", {"last_name": "Changed"}),
+    # 002 phase 4 (T048): search and delete, endpoints 14 and 19 (and ?q= on 10 and 15).
+    ("GET", "/api/accounts?q=kobe", None),
+    ("GET", "/api/contacts?q=tana", None),
+    ("DELETE", "/api/accounts/1", None),
+    ("DELETE", "/api/contacts/1", None),
 ]
 
 

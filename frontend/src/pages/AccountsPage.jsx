@@ -1,18 +1,24 @@
-// The Accounts list (/accounts; US1-4, FR-005): the Accounts the user may see, sorted by
-// name by the server, each name linking to the Account's page.
+// The Accounts list (/accounts; US1-4, US4, FR-005, FR-013): the Accounts the user may see,
+// sorted by name by the server, each name linking to the Account's page. The search box
+// sends the trimmed text as ?q=; an empty search shows the full list.
 
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api.js'
+import SearchBox from '../components/SearchBox.jsx'
 
 export default function AccountsPage() {
   const [accounts, setAccounts] = useState(null)
   const [error, setError] = useState(null)
+  const [query, setQuery] = useState('')
 
   useEffect(() => {
     let cancelled = false
+    setAccounts(null)
+    setError(null)
+    const path = query ? `/accounts?q=${encodeURIComponent(query)}` : '/accounts'
     api
-      .get('/accounts')
+      .get(path)
       .then((list) => {
         if (!cancelled) setAccounts(list)
       })
@@ -23,7 +29,7 @@ export default function AccountsPage() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [query])
 
   return (
     <section>
@@ -34,11 +40,21 @@ export default function AccountsPage() {
         </Link>
       </div>
 
+      <SearchBox label="Search Accounts by name" value={query} onSearch={setQuery} />
+
       {error && <p className="alert alert-error">{error}</p>}
       {!error && accounts === null && <p className="muted">Loading…</p>}
 
-      {accounts && accounts.length === 0 && (
+      {accounts && accounts.length === 0 && !query && (
         <p className="muted">No Accounts yet. Use "New Account" to add the first one.</p>
+      )}
+      {accounts && accounts.length === 0 && query && (
+        <p className="muted">
+          No records match your search.{' '}
+          <button type="button" className="link-button" onClick={() => setQuery('')}>
+            Clear search
+          </button>
+        </p>
       )}
 
       {accounts && accounts.length > 0 && (
