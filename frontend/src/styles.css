@@ -303,8 +303,14 @@ a:hover {
   margin-bottom: 1rem;
 }
 
-.page-header h1 {
+.page-header h1,
+.page-header h2 {
   margin: 0;
+}
+
+/* Records linked to the one on the page, e.g. an Account's Contacts (002). */
+.related-section {
+  margin-top: 2rem;
 }
 
 .row-inactive td {

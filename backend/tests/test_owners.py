@@ -1,10 +1,10 @@
-"""Owners of Accounts (spec US6-1, US6-2, US6-7, US6-8, US6-9, SC-005, FR-014;
-research.md §9). Phase 3 adds the Contacts part."""
+"""Owners of Accounts and Contacts (spec US6-1, US6-2, US6-7, US6-8, US6-9, SC-005, FR-014;
+research.md §9)."""
 
 import pytest
 
 from app import permissions
-from app.models import Account
+from app.models import Account, Contact
 
 OWNER_MESSAGE = "Choose an active user as owner."
 
@@ -155,3 +155,101 @@ def test_owner_change_refused_without_edit_right(
         "error": {"code": "forbidden", "message": "You do not have permission to do this."}
     }
     assert _owner_id(db, account.id) == me.id
+
+
+# ===========================================================================
+# Contacts (phase 3, T031)
+
+
+def _contact_owner_id(db, contact_id):
+    db.rollback()  # new snapshot: MySQL REPEATABLE READ
+    return db.get(Contact, contact_id).owner_id
+
+
+def test_owner_id_in_contact_create_body_is_ignored(client, db, me, headers, make_user):
+    other = make_user()
+    response = client.post(
+        "/api/contacts", json={"last_name": "Tanaka", "owner_id": other.id}, headers=headers
+    )
+    assert response.status_code == 201
+    body = response.json()
+    assert body["owner"]["id"] == me.id
+    assert _contact_owner_id(db, body["id"]) == me.id
+
+
+def test_change_contact_owner(client, db, me, headers, make_contact, make_user):
+    new_owner = make_user(full_name="Ken Sato")
+    contact = make_contact(owner=me)
+    response = client.patch(
+        f"/api/contacts/{contact.id}", json={"owner_id": new_owner.id}, headers=headers
+    )
+    assert response.status_code == 200
+    assert response.json()["owner"] == {"id": new_owner.id, "full_name": "Ken Sato"}
+    assert _contact_owner_id(db, contact.id) == new_owner.id
+
+
+def test_inactive_contact_owner_is_refused(client, db, me, headers, make_contact, make_user):
+    inactive = make_user(is_active=False)
+    contact = make_contact(owner=me, job_title="Buyer")
+    response = client.patch(
+        f"/api/contacts/{contact.id}",
+        json={"owner_id": inactive.id, "job_title": "Manager"},
+        headers=headers,
+    )
+    assert response.status_code == 422
+    assert response.json()["error"]["fields"] == {"owner_id": OWNER_MESSAGE}
+    db.rollback()  # new snapshot: MySQL REPEATABLE READ
+    saved = db.get(Contact, contact.id)
+    assert saved.owner_id == me.id
+    assert saved.job_title == "Buyer"  # nothing changed
+
+
+def test_null_contact_owner_is_refused(client, db, me, headers, make_contact):
+    contact = make_contact(owner=me)
+    response = client.patch(
+        f"/api/contacts/{contact.id}", json={"owner_id": None}, headers=headers
+    )
+    assert response.status_code == 422
+    assert response.json()["error"]["fields"] == {"owner_id": "This field cannot be empty."}
+    assert _contact_owner_id(db, contact.id) == me.id
+
+
+def test_deactivated_contact_owner_is_still_shown_and_contact_editable(
+    client, db, headers, make_contact, make_user
+):
+    owner = make_user(full_name="Ken Sato")
+    contact = make_contact(owner=owner)
+    owner.is_active = False
+    db.commit()
+
+    body = client.get(f"/api/contacts/{contact.id}", headers=headers).json()
+    assert body["owner"] == {"id": owner.id, "full_name": "Ken Sato"}
+
+    response = client.patch(
+        f"/api/contacts/{contact.id}", json={"phone": "078-123-4567"}, headers=headers
+    )
+    assert response.status_code == 200
+    assert response.json()["phone"] == "078-123-4567"
+    assert response.json()["owner"]["id"] == owner.id
+    assert _contact_owner_id(db, contact.id) == owner.id
+
+    listed = client.get("/api/contacts", headers=headers).json()
+    assert listed[0]["owner"] == {"id": owner.id, "full_name": "Ken Sato"}
+
+
+def test_changing_account_owner_keeps_its_contacts_owners(
+    client, db, me, headers, make_account, make_contact, make_user
+):
+    """FR-014: an Account's owner and its Contacts' owners are independent."""
+    contact_owner = make_user()
+    new_account_owner = make_user()
+    account = make_account(owner=me)
+    first = make_contact(owner=contact_owner, account=account)
+    second = make_contact(owner=me, account=account)
+
+    response = client.patch(
+        f"/api/accounts/{account.id}", json={"owner_id": new_account_owner.id}, headers=headers
+    )
+    assert response.status_code == 200
+    assert _contact_owner_id(db, first.id) == contact_owner.id
+    assert _contact_owner_id(db, second.id) == me.id

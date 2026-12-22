@@ -6,6 +6,9 @@ import RequireLogin from './components/RequireLogin.jsx'
 import AccountDetailPage from './pages/AccountDetailPage.jsx'
 import AccountFormPage from './pages/AccountFormPage.jsx'
 import AccountsPage from './pages/AccountsPage.jsx'
+import ContactDetailPage from './pages/ContactDetailPage.jsx'
+import ContactFormPage from './pages/ContactFormPage.jsx'
+import ContactsPage from './pages/ContactsPage.jsx'
 import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import MyPasswordPage from './pages/MyPasswordPage.jsx'
@@ -33,6 +36,11 @@ export default function App() {
             <Route path="accounts/new" element={<AccountFormPage />} />
             <Route path="accounts/:id" element={<AccountDetailPage />} />
             <Route path="accounts/:id/edit" element={<AccountFormPage />} />
+            {/* 002: Contacts, every logged-in user (the API asks the permission check) */}
+            <Route path="contacts" element={<ContactsPage />} />
+            <Route path="contacts/new" element={<ContactFormPage />} />
+            <Route path="contacts/:id" element={<ContactDetailPage />} />
+            <Route path="contacts/:id/edit" element={<ContactFormPage />} />
             {/* US5: administrators only (FR-013) */}
             <Route
               path="users"

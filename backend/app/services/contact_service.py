@@ -1,0 +1,141 @@
+"""Contacts (spec US2, US3, US6; contracts/api.md endpoints 15-18; research.md §1).
+
+Every decision about who may do what is asked of the central module (app/permissions.py)
+through `permissions.<function>`, never decided here:
+- lists: require(read) and visible_records BEFORE the account_id filter and sorting
+  (and, in phase 4, search);
+- one record: visible_records (no row -> 404 not_found), then require(action, record) -> 403,
+  then the chosen account_id / owner_id -> 422 (contracts/api.md "Order of checks");
+- create: require(create); the owner is always the caller.
+
+A Contact's `account` in every answer comes from visible_records(user, "account", ...), never
+straight from the Contact.account relationship: an Account the user may not see is shown as
+null (research.md §1). For a list that check is ONE query for all the Accounts of the result.
+The owner is loaded together with the records (joinedload), so a list needs no query per row.
+"""
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session, joinedload
+
+from app import permissions
+from app.errors import NOT_FOUND, VALIDATION_ERROR, AppError
+from app.models.account import Account
+from app.models.contact import Contact
+from app.models.user import User
+from app.schemas.choices import AccountChoice, OwnerChoice
+from app.schemas.contact import ContactCreate, ContactOut, ContactUpdate
+from app.services import owners
+
+ACCOUNT_MESSAGE = "Choose an Account from the list."
+
+
+# ---------------------------------------------------------------------------
+# Visible Accounts for the `account` object
+
+
+def _visible_account_names(db: Session, user: User, account_ids: set[int]) -> dict[int, str]:
+    """{id: name} of the given Accounts that the user may see, in ONE query."""
+    if not account_ids:
+        return {}
+    query = permissions.visible_records(
+        user, "account", select(Account.id, Account.name).where(Account.id.in_(account_ids))
+    )
+    return {row.id: row.name for row in db.execute(query)}
+
+
+def _to_out(contact: Contact, account_names: dict[int, str]) -> ContactOut:
+    """The Contact object, with `account` set only for a visible Account."""
+    account = None
+    if contact.account_id is not None and contact.account_id in account_names:
+        account = AccountChoice(id=contact.account_id, name=account_names[contact.account_id])
+    return ContactOut(
+        id=contact.id,
+        first_name=contact.first_name,
+        last_name=contact.last_name,
+        email=contact.email,
+        phone=contact.phone,
+        job_title=contact.job_title,
+        account=account,
+        owner=OwnerChoice.model_validate(contact.owner),
+        created_at=contact.created_at,
+        updated_at=contact.updated_at,
+    )
+
+
+def to_out(db: Session, user: User, contact: Contact) -> ContactOut:
+    """The answer for one Contact (endpoints 16, 17, 18)."""
+    ids = {contact.account_id} if contact.account_id is not None else set()
+    return _to_out(contact, _visible_account_names(db, user, ids))
+
+
+def _check_account(db: Session, user: User, account_id: int) -> None:
+    """A chosen Account must be one the user may see; otherwise 422 field account_id."""
+    if not _visible_account_names(db, user, {account_id}):
+        raise AppError(422, *VALIDATION_ERROR, fields={"account_id": ACCOUNT_MESSAGE})
+
+
+# ---------------------------------------------------------------------------
+# Endpoints
+
+
+def list_contacts(db: Session, user: User, account_id: int | None = None) -> list[ContactOut]:
+    """Every Contact the user may see, optionally only those of one Account, sorted by last
+    name, first name (any case; collation), then id (US2-4, US3-1, FR-010, FR-011). An
+    unknown account_id simply matches nothing."""
+    permissions.require(user, "read", "contact")
+    query = permissions.visible_records(user, "contact", select(Contact))
+    if account_id is not None:
+        query = query.where(Contact.account_id == account_id)
+    query = query.options(joinedload(Contact.owner)).order_by(
+        Contact.last_name, Contact.first_name, Contact.id
+    )
+    contacts = list(db.scalars(query))
+    ids = {c.account_id for c in contacts if c.account_id is not None}
+    account_names = _visible_account_names(db, user, ids)
+    return [_to_out(contact, account_names) for contact in contacts]
+
+
+def get_contact(db: Session, user: User, contact_id: int, action: str) -> Contact:
+    """One Contact: 404 when the user may not see it (or it does not exist), then
+    require(action) -> 403 (contracts/api.md "Order of checks")."""
+    query = permissions.visible_records(
+        user, "contact", select(Contact).where(Contact.id == contact_id)
+    )
+    contact = db.scalar(query.options(joinedload(Contact.owner)))
+    if contact is None:
+        raise AppError(404, *NOT_FOUND)
+    permissions.require(user, action, "contact", contact)
+    return contact
+
+
+def create_contact(db: Session, user: User, data: ContactCreate) -> Contact:
+    """A new Contact owned by the caller (US2-1, US6-1). The fields are already checked; a
+    chosen Account must be visible (US2-6)."""
+    permissions.require(user, "create", "contact")
+    if data.account_id is not None:
+        _check_account(db, user, data.account_id)
+    contact = Contact(**data.model_dump(), owner_id=user.id)
+    db.add(contact)
+    db.commit()
+    db.refresh(contact)
+    return contact
+
+
+def update_contact(db: Session, user: User, contact_id: int, data: ContactUpdate) -> Contact:
+    """Change only the fields that were sent (FR-008). account_id is checked only when it
+    is sent and not null; null removes the Account; without it the link stays, even to an
+    Account the user may not see (US2-5). A sent owner_id is checked as for Accounts."""
+    contact = get_contact(db, user, contact_id, "edit")
+    changes = data.model_dump(exclude_unset=True)
+
+    if changes.get("account_id") is not None:
+        _check_account(db, user, changes["account_id"])
+    if "owner_id" in changes:
+        contact.owner = owners.check_new_owner(db, user, changes.pop("owner_id"))
+
+    for name, value in changes.items():
+        setattr(contact, name, value)
+
+    db.commit()
+    db.refresh(contact)
+    return contact

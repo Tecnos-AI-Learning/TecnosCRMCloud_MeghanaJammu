@@ -46,6 +46,12 @@ PROTECTED_ENDPOINTS = [
     ("POST", "/api/accounts", {"name": "Kobe Steel Works"}),
     ("GET", "/api/accounts/1", None),
     ("PATCH", "/api/accounts/1", {"name": "Changed"}),
+    # 002 phase 3 (T035): Contacts, endpoints 15-18.
+    ("GET", "/api/contacts", None),
+    ("GET", "/api/contacts?account_id=1", None),
+    ("POST", "/api/contacts", {"last_name": "Tanaka"}),
+    ("GET", "/api/contacts/1", None),
+    ("PATCH", "/api/contacts/1", {"last_name": "Changed"}),
 ]
 
 

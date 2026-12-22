@@ -1,5 +1,5 @@
-"""Every Account action and list asks the central permission check (spec US6-3, US6-4, US6-5,
-FR-015 to FR-017, SC-004; contracts/api.md "Permission check"; research.md §1).
+"""Every Account and Contact action and list asks the central permission check (spec US6-3,
+US6-4, US6-5, FR-015 to FR-017, SC-004; contracts/api.md "Permission check"; research.md §1).
 
 The module functions permissions.can / require / visible_records are replaced
 (monkeypatch) to record the calls, to refuse an action, or to hide records. This works
@@ -11,7 +11,7 @@ import pytest
 from sqlalchemy import false, func, select
 
 from app import permissions
-from app.models import Account, User
+from app.models import Account, Contact, User
 
 REAL_CAN = permissions.can
 REAL_REQUIRE = permissions.require
@@ -21,7 +21,7 @@ FORBIDDEN = {"error": {"code": "forbidden", "message": "You do not have permissi
 NOT_FOUND = {"error": {"code": "not_found", "message": "The requested item was not found."}}
 
 # The id column of each object type, for hide(type, ids).
-ID_COLUMNS = {"account": Account.id, "user": User.id}
+ID_COLUMNS = {"account": Account.id, "contact": Contact.id, "user": User.id}
 
 
 # ---------------------------------------------------------------------------
@@ -308,3 +308,267 @@ def test_hidden_user_is_refused_as_owner(client, db, me, headers, make_account, 
     assert response.json()["error"]["fields"] == {"owner_id": "Choose an active user as owner."}
     db.rollback()  # new snapshot: MySQL REPEATABLE READ
     assert db.get(Account, account.id).owner_id == me.id
+
+
+# ===========================================================================
+# Contacts, endpoints 15-18 (phase 3, T032)
+
+ACCOUNT_MESSAGE = "Choose an Account from the list."
+VISIBLE_ACCOUNT = ("visible_records", None, "account")
+
+
+def _count_contacts(db):
+    db.rollback()  # new snapshot: MySQL REPEATABLE READ
+    return db.scalar(select(func.count()).select_from(Contact))
+
+
+def _saved_contact(db, contact_id):
+    db.rollback()  # new snapshot: MySQL REPEATABLE READ
+    return db.get(Contact, contact_id)
+
+
+def test_active_user_may_do_everything_with_contacts(
+    client, headers, make_account, make_contact, make_user
+):
+    other = make_user()
+    account = make_account(owner=other)
+    theirs = make_contact(owner=other, account=account, last_name="Theirs")
+
+    response = client.post(
+        "/api/contacts", json={"last_name": "Mine", "account_id": account.id}, headers=headers
+    )
+    assert response.status_code == 201
+    listed = client.get("/api/contacts", headers=headers).json()
+    assert {item["last_name"] for item in listed} == {"Mine", "Theirs"}
+    assert client.get(f"/api/contacts/{theirs.id}", headers=headers).status_code == 200
+    response = client.patch(
+        f"/api/contacts/{theirs.id}", json={"job_title": "Buyer"}, headers=headers
+    )
+    assert response.status_code == 200
+
+
+# (b) Every endpoint makes the calls listed in contracts/api.md (SC-004)
+
+
+@pytest.mark.parametrize("path", ["/api/contacts", "/api/contacts?account_id=1"])
+def test_15_list_contacts_calls(client, headers, spy, path):
+    assert client.get(path, headers=headers).status_code == 200
+    _assert_calls_include(
+        spy, [("require", "read", "contact"), ("visible_records", None, "contact")]
+    )
+
+
+def test_16_create_contact_calls(client, headers, make_account, spy):
+    account = make_account()
+    response = client.post(
+        "/api/contacts", json={"last_name": "Tanaka", "account_id": account.id}, headers=headers
+    )
+    assert response.status_code == 201
+    _assert_calls_include(spy, [("require", "create", "contact"), VISIBLE_ACCOUNT])
+    # the permission check comes before the chosen Account is looked at
+    assert spy.index(("require", "create", "contact")) < spy.index(VISIBLE_ACCOUNT)
+
+
+@pytest.mark.parametrize(("method", "action"), [("GET", "read"), ("PATCH", "edit")])
+def test_17_18_one_contact_calls_in_order(client, headers, make_contact, spy, method, action):
+    contact = make_contact()
+    response = client.request(
+        method, f"/api/contacts/{contact.id}", json={"job_title": "Buyer"}, headers=headers
+    )
+    assert response.status_code == 200
+    visible = ("visible_records", None, "contact")
+    required = ("require", action, "contact")
+    _assert_calls_include(spy, [visible, required])
+    assert spy.index(visible) < spy.index(required)  # 404 is decided before 403
+
+
+def test_18_account_change_checks_the_account_through_visible_records(
+    client, headers, make_account, make_contact, spy
+):
+    contact = make_contact()
+    account = make_account()
+    response = client.patch(
+        f"/api/contacts/{contact.id}", json={"account_id": account.id}, headers=headers
+    )
+    assert response.status_code == 200
+    required = ("require", "edit", "contact")
+    _assert_calls_include(spy, [required, VISIBLE_ACCOUNT])
+    assert spy.index(required) < spy.index(VISIBLE_ACCOUNT)
+
+
+def test_18_owner_change_checks_the_user_through_visible_records(
+    client, headers, make_contact, make_user, spy
+):
+    contact = make_contact()
+    new_owner = make_user()
+    response = client.patch(
+        f"/api/contacts/{contact.id}", json={"owner_id": new_owner.id}, headers=headers
+    )
+    assert response.status_code == 200
+    _assert_calls_include(
+        spy,
+        [
+            ("visible_records", None, "contact"),
+            ("require", "edit", "contact"),
+            ("visible_records", None, "user"),
+        ],
+    )
+
+
+def test_15_list_checks_accounts_with_one_query(
+    client, headers, make_account, make_contact, spy
+):
+    """5 Contacts linked to 3 different Accounts: the visible Accounts are worked out with
+    ONE visible_records(..., "account", ...) call, not one per row (research.md §1)."""
+    accounts = [make_account() for _ in range(3)]
+    for n in range(5):
+        make_contact(account=accounts[n % 3])
+
+    listed = client.get("/api/contacts", headers=headers).json()
+    assert len(listed) == 5
+    assert all(item["account"] is not None for item in listed)
+    assert spy.count(VISIBLE_ACCOUNT) == 1
+
+
+# (c) Refusing "contact": 403 and nothing changed (US6-4)
+
+
+def test_refused_contact_list(client, headers, make_account, refuse):
+    account = make_account()
+    refuse("contact")
+    for path in ["/api/contacts", f"/api/contacts?account_id={account.id}"]:
+        response = client.get(path, headers=headers)
+        assert response.status_code == 403
+        assert response.json() == FORBIDDEN
+
+
+def test_refused_contact_create(client, db, headers, refuse):
+    refuse("contact")
+    response = client.post("/api/contacts", json={"last_name": "Tanaka"}, headers=headers)
+    assert response.status_code == 403
+    assert response.json() == FORBIDDEN
+    assert _count_contacts(db) == 0
+
+
+def test_refused_contact_read(client, headers, make_contact, refuse):
+    contact = make_contact()
+    refuse("contact")
+    response = client.get(f"/api/contacts/{contact.id}", headers=headers)
+    assert response.status_code == 403
+    assert response.json() == FORBIDDEN
+
+
+def test_refused_contact_edit(client, db, headers, make_contact, refuse):
+    contact = make_contact(last_name="Tanaka")
+    refuse("contact")
+    response = client.patch(
+        f"/api/contacts/{contact.id}", json={"last_name": "Changed"}, headers=headers
+    )
+    assert response.status_code == 403
+    assert response.json() == FORBIDDEN
+    assert _saved_contact(db, contact.id).last_name == "Tanaka"
+
+
+def test_refused_contact_edit_comes_before_the_account_check(
+    client, db, headers, make_contact, refuse
+):
+    """Order of checks: require (403) before the chosen account_id (422)."""
+    contact = make_contact()
+    refuse("contact", "edit")
+    response = client.patch(
+        f"/api/contacts/{contact.id}", json={"account_id": 999999}, headers=headers
+    )
+    assert response.status_code == 403
+
+
+# (d) Hidden Contacts: not listed, 404 when opened (US6-5, FR-016)
+
+
+def test_hidden_contacts_are_left_out_of_lists(client, headers, make_account, make_contact, hide):
+    account = make_account()
+    shown = make_contact(account=account)
+    hidden = make_contact(account=account)
+    hide("contact", ids=[hidden.id])
+
+    assert [item["id"] for item in client.get("/api/contacts", headers=headers).json()] == [
+        shown.id
+    ]
+    section = client.get(f"/api/contacts?account_id={account.id}", headers=headers).json()
+    assert [item["id"] for item in section] == [shown.id]
+
+
+def test_hiding_every_contact_gives_empty_lists(client, headers, make_account, make_contact, hide):
+    account = make_account()
+    make_contact(account=account)
+    hide("contact")
+    assert client.get("/api/contacts", headers=headers).json() == []
+    assert client.get(f"/api/contacts?account_id={account.id}", headers=headers).json() == []
+
+
+@pytest.mark.parametrize("method", ["GET", "PATCH"])
+def test_hidden_contact_is_not_found(client, db, headers, make_contact, hide, method):
+    contact = make_contact(last_name="Hidden")
+    hide("contact", ids=[contact.id])
+    response = client.request(
+        method, f"/api/contacts/{contact.id}", json={"last_name": "Changed"}, headers=headers
+    )
+    assert response.status_code == 404
+    assert response.json() == NOT_FOUND
+    assert _saved_contact(db, contact.id).last_name == "Hidden"
+
+
+# Hidden Accounts: shown as account null, refused as a choice, hidden link kept (research.md §1)
+
+
+def test_hidden_account_is_null_in_list_and_page(
+    client, headers, make_account, make_contact, hide
+):
+    shown = make_account(name="Shown")
+    hidden = make_account(name="Hidden")
+    with_shown = make_contact(account=shown, last_name="A")
+    with_hidden = make_contact(account=hidden, last_name="B")
+    hide("account", ids=[hidden.id])
+
+    listed = {item["id"]: item for item in client.get("/api/contacts", headers=headers).json()}
+    assert listed[with_shown.id]["account"] == {"id": shown.id, "name": "Shown"}
+    assert listed[with_hidden.id]["account"] is None
+
+    body = client.get(f"/api/contacts/{with_hidden.id}", headers=headers).json()
+    assert body["account"] is None
+
+
+def test_hidden_account_cannot_be_chosen(client, db, headers, make_account, make_contact, hide):
+    hidden = make_account()
+    contact = make_contact()
+    hide("account", ids=[hidden.id])
+
+    response = client.post(
+        "/api/contacts", json={"last_name": "Tanaka", "account_id": hidden.id}, headers=headers
+    )
+    assert response.status_code == 422
+    assert response.json()["error"]["fields"] == {"account_id": ACCOUNT_MESSAGE}
+    assert _count_contacts(db) == 1  # only the existing one
+
+    response = client.patch(
+        f"/api/contacts/{contact.id}", json={"account_id": hidden.id}, headers=headers
+    )
+    assert response.status_code == 422
+    assert response.json()["error"]["fields"] == {"account_id": ACCOUNT_MESSAGE}
+    assert _saved_contact(db, contact.id).account_id is None
+
+
+def test_patch_of_other_fields_keeps_a_hidden_account_link(
+    client, db, headers, make_account, make_contact, hide
+):
+    hidden = make_account()
+    contact = make_contact(account=hidden)
+    hide("account", ids=[hidden.id])
+
+    response = client.patch(
+        f"/api/contacts/{contact.id}", json={"job_title": "Buyer"}, headers=headers
+    )
+    assert response.status_code == 200
+    assert response.json()["account"] is None  # not shown ...
+    saved = _saved_contact(db, contact.id)
+    assert saved.account_id == hidden.id  # ... but still linked
+    assert saved.job_title == "Buyer"

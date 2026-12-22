@@ -1,11 +1,12 @@
-// An Account's page (/accounts/:id; US1-6, FR-002): every field, the owner's full name and
-// when it was created and last changed, in Japan time. The Contacts section and Delete come
-// in later phases.
+// An Account's page (/accounts/:id; US1-6, US3, FR-002, FR-011): every field, the owner's
+// full name and when it was created and last changed, in Japan time, then its Contacts
+// section. Delete comes in phase 4.
 
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api.js'
 import RecordNotFound from '../components/RecordNotFound.jsx'
+import { contactFullName } from '../contactName.js'
 import { formatDateTime } from '../dates.js'
 
 // A record id is a positive whole number: /accounts/abc is not an Account.
@@ -94,7 +95,74 @@ function AccountDetail({ id }) {
           <Detail label="Last changed" value={formatDateTime(account.updated_at)} />
         </dl>
       </div>
+
+      <AccountContacts accountId={account.id} />
     </section>
+  )
+}
+
+// The Account's Contacts section (US3-1, US3-2, FR-011): the Contacts linked to this Account
+// that the user may see. A name opens the Contact's page with { fromAccountId } in the router
+// state, so its back link returns here. "New Contact" opens the form with this Account chosen.
+function AccountContacts({ accountId }) {
+  const [contacts, setContacts] = useState(null)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    let cancelled = false
+    api
+      .get(`/contacts?account_id=${accountId}`)
+      .then((list) => {
+        if (!cancelled) setContacts(list)
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.message)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [accountId])
+
+  return (
+    <div className="related-section">
+      <div className="page-header">
+        <h2>Contacts</h2>
+        <Link to={`/contacts/new?accountId=${accountId}`} className="btn btn-primary">
+          New Contact
+        </Link>
+      </div>
+
+      {error && <p className="alert alert-error">{error}</p>}
+      {!error && contacts === null && <p className="muted">Loading…</p>}
+      {contacts && contacts.length === 0 && <p className="muted">No Contacts yet.</p>}
+
+      {contacts && contacts.length > 0 && (
+        <table className="data-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Job title</th>
+              <th>Email</th>
+              <th>Phone</th>
+            </tr>
+          </thead>
+          <tbody>
+            {contacts.map((c) => (
+              <tr key={c.id}>
+                <td>
+                  <Link to={`/contacts/${c.id}`} state={{ fromAccountId: accountId }}>
+                    {contactFullName(c)}
+                  </Link>
+                </td>
+                <td>{c.job_title}</td>
+                <td>{c.email}</td>
+                <td>{c.phone}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
   )
 }
 
