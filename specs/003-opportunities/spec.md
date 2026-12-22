@@ -101,6 +101,11 @@ filled in before marking as Won; the largest allowed amount."
 - Decision (developer review): an action on the Opportunity's page (Won, Lost, Reopen or Delete)
   that fails because someone else deleted the Opportunity shows "The requested item was not
   found." and reloads the page, which gives the existing not-found page with a link to the board.
+- Addition (developer, 2026-12-22): the app must work on a phone, a tablet and a PC, tested at
+  375 px, 768 px and 1280 px wide, on the login page and every page after login, including the
+  001 and 002 pages (User Story 9, FR-038, SC-011). On a phone the menu is hidden when a page
+  opens; the remembered hide / show choice (User Story 8, FR-035) applies to tablet and PC only.
+  On touch screens cards are moved with "Move to"; drag and drop is promised only for a mouse.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -213,7 +218,8 @@ browser, change Opportunities behind the first browser's back and move them on i
 
 1. **Given** a logged-in user, **When** they open the board, **Then** it shows six columns in
    stage order (New, Discovery, Proposal, Negotiation, Won, Lost), each headed by the stage name,
-   its probability, its number of Opportunities and its total amount.
+   its probability, its number of Opportunities and its total amount. (On a phone one stage is
+   shown at a time: User Story 9, scenario 4.)
 2. **Given** Opportunities in a column, **When** the user looks at a card, **Then** it shows the
    name (linking to the Opportunity's page), the Account name, the amount (or "—"), the expected
    close date, the owner's full name, and "Overdue" when the Opportunity is overdue.
@@ -538,17 +544,71 @@ keyboard; refresh, log out and log in again, and check that the choice is kept.
 
 1. **Given** a logged-in user on any page, **When** they look at the header, **Then** there is a
    button labelled "Hide menu" while the sidebar is shown, and "Show menu" while it is hidden.
-2. **Given** the sidebar is shown, **When** the user chooses "Hide menu", **Then** the sidebar is
-   hidden and the page content uses the full width; **When** they choose "Show menu", **Then** the
-   sidebar is shown again.
+2. **Given** the sidebar is shown on a tablet or PC, **When** the user chooses "Hide menu", **Then**
+   the sidebar is hidden and the page content uses the full width; **When** they choose "Show
+   menu", **Then** the sidebar is shown again. (On a phone the menu opens over the page instead:
+   User Story 9, scenarios 8 and 9.)
 3. **Given** a keyboard-only user, **When** they move to the button with the keyboard and press
    Enter or Space, **Then** it works exactly as with a click, and the button's label says what it
    will do next.
-4. **Given** a user who hid the sidebar, **When** they refresh the page, or log out and log in again
-   in the same browser, **Then** the sidebar is still hidden; showing it again is likewise
-   remembered.
-5. **Given** a browser where the button has never been used, **When** a user logs in, **Then** the
-   sidebar is shown.
+4. **Given** a user who hid the sidebar on a tablet or PC, **When** they refresh the page, or log
+   out and log in again in the same browser, **Then** the sidebar is still hidden; showing it again
+   is likewise remembered.
+5. **Given** a browser where the button has never been used, **When** a user logs in on a tablet
+   or PC, **Then** the sidebar is shown.
+
+---
+
+### User Story 9 - Use the app on a phone, tablet or PC (Priority: P2)
+
+A salesperson checks and updates deals on a phone between customer visits, on a tablet at a
+customer's office, and on a PC at their desk. Every page works at each size, without the page
+scrolling sideways.
+
+**Why this priority**: sales staff are often away from their desk, but everything already works
+on a PC without it.
+
+**Independent Test**: in a browser window 375 px (phone), 768 px (tablet) and 1280 px (PC) wide,
+and on a touch-screen phone or tablet if one is available, open the login page and every page
+after login from 001, 002 and 003 (Home, Users and the user form, My Password, the Accounts and
+Contacts lists, pages and forms, the board, the Opportunities list, page and form); check that
+no page scrolls sideways as a whole, the lists and forms on a phone, the board at each size, the
+menu on a phone, and "Move to" by touch.
+
+**Acceptance Scenarios**:
+
+1. **Given** a window 375 px, 768 px or 1280 px wide, **When** the user opens the login page or
+   any page after login, **Then** the page as a whole never scrolls sideways, all text can be read
+   without zooming, nothing is cut off or covered, and every button, link and field can be
+   reached and used (by touch on a phone or tablet).
+2. **Given** a phone, **When** the user opens any list (Users, Accounts, Contacts, Opportunities,
+   and the Contacts and Opportunities sections of an Account's page), **Then** each row is shown
+   as a small card with labelled values (for example "Stage: Proposal") instead of a wide table,
+   with the same values, order, links and "Overdue" mark as the table on a PC.
+3. **Given** a phone, **When** the user opens any form (including the login page and My
+   Password) or a record's page, **Then** its fields and values are shown in one column.
+4. **Given** a phone, **When** the user opens the board, **Then** one stage is shown at a time,
+   starting with New, with a stage chooser that lists every stage with its count; the shown
+   column has its stage name, probability, count and total (and "Closed in the last 30 days" for
+   Won and Lost); choosing another stage shows that stage's column. The counts follow the same
+   rules as the columns on a PC ("All" or "My Opportunities", the 30-day limit for Won and Lost).
+5. **Given** the board on a phone, **When** the user moves a card with "Move to", **Then** the
+   move follows exactly the same rules, questions and messages as on a PC (User Stories 2 and 3),
+   and the counts in the stage chooser and the shown column's count and total are updated.
+6. **Given** a tablet, **When** the user opens the board, **Then** its columns may scroll sideways
+   inside the board, but the page as a whole (header, menu button, "All" / "My Opportunities",
+   link to the list) does not.
+7. **Given** a phone or tablet with a touch screen, **When** the user moves a card with its "Move
+   to" menu, **Then** the move works exactly as on a PC; moving cards by dragging them with a
+   finger is not required (drag and drop is promised only for a mouse).
+8. **Given** a phone, **When** any page after login opens (also right after logging in, and after
+   a refresh), **Then** the menu is hidden and the header button says "Show menu", whatever
+   choice is remembered for tablet and PC.
+9. **Given** a phone with the menu hidden, **When** the user chooses "Show menu", **Then** the menu
+   opens over the page and the button says "Hide menu"; **When** they choose a menu entry, **Then**
+   the menu closes and that page opens; **When** they choose "Hide menu", **Then** the menu closes.
+10. **Given** a hidden / shown choice remembered for tablet and PC, **When** the user opens or
+    closes the menu on a phone, **Then** the remembered choice does not change.
 
 ---
 
@@ -763,7 +823,8 @@ keyboard; refresh, log out and log in again, and check that the choice is kept.
 
 - **FR-020**: The board MUST show one column per stage, in stage order, each with the stage name,
   its probability, its number of Opportunities ("1 Opportunity" / "N Opportunities") and its total
-  amount. Counts and totals MUST include only the cards the column shows.
+  amount. Counts and totals MUST include only the cards the column shows. On a phone the board
+  MUST show one stage at a time instead (FR-038).
 - **FR-021**: Each card MUST show the name (linking to the Opportunity's page), the Account, the
   amount, the expected close date, "Overdue" when overdue, and the owner's full name. Cards MUST be
   sorted by expected close date, earliest first (ties per Edge Cases).
@@ -771,8 +832,8 @@ keyboard; refresh, log out and log in again, and check that the choice is kept.
   last 30 days (Edge Cases) and MUST say "Closed in the last 30 days". This limits the board only:
   older closed Opportunities MUST NOT be changed or deleted and MUST stay in the list and on their
   Account's page.
-- **FR-023**: A card MUST be movable to another column both by drag and drop and by a "Move to" menu
-  on the card. Both MUST follow the same rules: a move of an open card to an open stage changes
+- **FR-023**: A card MUST be movable to another column both by drag and drop with a mouse and by a
+  "Move to" menu on the card (the only way required on touch screens and on a phone, FR-038). Both MUST follow the same rules: a move of an open card to an open stage changes
   the stage; a move of a closed card to an open stage is a reopen, with the warning of FR-018; a
   move to Won or Lost is marking as Won or Lost, with the same confirmation or lost reason question
   (FR-016, FR-017); FR-019 applies. Every board action MUST be possible with the keyboard
@@ -824,10 +885,11 @@ keyboard; refresh, log out and log in again, and check that the choice is kept.
   page.
 - **FR-034**: Every page after login MUST show a button in the header that hides and shows the
   sidebar. Its label MUST be "Hide menu" while the sidebar is shown and "Show menu" while it is
-  hidden. It MUST work with the keyboard (Enter and Space). While the sidebar is hidden, the page
-  content MUST use the full width.
-- **FR-035**: The hidden / shown choice MUST be remembered in that browser after a refresh, a
-  logout and a new login; when the browser has no remembered choice, the sidebar MUST be shown.
+  hidden. It MUST work with the keyboard (Enter and Space). On a tablet or PC, while the sidebar is
+  hidden, the page content MUST use the full width. On a phone the menu MUST behave as in FR-038.
+- **FR-035**: On a tablet or PC, the hidden / shown choice MUST be remembered in that browser after
+  a refresh, a logout and a new login; when the browser has no remembered choice, the sidebar MUST
+  be shown. On a phone the remembered choice MUST NOT be used or changed (FR-038).
 
 **Errors and wording**
 
@@ -835,6 +897,24 @@ keyboard; refresh, log out and log in again, and check that the choice is kept.
   shown next to their fields, and MUST NOT contain technical details.
 - **FR-037**: All names, wording and look MUST be the app's own; no Salesforce names, logos or
   design may be used.
+
+**Phone, tablet and PC**
+
+- **FR-038**: The login page and every page after login, including the 001 and 002 pages, MUST
+  work on a phone, a tablet and a PC, tested at 375 px, 768 px and 1280 px wide:
+  - no page MUST scroll sideways as a whole at any of these widths, and all text, buttons, links
+    and fields MUST stay readable and usable;
+  - on a phone, every list (including an Account's Contacts and Opportunities sections) MUST show
+    each row as a small card with labelled values instead of a wide table;
+  - on a phone, forms and record pages MUST use one column;
+  - on a phone, the board MUST show one stage at a time, starting with New, with a stage chooser
+    that shows each stage's count, and the shown column's total (FR-020 for counts and totals);
+    on a tablet, the board's columns MAY scroll sideways inside the board only;
+  - on touch screens, cards MUST be movable with "Move to"; drag and drop is required only with a
+    mouse (FR-023);
+  - on a phone, the menu MUST be hidden when a page opens; "Show menu" MUST open it over the page,
+    choosing an entry MUST close it, and "Hide menu" MUST close it; the remembered hide / show
+    choice (FR-035) MUST apply to tablet and PC only.
 
 ### Key Entities
 
@@ -854,7 +934,7 @@ keyboard; refresh, log out and log in again, and check that the choice is kept.
 - **Permission check** (from 001): the one decision point for "may this user read, create, edit or
   delete this Opportunity?" and "which Opportunities may this user see?".
 - **Sidebar choice**: whether the sidebar is hidden or shown, remembered per browser (not per user,
-  not stored by the app's server).
+  not stored by the app's server), used on tablet and PC only.
 
 ## Success Criteria *(mandatory)*
 
@@ -888,6 +968,10 @@ keyboard; refresh, log out and log in again, and check that the choice is kept.
   second action is refused with the message of FR-019 (or "The requested item was not found."),
   nothing from it is saved, and the Opportunity is never reopened or closed by it; the board and
   page then show the current state, and the edit form still holds what the user typed.
+- **SC-011**: At 375 px, 768 px and 1280 px wide, 100% of pages (the login page and every page
+  after login from 001, 002 and 003) can be used without the page scrolling sideways as a whole,
+  with all text readable without zooming and every button, link and field usable; checked by hand
+  at each width against the full list of pages.
 
 ## Assumptions
 
@@ -910,11 +994,16 @@ keyboard; refresh, log out and log in again, and check that the choice is kept.
   column (the description listed their columns).
 - An Account the user may not see is shown on an Opportunity as "Account not available".
 - The sidebar choice is remembered per browser (shared by everyone who logs in on that browser),
-  as the description says "in that browser".
+  as the description says "in that browser"; it is used on tablet and PC only (FR-035).
 - Lengths: name 255, description 4,000 (as in 002), lost reason note 1,000.
 - Amounts are shown as "¥" with thousands separators; there is no "JPY" label on screen.
-- Only English wording is needed; the app is used in a desktop browser. Drag and drop is for mouse
-  users; keyboard users use "Move to".
+- Only English wording is needed. The app is used in a web browser on a phone, a tablet or a PC
+  (User Story 9, FR-038); there is no separate phone app to install. *Corrected (2026-12-22): this
+  line used to say "desktop browser".* Drag and drop is for mouse users; keyboard and touch-screen
+  users use "Move to".
+- Phone, tablet and PC are told apart by the width of the browser window, not by the device; the
+  exact width limits are chosen in the plan, so that 375 px counts as a phone, 768 px as a tablet
+  and 1280 px as a PC.
 - Created and last-changed times, "today", the closed date and overdue all use Japan time (JST),
   as decided in PROJECT_CONTEXT.md.
 - Out of scope: linking Contacts to an Opportunity (planned later), more currencies, products,
@@ -922,7 +1011,8 @@ keyboard; refresh, log out and log in again, and check that the choice is kept.
   horizontal menu, Leads (004), Profiles (005), Roles (006), importing or exporting, audit history,
   and any Salesforce names or design.
 - 001's sidebar rule (FR-018 there) allows the new entry; 003 also adds the header button that
-  hides and shows the sidebar, noted at 001 FR-018. 002's Account delete rule is changed only by
-  FR-015, noted at 002 User Story 5 and FR-004.
+  hides and shows the sidebar, noted at 001 FR-018, and the phone and tablet layout of every page
+  (FR-038), noted at the "desktop browser" assumption of 001 and 002. 002's Account delete rule is
+  changed only by FR-015, noted at 002 User Story 5 and FR-004.
 - Dependencies: 001 Foundation (login, users, layout, central permission check, error format, owner
   column) and 002 Accounts and Contacts (Accounts, the Account page, the owner choice).

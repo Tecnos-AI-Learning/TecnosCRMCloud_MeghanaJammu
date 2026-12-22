@@ -37,4 +37,7 @@
   amount, reopen warning on the board, note required for "Other") plus 6 developer corrections
   (out-of-date screens, board reload after a refused move, list order, date year range, Account
   delete check order, owner in FR-003). All three markers removed; 16/16 items pass.
+- 2026-12-22 developer addition: phone, tablet and PC (User Story 9, FR-038, SC-011); User
+  Story 8, FR-020, FR-023, FR-034, FR-035 and the "desktop browser" assumption adjusted to match;
+  dated notes added to the 001 and 002 assumptions. 16/16 items still pass.
 - Items marked incomplete require spec updates before `/speckit-plan`.

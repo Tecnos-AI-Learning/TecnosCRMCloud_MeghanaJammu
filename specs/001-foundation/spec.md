@@ -498,6 +498,9 @@ log in with the new password.
   this feature.
 - Only English wording is needed.
 - The app is used in a desktop browser; a phone layout is not required.
+  *Note (2026-12-22, 003): from 003 on, the login page and every page after login, including the
+  001 pages, must work on a phone, a tablet and a PC; see `specs/003-opportunities/spec.md`
+  User Story 9, FR-038.*
 - Setting another user's password is part of "edit" because there is no email-based password
   reset (out of scope).
 - Out of scope: accounts, contacts, opportunities, leads, profiles, roles, password reset by email,
