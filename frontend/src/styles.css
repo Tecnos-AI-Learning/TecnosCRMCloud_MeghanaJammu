@@ -170,7 +170,8 @@ a:hover {
 }
 
 .form-field input,
-.form-field select {
+.form-field select,
+.form-field textarea {
   width: 100%;
   padding: 0.5rem 0.6rem;
   font: inherit;
@@ -181,14 +182,26 @@ a:hover {
 }
 
 .form-field input:focus,
-.form-field select:focus {
+.form-field select:focus,
+.form-field textarea:focus {
   outline: 2px solid var(--color-brand);
   outline-offset: 0;
   border-color: var(--color-brand);
 }
 
-.form-field input[aria-invalid="true"] {
+.form-field input[aria-invalid="true"],
+.form-field select[aria-invalid="true"],
+.form-field textarea[aria-invalid="true"] {
   border-color: var(--color-error);
+}
+
+.form-field textarea {
+  resize: vertical;
+}
+
+.field-hint {
+  margin: 0.3rem 0 0;
+  font-size: 0.875rem;
 }
 
 .field-error {
@@ -351,6 +364,29 @@ a:hover {
 
 .btn-danger:hover {
   background: var(--color-error-soft);
+}
+
+/* ---- Record pages (002): label / value grid ---- */
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: minmax(140px, max-content) 1fr;
+  gap: 0.5rem 1.5rem;
+  margin: 0;
+}
+
+.detail-grid dt {
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.detail-grid dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.pre-wrap {
+  white-space: pre-wrap;
 }
 
 .visually-hidden {

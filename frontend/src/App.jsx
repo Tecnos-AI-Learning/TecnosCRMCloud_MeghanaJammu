@@ -3,6 +3,9 @@ import { AuthProvider } from './auth.jsx'
 import Layout from './components/Layout.jsx'
 import RequireAdmin from './components/RequireAdmin.jsx'
 import RequireLogin from './components/RequireLogin.jsx'
+import AccountDetailPage from './pages/AccountDetailPage.jsx'
+import AccountFormPage from './pages/AccountFormPage.jsx'
+import AccountsPage from './pages/AccountsPage.jsx'
 import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import MyPasswordPage from './pages/MyPasswordPage.jsx'
@@ -25,6 +28,11 @@ export default function App() {
             }
           >
             <Route index element={<HomePage />} />
+            {/* 002: Accounts, every logged-in user (the API asks the permission check) */}
+            <Route path="accounts" element={<AccountsPage />} />
+            <Route path="accounts/new" element={<AccountFormPage />} />
+            <Route path="accounts/:id" element={<AccountDetailPage />} />
+            <Route path="accounts/:id/edit" element={<AccountFormPage />} />
             {/* US5: administrators only (FR-013) */}
             <Route
               path="users"

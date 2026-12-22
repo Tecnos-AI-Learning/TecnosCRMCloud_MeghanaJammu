@@ -41,6 +41,11 @@ PROTECTED_ENDPOINTS = [
     ("GET", "/api/choices/accounts", None),
     ("GET", "/api/choices/owners", None),
     ("GET", "/api/choices/industries", None),
+    # 002 phase 2 (T022): Accounts, endpoints 10-13.
+    ("GET", "/api/accounts", None),
+    ("POST", "/api/accounts", {"name": "Kobe Steel Works"}),
+    ("GET", "/api/accounts/1", None),
+    ("PATCH", "/api/accounts/1", {"name": "Changed"}),
 ]
 
 
@@ -80,6 +85,25 @@ def test_login_needs_no_login(client):
     )
     assert response.status_code == 401
     assert response.json()["error"]["code"] == "invalid_credentials"
+
+
+def test_deactivated_users_token_is_refused_on_accounts(client, db, make_user, auth_header):
+    """A deactivated user's token is refused exactly as in 001 (US6-6, SC-003)."""
+    user = make_user()
+    headers = auth_header(user)
+    assert client.get("/api/accounts", headers=headers).status_code == 200
+
+    user.is_active = False
+    db.commit()
+
+    response = client.get("/api/accounts", headers=headers)
+    assert response.status_code == 401
+    assert response.json() == {
+        "error": {
+            "code": "session_ended",
+            "message": "You have been logged out. Please log in again.",
+        }
+    }
 
 
 def _all_routes(routes):

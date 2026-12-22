@@ -95,7 +95,9 @@ storage, Alembic, the test-database guard (§11) and `api.js` 401 handling (§15
 - **Stale objects in tests**: Contacts already loaded in a test's session still hold the old
   `account_id` after the delete, because the database changed them, not the ORM. Tests that
   check Contacts after an Account is deleted read them through the API, or call
-  `db.expire_all()` first.
+  `db.rollback()` first. `db.expire_all()` alone is not enough: under MySQL's REPEATABLE READ
+  the test session keeps reading the snapshot taken when its transaction started, so changes
+  saved by the API's own session stay invisible until that transaction ends.
 - **Why in the database, not in the service**:
   - it is atomic with the delete: a Contact linked to the Account by another user at the same
     moment is still cleared, and the delete can never fail with a foreign-key error;
@@ -148,7 +150,9 @@ storage, Alembic, the test-database guard (§11) and `api.js` 401 handling (§15
   typed).
 - **Email**: `email_validator.validate_email(value, check_deliverability=False)` (already used in
   001). Stored as typed (after NFKC and trim); not lower-cased, because Contact emails do not
-  need to be unique. Max 254.
+  need to be unique. Max 254. For email only, the length is checked before the format,
+  because `email_validator` refuses addresses over 254 characters with its own message, which
+  would hide "Email must be at most 254 characters."
 - **Phone**: only `0-9`, space and `+ - ( )` (`^[0-9 +\-()]+$`). Max 40.
 - **Postal code**: only ASCII letters, digits, space and hyphen (`^[A-Za-z0-9 \-]+$`). Max 20.
   "〒" is refused, so users type only the number.

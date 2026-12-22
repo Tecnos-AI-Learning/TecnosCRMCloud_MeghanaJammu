@@ -4,7 +4,7 @@ from fastapi import FastAPI
 
 from app.config import ConfigError, get_settings
 from app.errors import register_error_handlers
-from app.routers import auth, choices, health, me, users
+from app.routers import accounts, auth, choices, health, me, users
 
 API_PREFIX = "/api"
 
@@ -33,6 +33,8 @@ def create_app() -> FastAPI:
     app.include_router(users.router, prefix=API_PREFIX)
     # 002: drop-down lists (endpoints 20-22).
     app.include_router(choices.router, prefix=API_PREFIX)
+    # 002: Accounts (endpoints 10-13).
+    app.include_router(accounts.router, prefix=API_PREFIX)
 
     return app
 
