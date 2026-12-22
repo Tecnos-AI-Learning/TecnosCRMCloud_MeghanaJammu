@@ -169,6 +169,9 @@ A salesperson removes an Account or a Contact that was entered by mistake or is 
 
 **Why this priority**: needed to keep the data clean, but not needed to start using the lists.
 
+> **Note (2026-12-22, 003)**: from 003 on, deleting an Account that has any Opportunity is refused
+> and nothing changes. See `specs/003-opportunities/spec.md` (User Story 4, FR-015).
+
 **Independent Test**: delete a Contact, then delete an Account (with and without linked
 Contacts), and check the lists and the Account's page.
 
@@ -306,6 +309,8 @@ Every logged-in user finds Accounts and Contacts in the sidebar.
 - **FR-004**: Users MUST be able to delete an Account after confirming. Deletion is permanent.
   Its linked Contacts MUST NOT be deleted: they MUST be kept with no Account. The confirmation
   MUST say how many of the linked Contacts that the user may see will lose their Account.
+  *Note (2026-12-22, 003): from 003 on, the delete is refused when the Account has Opportunities;
+  see `specs/003-opportunities/spec.md` FR-015.*
 - **FR-005**: The Accounts list MUST show the Accounts the user may see, sorted by name (ignoring
   upper/lower case), with at least name, industry, phone, city and owner, each row linking to the
   Account's page.

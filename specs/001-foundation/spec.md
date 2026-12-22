@@ -407,6 +407,8 @@ log in with the new password.
 - **FR-018**: The sidebar MUST show only sections that exist and that the user may use: "Home" and
   "My Password" for everyone, plus "Users" for administrators. Later features add their own
   entries.
+  *Note (2026-12-22, 003): 003 adds a header button that hides and shows the sidebar; see
+  `specs/003-opportunities/spec.md` FR-034, FR-035.*
 - **FR-019**: The home page MUST be a welcome page that greets the user by name.
 
 **Access rules**
