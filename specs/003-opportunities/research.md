@@ -1,0 +1,548 @@
+# Research: Opportunities and Pipeline Board (003)
+
+Each decision lists what was chosen, why, and what else was considered. Everything not listed
+here is reused from 001 and 002 unchanged: the error format and `AppError`
+([001 research.md](../001-foundation/research.md) §6), `get_current_user`, UTC storage, Alembic,
+the test-database guard, `api.js`, and from 002 the permission pattern, the owner rules, the
+search helper, the JST time formatter and the shared field rules
+([002 research.md](../002-accounts-contacts/research.md) §1–§13).
+
+## 1. Permissions: the 002 pattern, object type `"opportunity"`
+
+- **Decision**: `permissions.py` does not change. Every module uses `from app import permissions`
+  and calls `permissions.can / require / visible_records` through the module (002 research §1),
+  so tests can replace them and 005 changes only `permissions.py`.
+  - **One record** (read, edit, delete, move, Won, Lost, reopen): load it with
+    `permissions.visible_records(user, "opportunity", select(Opportunity).where(id == …))`. No
+    row → `404 not_found`. Then `permissions.require(user, action, "opportunity", record)` →
+    `403 forbidden`. **Move, Won, Lost and reopen use the action `"edit"`** (spec FR-029); read
+    uses `"read"`, delete `"delete"`.
+  - **Create**: `permissions.require(user, "create", "opportunity")`.
+  - **Every list** (the list, its search, an Account's section through `?account_id=`, and the
+    board in both views): `permissions.require(user, "read", "opportunity")`, then the `select`
+    goes through `permissions.visible_records(user, "opportunity", query)` **before** the
+    account filter, "My Opportunities", search and sort are added. The board uses `"read"`.
+  - **The Account shown on an Opportunity**: always taken from
+    `visible_records(user, "account", select(Account.id, Account.name).where(Account.id.in_(ids)))`,
+    **one query per list or board** (not per card), and one for a single Opportunity, exactly as
+    002 does for a Contact's Account. Every Opportunity has an Account (NOT NULL), so
+    `"account": null` in an answer always means "the user may not see it", and the screen shows
+    "Account not available" with no link (spec FR-014, US6-7).
+  - **`?account_id=` of an Account the user may not see** answers `[]`, like an unknown one
+    (002 research §1).
+  - **Chosen values**: `account_id` must be found by `visible_records(user, "account", …)`;
+    `owner_id` goes through 002's `owners.check_new_owner` (active, visible user). Both give
+    `422` field errors, not permission errors.
+- **No `Account.opportunities` collection**: an Account's Opportunities are always read with a
+  query through `visible_records` (as 002 did for Contacts).
+- **Rationale**: spec FR-029 to FR-031, US6, SC-006; constitution III.
+- **Alternatives**: a new action such as `"move"` (would change `permissions.py` now and give 005
+  one more thing to decide; the spec says these count as edits).
+
+## 2. Order of checks, and where each rule lives
+
+- **Decision**: every endpoint checks in this order:
+  1. login (`401`);
+  2. **simple field rules of the body** (`422`), in the Pydantic request model: rules that need
+     only the one value that was sent (name, amount format and range, date format and years,
+     "an open stage" for create / edit / move / reopen, lengths);
+  3. find the record through `visible_records` (`404`);
+  4. `permissions.require` (`403`);
+  5. **state rules** (`409`): open / closed, FR-019;
+  6. **rules that depend on the record or on another field, and chosen values** (`422`), in the
+     service.
+- **In the service, not in a Pydantic model validator**: a model validator reports its error under
+  the field name `"body"`, so the message would not land next to the right field. These go in
+  the service so the error names the right field:
+  - the note when the lost reason is "Other" (field `lost_note`);
+  - a Won Opportunity whose amount is emptied by an edit (field `amount`);
+  - a currency other than JPY (field `amount`, because the currency is shown next to the amount);
+  - the chosen `account_id` and `owner_id` (as in 002).
+- **Mark as Lost**: the lost reason is checked in the service **after** the state rules, so an
+  already closed Opportunity gets the state message ("This Opportunity is already Lost." or
+  "Reopen this Opportunity before marking it as Lost."), not "Choose a lost reason." The note's
+  length (1,000) is a simple field rule and is checked in step 2.
+- **Spec messages, never Pydantic's own text**: `account_id`, `stage`, `expected_close_date`,
+  `amount` and `lost_reason` (and `name`) are declared with type `Any` and checked by a
+  `mode="before"` validator from `schemas/fields.py`, so Pydantic never converts them or adds
+  its own text. A missing, `null` or wrong-type value gives the spec's message:
+
+  | Field | Missing | `null` / wrong type |
+  |---|---|---|
+  | `name` (create) | "Opportunity name is required." | same |
+  | `account_id` (create) | "Choose an Account from the list." | same (a JSON whole number only; `true` / `"5"` are refused) |
+  | `stage` (create) | taken as New (FR-001) | "Choose an open stage." |
+  | `stage` (move, reopen) | "Choose an open stage." | same |
+  | `expected_close_date` (create) | "Expected close date is required." | `null` / `""`: same; a number or other text: "Enter a valid date." |
+  | `amount` | empty (allowed) | `null` / `""`: empty; `true` / `false`, a decimal, a list: "Amount must be a whole number of yen, 0 or more." |
+  | `lost_reason` (Lost, checked in the service) | "Choose a lost reason." | same |
+
+  In create models the required fields use `validate_default=True`, so "missing" reaches the
+  validator. In the edit model a missing field means "not changed" and is not validated.
+- **Ignored fields**: `closed_date` in any request is ignored (there is no such field in any
+  request model; Pydantic ignores unknown fields). `owner_id` on create is ignored (002). In an
+  edit of an Opportunity that is not Lost, `lost_reason` and `lost_note` are ignored.
+- **Rationale**: spec FR-036 (errors next to their fields); a stable order makes the
+  permission tests meaningful (a field error before the permission check reveals nothing,
+  because the rules are the same for everyone, 002 contracts).
+
+## 3. Stages and lost reasons: one list in the backend
+
+- **Decision**: `app/models/opportunity.py` holds `STAGES` (name, probability, open/closed, in
+  the spec's order), `OPEN_STAGES`, `CLOSED_STAGES`, `PROBABILITY` and `LOST_REASONS`. The stage
+  and the lost reason are stored as their text (`VARCHAR`), like 002's industry. **Probability is
+  not stored**: it is looked up from the stage when an answer is built. The frontend gets both
+  lists from `GET /api/choices/stages` and `GET /api/choices/lost-reasons` (login only, like
+  002's industries), so it never keeps its own copy.
+- **Alternatives**: a `stages` table (needs an editor, out of scope); a MySQL `ENUM` (a later
+  change of the list would need a table change); a copy of the lists in the frontend (two lists
+  to keep the same).
+
+## 4. Amount
+
+- **Decision**: stored as `DECIMAL(18,2)`, nullable, with `currency_code CHAR(3) NOT NULL` =
+  `"JPY"`. DECIMAL keeps exact values and leaves room for currencies with cents later; the API
+  still sends **whole yen as a JSON number** (`1200000`, not `"1200000.00"`), converted with
+  `int()` when the answer is built. An empty amount is `null`.
+- **Input rule** (new function `fields.amount()` in `schemas/fields.py`):
+  1. JSON `true` / `false` → refused (Python counts `bool` as a number, so this is checked
+     first). A JSON float (`5.5`, also `5.0`) → refused. A JSON whole number → used as is.
+  2. Text: NFKC (full-width digits and the full-width comma become half-width), trim; empty →
+     `null`.
+  3. The text must be **digits only** (`^[0-9]+$`) **or correct groups of three with commas**
+     (`^[0-9]{1,3}(,[0-9]{3})+$`). So "1,200,000" and "１，２００，０００" are accepted, while
+     "1,5", "12,00", "1,,000", "-5", "1.5", "¥100" and "1e6" are refused with "Amount must be a
+     whole number of yen, 0 or more."
+  4. Commas removed; leading zeros removed; **more than 12 digits → "Amount must be at most
+     999,999,999,999 yen."** This is decided on the text, before `int()`, so a very long
+     number never reaches Python's limit on converting long text to a number (which would
+     be a technical error).
+  5. The number must be 0 to 999,999,999,999 (the same messages).
+- **Frontend**: one helper, `formatYen(amount)` in `src/money.js`, shows every amount and every
+  total as "¥1,200,000" (built with `Intl.NumberFormat('en-US')`), and "—" for `null`. `0` shows
+  as "¥0".
+- **Number size in the browser**: one amount is at most 999,999,999,999 (about 10^12); a column
+  total of 1,000 cards is at most about 10^15, below JavaScript's exact-number limit
+  (about 9×10^15). Totals are added up on the server with Python integers.
+- **Alternatives**: `BIGINT` (simplest for yen, but multi-currency would need a table change);
+  sending amounts as text (the frontend would need to parse them).
+
+## 5. Currency
+
+- **Decision**: every Opportunity is saved with `currency_code = "JPY"`. A request may leave
+  `currency_code` out (the normal case) or send `"JPY"`. Anything else, including `null`, is
+  refused in the service with `422` on the field `amount`: "JPY is the only currency
+  available." (spec Edge Cases). There is no currency choice on screen. The answer includes
+  `currency_code`.
+- **Rationale**: PROJECT_CONTEXT §5 (Currency), confirmed by spec FR-010. Multi-currency later
+  needs no table change.
+
+## 6. Dates: "today in Japan", overdue, the 30-day window
+
+- **Decision (backend)**: one new helper in `app/clock.py`: `today_jst()` returns
+  `(utcnow() + 9 hours).date()`, using `utcnow()` from the same module, so a test that replaces
+  `clock.utcnow` also moves "today". Japan has **a fixed offset of UTC+9** (no daylight saving),
+  so `timezone(timedelta(hours=9))` is exact; `zoneinfo("Asia/Tokyo")` would need the extra
+  `tzdata` package on Windows (constitution IV).
+  - **closed date** = `clock.today_jst()` when marked Won or Lost (00:30 JST on Dec 23 = 15:30
+    UTC on Dec 22 → Dec 23).
+  - **overdue** = open and `expected_close_date < today_jst()`. The backend sends `is_overdue`
+    in every Opportunity answer (list, page, board, Account section).
+  - **30-day window** = `closed_date >= today_jst() - 30 days` (Nov 22 to Dec 22 on Dec 22,
+    inclusive). Only the board uses it.
+  - The **browser never uses its own date** for any of these.
+- **Expected close date input**: only `YYYY-MM-DD` text is accepted (`^\d{4}-\d{2}-\d{2}$`, then
+  `date.fromisoformat`), because Pydantic's own date parsing also accepts other forms, such as
+  a number of seconds. A date that does not exist (Feb 30) or a year outside 2000–2100 →
+  "Enter a valid date."; empty or `null` → "Expected close date is required."
+- **Frontend**:
+  - `formatDate("2026-12-25")` in `dates.js` → "25 Dec 2026". It builds the date with
+    `Date.UTC(y, m - 1, d)` and formats it with `timeZone: 'UTC'`, so a date-only value never
+    moves by a day, whatever the computer's time zone. The form keeps the `YYYY-MM-DD` text
+    from `<input type="date">` and sends it as is; it never turns it into a `Date`.
+  - **Half-typed or impossible dates**: the browser's date field gives an empty value for them.
+    Before sending, the form checks `input.validity.badInput`: if it is true, the form shows
+    "Enter a valid date." next to the field and does not send; otherwise an empty value is sent
+    as empty and the server answers "Expected close date is required."
+- **Alternatives**: computing overdue in the browser (would use the computer's date and time
+  zone; spec says JST); a date library (not needed).
+
+## 7. Stage changes: separate actions, each with its own rule
+
+- **Decision**: besides the edit, four actions, each its own endpoint (`POST`), so each rule
+  stays small and testable:
+
+  | Action | Allowed when | Result | Refused (409) |
+  |---|---|---|---|
+  | **move** `{stage}` (open stage) | open | stage = the new open stage | closed → `already_closed` |
+  | **won** (no body) | open, with an amount (0 allowed) | stage Won, closed date today | Won → `already_won`; Lost → `reopen_before_won`; open without amount → `amount_required_for_won` |
+  | **lost** `{lost_reason, lost_note}` | open | stage Lost, closed date today, reason and note | Lost → `already_lost`; Won → `reopen_before_lost` |
+  | **reopen** `{stage}` (open stage) | closed | stage = the open stage; closed date, reason, note cleared | open → `already_open` |
+
+- **"Move" can never reopen or close**; only "reopen" reopens and only Won / Lost close (spec
+  FR-019, Edge Cases). A move to the stage the Opportunity already has changes nothing (no
+  save, `updated_at` unchanged) and answers 200.
+- **State refusals are `409`** in the standard error format, **each with its own fixed error
+  code** and the spec's exact message (codes in [contracts/api.md](./contracts/api.md#errors)).
+  A missing amount for Won is also a `409` with its own code (`amount_required_for_won`) and a
+  **top-level** message, not a field error, so the board (which has no amount field) and the
+  page can both show it.
+- **Rationale**: spec FR-016 to FR-019, User Story 3; the codes let the board decide whether to
+  reload (§13) without reading message text, and a later Japanese screen can translate by code.
+- **Alternatives**: one `PATCH` with `stage` for everything (the rules for move, Won, Lost and
+  reopen would all hide in one function); a `version` counter (the spec only compares the stage,
+  §8).
+
+## 8. The edit form and FR-019: "the stage it was opened with"
+
+- **Decision**: the edit request **always** sends `opened_stage`: the stage the form showed when
+  it was opened. The server compares it with the stage at the save (read under a lock, §9):
+
+  | Opened as | At the save | Result |
+  |---|---|---|
+  | open | open | accepted; last save wins |
+  | open | Won or Lost | `409 already_closed`, nothing saved (also if the stage was not touched) |
+  | Won | Won | accepted (also after Won → reopened → Won in between) |
+  | Lost | Lost | accepted (likewise) |
+  | Won or Lost | open, or the other closed stage | `409 reopened_by_someone_else`, nothing saved |
+
+  A `stage` sent for an Opportunity that is closed at the save → `409 already_closed` (FR-003).
+  `opened_stage` must be one of the six stages ("Choose a stage from the list." otherwise; it is
+  not a field the user sees). **No version counter**: the spec compares only these two stages.
+- **What the edit form sends**: `opened_stage` always; `name`, `amount`,
+  `expected_close_date`, `description` always; **`stage`, `account_id` and `owner_id` only when
+  the user changed them**. So:
+  - editing the description never moves back a deal that a colleague moved in the meantime;
+  - an Account the user may not see (shown as "Account not available") is left untouched;
+  - a deactivated owner is kept (002 research §9).
+  For a Lost Opportunity the form also sends `lost_reason` and `lost_note`; for open and Won
+  ones it has no such fields.
+- **Editing a Lost Opportunity: the reason and note rules use the values after the edit**. For
+  each of the two fields the server takes the value sent, or the saved one when the field was
+  not sent, and then checks: the reason must be in `LOST_REASONS` ("Choose a lost reason."),
+  and when it is "Other" the note must not be empty ("Write a note to explain the reason.").
+  So a request that sends only `lost_reason: "Other"` while the saved note is empty is refused
+  on `lost_note`, and one that sends only `lost_note: ""` while the saved reason is "Other" is
+  refused too. A test covers the first case. (The screen always sends both, but the API must
+  not rely on that.)
+- **002's rule of always sending an unchanged Account is not needed here**: in 002 a Contact's
+  Account could disappear (ON DELETE SET NULL), so the form re-sent it to catch that. An
+  Account with Opportunities cannot be deleted (§10), so an Opportunity's Account never
+  disappears under it.
+- **Rationale**: spec FR-019 and the developer decisions in its Clarifications.
+
+## 9. Two users at the same time: a locked, fresh read
+
+- **Decision**: edit, move, Won, Lost, reopen **and delete** read the row with
+  `SELECT … FOR UPDATE`, check the current state, and save **in the same transaction**:
+  - the query is `visible_records(user, "opportunity", select(Opportunity).where(id == …))`
+    with `.with_for_update(of=Opportunity)`: it locks **only the `opportunities` row**, not a
+    joined table (the owner is loaded afterwards with a normal query; a later
+    `visible_records` from 005 may add joins, which `of=` keeps unlocked);
+  - with `.execution_options(populate_existing=True)`, so SQLAlchemy overwrites any copy of the
+    row it already holds in the session with the values just read;
+  - a second request on the same row waits for the first one's commit, then reads the
+    committed state and applies the rules to it.
+- **Why both are needed (MySQL REPEATABLE READ)**: the login check (`get_current_user`) already
+  read the user, which **started the transaction and fixed its snapshot**. A normal `SELECT`
+  later in the request would read that snapshot, which may be older than another user's change.
+  A locking read (`FOR UPDATE`) always reads the latest committed row. `populate_existing`
+  makes sure the ORM object really carries those values and not an older copy from the
+  identity map.
+- **Delete** uses the same locked read, so a row deleted by someone else in the meantime gives
+  `404`, not a silent "0 rows deleted".
+- **Test**: one test gives the API a session whose snapshot is older than another user's change:
+  the test opens a session, reads the Opportunity in it (snapshot and identity map now hold
+  "open"), a second session marks it as Won and commits, then the API request (edit with
+  `opened_stage` open, and move) runs **on the first session** (a `get_db` override for that
+  test). Expected: `409 already_closed`, and the row is still Won. Without `FOR UPDATE` or
+  without `populate_existing`, this test fails.
+- **Tests read rows again** through the API, or after `db.rollback()` (002 research §5): a test
+  session keeps its snapshot until its transaction ends.
+- **Alternatives**: a version column with optimistic locking (the spec compares stages, not
+  versions; §8); `SERIALIZABLE` isolation (affects every query).
+
+## 10. Deleting an Account that has Opportunities
+
+- **Decision: the foreign key alone decides.** In `account_service.delete_account`, after 002's
+  404 (`visible_records`) and 403 (`require(delete)`) checks, the service deletes the Account
+  exactly as in 002 and commits. `opportunities.account_id` is `ON DELETE RESTRICT`, so MySQL
+  refuses the delete while **any** Opportunity uses the Account, whether the user may see it or
+  not. The service then rolls back and answers `409 account_has_opportunities`: "This Account
+  has Opportunities. Delete them or move them to another Account first." The Contacts' ON
+  DELETE SET NULL is part of the same refused statement, so nothing changes: the Account, its
+  Contacts (still linked to it) and its Opportunities stay as they were.
+- **Only this foreign key gives the 409**: the service answers `409` only when the
+  `IntegrityError` is MySQL error **1451** ("cannot delete or update a parent row") **and** its
+  message names the constraint **`fk_opportunities_account_id_accounts`**. Any other
+  `IntegrityError` is raised unchanged (`500`), because 004 and 009 may add their own links to
+  Accounts, each with its own rule and message. The constraint name comes from the naming
+  convention in `models/base.py` (`fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s`)
+  and is written **explicitly with the same name** in the model and in migration 0003, so the
+  test database (`create_all`) and the real database (Alembic) use the same name. The name is
+  kept in one constant next to the model, used by the model and the service.
+- **No Opportunity is read outside the permission layer**: the service never looks at the
+  Opportunities; only the database enforces the rule (the same precedent as 002's ON DELETE SET
+  NULL, which also reaches Contacts the user may not see). The answer never says how many there
+  are or whose they are (FR-015, US4-4).
+- **Order**: 404 and 403 first, then the delete and the foreign key (spec Clarifications,
+  US4-5).
+- **Test**: an Account with a Contact and an open and a closed Opportunity → `409`; read again
+  after `db.rollback()`: the Account still exists, the Contact's `account_id` is still the
+  Account, both Opportunities are unchanged. A second test with `hide("opportunity")` gives the
+  same 409 and message. The check "is this our foreign key?" is one small function; a unit test
+  gives it error 1451 with another constraint name, and another error number with our
+  constraint name, and expects "no" for both (so those are raised unchanged, `500`).
+- **Alternatives**:
+  - **A yes/no read before the delete** (`select(exists().where(Opportunity.account_id == …))`,
+    the first version of this plan): rejected. To catch Opportunities the user may not see, it
+    would have to read business records without `visible_records`, which constitution III
+    forbids; and it would still need the foreign key as the final guard against an Opportunity
+    added between the read and the commit, so it adds a rule without removing one.
+  - Deleting the Opportunities with the Account (spec forbids).
+  - Counting only visible Opportunities (would let the delete go ahead while hidden ones exist;
+    the foreign key refuses it anyway).
+
+## 11. Create or edit with an Account deleted in between
+
+- **Decision**: as in 002 (research §9): the chosen `account_id` is checked through
+  `visible_records`; if the Account is deleted before the commit, the foreign key makes the
+  commit fail with `IntegrityError`; when `account_id` was sent in that request, the service
+  rolls back and answers `422` field `account_id`: "Choose an Account from the list." Any other
+  `IntegrityError` is raised unchanged (`500`). With RESTRICT, the opposite order also holds:
+  an Opportunity saved first makes the Account delete fail (§10). Never both (spec Edge Cases).
+
+## 12. Board, list, Account section, search
+
+- **Board** (`GET /api/opportunities/board?view=all|mine`): **one** query for the cards:
+  `visible_records(...)` first, then `stage IN open stages OR closed_date >= today − 30 days`,
+  then `owner_id = me` for `view=mine`, the owner loaded with `joinedload`, sorted by
+  `expected_close_date, name, id`. **One** query for the visible Account names of all cards.
+  The server groups the cards into the six columns in stage order and **adds up count and
+  total from exactly the cards it returns**, so they can never disagree (SC-004). No query per
+  card or per column. `view` other than `all` / `mine` → `422`. "All" is the default.
+- **List** (`GET /api/opportunities?q=&account_id=`): every visible Opportunity, **open first,
+  then closed** (`CASE WHEN stage IN ('Won','Lost') THEN 1 ELSE 0 END`), then
+  `expected_close_date, name, id`. `?q=` uses 002's `name_contains([Opportunity.name], q)`
+  (contains, any case, wildcards escaped). `?account_id=` gives the Account's section (same
+  order); an unknown or hidden Account gives `[]`.
+- **Ties**: name ignoring case comes from the database collation (`utf8mb4_0900_ai_ci`, as in
+  002); `id` keeps creation order.
+- **The board route** is declared **before** `/{opportunity_id}` in the router, so
+  `/api/opportunities/board` is never read as an id. A test checks that it answers the board.
+- **Size**: no paging (spec Assumptions). SC-003 (1,000 Opportunities, 500 Accounts, under 2
+  seconds) is checked with a bulk-insert timing test, as 002's SC-002.
+
+## 13. Frontend: board behaviour
+
+- **"Move to"**: a button on each card ("Move to…") that opens a small list of **stage buttons**
+  (every other stage). Not a `<select>` that acts on change: arrow keys in a select would move
+  the card by accident. Escape or a second press closes the list and returns the focus to the
+  button.
+- **Drag and drop**: the browser's built-in drag and drop (`draggable`, `dragstart`,
+  `dragover`, `drop`); the drop calls **the same function** as "Move to"
+  (`requestMove(card, targetStage)`). Dropping on its own column does nothing. Touch screens use
+  "Move to" (spec FR-023, FR-038).
+- **`requestMove`** decides, from the card's stage as the board shows it:
+  - open → open stage: `POST …/move`;
+  - open → Won: `window.confirm("Mark this Opportunity as Won?")`, then `POST …/won`;
+  - open → Lost: the shared **LostDialog**, then `POST …/lost`;
+  - closed → open stage: the shared **ReopenDialog** with that stage, then `POST …/reopen`;
+  - **Won → Lost or Lost → Won**: the board shows "Reopen this Opportunity before marking it as
+    Lost." (or "… as Won.") **at once**, with no question, no request and no reload; the server
+    enforces the same rule anyway (§7).
+- **No optimistic move**: the card stays in its column, marked "Moving…" and **blocked** (no
+  drag, "Move to" disabled) until the answer, so it cannot be moved twice. After a success the
+  **board is loaded again**. After a refusal, a failure or a cancel the card is simply still
+  where it was ("returns to its old column", FR-024).
+- **Reload after a refusal only when someone else changed the Opportunity**: `404 not_found`
+  and the state codes `already_closed`, `already_won`, `already_lost`, `already_open`,
+  `reopen_before_won`, `reopen_before_lost`. The message is shown and the board reloaded. A
+  missing amount (`amount_required_for_won`), `403`, a `422` or a lost connection only show the
+  message; the card stays.
+- **Moves that need a question (Won, Lost, reopen)**: Won uses `window.confirm`. Lost and reopen
+  use the shared dialogs (§14), which decide by the answer:
+  - **`422` field errors, a lost connection and a `500`**: the dialog **stays open**, shows the
+    message inside, and keeps everything typed (reason, note, stage). The card has not moved.
+    The user can correct, try again or cancel.
+  - **`403`, `404` and `409`**: the dialog **closes**; the board shows the message and then
+    follows the reload rule below (reload for `404` and the state codes; no reload for `403`).
+- **Focus after a keyboard move (tablet and PC)**: after the reload, the focus goes to the moved
+  card's "Move to…" button in its new column; if that card is no longer on the board (for
+  example deleted), to the heading of the column it was moved to. After a cancel or a refusal
+  without reload, the focus returns to the card's own "Move to…" button.
+- **Phone**: one column at a time, chosen with a row of stage buttons ("New 3", "Discovery 1",
+  …, `aria-pressed`), starting with New; the counts come from the same board answer. **After a
+  move on a phone the board stays on the stage that was shown** (the reload does not switch
+  stages) and the **focus goes to that stage's heading**, because the moved card is now in a
+  column that is not shown. After a cancel or a refusal without reload, the focus returns to the
+  card's "Move to…" button, as on a PC.
+
+## 14. Frontend: pages, dialogs, forms
+
+- **Routes**: `/opportunities` (board), `/opportunities/list`, `/opportunities/new`
+  (`?accountId=` from the Account page), `/opportunities/:id`, `/opportunities/:id/edit`.
+  `NavLink` to `/opportunities` marks "Opportunities" as current on all of them. Until the board
+  exists (build step 4), `/opportunities` redirects to `/opportunities/list`.
+- **Reused**: `SearchBox`, `FieldError`, `RecordNotFound` (link back to the board), `dates.js`
+  (`formatDateTime`, plus the new `formatDate`), and the owner drop-down with "(inactive)". The
+  owner drop-down logic exists twice in 002 (Account and Contact forms); 003 moves it into one
+  component, `components/OwnerSelect.jsx`, used by the Opportunity form. The 002 forms keep
+  their own copy (unchanged), so 002 is not touched for this.
+- **Dialogs**: one shared **LostDialog** (reason drop-down, none chosen at first, and a note) and
+  one shared **ReopenDialog** (open stage choice; the warning "Reopen this Opportunity in
+  <stage>? Its closed date will be cleared." / "… closed date, lost reason and note will be
+  cleared." appears **once a stage is chosen**; on the board the stage is already chosen), both
+  built on the native `<dialog>` element with `showModal()`. Escape (the dialog's `cancel`
+  event) counts as Cancel. Used by the board and the Opportunity's page. **Won uses
+  `window.confirm`**, like Delete in 002.
+- **What the dialogs do with each answer** (same on the board and the page):
+  - **`422`** (`lost_reason`, `lost_note`, `stage`), **a lost connection** (`network_error`)
+    and **`500`**: the dialog stays open, the message is shown inside it (field errors next to
+    their field, the others at the top of the dialog), and everything typed is kept.
+  - **`403`, `404`, `409`**: the dialog closes. The board shows the message and follows its
+    reload rule (§13). The page shows the message, fetches the record again and keeps the
+    message visible; for `404` it shows only the not-found page.
+- **The Opportunity's page after a refused action** (Won, Lost, Reopen): it fetches the record
+  again and keeps the message visible above it. If the record is gone (`404`), it shows only
+  the not-found page (so the message is not shown twice). Delete: after success, go to the
+  board, or back to the Account's page when the page was opened from the Account's section
+  (router state `{ fromAccountId }`, as 002's Contacts); a delete that fails because the
+  Opportunity is already gone shows the not-found page.
+- **The edit form after a refusal**: `already_closed` / `reopened_by_someone_else` → the message,
+  everything typed kept, a link to the Opportunity's page; `404` → the message, everything
+  typed kept, a link to the board. The form never reloads by itself.
+- **Closed Opportunity's edit form**: the stage as text, no closed date field; for a Lost one
+  the reason and note fields; the amount required for Won (server-checked).
+
+## 15. Hide / show menu (spec US8, FR-034, FR-035, US9-8..10)
+
+- **Two separate states**, held in `Layout`:
+  - **`menuHidden`** (tablet and PC): the remembered choice, read from and written to
+    `localStorage` (`tecnos_crm_menu_hidden`). Reading and writing are wrapped in `try/catch`:
+    if the browser refuses storage, the button still hides and shows the menu for that page
+    visit; only the remembering is lost. No remembered value → shown.
+  - **`phoneMenuOpen`**: only on a phone; **never saved**; the menu then opens over the page. It
+    is closed on every page change, with Escape, and **whenever a menu entry is chosen, also the
+    entry of the page that is already open** (where the address does not change, so "on page
+    change" alone would leave it open): each entry's click closes it.
+- **The header button's label follows the state that applies at the current width**: on a phone
+  "Hide menu" when `phoneMenuOpen`, otherwise "Show menu"; on tablet / PC "Show menu" when
+  `menuHidden`, otherwise "Hide menu". The width is read with
+  `window.matchMedia('(max-width: 767.98px)')` and its `change` event (a small helper in
+  `src/screen.js`); the CSS uses **the same limit** (§16). It is a real `<button>` with
+  `aria-expanded` and `aria-controls`, so Enter and Space work.
+- **A hidden menu cannot be reached with the keyboard**: when hidden it is not displayed
+  (`display: none`), not just moved off screen.
+- **Alternatives**: one shared state for all widths (opening the menu on a phone would change
+  the tablet / PC choice, which US9-10 forbids); saving the choice on the server (spec says
+  per browser).
+
+## 16. Phone, tablet and PC (spec US9, FR-038, SC-011)
+
+- **Breakpoints (plain CSS, fixed)**: **phone up to 767 px**, **tablet 768–1023 px**, **PC from
+  1024 px**. So 375 px is a phone, 768 px a tablet and 1280 px a PC (spec Assumptions). The
+  narrowest tablet width is then exactly the width we test. The CSS uses
+  `@media (max-width: 767.98px)` and `@media (max-width: 1023.98px)`, and `src/screen.js` uses
+  the same phone limit (§15); the two limits are written once in each file, with a comment
+  pointing to the other.
+- **The board at 1280 px with the menu shown**: all six columns are visible **without
+  scrolling**. The page column is 1280 − 220 (menu) − 64 (page padding) ≈ 996 px, minus a
+  scrollbar ≈ 980 px; with six columns of `minmax(140px, 1fr)` and 0.5 rem gaps each column
+  gets about 156 px. On a narrower PC window or a tablet, the board may scroll sideways inside
+  itself (US9-6).
+- **One shared list solution for 001, 002 and 003**: every list keeps its one `<table
+  className="data-table">`, and every cell gets a `data-label` attribute ("Stage", "Amount",
+  …). On a phone, CSS turns each row into a small card: the header row is hidden for the eye
+  (kept for screen readers), each `<tr>` becomes a block, and each cell shows its label from
+  `td::before { content: attr(data-label) }`. Same values, order, links and "Overdue" mark; **no
+  second copy of any screen**.
+- **The page column can shrink**: `grid-template-columns: var(--sidebar-width) minmax(0, 1fr)`
+  (and `minmax(0, 1fr)` alone when the menu is hidden or on a phone), so a wide board scrolls
+  **inside itself** (`overflow-x: auto` on the board) and never widens the page (US9-6).
+- **Long names and emails wrap** in tables on a tablet (`overflow-wrap: anywhere` on table
+  cells).
+- **Forms on a phone**: one column; `input`, `select` and `textarea` use **at least 16 px** text,
+  because iPhones zoom in on smaller fields. Record pages: the label / value grid becomes one
+  column.
+- **Fits 375 px**: dialogs (`max-width: calc(100vw - 2rem)`), the header (app name, user name,
+  menu button and Log out wrap or shorten), and the menu overlay.
+- **Order of work**: the new 003 screens are built this way from the start (build steps 2, 4,
+  6); the 001 and 002 screens (login, Home, Users and the user form, My Password, Accounts and
+  Contacts lists, pages and forms) are adjusted in **one separate step** (step 7).
+- **Alternatives**: a CSS framework or a separate phone version of each page (new library or
+  duplicate screens; constitution IV).
+
+## 17. Tests
+
+- **Every acceptance scenario** is mapped in [quickstart.md](./quickstart.md) to a pytest test
+  or a numbered manual browser check, including the 375 / 768 / 1280 px checks.
+- **Every new endpoint (23–34) is added to `PROTECTED_ENDPOINTS`** in
+  `backend/tests/test_access_rules.py`, in the same phase as the endpoint itself (002 rule: a
+  path that does not exist yet answers 404, not 401). `test_every_api_route_is_listed` catches a
+  missing one.
+- **The permission spy test** in `backend/tests/test_record_permissions.py` keeps **one case per
+  endpoint**, each making its own records and request, so each passes when run alone. Its
+  request builders get a third argument (`make_opportunity`), and the list check becomes
+  `test_endpoint_list_covers_10_to_34`. Endpoints 33 and 34 (choices) join 22 as "login only".
+- **Rows are read again through the API or after `db.rollback()`** (§9).
+- **New fixture** `make_opportunity(owner=None, account=None, **fields)` in `conftest.py`, saving
+  values exactly as given (so tests can set `closed_date` and stages directly), like 002's
+  fixtures. Tests of the edit rules for closed Opportunities (build step 2) create Won and Lost
+  ones with it, before the Won / Lost endpoints exist (step 3).
+- **Shared permission test helpers move to `conftest.py`**: the fixtures `spy`, `refuse` and
+  `hide`, the `ID_COLUMNS` list and the `REAL_CAN` / `REAL_REQUIRE` / `REAL_VISIBLE_RECORDS`
+  references they use are today only in `test_record_permissions.py`. They move unchanged to
+  `conftest.py`, and `ID_COLUMNS` gets `"opportunity": Opportunity.id`, so
+  `test_opportunity_permissions.py` and `test_accounts.py` (the hidden-Opportunity delete test)
+  can use them. The 002 tests keep exactly the same behaviour; they only stop defining the
+  helpers themselves. (`test_login.py` has a local function called `spy` inside one test; it
+  does not clash with the fixture. `test_owners.py` keeps its own `REAL_CAN`.) The small `me`
+  and `headers` fixtures stay in each test file.
+- **001 and 002 tests and documents that change**:
+
+  | File | Change | Why |
+  |---|---|---|
+  | `backend/tests/test_access_rules.py` | endpoints 23–34 added to `PROTECTED_ENDPOINTS`; docstring mentions 003 | new endpoints |
+  | `backend/tests/test_record_permissions.py` | `ENDPOINT_REQUESTS` gets 23–34 and a `make_opportunity` argument; `test_endpoint_list_covers_10_to_22` → `test_endpoint_list_covers_10_to_34`; `LOGIN_ONLY_ENDPOINTS` = {22, 33, 34}; `spy`, `refuse`, `hide`, `ID_COLUMNS` and the `REAL_*` references moved out to `conftest.py` (same behaviour) | new endpoints; shared helpers |
+  | `backend/tests/test_accounts.py` | new tests for the Account delete rule (FR-015): refused with Contacts and Opportunities unchanged, hidden Opportunities, only our foreign key gives 409; the existing delete tests stay (their Accounts have no Opportunities) | new Account delete rule |
+  | `backend/tests/test_choices.py` | tests for endpoints 33 and 34 | new endpoints |
+  | `backend/tests/conftest.py` | `make_opportunity` fixture; `spy`, `refuse`, `hide`, `ID_COLUMNS` (with `"opportunity"`) and `REAL_*` moved in from `test_record_permissions.py` | new table; shared helpers |
+  | `specs/001-foundation/quickstart.md` | M4: one line pointing to 003's sidebar and phone checks | sidebar entry, menu button, phone layout |
+  | `specs/002-accounts-contacts/quickstart.md` | M1: replaced by 003's sidebar check; M5: one line about the Account delete rule | sidebar, Account delete rule |
+  | `specs/002-accounts-contacts/contracts/api.md` | endpoint 14: dated note "409 `account_has_opportunities` (from 003)" | Account delete rule |
+  | `specs/001-foundation/contracts/api.md` | Errors: dated note that 003 adds 409 codes | new error codes |
+
+  001 has no automated frontend tests; its sidebar and layout checks are manual (001 quickstart
+  M4), so the sidebar, menu button and phone layout are checked by hand in 003's quickstart.
+
+## 18. Later features: does anything here block them?
+
+- **004 Leads (converting creates an Opportunity)**: not blocked. Conversion needs one
+  transaction for the new Account, Contact and Opportunity. The Opportunity checks (fields in
+  `schemas/fields.py`, Account visibility, owner) are small helpers that 004 can call; the
+  service's `create_opportunity` commits by itself, so 004 may need to split "build and add"
+  from "commit". That is a small change in 004, not a table change.
+- **009 Activities (linked to an Opportunity; quiet deals use `updated_at`)**: not blocked.
+  `updated_at` changes on every save, move, Won, Lost and reopen (TimestampMixin); a move to the
+  same stage saves nothing, so it does not wake a quiet deal. 009 decides what happens to an
+  Opportunity's Activities when it is deleted (its own foreign key); nothing here assumes it.
+- **005 Roles and access (`visible_records` filters by owner; Sales Reps may not delete)**: not
+  blocked. Every list and record goes through `visible_records(user, "opportunity", …)`, so an
+  owner filter there applies everywhere, including the board, its counts and totals. A refused
+  `delete` gives 403 from `require`. The CEO (changes nothing) is refused `edit`, which also
+  refuses move, Won, Lost and reopen. The locked read uses `of=Opportunity`, so joins added by
+  005 are not locked. The Account delete rule (§10) is enforced by the foreign key, so it stays
+  correct when Opportunities are hidden. 004 and 009 links to Accounts get their own foreign
+  keys and rules: an `IntegrityError` from them is not mistaken for this one (§10).
+- **Demo data script (sets older dates directly)**: not blocked. `closed_date`,
+  `expected_close_date`, `created_at` and `updated_at` are plain columns; the timestamps'
+  defaults are set in Python only when no value is given, so the script can insert older
+  values directly. "Today", overdue and the 30-day window all come from `clock.today_jst()`, so
+  dates counted back from the day the script runs are always right.
+
+## 19. Libraries
+
+No new libraries. `datetime`, `decimal`, `re` and `unicodedata` are in the Python standard
+library; the native `<dialog>` element, drag and drop, `matchMedia`, `Intl.NumberFormat` and
+`Intl.DateTimeFormat` are built into the browser (constitution IV).
