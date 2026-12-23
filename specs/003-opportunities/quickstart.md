@@ -127,7 +127,7 @@ number in [spec.md](./spec.md).
 | US6-9 not logged in / deactivated | T + M | test_access_rules.py; M1 |
 | US7-1..US7-4 sidebar entries, opens board, current section | M | M1 |
 | US8-1..US8-5 hide / show menu, keyboard, remembered | M | M12 |
-| US9-1 every page at 375 / 768 / 1280 without sideways page scroll; text at least 14 px, fields 16 px on a phone; header shows everything at 375 px | M | M13, M14 |
+| US9-1 every page at 375 / 768 / 1280 without sideways page scroll; text at least 14 px, fields 16 px on a phone; header shows everything at 375 px *(2026-12-23, 001 T063: one row on a phone, the full name in the phone menu; 001 quickstart M9)* | M | M13, M14 |
 | US9-2 lists as cards on a phone | M | M13 |
 | US9-3 forms and pages in one column on a phone | M | M13 |
 | US9-4 board one stage at a time on a phone | M | M13 |
@@ -399,6 +399,8 @@ end of this file.
   button still hides and shows the menu.
   *Added 2026-12-23, before phase 6 (research §15 (g)):* with the menu hidden, refresh several
   pages (also the board): the menu never appears for a moment before it is hidden.
+  *Note (2026-12-23, 001 T063):* the button now shows a three-lines icon; "says Hide menu /
+  Show menu" means its tooltip (hover) and accessible name. Header check: 001 quickstart M9.
 - **M13 Phone, 375 px (US9-1..5, US9-8..10, SC-011)**: in the browser's device mode at 375 px,
   open every page: Login, Home, Users and the user form, My Password, Accounts list / page /
   form, Contacts list / page / form, the board, the Opportunities list / page / form. On each:
@@ -422,6 +424,10 @@ end of this file.
   menu button; "Hide menu" and Escape close it, focus back on the menu button. Then widen to
   1280 px: the remembered choice is unchanged. The lost reason, reopen and Won questions fit the
   screen.
+  *Note (2026-12-23, 001 T063):* the **Header** check above is replaced: at 375 px the header is
+  one row (menu icon, app name, Log out icon) and your full name is at the top of the opened
+  menu, above Home; the button's "Show menu" / "Hide menu" is its tooltip and accessible name.
+  The menu focus still goes to Home. Full header check: 001 quickstart M9.
   *Added 2026-12-23, before phase 4 (research §13 (f), §16):* on the board at 375 px, after a
   move or a refused move that reloads the board, the focus is on the heading of the shown
   stage; after a Cancel it is on the card's "Move to…". In DevTools the board's smallest texts
@@ -438,6 +444,8 @@ end of this file.
     it starts directly below the header, without a gap and without covering the header. On the
     board, after a refused move that shows the sticky message, open the menu: the menu lies
     above the message.
+    *Note (2026-12-23, 001 T063):* a long full name no longer makes the phone header two rows
+    (the name is in the menu, where it wraps); the menu still starts directly below the header.
   - **(f) Same page or not**: on an Opportunity's page (`/opportunities/5`), open the menu and
     choose "Opportunities": the board opens (a page change). On the board, open the menu and
     choose "Opportunities": the menu closes and the focus is on the menu button.

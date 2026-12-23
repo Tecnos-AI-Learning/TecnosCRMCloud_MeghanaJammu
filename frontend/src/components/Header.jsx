@@ -1,13 +1,17 @@
 // The header on every page after login (FR-017): the menu button, app name, the user's full
-// name, Log out.
+// name, Log out. Icons since 001 T063 (research.md §17).
 // The menu button (003 FR-034, US8-1, US8-3) is a real <button>, so Enter and Space work as a
-// click. Its label and aria-expanded come from Layout: "Hide menu" while the menu is shown,
-// "Show menu" while it is hidden. aria-controls points at the sidebar (id="app-sidebar"),
-// which stays in the page also while hidden.
-// At 375 px the header may use two rows; nothing in it is hidden or cut off (FR-038).
+// click. It shows only the three-lines icon; its label comes from Layout and is its accessible
+// name (aria-label) and tooltip (title): "Hide menu" while the menu is shown, "Show menu"
+// while it is hidden. aria-controls points at the sidebar (id="app-sidebar"), which stays in
+// the page also while hidden.
+// On a phone (styles.css) the header is one row: menu icon, app name, Log out icon. The full
+// name and the "Log out" text are then not displayed; the full name is at the top of the phone
+// menu instead (Sidebar.jsx), and Log out keeps its name through aria-label.
 
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth.jsx'
+import { LogOutIcon, MenuIcon, PersonIcon } from './Icons.jsx'
 
 export default function Header({ menuLabel, menuExpanded, onMenuButton, menuButtonRef }) {
   const { user, logout } = useAuth()
@@ -24,17 +28,29 @@ export default function Header({ menuLabel, menuExpanded, onMenuButton, menuButt
       <button
         ref={menuButtonRef}
         type="button"
-        className="btn app-header__menu-button"
+        className="app-header__button app-header__menu-button"
+        aria-label={menuLabel}
+        title={menuLabel}
         aria-expanded={menuExpanded}
         aria-controls="app-sidebar"
         onClick={onMenuButton}
       >
-        {menuLabel}
+        <MenuIcon />
       </button>
       <span className="app-header__name">Tecnos CRM Cloud</span>
-      <span className="app-header__user">{user?.full_name}</span>
-      <button type="button" className="btn" onClick={handleLogout}>
-        Log out
+      <span className="app-header__user">
+        <PersonIcon />
+        <span className="app-header__user-name">{user?.full_name}</span>
+      </span>
+      <button
+        type="button"
+        className="app-header__button app-header__logout"
+        aria-label="Log out"
+        title="Log out"
+        onClick={handleLogout}
+      >
+        <LogOutIcon />
+        <span className="app-header__logout-text">Log out</span>
       </button>
     </header>
   )

@@ -6,6 +6,10 @@
 // aria-controls. Hidden, it is only not displayed (display: none in styles.css), so it stays
 // in the page and Tab cannot reach it. Every entry's click tells Layout, which closes the
 // phone menu, also for the entry of the page already open.
+// 001 T063 (research.md §17): the user's full name at the top, as plain text (not a link), so
+// the phone menu's focus still goes to "Home" (Layout focuses the first link). styles.css shows
+// it only on a phone, where the header does not show the name: exactly one of the two is
+// displayed at each width.
 
 import { NavLink } from 'react-router-dom'
 import { useAuth } from '../auth.jsx'
@@ -18,6 +22,7 @@ export default function Sidebar({ sidebarRef, onEntryChosen }) {
 
   return (
     <nav id="app-sidebar" ref={sidebarRef} className="app-sidebar" aria-label="Main menu">
+      <p className="app-sidebar__user">{user?.full_name}</p>
       <ul>
         {entries.map((entry) => (
           <li key={entry.path}>

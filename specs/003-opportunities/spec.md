@@ -581,6 +581,9 @@ keyboard; refresh, log out and log in again, and check that the choice is kept.
 
 1. **Given** a logged-in user on any page, **When** they look at the header, **Then** there is a
    button labelled "Hide menu" while the sidebar is shown, and "Show menu" while it is hidden.
+   *Note (2026-12-23, 001 T063, 001 research.md §17): the button now shows a three-lines icon
+   without visible text; "Hide menu" / "Show menu" is its accessible name and tooltip, with the
+   same rules.*
 2. **Given** the sidebar is shown on a tablet or PC, **When** the user chooses "Hide menu", **Then**
    the sidebar is hidden and the page content uses the full width; **When** they choose "Show
    menu", **Then** the sidebar is shown again. (On a phone the menu opens over the page instead:
@@ -643,9 +646,14 @@ menu on a phone, and "Move to" by touch.
 8. **Given** a phone, **When** any page after login opens (also right after logging in, and after
    a refresh), **Then** the menu is hidden and the header button says "Show menu", whatever
    choice is remembered for tablet and PC.
+   *Note (2026-12-23, 001 T063): "says" now means the button's accessible name and tooltip
+   (the button shows only an icon).*
 9. **Given** a phone with the menu hidden, **When** the user chooses "Show menu", **Then** the menu
    opens over the page and the button says "Hide menu"; **When** they choose a menu entry, **Then**
    the menu closes and that page opens; **When** they choose "Hide menu", **Then** the menu closes.
+   *Note (2026-12-23, 001 T063): "says" now means the button's accessible name and tooltip. The
+   opened phone menu starts with the user's full name (plain text, above "Home"), because on a
+   phone the name is no longer in the header; the focus still goes to "Home".*
 10. **Given** a hidden / shown choice remembered for tablet and PC, **When** the user opens or
     closes the menu on a phone, **Then** the remembered choice does not change.
 
@@ -972,6 +980,9 @@ menu on a phone, and "Move to" by touch.
   sidebar. Its label MUST be "Hide menu" while the sidebar is shown and "Show menu" while it is
   hidden. It MUST work with the keyboard (Enter and Space). On a tablet or PC, while the sidebar is
   hidden, the page content MUST use the full width. On a phone the menu MUST behave as in FR-038.
+  *Note (2026-12-23, 001 T063, 001 research.md §17): the button now shows a three-lines icon at
+  every width; "Hide menu" / "Show menu" is its accessible name (`aria-label`) and tooltip
+  (`title`), with the same rules.*
 - **FR-035**: On a tablet or PC, the hidden / shown choice MUST be remembered in that browser after
   a refresh, a logout and a new login; when the browser has no remembered choice, the sidebar MUST
   be shown. On a phone the remembered choice MUST NOT be used or changed (FR-038).
@@ -1008,6 +1019,10 @@ menu on a phone, and "Move to" by touch.
   - on a phone, the menu MUST be hidden when a page opens; "Show menu" MUST open it over the page,
     choosing an entry MUST close it, and "Hide menu" MUST close it; the remembered hide / show
     choice (FR-035) MUST apply to tablet and PC only.
+  *Note (2026-12-23, 001 T063, 001 research.md §17): "Show menu" and "Hide menu" are now the
+  menu button's accessible name and tooltip (it shows an icon). On a phone the header is one row
+  (menu icon, app name, Log out icon); the user's full name is at the top of the opened phone
+  menu instead of in the header.*
 
 ### Key Entities
 

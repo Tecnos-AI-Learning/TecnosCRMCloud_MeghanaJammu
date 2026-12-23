@@ -64,7 +64,7 @@ form, My Password, Page not found); 9 API endpoints.
 | III. Security by default | bcrypt hashes; JWT `Authorization: Bearer`; every route except `POST /api/auth/login` and `GET /api/health` depends on `get_current_user`; `app/permissions.py` is the single check point (allows all active users); SQLAlchemy ORM only; `.env` + `.env.example`; startup refuses a missing, short or placeholder `JWT_SECRET` (FR-026). Owner rule: no business records exist in 001; an `OwnedMixin` (`owner_id` → users) is created now for 002+. | Pass |
 | IV. Keep it simple | Stack exactly as stated. Extra libraries (Alembic, React Router, pydantic-settings, email-validator, PyJWT, PyMySQL) each save clear work; reasons recorded in research.md §8. No state library (React context only). | Pass (justified) |
 | V. Tested against the spec | Every acceptance scenario maps to a pytest test or a manual check (table in quickstart.md). | Pass |
-| VI. Original product | Name "Tecnos CRM Cloud", own colours and wording; no Salesforce names, logos or layout. | Pass |
+| VI. Original product | Name "Tecnos CRM Cloud", own colours and wording; no Salesforce names, logos or layout. *(2026-12-23)* The colours and font now follow our company's PowerPoint template (wine red instead of green); see research.md §16. | Pass |
 | Technical Constraints | One error format (contracts/api.md §Errors); PowerShell-friendly commands in quickstart.md; settings from `.env`. | Pass |
 | Workflow | Feature 001 is large, so `/speckit-checklist` was **run** (required): `checklists/security.md`, reviewed 39/39. `/speckit-clarify` and `/speckit-analyze` done. | Pass |
 

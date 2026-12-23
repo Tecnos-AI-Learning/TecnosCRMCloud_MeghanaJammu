@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.models import USER_TYPE_ADMIN
+from app.models import USER_TYPE_ADMIN, LoginAttempt
 from app.security import DUMMY_PASSWORD_HASH
 from app.services import auth_service
 
@@ -93,6 +93,35 @@ def test_very_long_password_is_a_normal_failure(client, make_user):
     response = _login(client, "aiko@example.com", "x" * 200)
     assert response.status_code == 401
     assert response.json() == INVALID_CREDENTIALS
+
+
+TOO_LONG_EMAIL = {
+    "error": {
+        "code": "validation_error",
+        "message": "Some fields are not valid.",
+        "fields": {"email": "String should have at most 254 characters"},
+    }
+}
+
+
+def test_too_long_email_is_refused(client, db, clock):
+    response = _login(client, "a" * 255, PASSWORD)
+    assert response.status_code == 422
+    assert response.json() == TOO_LONG_EMAIL
+
+
+def test_email_too_long_only_after_lower_casing_is_refused_the_same_way(client, db, clock):
+    # 2026-12-23, T069 (research.md §18 (f) 6): "İ".lower() is two characters, so 254 of
+    # them become 508 after normalize_email. Refused like a too long email, never a 500,
+    # and not counted.
+    email = "İ" * 254
+    assert len(email) == 254
+    response = _login(client, email, PASSWORD)
+
+    assert response.status_code == 422
+    assert response.json() == TOO_LONG_EMAIL
+    db.rollback()
+    assert db.query(LoginAttempt).count() == 0
 
 
 def test_unknown_email_still_runs_one_password_check_against_the_dummy_hash(

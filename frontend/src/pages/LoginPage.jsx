@@ -7,7 +7,7 @@ import { useAuth } from '../auth.jsx'
 import FieldError from '../components/FieldError.jsx'
 
 export default function LoginPage() {
-  const { user, login } = useAuth()
+  const { login } = useAuth()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -22,8 +22,9 @@ export default function LoginPage() {
     if (message) setNotice(message)
   }, [])
 
-  // Already logged in: go to Home (US1-9).
-  if (user || (getToken() && !submitting)) return <Navigate to="/" replace />
+  // Already logged in: go to Home (US1-9). Only when a token is stored (2026-12-23, research.md
+  // §18 (c)): a user still in memory without a token would bounce between / and /login.
+  if (getToken() && !submitting) return <Navigate to="/" replace />
 
   async function handleSubmit(event) {
     event.preventDefault()

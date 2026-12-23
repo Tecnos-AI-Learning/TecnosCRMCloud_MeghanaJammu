@@ -1,9 +1,13 @@
-"""Login blocking per email (US1-4, US1-5, US1-10, US1-11; FR-003; research.md §5)."""
+"""Login blocking per email (US1-4, US1-5, US1-10, US1-11; FR-003; research.md §5).
+
+At the end (2026-12-23, review fix (a), T064; research.md §18 (a)): failures at the same
+moment, and the locked re-check after the password check.
+"""
 
 from datetime import timedelta
 
 from app.models import LoginAttempt
-from app.services import auth_service
+from app.services import auth_service, login_throttle
 
 PASSWORD = "correct-password"
 BLOCKED = {
@@ -214,3 +218,50 @@ def test_deactivation_and_reactivation_leave_the_row_unchanged(
         assert (row.failed_count, row.window_started_at, row.blocked_until) == expected
 
     assert _login(client, "ken@example.com", PASSWORD).status_code == 429
+
+
+# ---------------------------------------------------------------------------
+# Failures at the same moment (review fix (a), T064; research.md §18 (a))
+
+
+def test_parallel_wrong_passwords_are_all_counted_and_never_past_the_limit(
+    client, make_user, db, clock, at_once, barrier_before_password_check
+):
+    # A new email: no login_attempts row yet, so all 8 would insert the first row.
+    make_user(email="aiko@example.com")
+    barrier_before_password_check(8)  # all 8 pass the first block check before any is counted
+
+    results = at_once([lambda: _login(client, "aiko@example.com", "wrong-password")] * 8)
+
+    errors = [r for r in results if isinstance(r, BaseException)]
+    assert errors == []
+    statuses = sorted(r.status_code for r in results)
+    assert statuses == [401] * 5 + [429] * 3  # no 500, never more than the limit
+    assert all(r.json() == BLOCKED for r in results if r.status_code == 429)
+    row = _row(db, "aiko@example.com")
+    assert row.failed_count == 5
+    assert row.blocked_until == clock.now + timedelta(minutes=15)
+
+
+def test_correct_password_is_refused_if_the_email_is_blocked_while_it_is_checked(
+    client, make_user, db, clock, monkeypatch, TestSession
+):
+    make_user(email="aiko@example.com")
+    _fail(client, "aiko@example.com", 4)
+    real_verify = auth_service.verify_password
+
+    def verify_while_a_parallel_guess_blocks_the_email(password, password_hash):
+        # Another request counts the 5th failure while this password is being checked.
+        with TestSession() as other:
+            login_throttle.record_failure(other, "aiko@example.com")
+            other.commit()
+        return real_verify(password, password_hash)
+
+    monkeypatch.setattr(auth_service, "verify_password", verify_while_a_parallel_guess_blocks_the_email)
+    response = _login(client, "aiko@example.com", PASSWORD)
+
+    assert response.status_code == 429
+    assert response.json() == BLOCKED
+    row = _row(db, "aiko@example.com")  # kept, not cleared as after a successful login
+    assert row.failed_count == 5
+    assert row.blocked_until == clock.now + timedelta(minutes=15)

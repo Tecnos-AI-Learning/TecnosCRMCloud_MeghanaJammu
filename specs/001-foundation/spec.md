@@ -142,6 +142,10 @@ sidebar entries and home page for each.
 
 1. **Given** a logged-in user, **When** any app page is shown, **Then** the header shows
    "Tecnos CRM Cloud", the user's full name, and a "Log out" button.
+   *Note (2026-12-23, T063, research.md §17): from now on, on a phone (up to 767 px) the full
+   name is at the top of the opened menu instead of in the header, and "Log out" is an icon
+   whose accessible name and tooltip are "Log out". On tablet and PC this scenario is
+   unchanged.*
 2. **Given** a logged-in standard user, **When** they look at the sidebar, **Then** it shows only
    "Home" and "My Password".
 3. **Given** a logged-in administrator, **When** they look at the sidebar, **Then** it shows
@@ -275,6 +279,16 @@ log in with the new password.
    is not changed and the problem is shown.
 4. **Given** a user who changed their password, **When** they later log in, **Then** only the new
    password works.
+5. *(Added 2026-12-23, review fix (b), T065)* **Given** a logged-in user who entered a wrong
+   current password 5 times within 15 minutes, **When** they try again during the next 15
+   minutes, even with the correct current password, **Then** the password is not changed and
+   the message "Too many wrong attempts. Changing your password is blocked for 15 minutes;
+   please try again later." is shown (with the default settings). The 5th wrong try itself
+   still shows "Current password is incorrect.". The user stays logged in, and logging in is
+   not blocked.
+6. *(Added 2026-12-23, review fix (b), T065)* **Given** a user whose password change is blocked
+   as in scenario 5, **When** an administrator sets a new password for them, **Then** the block
+   is lifted: the user logs in with the new password and can change it on "My Password" again.
 
 ---
 
@@ -308,6 +322,26 @@ log in with the new password.
   done); an administrator account is never created a second time by the setup step.
 - Passwords are never shown anywhere after they are entered, including the Users list, error
   messages, error reports and logs.
+- *(Added 2026-12-23, review fix (a), T064)* Several failed logins for the same email at the
+  same moment are all counted, without a lost count and without an error, but never more than
+  the limit: an attempt that finds the email blocked after its password check gets the "Too
+  many failed attempts..." message and is not counted. An attempt with the correct password
+  whose email becomes blocked while its password is being checked gets that message too.
+- *(Added 2026-12-23, review fix (b), T065)* The limit on "My Password" is separate from login
+  blocking in both directions: wrong current passwords never count toward a login block, and a
+  blocked login never blocks "My Password". Several tries on "My Password" at the same moment
+  are counted the same way as failed logins (no lost count, never more than the limit). A new
+  password that is refused for its length does not count as a wrong try.
+- *(Added 2026-12-23, review fix (c), T066)* A user who logs out while a page is still loading
+  stays on the login page: a late answer that belongs to the login before the logout never
+  logs them back in, never sends them back and forth between the login page and Home, and
+  never ends a new login made after it.
+- *(Added 2026-12-23, independent review, T069)* A user changes their password on "My
+  Password" while, at the same moment, an administrator sets a new password for them, changes
+  their email or deactivates them: the administrator's change wins. Nothing of the user's
+  change is saved, and the user gets "You have been logged out. Please log in again.". If the
+  same user changes the password in two windows at the same moment, the first one is saved
+  and the other gets "Current password is incorrect." without counting as a wrong try.
 
 ## Requirements *(mandatory)*
 
@@ -332,6 +366,15 @@ log in with the new password.
   that user's email and reset its count; when an administrator changes a user's email, the system
   MUST clear any count and block on the old email. Deactivation and reactivation MUST NOT change
   counts or blocks.
+  *Note (2026-12-23, review fix (a), T064, research.md §18): failed attempts MUST be counted
+  without lost updates, also when several arrive at the same moment; two first failures for an
+  email MUST NOT cause an error. After the password check, every attempt (wrong or correct
+  password) MUST check the block again; an attempt that finds the email blocked by then MUST be
+  refused with the block message, without counting and without extending the block, so a burst
+  of guesses at the same moment can never get past the limit. The attempt that reaches the
+  limit still gets "Email or password is incorrect.". All other rules above stay the same.
+  (Review fix (e), T068: after a failure has been counted, rows whose window has passed and
+  whose block, if any, has ended are deleted; this changes no answer.)*
 - **FR-004**: A login MUST expire 8 hours after the user logs in (a default that can be changed in
   configuration); using the app MUST NOT extend it. After expiry, the user's next action MUST send
   them to the login page with the message "Your session has expired. Please log in again."
@@ -383,6 +426,24 @@ log in with the new password.
   entering their current password and the new password twice. A wrong current password MUST be
   refused with "Current password is incorrect." Changing their own password there MUST NOT end
   any of their existing logins.
+  *Note (2026-12-23, review fix (b), T065, research.md §18): 5 wrong current passwords within a
+  fixed 15-minute window that starts at the first wrong one MUST block changing the user's own
+  password for 15 minutes (the same three configured numbers as FR-003, no new settings).
+  During the block every try MUST be refused without checking the password, also with the
+  correct one, with "Too many wrong attempts. Changing your password is blocked for N minutes;
+  please try again later." (N = the configured block length); these tries MUST NOT count or
+  extend the block. The 5th wrong try still gets "Current password is incorrect.". This limit
+  is per user and MUST be separate from login blocking in both directions; the user stays
+  logged in. A successful change, and an administrator setting a new password for the user,
+  MUST clear the count and any block. A new password refused for its length (FR-015) MUST NOT
+  count. Tries at the same moment are counted as in the FR-003 note (locked re-check).*
+  *Note (2026-12-23, independent review, T069, research.md §18 (f)): the administrator's change
+  always wins. If the current password was correct, but while it was being checked an
+  administrator set a new password for the user, changed their email or deactivated them,
+  nothing MUST be saved and the answer MUST be "You have been logged out. Please log in
+  again." (as FR-025). If instead the user changed their password in another window at the
+  same moment, nothing MUST be saved and the answer MUST be "Current password is incorrect.";
+  this try MUST NOT count as a wrong try.*
 
 **Ending logins**
 
@@ -397,6 +458,10 @@ log in with the new password.
 
 - **FR-026**: The system MUST refuse to start if its login-signing secret is missing, shorter
   than 32 characters, or still the example value from the settings template.
+  *Note (2026-12-23, review fix (d), T067, research.md §12): the system and the setup step MUST
+  also refuse to start when the login length (`JWT_EXPIRE_MINUTES`) or one of the three
+  blocking numbers (`LOGIN_MAX_FAILURES`, `LOGIN_WINDOW_MINUTES`, `LOGIN_BLOCK_MINUTES`) is
+  below 1; the message names the setting.*
 - **FR-027**: The automated tests MUST refuse to run if no separate test database is configured,
   or if the test database is the same as the real one, so tests can never empty the real data.
 
@@ -404,6 +469,10 @@ log in with the new password.
 
 - **FR-017**: Every page after login MUST show a header with the app name "Tecnos CRM Cloud", the
   logged-in user's full name, and a "Log out" button, and a sidebar menu.
+  *Note (2026-12-23, T063): from now on, on a phone the full name is shown at the top of the
+  opened menu, not in the header, and "Log out" is an icon with "Log out" as its accessible
+  name and tooltip. On tablet and PC the header shows the full name (after a small person
+  icon) and "Log out" (with an icon). Details: research.md §17.*
 - **FR-018**: The sidebar MUST show only sections that exist and that the user may use: "Home" and
   "My Password" for everyone, plus "Users" for administrators. Later features add their own
   entries.
@@ -434,6 +503,11 @@ log in with the new password.
 
 - **FR-024**: All names, wording and look MUST be the app's own; no Salesforce names, logos or
   design may be used.
+  *Note (2026-12-23, company style): the app uses the look of our company's PowerPoint template:
+  wine red as the main colour, a white background, dark grey text and the font Meiryo UI. The
+  colour for errors, Delete and "Overdue" is clearly different from the wine red. Text has a
+  contrast of at least 4.5:1 against its background. The company logo is not used unless the
+  manager allows it. Details: research.md §16.*
 
 ### Key Entities
 
@@ -443,6 +517,8 @@ log in with the new password.
   business records, and the Profiles feature replaces the user type.
 - **Login attempt record**: the failed-login count, window start and block time for an email
   address, used to enforce FR-003.
+- **Password change attempt record** *(added 2026-12-23, review fix (b))*: the same three values
+  for one user's wrong current passwords on "My Password", used to enforce the FR-016 limit.
 - **Permission check**: not stored data but one central decision point: "may this user read,
   create, edit or delete this kind of record?", "which of these records may this user see?" and
   "may this user manage users?". In this feature: everything for every active user, and user

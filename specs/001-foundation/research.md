@@ -70,9 +70,16 @@ Each decision lists what was chosen, why, and what else was considered.
   fixed dummy hash, so the answer takes about as long as for a real email (SC-004).
 - **Time in tests**: all "now" values come from `app/clock.py`, which tests replace to jump
   forward 15 minutes.
-- **Accepted risk**: two simultaneous first failed logins for an email that has no
-  `login_attempts` row yet can both try to insert the row, so one of them fails with
+- **Accepted risk** *(until 2026-12-23)*: two simultaneous first failed logins for an email that
+  has no `login_attempts` row yet can both try to insert the row, so one of them fails with
   `500 internal_error`. Very unlikely in a small internal app; not tested.
+  **Solved 2026-12-23 (review fix (a), §18)**: the row is now made with one MySQL
+  `INSERT ... ON DUPLICATE KEY UPDATE` that changes nothing, then read with
+  `SELECT ... FOR UPDATE`, so simultaneous failures wait for each other and are all counted;
+  no 500. Rules 1 and 4 also check the block again, with the lock, after the password check.
+  Tested with 8 failures at the same moment (`test_login_blocking.py`).
+- *(2026-12-23, review fix (e), §18)* Rows whose window has passed and whose block, if any, has
+  ended are deleted after a counted failure, so the table does not grow without end.
 - **Alternatives**: in-memory counter (lost on restart; breaks with more than one worker); per
   source address (spec says per email); a rate-limit library (more than needed).
 
@@ -165,6 +172,10 @@ Each decision lists what was chosen, why, and what else was considered.
 - **How to make a secret** (in quickstart.md):
   `uv run python -c "import secrets; print(secrets.token_urlsafe(48))"`.
 - **Rationale**: FR-026. A weak or known secret would let anyone create valid login tokens.
+- *(Added 2026-12-23, review fix (d), §18)* The same check also refuses `JWT_EXPIRE_MINUTES`,
+  `LOGIN_MAX_FAILURES`, `LOGIN_WINDOW_MINUTES` and `LOGIN_BLOCK_MINUTES` below 1, with
+  `<SETTING> in backend/.env must be at least 1.`, so the server and the setup command refuse to
+  start (0 or a negative number would make every login expire at once, or block every login).
 
 ## 13. Password length in bytes
 
@@ -212,3 +223,345 @@ Each decision lists what was chosen, why, and what else was considered.
   and used by the header, the sidebar and `RequireAdmin`, so a changed user type shows at once.
 - **Rationale**: one place handles FR-004, FR-014 and FR-025 for every page, including pages
   that later features add.
+- *(Added 2026-12-23, review fix (c), §18)* Late answers: `api.js` handles a 401 (clear the
+  token, go to `/login`) only if the token the request was sent with is still the stored one; a
+  request sent without a token keeps the behaviour above. `auth.jsx` uses an answer of
+  `GET /api/me` (first load and `refreshUser`) only if the stored token is still the one it was
+  sent with. `LoginPage` goes to Home only when a token is stored (no longer when only a user is
+  in memory).
+  *(Changed 2026-12-23, T069, §18 (f) 4 and 5)* A request sent without a token is no longer an
+  exception: its 401 is handled only if still no token is stored. `refreshUser` asks again with
+  the new token when the stored token changed while it was waiting.
+
+## 16. Company style
+
+*(Added 2026-12-23, branch `001-review-fixes`, task T062; spec FR-024 note.)*
+
+- **Decision**: the app takes the look of our company's PowerPoint template instead of the
+  green it had. Only the look changes: no layout, wording or behaviour, no backend change, no
+  new library, no logo, no new image or font file. The template file is not added to the
+  repository. All colours are CSS variables at the top of `frontend/src/styles.css`; no `.jsx`
+  or `.js` file has a fixed colour.
+
+  | Variable | Value | Use |
+  |---|---|---|
+  | `--color-brand` | `#A61C4B` (wine red) | header, main buttons, links, focus rings, the line under page headings |
+  | `--color-brand-dark` | `#7F1239` | hover on main buttons and links, text on light wine red |
+  | `--color-brand-soft` | `#FBEAF0` | the current menu entry, "Move to…" stages, the drop target column |
+  | `--color-brand-soft-hover` | `#F5D5E0` (new) | hover on a "Move to…" stage |
+  | `--color-accent` | `#FBAE40` (amber) | lines and marks only (the current menu entry's left bar); never text |
+  | `--color-bg` | `#FFFFFF` | the page background (only in `:root`) |
+  | `--color-subtle` | `#F5F5F5` (new) | light grey areas on the white page: table headings, the "Inactive" badge, stage counts, hover on menu entries and white buttons |
+  | `--color-column` | `#EFEFEF` (new) | board columns |
+  | `--color-surface` | `#FFFFFF` (unchanged) | cards, tables, fields, dialogs |
+  | `--color-border` | `#D9D9D9` | borders |
+  | `--color-text` | `#333333` (dark grey) | normal text |
+  | `--color-text-muted` | `#5F6368` | hints, labels, inactive rows |
+  | `--color-error` | `#B43A00` (burnt orange) | errors, Delete, "Overdue" |
+  | `--color-error-soft` | `#FFF0E6` | background of error messages, "Overdue" and the Delete hover |
+  | `--color-success`, `--color-success-soft` | `#1e7a3c`, `#e7f5ec` (unchanged) | success messages, the "Active" badge |
+
+  Font: `"Meiryo UI"` first, then the earlier list unchanged (`"Segoe UI", system-ui,
+  -apple-system, "Helvetica Neue", Arial, sans-serif`). Sizes, spacing and font sizes do not
+  change: all text stays at least 14 px and phone fields 16 px (003 FR-038).
+
+  Rules:
+  - The page is white, so every area ON the page that used the old page colour (`--color-bg`)
+    now uses `--color-subtle`; otherwise it would be invisible on white. Only the page
+    background in `:root` keeps `--color-bg`.
+  - A thin wine red line (2 px) under the page heading (`h1`) only: under the whole
+    `.page-header` when it holds the `h1` (`.page-header:has(> h1)`, so the line also runs
+    below the buttons), and under the `h1` itself where it stands alone (form pages, Home, My
+    Password, Page not found, the login page). Section headings (`h2`, such as an Account's
+    Contacts and Opportunities) and the Lost and Reopen dialogs get no line.
+  - Shadows, backdrops (`rgba(...)`) and the white header button rules stay as they were.
+
+  Contrast (WCAG 2 formula; at least 4.5:1 is needed for text):
+
+  | Text on background | Contrast |
+  |---|---|
+  | white on wine red `#A61C4B` | 7.27:1 |
+  | white on `#7F1239` | 10.25:1 |
+  | wine red on white | 7.27:1 |
+  | `#7F1239` on `#FBEAF0` | 8.85:1 |
+  | `#7F1239` on `#F5D5E0` | 7.56:1 |
+  | text `#333333` on white / `#F5F5F5` / `#EFEFEF` | 12.63 / 11.59 / 10.99:1 |
+  | muted `#5F6368` on white / `#F5F5F5` / `#EFEFEF` | 6.05 / 5.55 / 5.26:1 |
+  | muted `#5F6368` on `#FBEAF0` | 5.22:1 |
+  | error `#B43A00` on white / on `#FFF0E6` | 5.92 / 5.32:1 |
+  | success `#1e7a3c` on white / on `#e7f5ec` | 5.38 / 4.78:1 |
+  | amber `#FBAE40` on white (not used for text) | 1.87:1 |
+  | orange `#F26B43` on white (not used) | 3.02:1 |
+
+- **Rationale**:
+  - The old error red `#b42318` is too close to the wine red (both are dark reds; hue about
+    4° against about 340°), and so is a pure red. Errors, Delete and "Overdue" must be clearly
+    different from the main colour, so they are burnt orange `#B43A00` (hue about 19°). The
+    two colours are about equally dark (contrast between them only 1.23:1), so the difference
+    is the hue (red-purple against orange), not the lightness; error texts also always say
+    what is wrong in words.
+  - The template's orange `#F26B43` is not used for now, because it is too close to the new
+    error colour; a second orange would make errors harder to recognise.
+  - Amber `#FBAE40` is only for lines and marks, never text on white (contrast 1.87:1).
+  - Green stays only for success messages and the "Active" badge, because there it has a
+    meaning (done, active). Everywhere else the green is gone.
+  - Meiryo UI is installed on Windows PCs (our company PCs). Other devices (phones, Mac) do
+    not have it and use the fallback fonts, which is why the earlier list stays behind it.
+  - All colours sit in variables, so the change is one file and no screen code changes
+    (constitution IV).
+- **Alternatives rejected**:
+  - Keeping the green: does not match the company template used in the presentation.
+  - Keeping the old error red `#b42318` or a pure red: too close to the wine red.
+  - Using the template's orange `#F26B43` as a second accent: too close to the error colour, and
+    only 3.02:1 on white.
+  - Adding the company logo: only if the manager allows it; until then no logo.
+  - Adding a web font file for Meiryo UI: not allowed to redistribute and not needed; Windows
+    has it and other devices use the fallback.
+
+## 17. Header with icons
+
+*(Added 2026-12-23, branch `001-review-fixes`, task T063; spec US3-1 and FR-017 notes; changes
+003 US8-1, US9-8, US9-9, FR-034, FR-038 as noted there.)*
+
+- **Decision**: the header gets three simple line icons, drawn by us as inline SVG in
+  `frontend/src/components/Icons.jsx` (menu: three lines; person; log out: a door with an
+  arrow). Each is 20–24 px, `stroke="currentColor"` (so it is white in the header),
+  `aria-hidden="true"` and `focusable="false"`. Only the look of the header changes: no backend
+  change, no new library, no logo, and Layout's behaviour is the same.
+  - **Menu button**: only the three-lines icon, no visible text, at every width. "Hide menu" /
+    "Show menu" stays its accessible name (`aria-label`) and tooltip (`title`), with the same
+    rules as before (003 research §15). `aria-expanded`, `aria-controls="app-sidebar"`, the
+    keyboard, the focus rules and the remembered choice do not change.
+  - **Log out**: on tablet and PC the icon plus the text "Log out"; on a phone only the icon.
+    Its accessible name and tooltip are always "Log out" (`aria-label`, `title`), so it keeps its
+    name on a phone where the text is not shown. It stays a real `<button>` and does the same as
+    before (log out, then `/login` with `replace`).
+  - **Full name**: on tablet and PC in the header, after a small person icon. On a phone not in
+    the header but at the top of the opened phone menu, above "Home", as plain text (not a
+    link). It is never cut off: a long name wraps (`overflow-wrap: anywhere`). Exactly one of
+    the two places is displayed at each width (the other has `display: none`), so a screen
+    reader never reads the name twice. When the phone menu opens, the focus still goes to its
+    first entry, "Home" (the name is not a link, so Layout's "first link" rule is unchanged).
+  - **Phone (up to 767 px, the existing limit `767.98px`)**: the header is one row: menu icon,
+    app name, Log out icon at the right edge. The app name has `margin-right: auto`, which also
+    pushes the full name and Log out to the right on tablet and PC.
+  - **Header buttons**: no border, a light hover (white at 12 %, as before) and the white 2 px
+    focus ring. Each is at least 40 × 40 px, on a phone at least 44 × 44 px. "Log out" text 15 px
+    (at least 14 px, 003 FR-038).
+  - **The row can still grow**: the header row stays `minmax(var(--header-height), auto)`. The
+    header no longer wraps its items onto a second row (`flex-wrap: nowrap`); instead a long full
+    name wraps inside itself (tablet and PC), and on a phone the app name may wrap between its
+    words, so larger browser text or zoom makes the header taller, never wider.
+  - **One row fits at 375 px**: content width 375 − 2 × 11.25 (header side padding 0.75 rem) =
+    352.5 px. Menu button 44 + gap 15 + app name about 150–170 ("Tecnos CRM Cloud", 16.5 px,
+    bold, letter spacing 0.02 em; the higher value for a wide fallback font) + gap 15 + Log out
+    44 = about 268–288 px, leaving about 65–85 px to spare. At 768 px: content about 730 px;
+    menu 40 + app name ≤ 170 + person icon and gap 26 + Log out about 96 (icon 20, gap 6,
+    "Log out" about 55, padding 15) + three gaps 45 = about 377 px, so a full name up to about
+    350 px stays on one line and a longer one wraps inside its place.
+- **Rationale**: icons are cleaner and widely known (three lines = menu, a door with an arrow =
+  log out); on a phone one row leaves more height for the page. The full name stays visible on
+  a phone, one tap away at the top of the menu, so 001 FR-017's information is not lost.
+  `aria-label` and `title` keep the same names for screen readers, voice control and mouse
+  users. 44 × 44 px is the usual minimum touch target on a phone; 40 × 40 px is enough for a
+  mouse.
+- **Alternatives rejected**:
+  - An icon package: too much for three icons (constitution IV: a new library only when it
+    clearly saves work).
+  - Tailwind or another CSS framework: against constitution IV (plain CSS).
+  - An account drop-down menu with the name and Log out: more code, and one more click to log
+    out.
+  - Keeping the header in two rows on a phone (003 research §16): works, but takes more height
+    and looks crowded.
+
+## 18. Review fixes
+
+*(Added 2026-12-23, branch `001-review-fixes`, tasks T064–T068; the five findings of the 001
+review, PROJECT_CONTEXT.md section 6. Spec notes at FR-003, FR-016, FR-026, US6-5, US6-6 and
+Edge Cases.)*
+
+### (a) Login failures counted without lost updates (T064)
+
+- **Decision**: rules of §5, with these steps in `auth_service.login`:
+  1. First check, a plain read without a lock: blocked → `429 login_blocked`, the password is
+     not checked (unchanged).
+  2. The password check (slow bcrypt) runs **outside** any lock.
+  3. Wrong password (or unknown email, or inactive user): make sure the row exists with one
+     `INSERT ... ON DUPLICATE KEY UPDATE` (`sqlalchemy.dialects.mysql.insert`, `failed_count`
+     0) that changes nothing in an existing row. Then read the row with `SELECT ... FOR UPDATE`
+     and `populate_existing` (the request's session may hold an older copy from step 1). If the
+     email is blocked by now → `429 login_blocked`, without counting and without extending the
+     block. Otherwise apply the window rules of §5, count, commit → `401`. The attempt that
+     reaches the limit still gets `401`.
+  4. Correct password: read the row with the lock (no insert). Blocked by now → `429`, the row is
+     not deleted. Otherwise delete the row, commit → `200`.
+- **Rationale**: the old code read the row, added 1 in Python and saved it, so two failures at
+  the same moment could both read the same count (a lost update), and two first failures could
+  both insert the row (one `500`). With the row lock, failures at the same moment are counted
+  one after another, and the re-check means a burst of parallel guesses that all passed step 1
+  can never get more than `LOGIN_MAX_FAILURES` password checks counted, nor a correct password
+  through after the email was blocked. Keeping bcrypt outside the lock keeps the lock short.
+- **Alternatives**: `UPDATE ... SET failed_count = failed_count + 1` in SQL (also atomic, but
+  the window and block rules would have to be written in SQL a second time); catching the
+  duplicate-key error and retrying (more code, still lost updates); a lock around the whole
+  login including bcrypt (slow attempts for one email would queue for seconds).
+
+### (b) A limit on wrong current passwords on My Password (T065)
+
+- **Decision**: a new table `password_change_attempts` (data-model.md), keyed by `user_id`, with
+  the same three columns and the **same rules** as `login_attempts`, and the same settings
+  (`LOGIN_MAX_FAILURES`, `LOGIN_WINDOW_MINUTES`, `LOGIN_BLOCK_MINUTES`). The window and lock rules
+  exist once, in `app/services/attempt_limits.py`, used by both `login_throttle.py` and
+  `password_change_throttle.py`; the three columns exist once, in `AttemptWindowMixin`
+  (`app/models/base.py`). `auth_service.change_own_password`:
+  1. Blocked (plain read) → `429 password_change_blocked` "Too many wrong attempts. Changing
+     your password is blocked for N minutes; please try again later." (N =
+     `LOGIN_BLOCK_MINUTES`), without checking the password, also for the correct one.
+  2. The current password is checked outside any lock; for a correct one the new hash is also
+     made before the lock.
+  3. Wrong: lock the user's `users` row, then count with the same locked re-check as (a); blocked
+     by now → `429`, otherwise `422` "Current password is incorrect." (also on the 5th wrong
+     try).
+  4. Correct: lock the `users` row, re-check with the lock; blocked by now → `429`; otherwise
+     save the new hash and delete the row.
+  *(Changed 2026-12-23, T069, (f) 1 and 2: for a correct current password the new hash is now
+  made only after the locks and the re-check, inside the lock, and the locked `users` row is
+  compared with the one that was checked first.)*
+  An administrator setting a password (endpoint 9) also deletes the row. A new password refused
+  for its length is refused by the request model before step 1, so it never counts.
+  Login and My Password never read or change each other's table, and the user stays logged in.
+- **Lock order** *(corrected 2026-12-23, T069, review finding F10)*: every transaction takes
+  its locks in one order: **`login_attempts`, then `users`, then `password_change_attempts`**.
+  - Login touches only `login_attempts` (the user is read without a lock).
+  - My Password locks the `users` row explicitly (`SELECT ... FOR UPDATE`) before it touches
+    `password_change_attempts`. Inserting that row checks its foreign key on `users`, so
+    without this order a correct and a wrong try at the same moment could deadlock.
+  - Endpoint 9 (an administrator sets a password) makes the new hash before the first lock,
+    then deletes the `login_attempts` row, then writes the `users` row (flush), then deletes
+    the `password_change_attempts` row.
+  - Endpoint 8 with a new email deletes the old email's `login_attempts` row; the `users` row
+    is written only at the commit, after it (the session does not flush automatically).
+  - The expired-row cleanup ((e)) deletes `login_attempts` rows, then `password_change_attempts`
+    rows, without locking `users`. This is harmless: a delete does not check the foreign key,
+    so it never waits for a `users` lock.
+  Before T069, endpoint 9 wrote `users` first and `login_attempts` after it, the opposite of
+  endpoint 8, so an administrator setting a password and another changing the same user's
+  email at the same moment could deadlock (finding F1).
+- **Rationale**: without a limit, a stolen login (an unlocked PC) could try any number of
+  current passwords on My Password. A separate table keeps the two limits independent, and the
+  same numbers mean no new settings.
+- **Alternatives rejected**: counting in `login_attempts` (one wrong try on My Password would
+  count toward a login block, so a user could lock themselves out of logging in, and the user
+  on the PC could block the real owner's login); logging the user out after 5 wrong tries (more
+  disruptive for a typo, and the login could be taken again at once with the same token
+  anyway, since logout happens in the browser only, §3); a new set of settings (not needed).
+
+### (c) The logout race (T066)
+
+- **Decision**: three small changes in the frontend (§15 note): `api.js` remembers the token a
+  request was sent with and handles a 401 only if that token is still the stored one (a request
+  sent without a token behaves as before); `auth.jsx` uses a `GET /api/me` answer (first load
+  and `refreshUser`) only if the stored token is still the one the request was sent with, and
+  the first load still ends "Loading…" either way; `LoginPage` goes to Home only when a token
+  is stored.
+  *(Changed 2026-12-23, T069, (f) 4 and 5: `refreshUser` asks again when the token changed, and
+  a request sent without a token is no longer an exception in `api.js`.)*
+- **Rationale**: clicking a menu entry and then at once "Log out" left `GET /api/me` running.
+  Its late answer put the user back into memory; `LoginPage` then sent them to `/`, and
+  `RequireLogin` (no token) sent them back to `/login`, again and again. In the same way, a
+  late 401 of an old login could clear a new login's token. Comparing tokens ties every answer
+  to the login it belongs to.
+- **Alternatives**: cancelling requests with `AbortController` on logout (every page would need
+  it); a login counter in `AuthContext` (the token already identifies the login).
+
+### (d) Settings at least 1 (T067)
+
+- **Decision**: `check_settings` in `app/config.py` refuses `JWT_EXPIRE_MINUTES`,
+  `LOGIN_MAX_FAILURES`, `LOGIN_WINDOW_MINUTES` and `LOGIN_BLOCK_MINUTES` below 1 with a
+  `ConfigError` that names the setting (§12). The server and the setup command already stop on
+  a `ConfigError`.
+- **Rationale**: 0 or a negative number gives tokens that are expired at once, a block after 0
+  failures, or a window that is always over; a clear message at startup is better than a
+  strange app.
+- **Alternatives**: Pydantic `Field(ge=1)` (its error message would not follow our format and
+  would not be a `ConfigError`); silently using the default (hides a typo).
+
+### (e) Expired rows are deleted (T068)
+
+- **Decision**: after a failure has been counted and committed (login or My Password), the same
+  request deletes expired rows in **both** tables, in a separate transaction. Expired = the
+  window has passed (`window_started_at <= now - LOGIN_WINDOW_MINUTES`) AND there is no block
+  or it has ended (`blocked_until` is null or `<= now`). First the keys of at most 100 expired
+  rows per table are read without a lock, then those keys are deleted with the expiry
+  condition repeated in the `DELETE`, so a row that got a new failure in between is kept. If
+  the cleanup fails, it is rolled back and logged with only the error type (never an email or
+  user id), and the normal answer is still given.
+- **Rationale**: unknown emails also get rows (§5), so without cleanup the table grows forever.
+  An expired row has no effect (the next failure starts a new window anyway), so deleting it
+  changes no answer. Reading a few keys first and deleting by key avoids locking a range of the
+  table; 100 per failure is far more than new rows per failure (at most one).
+- **Alternatives**: a scheduled job (one more process to run and to forget); deleting with one
+  `DELETE ... WHERE <expired>` (locks every row and gap it scans, and so can block logins);
+  cleaning on every login, also successful ones (more work on the common path).
+
+### (f) After the independent review (T069)
+
+*(Added 2026-12-23. `/code-review high` and `/security-review` on branch `001-review-fixes`;
+decisions approved by the developer on 2026-12-23. Spec notes at FR-016 and Edge Cases.)*
+
+1. **Timing on My Password** (security review). Before, a correct current password made the
+   new hash (slow bcrypt) before the lock, also when the locked re-check then answered `429`.
+   During a block a correct guess therefore took clearly longer than a wrong one, so the
+   answer time could show that a guess was right. **Decision**: the current password is still
+   checked outside the lock; for a correct one, first the `users` row is locked and the block
+   checked again, and only after that, inside the lock, the new hash is made. A correct guess
+   during a block does no extra slow work. The lock is held for one bcrypt hash longer, but
+   only for that one user's row.
+2. **The administrator's new password always wins** (F3). Before, a My Password change that
+   had checked the old password could overwrite a password an administrator set in the
+   meantime. **Decision**: `change_own_password` remembers the `password_hash` and
+   `token_version` it checked. For a correct current password, after locking the `users` row
+   it reads that row fresh (`FOR UPDATE` with `populate_existing`) and compares, before the
+   block check:
+   - `token_version` changed (the administrator set a password, changed the email or
+     deactivated the user) or the user is inactive: save nothing, `401 session_ended` (the
+     existing code and message);
+   - only `password_hash` changed (the user changed it in another window): save nothing,
+     `422` "Current password is incorrect.", not counted.
+3. **One lock order everywhere** (F1, F10): see "Lock order" in (b). `user_service.set_password`
+   now clears `login_attempts`, then flushes the `users` change, then clears
+   `password_change_attempts`; the new hash is made before the first lock. `update_user`
+   already used this order.
+4. **No endless "Loading…" in a second tab** (F5). Before, when tab A was loading and in tab B
+   the user logged out and in again, tab A's `GET /api/me` answers belonged to the old token
+   and were not used, so tab A stayed on "Loading…". **Decision**: in `auth.jsx`, when
+   `refreshUser` finds that the stored token changed while it was waiting (after an answer or
+   an error) and a token is stored, it asks again with the new token. When no token is stored
+   any more, it returns `null`. When the token did not change, errors are thrown as before.
+   Accepted: if the logout and the new login in the other tab fall exactly between two
+   answers of the first tab, it can still show "Loading…"; a reload solves it.
+5. **`api.js`** (F6): a 401 is handled only if `getToken() === token` (the token the request was
+   sent with), also for a request sent without a token. Before, a late 401 of a request sent
+   without a token could clear a token stored by a login made after it.
+6. **Long emails at login** (F12). Some characters become two characters when lower-cased
+   (for example "İ"), so an email of at most 254 characters could become longer after
+   `normalize_email` and give a `500` when it was saved in `login_attempts`. **Decision**:
+   `LoginRequest` refuses an email that is longer than 254 characters after `normalize_email`
+   with `422` on the field `email` and the same message as a too long email before ("String
+   should have at most 254 characters"); never a `500`, and not counted.
+
+**Accepted after the review** (no change):
+- **F2**: the cleanup's read of expired keys ((e)) has no index on `window_started_at` /
+  `blocked_until`, so it reads the whole table. It runs only after a counted failure,
+  without locks, and the slow password check limits how fast rows can be added; expired rows
+  are deleted, so the table stays small.
+- **F4**: a login at the same moment as an administrator's change (new password, new email or
+  deactivation) can still receive a token. That token belongs to the old `token_version`, so
+  the user's next click ends it with "You have been logged out. Please log in again.".
+- **F7**: the settings have no upper limit (for example a very large `JWT_EXPIRE_MINUTES`).
+  They are set by the person who runs the server; the lower limit ((d)) only prevents a
+  broken app.
+- **F11**: a browser without `:has()` shows no line under the heading of the list pages
+  (`.page-header:has(> h1)`, §16). Only the look is affected; current browsers support it.
+- **F13**: emails that differ only by accents (for example `josé@…` and `jose@…`) count as the
+  same email; already accepted in §9.

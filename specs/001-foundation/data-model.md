@@ -40,10 +40,13 @@ See [research.md](./research.md) §13.
 |---|---|---|---|
 | Admin deactivates | → false | +1 | all end; login refused while inactive; login_attempts row unchanged |
 | Admin reactivates | → true | unchanged | tokens from before the deactivation stay invalid; user must log in again; login_attempts row unchanged |
-| Admin sets password | unchanged | +1 | all end; login_attempts row for the email deleted (block lifted) |
-| Admin changes email | unchanged | +1 | all end; login_attempts row for the **old** email deleted |
+| Admin sets password | unchanged | +1 | all end; login_attempts row for the email deleted (block lifted); *(2026-12-23)* password_change_attempts row for the user deleted (My Password block lifted) |
+| Admin changes email | unchanged | +1 | all end; login_attempts row for the **old** email deleted; password_change_attempts row unchanged |
 | Admin changes full name / user type | unchanged | unchanged | continue; new type applies at the next request |
-| User changes own password | unchanged | unchanged | continue (FR-016) |
+| User changes own password | unchanged | unchanged | continue (FR-016); *(2026-12-23)* password_change_attempts row for the user deleted; login_attempts row unchanged |
+
+*(2026-12-23)* Deactivation and reactivation leave the password_change_attempts row unchanged
+too.
 
 The rows above also apply when an administrator acts on their **own** account on the Users page
 (setting their own password or changing their own email ends their own logins, including the
@@ -75,6 +78,36 @@ The rules are in [research.md](./research.md) §5. Summary:
 - Attempts while `blocked_until` is in the future change nothing in the row.
 - A row is deleted when a login succeeds, when an administrator sets a new password for the user
   with that email, or when an administrator changes a user's email away from it (the old email).
+- *(2026-12-23, review fixes (a) and (e), research.md §18)* The row is made with one
+  `INSERT ... ON DUPLICATE KEY UPDATE` that changes nothing, and counted under
+  `SELECT ... FOR UPDATE`. Expired rows (window passed AND no block or block ended) are deleted
+  after a counted failure, at most 100 per table each time.
+
+The three columns `failed_count`, `window_started_at` and `blocked_until` are defined once, in
+`AttemptWindowMixin` (`app/models/base.py`), and shared with `password_change_attempts`
+*(2026-12-23)*.
+
+## password_change_attempts
+
+*(Added 2026-12-23, review fix (b), task T065, migration 0004; research.md §18 (b).)*
+
+| Column | Type | Rules |
+|---|---|---|
+| user_id | integer, primary key, foreign key → users.id (`fk_password_change_attempts_user_id_users`) | the user whose wrong current passwords on "My Password" are counted; not auto-increment |
+| failed_count | integer, not null | wrong current passwords in the current window |
+| window_started_at | datetime, not null | first wrong try of the current window |
+| blocked_until | datetime, null | set to now + `LOGIN_BLOCK_MINUTES` when failed_count reaches `LOGIN_MAX_FAILURES`; null otherwise |
+
+- The same rules and settings as `login_attempts` (one shared implementation,
+  `app/services/attempt_limits.py`): a fixed `LOGIN_WINDOW_MINUTES` window from the first wrong
+  try; tries during a block change nothing; the same locked re-check; the same deletion of
+  expired rows.
+- A wrong try is a wrong current password only. A new password refused for its length is
+  refused before the check and does not count.
+- The row is deleted when the user changes their own password successfully, and when an
+  administrator sets a new password for the user.
+- Never read or changed by a login, and a login never reads or changes it.
+- Users are never deleted, so the foreign key needs no `ON DELETE` rule.
 
 ## OwnedMixin (for business tables from feature 002)
 
@@ -88,5 +121,6 @@ Not a table. A shared column definition that every business table must use:
 
 - In 001: none between tables (`login_attempts` is linked by email text, not a foreign key, because
   it must also cover emails that do not exist).
+  *(2026-12-23)* `password_change_attempts.user_id` → `users.id` (one row at most per user).
 - From 002: each business record → one owner user. Users are never deleted, so owners never
   disappear.

@@ -2,7 +2,10 @@
 // - Adds "Authorization: Bearer <token>" when a token is stored.
 // - Turns every error into an ApiError {status, code, message, fields}.
 // - On any 401 (except a failed login), clears the token and goes to /login,
-//   passing the message for session_expired / session_ended.
+//   passing the message for session_expired / session_ended. Only if the token the request
+//   was sent with is still the stored one (2026-12-23, research.md §18 (c), (f) 5): a late 401
+//   of an old login never ends a new one. This also holds for a request sent without a
+//   token: its 401 is handled only if still no token is stored.
 
 const TOKEN_KEY = 'tecnos_crm_token'
 const LOGIN_MESSAGE_KEY = 'tecnos_crm_login_message'
@@ -94,7 +97,8 @@ export async function apiFetch(path, { method = 'GET', body } = {}) {
   })
 
   const isLoginAttempt = method === 'POST' && path === LOGIN_PATH
-  if (response.status === 401 && !isLoginAttempt) {
+  const sameLoginAsSent = getToken() === token
+  if (response.status === 401 && !isLoginAttempt && sameLoginAsSent) {
     goToLogin(MESSAGE_ON_LOGIN_PAGE.has(apiError.code) ? apiError.message : null)
   }
   throw apiError

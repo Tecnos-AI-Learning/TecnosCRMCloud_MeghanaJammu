@@ -1,25 +1,29 @@
-/* Tecnos CRM Cloud: base look (our own colours and wording; spec FR-024). */
+/* Tecnos CRM Cloud: base look (our own wording; colours and font from our company's
+   PowerPoint template; spec FR-024, 001 research.md §16). */
 
 :root {
-  --color-brand: #0e7c66;        /* deep teal */
-  --color-brand-dark: #0a5c4c;
-  --color-brand-soft: #e3f3ef;
-  --color-accent: #e8a33d;       /* warm amber, for highlights */
-  --color-bg: #f6f5f1;           /* warm off-white page */
-  --color-surface: #ffffff;
-  --color-border: #dcd9d0;
-  --color-text: #24292f;
-  --color-text-muted: #5f6670;
-  --color-error: #b42318;
-  --color-error-soft: #fdecea;
-  --color-success: #1e7a3c;
+  --color-brand: #A61C4B;              /* wine red, the main colour */
+  --color-brand-dark: #7F1239;
+  --color-brand-soft: #FBEAF0;         /* light wine red */
+  --color-brand-soft-hover: #F5D5E0;
+  --color-accent: #FBAE40;             /* amber: lines and marks only, never text on white */
+  --color-bg: #FFFFFF;                 /* the page; only used in :root */
+  --color-subtle: #F5F5F5;             /* light grey areas on the white page */
+  --color-column: #EFEFEF;             /* board columns */
+  --color-surface: #FFFFFF;
+  --color-border: #D9D9D9;
+  --color-text: #333333;               /* dark grey */
+  --color-text-muted: #5F6368;
+  --color-error: #B43A00;              /* burnt orange: errors, Delete, "Overdue" */
+  --color-error-soft: #FFF0E6;
+  --color-success: #1e7a3c;            /* green only for success messages and "Active" */
   --color-success-soft: #e7f5ec;
 
   --radius: 6px;
   --header-height: 56px;
   --sidebar-width: 220px;
 
-  font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  font-family: "Meiryo UI", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   font-size: 15px;
   line-height: 1.5;
   color: var(--color-text);
@@ -48,6 +52,20 @@ h1 {
   font-size: 1.5rem;
 }
 
+/* A thin wine red line under the page heading (h1) only (research.md §16). When the h1 sits in
+   a page header, the line goes under the whole header, so it also runs below its buttons; the
+   h2 section headers (an Account's Contacts and Opportunities) and the dialogs get no line. */
+h1,
+.page-header:has(> h1) {
+  padding-bottom: 0.4rem;
+  border-bottom: 2px solid var(--color-brand);
+}
+
+.page-header > h1 {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
 a {
   color: var(--color-brand);
 }
@@ -60,8 +78,8 @@ a:hover {
 
 .app-shell {
   display: grid;
-  /* The header row is at least 56 px and grows when the header wraps onto two rows (375 px,
-     a long full name; 003 research.md §16). */
+  /* The header row is at least 56 px and grows taller when a text in it wraps (a long full
+     name, larger browser text; 001 research.md §17). */
   grid-template-rows: minmax(var(--header-height), auto) 1fr;
   /* minmax(0, 1fr): the page column may shrink, so a wide table or board scrolls inside its
      own box and never widens the page (003 research.md §16). */
@@ -86,51 +104,81 @@ a:hover {
   display: none;
 }
 
-/* The header may wrap onto two rows instead of cutting anything off (003 FR-038, 001 FR-017). */
+/* The header with icons (001 FR-017, T063, research.md §17): one row at every width. Nothing is
+   cut off: instead of wrapping onto a second row, a long text wraps inside its own place and
+   the row grows taller (003 FR-038). */
 .app-header {
   grid-area: header;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 1rem;
+  gap: 1rem;
   padding: 0.5rem 1.25rem;
   background: var(--color-brand);
   color: #fff;
 }
 
+/* margin-right: auto pushes the full name and Log out to the right edge (on a phone only Log
+   out). */
 .app-header__name {
+  flex-shrink: 0;
+  margin-right: auto;
   font-weight: 600;
   font-size: 1.1rem;
   letter-spacing: 0.02em;
 }
 
-/* A long full name wraps inside the header (min-width: 0 lets it shrink to the row). */
+/* The person icon, then the full name. min-width: 0 lets a long name shrink to the room left in
+   the row and wrap there, never cut off. */
 .app-header__user {
-  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.app-header__user-name {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.app-header .btn {
+.icon {
+  display: block;
   flex-shrink: 0;
+}
+
+/* The menu icon and Log out: no border, a light hover, the white focus ring; at least
+   40 x 40 px (44 x 44 px on a phone, below). */
+.app-header__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 0.5rem;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
   white-space: nowrap;
   color: #fff;
-  border-color: rgba(255, 255, 255, 0.6);
   background: transparent;
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
 }
 
-/* "Hide menu" / "Show menu" (003 FR-034): new text, written in px (FR-038). */
 .app-header__menu-button {
-  font-size: 15px;
+  padding: 0;
 }
 
-.app-header .btn:focus-visible {
+.app-header__button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.app-header__button:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
-}
-
-.app-header .btn:hover {
-  background: rgba(255, 255, 255, 0.12);
 }
 
 .app-sidebar {
@@ -146,6 +194,12 @@ a:hover {
   padding: 0;
 }
 
+/* The full name at the top of the menu: shown only on a phone (below), where the header does
+   not show it. Never both, so a screen reader reads it once (001 research.md §17). */
+.app-sidebar__user {
+  display: none;
+}
+
 .app-sidebar a {
   display: block;
   padding: 0.5rem 0.75rem;
@@ -155,7 +209,7 @@ a:hover {
 }
 
 .app-sidebar a:hover {
-  background: var(--color-bg);
+  background: var(--color-subtle);
 }
 
 .app-sidebar a.active {
@@ -271,7 +325,7 @@ a:hover {
 }
 
 .btn:hover {
-  background: var(--color-bg);
+  background: var(--color-subtle);
 }
 
 .btn:disabled {
@@ -331,7 +385,7 @@ a:hover {
 }
 
 .data-table th {
-  background: var(--color-bg);
+  background: var(--color-subtle);
   font-weight: 600;
 }
 
@@ -447,7 +501,7 @@ a:hover {
 }
 
 .badge-inactive {
-  background: var(--color-bg);
+  background: var(--color-subtle);
   color: var(--color-text-muted);
   border: 1px solid var(--color-border);
 }
@@ -658,7 +712,7 @@ h1[tabindex="-1"]:focus {
   font-size: 14px;
   text-align: center;
   border-radius: 999px;
-  background: var(--color-bg);
+  background: var(--color-subtle);
   color: var(--color-text);
 }
 
@@ -686,7 +740,7 @@ h1[tabindex="-1"]:focus {
 .board-column {
   min-width: 0;
   padding: 0.5rem;
-  background: #ecebe4;
+  background: var(--color-column);
   border-radius: var(--radius);
 }
 
@@ -836,7 +890,7 @@ h1[tabindex="-1"]:focus {
 }
 
 .move-to__stage:hover {
-  background: #cfe9e2;
+  background: var(--color-brand-soft-hover);
 }
 
 .move-to__stage:focus-visible,
@@ -858,12 +912,41 @@ h1[tabindex="-1"]:focus {
       "main";
   }
 
+  /* Header on a phone: one row with the menu icon, the app name and the Log out icon at the
+     right edge (001 research.md §17). The full name is in the phone menu instead, and Log out
+     keeps its name through aria-label. With larger browser text the app name may wrap between
+     its words (the row grows taller, never wider). */
   .app-header {
     padding: 0.5rem 0.75rem;
   }
 
+  .app-header__name {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+
+  .app-header__user,
+  .app-header__logout-text {
+    display: none;
+  }
+
+  .app-header__button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .app-sidebar__user {
+    display: block;
+    margin: 0 0 0.5rem;
+    padding: 0.25rem 0.75rem 0.6rem;
+    font-size: 16px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    border-bottom: 1px solid var(--color-border);
+  }
+
   /* The phone menu is placed with the page grid, in the page area: so it starts directly
-     below the header, also when the header has two rows (no fixed 56 px). z-index 10: above
+     below the header, whatever the header's real height (no fixed 56 px). z-index 10: above
      the board's sticky message area (z-index 2) and the dimmed page (z-index 9). */
   .app-sidebar {
     display: none;

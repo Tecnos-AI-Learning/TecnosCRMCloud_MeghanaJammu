@@ -92,6 +92,18 @@ US = user story; the number after it is the scenario number in spec.md.
 | SC-002 create a user under 1 min | M | M6 |
 | FR-026 JWT_SECRET startup check | T | test_config.py |
 | FR-027 test-database guard | T | test_config.py |
+| FR-024 own look; company style *(2026-12-23)* | M | M8 |
+| US3-1, FR-017 header with icons; full name in the phone menu *(2026-12-23, T063)* | M | M9 |
+| FR-003 failures at the same moment counted without lost updates; locked re-check *(2026-12-23, T064)* | T + M | test_login_blocking.py; M10 (5) |
+| US6-5, US6-6, FR-016 limit on My Password *(2026-12-23, T065)* | T + M | test_password_change_blocking.py, test_own_password.py; M10 (2–4) |
+| Logout race, late answers *(2026-12-23, T066)* | M | M10 (1, 6–8) |
+| FR-026 numbers at least 1 *(2026-12-23, T067)* | T | test_config.py |
+| Expired rows deleted *(2026-12-23, T068)* | T | test_attempt_cleanup.py |
+| FR-016 note: no slow work for a correct guess during a block; the administrator's change wins over My Password; a change in another window *(2026-12-23, T069)* | T + M | test_password_change_blocking.py; M11 (2, 3) |
+| One lock order (endpoint 9, email change) *(2026-12-23, T069)* | T + M | test_users_admin.py; M11 (3) |
+| A row that gets a new failure during the cleanup is kept *(2026-12-23, T069)* | T | test_attempt_cleanup.py |
+| A login email longer than 254 characters after lower-casing → 422, never 500 *(2026-12-23, T069)* | T | test_login.py |
+| Late answers in a second tab, late 401 of a request without a token *(2026-12-23, T069)* | M | M11 (4, 5) |
 
 ## Manual browser checks
 
@@ -113,6 +125,9 @@ US = user story; the number after it is the scenario number in spec.md.
   *(2026-12-23)* Since 003 the sidebar check is 003 quickstart M1 (Home, Accounts, Contacts,
   Opportunities, [Users], My Password), and the menu button, phone and tablet checks are 003
   quickstart M12–M14.
+  *(2026-12-23, T063)* The header now uses icons: on tablet and PC it shows the menu icon,
+  "Tecnos CRM Cloud", a person icon with your full name, and an icon with "Log out"; on a phone
+  your full name is at the top of the opened menu and Log out is an icon. Checked in M9.
 - **M5 Standard user**: typing `/users` shows "You do not have permission to do this.".
 - **M6 Users**: create a standard user and check it in the list (sorted by name, shows type and
   status). **Timing (SC-002)**: from clicking "New user" to the saved user in the list takes
@@ -125,3 +140,72 @@ tab still goes to Login, and they must log in again.
 - **M7 My Password**: a wrong current password shows "Current password is incorrect.";
   confirmation that does not match shows an error; a valid change shows success and you stay
   logged in. Log out, and only the new password works.
+- **M8 Company style** *(added 2026-12-23, T062, research.md §16)*:
+  1. Login page: wine red button, a line under the heading. A wrong password shows a burnt
+     orange message, clearly different from the button.
+  2. Every page after login: no green left, except success messages and the "Active" badge.
+     White page, font Meiryo UI (DevTools, Elements, Computed, "Rendered Fonts").
+  3. A line under the page heading on a list, a record page, a form, Home and My Password. No
+     line under "Contacts" and "Opportunities" on an Account's page.
+  4. An Account's page: Edit (wine red) and Delete (burnt orange) are easy to tell apart. The
+     same for an Opportunity.
+  5. "Overdue" on the board, in the Opportunities list, in an Account's Opportunities section
+     and on the Opportunity's page is burnt orange.
+  6. Table headings, the "Inactive" badge and the hover on menu entries and white buttons are
+     visible on white.
+  7. Board at 1280 px with the menu shown: all six columns without sideways scrolling, no stage
+     name broken, and a very large amount readable.
+  8. Board: open "Move to..." and move the mouse over a stage (light wine red). Drag a card: the
+     target column is marked.
+  9. 375 px: the header shows the app name, full name, menu button and Log out, nothing cut
+     off. The open menu and the cards look right.
+     *(2026-12-23, T063:)* from now on the full name is at the top of the opened menu, not in
+     the header, and the header is one row: see M9.
+  10. 768 px: Users, Accounts, Contacts and Opportunities: no sideways page scroll, no normal
+      word broken in the middle.
+  11. Keyboard only: Tab through a form and the board; the focus is always visible.
+- **M9 Header** *(added 2026-12-23, T063, research.md §17)*:
+  1. 1280 px: menu icon, app name, person icon with your full name, icon with "Log out". All in
+     one line and centred vertically.
+  2. The menu icon hides and shows the menu. Its tooltip says "Hide menu" or "Show menu". The
+     choice is remembered after a refresh.
+  3. 768 px: the same as at 1280 px, nothing cut off.
+  4. 375 px: one row with the menu icon, the app name and the Log out icon at the right edge.
+     Nothing cut off.
+  5. 375 px: open the menu: your full name is at the top, then Home and the other entries. A tap
+     outside the menu closes it.
+  6. A user with a very long full name: the name wraps in the header (PC) and in the menu
+     (phone), never cut off.
+  7. Log out works on PC and on a phone. The Back button stays on the login page.
+  8. Keyboard only: Tab reaches the menu icon and Log out, each with a visible white ring. Enter
+     and Space work. Escape closes the phone menu and the focus returns to the menu icon.
+  9. The board at 375 px: the menu opens directly below the header and above the board.
+- **M10 Review fixes** *(added 2026-12-23, T064–T068, research.md §18)*:
+  1. Log in and out as usual. After the login you are on Home.
+  2. As a test user on My Password: 5 times a wrong current password shows "Current password
+     is incorrect.". The 6th try, with the correct one, shows "Too many wrong attempts.
+     Changing your password is blocked for 15 minutes; please try again later.".
+  3. The same user is still logged in, other pages work, and the user can log in from a private
+     window.
+  4. As an administrator, set a new password for this user. The user is logged out, logs in
+     with the new password, and can change the password on My Password again.
+  5. 5 wrong logins for a test user: the 6th try, with the correct password, is blocked. An
+     administrator's new password lifts it.
+  6. Logout race: DevTools, Network, "Slow 4G". Click "Accounts" and then at once Log out. You
+     stay on the login page, without flicker or jumping. Repeat 3 times. Then set "No
+     throttling" again.
+  7. Log out and log in as another user: the header shows the new user's name.
+  8. In a second browser, an administrator deactivates the logged-in test user. The user's next
+     click goes to the login page with "You have been logged out. Please log in again."
+     Reactivate the user afterwards.
+- **M11 After the review** *(added 2026-12-23, T069, research.md §18 (f))*:
+  1. Log in and out as usual, at 1280 px and 375 px.
+  2. My Password: change the password of a test user. You stay logged in, and after a logout
+     only the new password works.
+  3. As an administrator: change the email of a test user, then set a new password. Both work.
+     Afterwards the user can log in only with the new email and the new password.
+  4. Two tabs with the same login. In tab A: DevTools, Network, "Slow 4G", reload the page.
+     While it loads, log out and log in again in tab B. Tab A shows the page or the login page,
+     and never stays on "Loading…". Then set "No throttling" again.
+  5. Click "Accounts" and at once Log out, with "Slow 4G": you stay on the login page. Then
+     set "No throttling" again.
