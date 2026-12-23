@@ -133,6 +133,7 @@ function OpportunityDetail({ id }) {
     // A lost connection, a status of 500 or above, or anything else: nothing was refused,
     // so nothing new to fetch.
     setBusy(false)
+    focusHeading()
   }
 
   async function handleWon() {
@@ -190,6 +191,7 @@ function OpportunityDetail({ id }) {
       } else {
         setMessages([err.message]) // e.g. 403 from the central permission check
         setBusy(false)
+        focusHeading()
       }
     }
   }

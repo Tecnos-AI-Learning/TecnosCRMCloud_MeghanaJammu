@@ -617,6 +617,13 @@ search helper, the JST time formatter and the shared field rules
     link go to that Account's page. Otherwise (unknown, not a whole number, not in the list) it
     is ignored and the form works as when opened from the board. After Save the user returns
     to the Account they came from, **even if they chose another Account in the form**.
+- **Added 2026-12-23, phase 8 review** (focus after a failure on the Opportunity's page): when
+  **Mark as Won** fails with a lost connection or a status of `500` or above, or **Delete**
+  fails with anything except `404`, the focus goes to **the page's heading** (the
+  Opportunity's name). The page's buttons were disabled while the request ran, so the browser
+  may have lost the focus; without this, the next Tab would start again at the top of the
+  page. The other rules do not change: a `404` shows only the not-found page, and Cancel or
+  Escape in a dialog puts the focus back on the button that opened it.
 
 ## 15. Hide / show menu (spec US8, FR-034, FR-035, US9-8..10)
 

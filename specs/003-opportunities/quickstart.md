@@ -314,6 +314,11 @@ end of this file.
     went wrong, please try again." inside it. Cancel, remove the block, choose Mark as Lost
     again: the reasons are there. The same on a closed one with Reopen and
     `*/api/choices/stages` (refresh the page first, so the stages are not already loaded).
+  *Added 2026-12-23, phase 8 review (research §14):*
+  - **Focus after a failed Mark as Won or Delete**: stop the backend. On an open Opportunity's
+    page, choose Mark as Won with the keyboard (Tab to it, Enter, then Enter on OK): the
+    message is at the top; press Tab: the focus goes to "Edit", not to the start of the page.
+    The same with Delete (Tab to it, Enter, then Enter on OK). Start the backend again.
 - **M8 Two browsers (US2-13, US2-14, US3-13..21, SC-010)**: browser A and browser B (another
   user or a private window) on the same Opportunity:
   1. A's board shows it open; B marks it Won; A drags it to another open column: "This
