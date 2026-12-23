@@ -67,6 +67,21 @@ given by the developer on 2026-12-23.)
 - Decision (developer review): the duplicate check runs only after the permission check: a user
   without the right to create the record gets the normal refusal "You do not have permission to do
   this." and learns nothing about matches (User Story 5 scenario 9, FR-026).
+- Decision (2026-12-23, developer, plan review; was plan.md open question Q1): when the database
+  reports a deadlock or a lock wait timeout at any step of a conversion (also while saving it at
+  the end), nothing is saved and the user gets "Someone else changed these records at the same
+  moment. Please try again." The Convert page shows it at the top and keeps everything chosen and
+  typed. There is no automatic retry. Every other server failure stays "Something went wrong,
+  please try again.", and other actions keep their behaviour (FR-018, Edge Cases).
+- Correction (2026-12-23, developer, `/speckit-analyze` review): opening the Convert page without
+  the right to edit the Lead shows "You do not have permission to do this." with a link to the
+  Lead's page, and no form (User Story 2 scenario 18, FR-023).
+- Correction (2026-12-23, developer, `/speckit-analyze` review): when the Convert page cannot be
+  loaded (lost connection or server error), it shows the message and a link to the Lead's page,
+  and no form. When the Contact part cannot be loaded, the Contact part shows the message and a
+  "Try again" button; "Convert" stays disabled until the Contact part has loaded, so that no
+  match is missed; the Account choice and the Opportunity fields keep what was chosen and typed;
+  after "Try again" the focus is never lost (User Story 2 scenario 19, FR-013, FR-023).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -231,6 +246,16 @@ then delete one of the created records and check the converted Lead's links.
 17. **Given** a Not a fit Lead, **When** a user looks at its page, **Then** it offers no
     "Convert"; **When** a convert request is sent anyway, **Then** it is refused with "Reopen this
     Lead before converting it." and nothing is created.
+18. *(Added 2026-12-23, analyze review.)* **Given** a user whom the central permission check
+    refuses the right to edit the Lead, **When** they open its Convert page, **Then** the page
+    shows "You do not have permission to do this." with a link to the Lead's page, and no form.
+19. *(Added 2026-12-23, analyze review.)* **Given** the Convert page, **When** loading the page
+    fails (lost connection or server error), **Then** it shows the message and a link to the
+    Lead's page, and no form; **When** loading the Contact part fails (when the page opens or
+    after an Account change), **Then** the Contact part shows the message and a "Try again"
+    button, "Convert" stays disabled until the Contact part has loaded (so that no match is
+    missed), the Account choice and the Opportunity fields keep what was chosen and typed, and
+    after "Try again" the focus is never lost.
 
 ---
 
@@ -547,6 +572,11 @@ hidden, and one whose Opportunities section failed to load.
   inside the layout, with a link back to the Leads list.
 - If the database cannot be reached, users see "Something went wrong, please try again." (as in
   001); a conversion then saves nothing.
+- *(Added 2026-12-23, plan review.)* Two conversions or a conversion and a delete that block each
+  other in the database (a deadlock or a lock wait timeout, rare): the conversion saves nothing and
+  shows "Someone else changed these records at the same moment. Please try again." at the top of
+  the Convert page, keeping everything chosen and typed; the user tries again. No automatic retry
+  (FR-018).
 - Undo (User Story 8): the 5 seconds start when the user confirms the question. Nothing about the
   wait is stored: a second tab or another user sees the record until the delete is sent. A record
   deleted by someone else during the wait gives "The requested item was not found." after the
@@ -627,7 +657,11 @@ hidden, and one whose Opportunities section failed to load.
   see that Account; otherwise no Account name, link or hint MUST be given. When the user changes
   the Account choice, the Contact matches and the information line MUST be worked out again and
   the Contact choice MUST start again by these rules; the Opportunity fields MUST keep what was
-  typed.
+  typed. *(Added 2026-12-23, analyze review:)* when loading the Contact part fails (lost
+  connection or server error), the Contact part MUST show the message and a "Try again" button;
+  "Convert" MUST stay disabled until the Contact part has loaded, so that no match is missed; the
+  Account choice and the Opportunity fields MUST keep what was chosen and typed; after "Try
+  again" the focus MUST never be lost.
 - **FR-014**: Opportunity part: a box "Create an Opportunity", ticked when the page opens. When it
   is ticked, the conversion MUST create an Opportunity on the conversion's Account in stage New,
   with a name (prefilled with the Lead's company, editable), an expected close date (typed,
@@ -647,7 +681,12 @@ hidden, and one whose Opportunities section failed to load.
   the same moment, only one MUST succeed; the other MUST be refused with "This Lead has already
   been converted." The Convert page MUST NOT show the duplicate warning or "Save anyway"; a hidden
   Account with the Lead's company as name MUST only be mentioned with the sentence of FR-027, as
-  information.
+  information. *(Added 2026-12-23, plan review:)* when the database reports a deadlock or a lock
+  wait timeout at any step of a conversion, including the final save, the conversion MUST save
+  nothing and answer "Someone else changed these records at the same moment. Please try again.";
+  the Convert page MUST show it at the top and keep everything chosen and typed; there MUST be no
+  automatic retry. Every other failure keeps the message "Something went wrong, please try
+  again."
 - **FR-019**: Every change of an existing Lead (edit, Mark as Not a fit, Reopen, Convert, Delete)
   MUST be checked against the Lead as it is at the moment of saving (locked, fresh read, as in
   003), so that a screen showing an old state never changes a converted Lead and never silently
@@ -690,6 +729,10 @@ hidden, and one whose Opportunities section failed to load.
   of record it creates (Account, Contact, Opportunity). An existing Account or Contact MUST be
   usable only if the user may see it; otherwise "Choose an Account from the list." or "Choose a
   Contact from the list." A refusal of any right MUST refuse the whole conversion.
+  *(Added 2026-12-23, analyze review:)* a user without the right to edit the Lead who opens its
+  Convert page MUST see "You do not have permission to do this." with a link to the Lead's page,
+  and no form. When the Convert page cannot be loaded (lost connection or server error), it MUST
+  show the message with a link to the Lead's page, and no form.
 
 **Delete**
 
@@ -830,6 +873,10 @@ hidden, and one whose Opportunities section failed to load.
 - **SC-009**: All tests from 001, 002 and 003 still pass (with the sidebar checks updated for
   "Leads", the 002 create checks updated for the duplicate warning, and, only with User Story 8,
   the delete checks updated for the wait and the Contact question).
+  *(Note 2026-12-23, analyze: the automated 001–003 tests that change are only the endpoint
+  lists of research.md §14 (`test_access_rules.py`, `test_record_permissions.py`). The sidebar
+  and the undo have no automated tests (they are checked by hand), and an existing 002 create
+  test changes only if T061 finds that it now matches.)*
 - **SC-010**: At 375, 768 and 1280 px, 100% of Leads pages (list, page, form, Convert page,
   duplicate warning) can be used without the page scrolling sideways, checked by hand.
 - **SC-011**: A first-time user, given only their login details, can create a Lead, convert it,
@@ -875,7 +922,9 @@ hidden, and one whose Opportunities section failed to load.
   duplicate warning on the 002 create forms; the owner of records created by Convert (002 and 003);
   the one hidden-Account exception (002 FR-016); "Leads" in the sidebar (002 FR-020); the Convert
   page as a second way to create Opportunities (003 FR-001). The undo notes (FR-041) are written
-  only at the start of the undo phase.
+  only at the start of the undo phase. *(Added 2026-12-23, analyze:)* "Leads" in the sidebar also
+  changes 003 User Story 8 scenarios 1 and 2 and 003 quickstart M1 (today's sidebar check); their
+  dated notes are written with the sidebar entry in build phase 2 (tasks.md T028).
 - Dependencies: 001 Foundation (login, users, layout, central permission check, error format),
   002 Accounts and Contacts (field rules, owner rules, Account and Contact create forms), 003
   Opportunities (Opportunity field rules, locked fresh read, page focus and message rules, phone
