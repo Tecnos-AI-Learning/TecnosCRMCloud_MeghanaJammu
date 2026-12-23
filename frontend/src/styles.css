@@ -1,25 +1,29 @@
-/* Tecnos CRM Cloud: base look (our own colours and wording; spec FR-024). */
+/* Tecnos CRM Cloud: base look (our own wording; colours and font from our company's
+   PowerPoint template; spec FR-024, 001 research.md §16). */
 
 :root {
-  --color-brand: #0e7c66;        /* deep teal */
-  --color-brand-dark: #0a5c4c;
-  --color-brand-soft: #e3f3ef;
-  --color-accent: #e8a33d;       /* warm amber, for highlights */
-  --color-bg: #f6f5f1;           /* warm off-white page */
-  --color-surface: #ffffff;
-  --color-border: #dcd9d0;
-  --color-text: #24292f;
-  --color-text-muted: #5f6670;
-  --color-error: #b42318;
-  --color-error-soft: #fdecea;
-  --color-success: #1e7a3c;
+  --color-brand: #A61C4B;              /* wine red, the main colour */
+  --color-brand-dark: #7F1239;
+  --color-brand-soft: #FBEAF0;         /* light wine red */
+  --color-brand-soft-hover: #F5D5E0;
+  --color-accent: #FBAE40;             /* amber: lines and marks only, never text on white */
+  --color-bg: #FFFFFF;                 /* the page; only used in :root */
+  --color-subtle: #F5F5F5;             /* light grey areas on the white page */
+  --color-column: #EFEFEF;             /* board columns */
+  --color-surface: #FFFFFF;
+  --color-border: #D9D9D9;
+  --color-text: #333333;               /* dark grey */
+  --color-text-muted: #5F6368;
+  --color-error: #B43A00;              /* burnt orange: errors, Delete, "Overdue" */
+  --color-error-soft: #FFF0E6;
+  --color-success: #1e7a3c;            /* green only for success messages and "Active" */
   --color-success-soft: #e7f5ec;
 
   --radius: 6px;
   --header-height: 56px;
   --sidebar-width: 220px;
 
-  font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  font-family: "Meiryo UI", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   font-size: 15px;
   line-height: 1.5;
   color: var(--color-text);
@@ -46,6 +50,20 @@ h3 {
 
 h1 {
   font-size: 1.5rem;
+}
+
+/* A thin wine red line under the page heading (h1) only (research.md §16). When the h1 sits in
+   a page header, the line goes under the whole header, so it also runs below its buttons; the
+   h2 section headers (an Account's Contacts and Opportunities) and the dialogs get no line. */
+h1,
+.page-header:has(> h1) {
+  padding-bottom: 0.4rem;
+  border-bottom: 2px solid var(--color-brand);
+}
+
+.page-header > h1 {
+  padding-bottom: 0;
+  border-bottom: none;
 }
 
 a {
@@ -155,7 +173,7 @@ a:hover {
 }
 
 .app-sidebar a:hover {
-  background: var(--color-bg);
+  background: var(--color-subtle);
 }
 
 .app-sidebar a.active {
@@ -271,7 +289,7 @@ a:hover {
 }
 
 .btn:hover {
-  background: var(--color-bg);
+  background: var(--color-subtle);
 }
 
 .btn:disabled {
@@ -331,7 +349,7 @@ a:hover {
 }
 
 .data-table th {
-  background: var(--color-bg);
+  background: var(--color-subtle);
   font-weight: 600;
 }
 
@@ -447,7 +465,7 @@ a:hover {
 }
 
 .badge-inactive {
-  background: var(--color-bg);
+  background: var(--color-subtle);
   color: var(--color-text-muted);
   border: 1px solid var(--color-border);
 }
@@ -658,7 +676,7 @@ h1[tabindex="-1"]:focus {
   font-size: 14px;
   text-align: center;
   border-radius: 999px;
-  background: var(--color-bg);
+  background: var(--color-subtle);
   color: var(--color-text);
 }
 
@@ -686,7 +704,7 @@ h1[tabindex="-1"]:focus {
 .board-column {
   min-width: 0;
   padding: 0.5rem;
-  background: #ecebe4;
+  background: var(--color-column);
   border-radius: var(--radius);
 }
 
@@ -836,7 +854,7 @@ h1[tabindex="-1"]:focus {
 }
 
 .move-to__stage:hover {
-  background: #cfe9e2;
+  background: var(--color-brand-soft-hover);
 }
 
 .move-to__stage:focus-visible,

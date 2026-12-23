@@ -92,6 +92,7 @@ US = user story; the number after it is the scenario number in spec.md.
 | SC-002 create a user under 1 min | M | M6 |
 | FR-026 JWT_SECRET startup check | T | test_config.py |
 | FR-027 test-database guard | T | test_config.py |
+| FR-024 own look; company style *(2026-12-23)* | M | M8 |
 
 ## Manual browser checks
 
@@ -125,3 +126,25 @@ tab still goes to Login, and they must log in again.
 - **M7 My Password**: a wrong current password shows "Current password is incorrect.";
   confirmation that does not match shows an error; a valid change shows success and you stay
   logged in. Log out, and only the new password works.
+- **M8 Company style** *(added 2026-12-23, T062, research.md §16)*:
+  1. Login page: wine red button, a line under the heading. A wrong password shows a burnt
+     orange message, clearly different from the button.
+  2. Every page after login: no green left, except success messages and the "Active" badge.
+     White page, font Meiryo UI (DevTools, Elements, Computed, "Rendered Fonts").
+  3. A line under the page heading on a list, a record page, a form, Home and My Password. No
+     line under "Contacts" and "Opportunities" on an Account's page.
+  4. An Account's page: Edit (wine red) and Delete (burnt orange) are easy to tell apart. The
+     same for an Opportunity.
+  5. "Overdue" on the board, in the Opportunities list, in an Account's Opportunities section
+     and on the Opportunity's page is burnt orange.
+  6. Table headings, the "Inactive" badge and the hover on menu entries and white buttons are
+     visible on white.
+  7. Board at 1280 px with the menu shown: all six columns without sideways scrolling, no stage
+     name broken, and a very large amount readable.
+  8. Board: open "Move to..." and move the mouse over a stage (light wine red). Drag a card: the
+     target column is marked.
+  9. 375 px: the header shows the app name, full name, menu button and Log out, nothing cut
+     off. The open menu and the cards look right.
+  10. 768 px: Users, Accounts, Contacts and Opportunities: no sideways page scroll, no normal
+      word broken in the middle.
+  11. Keyboard only: Tab through a form and the board; the focus is always visible.

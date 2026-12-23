@@ -434,6 +434,11 @@ log in with the new password.
 
 - **FR-024**: All names, wording and look MUST be the app's own; no Salesforce names, logos or
   design may be used.
+  *Note (2026-12-23, company style): the app uses the look of our company's PowerPoint template:
+  wine red as the main colour, a white background, dark grey text and the font Meiryo UI. The
+  colour for errors, Delete and "Overdue" is clearly different from the wine red. Text has a
+  contrast of at least 4.5:1 against its background. The company logo is not used unless the
+  manager allows it. Details: research.md §16.*
 
 ### Key Entities
 

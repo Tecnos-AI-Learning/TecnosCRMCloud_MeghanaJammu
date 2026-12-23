@@ -285,6 +285,12 @@ can be left out; the app still works with the first administrator.
 
 ---
 
+## Company style (added 2026-12-23, branch `001-review-fixes`)
+
+- [x] T062 Change the app's look from green to our company's PowerPoint template in `frontend/src/styles.css` only: the colour variables and the font from research.md §16 (wine red `#A61C4B`, white page, dark grey text, Meiryo UI first, burnt orange `#B43A00` for errors, Delete and "Overdue"); every area on the page that used `--color-bg` uses `--color-subtle`; board columns `--color-column`; "Move to…" stage hover `--color-brand-soft-hover`; a 2 px wine red line under the page heading (`h1`) only; no other size, spacing or font size changes. Check the contrasts (research.md §16) and run `npm run build`; the developer runs quickstart M8
+
+---
+
 ## Notes
 
 - [P] tasks = different files, no dependencies on unfinished tasks

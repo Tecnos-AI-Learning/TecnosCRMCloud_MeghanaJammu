@@ -212,3 +212,88 @@ Each decision lists what was chosen, why, and what else was considered.
   and used by the header, the sidebar and `RequireAdmin`, so a changed user type shows at once.
 - **Rationale**: one place handles FR-004, FR-014 and FR-025 for every page, including pages
   that later features add.
+
+## 16. Company style
+
+*(Added 2026-12-23, branch `001-review-fixes`, task T062; spec FR-024 note.)*
+
+- **Decision**: the app takes the look of our company's PowerPoint template instead of the
+  green it had. Only the look changes: no layout, wording or behaviour, no backend change, no
+  new library, no logo, no new image or font file. The template file is not added to the
+  repository. All colours are CSS variables at the top of `frontend/src/styles.css`; no `.jsx`
+  or `.js` file has a fixed colour.
+
+  | Variable | Value | Use |
+  |---|---|---|
+  | `--color-brand` | `#A61C4B` (wine red) | header, main buttons, links, focus rings, the line under page headings |
+  | `--color-brand-dark` | `#7F1239` | hover on main buttons and links, text on light wine red |
+  | `--color-brand-soft` | `#FBEAF0` | the current menu entry, "Move to…" stages, the drop target column |
+  | `--color-brand-soft-hover` | `#F5D5E0` (new) | hover on a "Move to…" stage |
+  | `--color-accent` | `#FBAE40` (amber) | lines and marks only (the current menu entry's left bar); never text |
+  | `--color-bg` | `#FFFFFF` | the page background (only in `:root`) |
+  | `--color-subtle` | `#F5F5F5` (new) | light grey areas on the white page: table headings, the "Inactive" badge, stage counts, hover on menu entries and white buttons |
+  | `--color-column` | `#EFEFEF` (new) | board columns |
+  | `--color-surface` | `#FFFFFF` (unchanged) | cards, tables, fields, dialogs |
+  | `--color-border` | `#D9D9D9` | borders |
+  | `--color-text` | `#333333` (dark grey) | normal text |
+  | `--color-text-muted` | `#5F6368` | hints, labels, inactive rows |
+  | `--color-error` | `#B43A00` (burnt orange) | errors, Delete, "Overdue" |
+  | `--color-error-soft` | `#FFF0E6` | background of error messages, "Overdue" and the Delete hover |
+  | `--color-success`, `--color-success-soft` | `#1e7a3c`, `#e7f5ec` (unchanged) | success messages, the "Active" badge |
+
+  Font: `"Meiryo UI"` first, then the earlier list unchanged (`"Segoe UI", system-ui,
+  -apple-system, "Helvetica Neue", Arial, sans-serif`). Sizes, spacing and font sizes do not
+  change: all text stays at least 14 px and phone fields 16 px (003 FR-038).
+
+  Rules:
+  - The page is white, so every area ON the page that used the old page colour (`--color-bg`)
+    now uses `--color-subtle`; otherwise it would be invisible on white. Only the page
+    background in `:root` keeps `--color-bg`.
+  - A thin wine red line (2 px) under the page heading (`h1`) only: under the whole
+    `.page-header` when it holds the `h1` (`.page-header:has(> h1)`, so the line also runs
+    below the buttons), and under the `h1` itself where it stands alone (form pages, Home, My
+    Password, Page not found, the login page). Section headings (`h2`, such as an Account's
+    Contacts and Opportunities) and the Lost and Reopen dialogs get no line.
+  - Shadows, backdrops (`rgba(...)`) and the white header button rules stay as they were.
+
+  Contrast (WCAG 2 formula; at least 4.5:1 is needed for text):
+
+  | Text on background | Contrast |
+  |---|---|
+  | white on wine red `#A61C4B` | 7.27:1 |
+  | white on `#7F1239` | 10.25:1 |
+  | wine red on white | 7.27:1 |
+  | `#7F1239` on `#FBEAF0` | 8.85:1 |
+  | `#7F1239` on `#F5D5E0` | 7.56:1 |
+  | text `#333333` on white / `#F5F5F5` / `#EFEFEF` | 12.63 / 11.59 / 10.99:1 |
+  | muted `#5F6368` on white / `#F5F5F5` / `#EFEFEF` | 6.05 / 5.55 / 5.26:1 |
+  | muted `#5F6368` on `#FBEAF0` | 5.22:1 |
+  | error `#B43A00` on white / on `#FFF0E6` | 5.92 / 5.32:1 |
+  | success `#1e7a3c` on white / on `#e7f5ec` | 5.38 / 4.78:1 |
+  | amber `#FBAE40` on white (not used for text) | 1.87:1 |
+  | orange `#F26B43` on white (not used) | 3.02:1 |
+
+- **Rationale**:
+  - The old error red `#b42318` is too close to the wine red (both are dark reds; hue about
+    4° against about 340°), and so is a pure red. Errors, Delete and "Overdue" must be clearly
+    different from the main colour, so they are burnt orange `#B43A00` (hue about 19°). The
+    two colours are about equally dark (contrast between them only 1.23:1), so the difference
+    is the hue (red-purple against orange), not the lightness; error texts also always say
+    what is wrong in words.
+  - The template's orange `#F26B43` is not used for now, because it is too close to the new
+    error colour; a second orange would make errors harder to recognise.
+  - Amber `#FBAE40` is only for lines and marks, never text on white (contrast 1.87:1).
+  - Green stays only for success messages and the "Active" badge, because there it has a
+    meaning (done, active). Everywhere else the green is gone.
+  - Meiryo UI is installed on Windows PCs (our company PCs). Other devices (phones, Mac) do
+    not have it and use the fallback fonts, which is why the earlier list stays behind it.
+  - All colours sit in variables, so the change is one file and no screen code changes
+    (constitution IV).
+- **Alternatives rejected**:
+  - Keeping the green: does not match the company template used in the presentation.
+  - Keeping the old error red `#b42318` or a pure red: too close to the wine red.
+  - Using the template's orange `#F26B43` as a second accent: too close to the error colour, and
+    only 3.02:1 on white.
+  - Adding the company logo: only if the manager allows it; until then no logo.
+  - Adding a web font file for Meiryo UI: not allowed to redistribute and not needed; Windows
+    has it and other devices use the fallback.
