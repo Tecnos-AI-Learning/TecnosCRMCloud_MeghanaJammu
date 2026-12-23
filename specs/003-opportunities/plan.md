@@ -171,8 +171,9 @@ frontend/src/
 ├── money.js                     # new: formatYen()
 ├── screen.js                    # new: phone width query (matchMedia) as a small hook
 ├── opportunityChoices.js        # new: loads stages and lost reasons from /api/choices
-├── styles.css                   # + board, cards, dialogs, menu states, breakpoints, phone lists, table box, 16 px fields;
-│                                #   step 6: header row can grow (two rows at 375 px); step 7: 001 / 002 hint, field error, badge text to 14 px
+├── styles.css                   # + board, cards, dialogs, menu states, breakpoints, phone lists (.table-box .data-table), table box, 16 px fields;
+│                                #   step 2: temporary one-column phone layout, wrapping page header / buttons / search box;
+│                                #   step 6: phone menu over the page, header row can grow (two rows at 375 px); step 7: 001 / 002 hint, field error, badge text to 14 px
 ├── components/
 │   ├── Layout.jsx               # + menu states (remembered hide/show; phone open), minmax(0, 1fr); focus rules of the phone menu
 │   ├── Header.jsx               # + "Hide menu" / "Show menu" button; nothing hidden at 375 px
@@ -209,7 +210,10 @@ because each has its own rules. Shared frontend pieces get one file each (`money
    read**, `opened_stage` and **all FR-019 rules for editing** (open and closed Opportunities;
    tests create Won and Lost ones directly with `make_opportunity`), the Account delete rule,
    the sidebar entry, and the shared phone solution for lists (used by the new list from the
-   start). Until the board exists, `/opportunities` redirects to `/opportunities/list`.
+   start; only tables inside a table box become cards). On a phone a **temporary one-column
+   layout** shows the menu above the page until step 6; page headers, button rows and the
+   search box wrap, and fields are 16 px (research §16). Until the board exists,
+   `/opportunities` redirects to `/opportunities/list`.
 3. **Won, Lost, reopen** (endpoints 30–32), the shared Lost and Reopen dialogs, the page's
    buttons, and the edit form of a closed Opportunity (stage as text; reason and note for a Lost
    one).
@@ -217,13 +221,18 @@ because each has its own rules. Shared frontend pieces get one file each (`money
    `/opportunities` now opens the board.
 5. **Drag and drop** on the board (same function as "Move to").
 6. **Account page section**, and the **header menu button** with its tablet / PC and phone
-   behaviour (focus rules of the phone menu; the header can grow to two rows at 375 px, so
-   nothing in it is hidden).
+   behaviour (the phone menu over the page replaces step 2's temporary layout; focus rules of
+   the phone menu; the header can grow to two rows at 375 px, so nothing in it is hidden).
 7. **Phone and tablet layout for the 001 and 002 screens** (one separate step), including the
    001 / 002 hint, field error and badge texts raised from 12–13 px to at least 14 px (research
    §16, §17).
 8. **Polish, independent review** (`/code-review high` + `/security-review`), then
    `/speckit-converge`.
+
+Each step may be committed when it is done (with the developer's approval), but 003 is merged
+into `main` only after steps 7 and 8 and a Converged result (constitution I: no half-merged
+feature). If Dec 23 is not enough, step 7 (then step 8) moves to the morning of Dec 24, before
+the 001 review fixes (PROJECT_CONTEXT.md section 4).
 
 ## Complexity Tracking
 

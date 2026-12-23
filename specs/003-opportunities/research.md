@@ -93,7 +93,10 @@ search helper, the JST time formatter and the shared field rules
   and the lost reason are stored as their text (`VARCHAR`), like 002's industry. **Probability is
   not stored**: it is looked up from the stage when an answer is built. The frontend gets both
   lists from `GET /api/choices/stages` and `GET /api/choices/lost-reasons` (login only, like
-  002's industries), so it never keeps its own copy.
+  002's industries), so it never keeps its own copy. `src/opportunityChoices.js` loads each list
+  once and keeps the request's promise; **a failed load is not remembered**: when the request
+  fails, the kept promise is cleared, so the next use asks again (otherwise one lost connection
+  would leave the stage and reason choices empty until the page is refreshed).
 - **Alternatives**: a `stages` table (needs an editor, out of scope); a MySQL `ENUM` (a later
   change of the list would need a table change); a copy of the lists in the frontend (two lists
   to keep the same).
@@ -274,7 +277,10 @@ search helper, the JST time formatter and the shared field rules
   "open"), a second session marks it as Won and commits, then the API request (edit with
   `opened_stage` open, and move) runs **on the first session** (a `get_db` override for that
   test). Expected: `409 already_closed`, and the row is still Won. Without `FOR UPDATE` or
-  without `populate_existing`, this test fails.
+  without `populate_existing`, this test fails. **Cleanup**: after the request the first
+  session still holds the row lock (its transaction is still open), so the test rolls it back,
+  closes it and removes its `get_db` override at its end, in a `try/finally` or a fixture
+  teardown that also runs when the test fails; otherwise the next test waits for the lock.
 - **Tests read rows again** through the API, or after `db.rollback()` (002 research §5): a test
   session keeps its snapshot until its transaction ends.
 - **Alternatives**: a version column with optimistic locking (the spec compares stages, not
@@ -326,8 +332,10 @@ search helper, the JST time formatter and the shared field rules
 - **Decision**: as in 002 (research §9): the chosen `account_id` is checked through
   `visible_records`; if the Account is deleted before the commit, the foreign key makes the
   commit fail with `IntegrityError`; when `account_id` was sent in that request, the service
-  rolls back and answers `422` field `account_id`: "Choose an Account from the list." Any other
-  `IntegrityError` is raised unchanged (`500`). With RESTRICT, the opposite order also holds:
+  rolls back and answers `422` field `account_id`: "Choose an Account from the list." This
+  holds for **both** the create (24) and the edit (27, when `account_id` is sent), and is tested
+  for both, like 002's test of the same name. Any other `IntegrityError` is raised unchanged
+  (`500`). With RESTRICT, the opposite order also holds:
   an Opportunity saved first makes the Account delete fail (§10). Never both (spec Edge Cases).
 
 ## 12. Board, list, Account section, search
@@ -344,7 +352,9 @@ search helper, the JST time formatter and the shared field rules
   then closed** (`CASE WHEN stage IN ('Won','Lost') THEN 1 ELSE 0 END`), then
   `expected_close_date, name, id`. `?q=` uses 002's `name_contains([Opportunity.name], q)`
   (contains, any case, wildcards escaped). `?account_id=` gives the Account's section (same
-  order); an unknown or hidden Account gives `[]`.
+  order); an unknown or hidden Account gives `[]`: the service first looks the Account up
+  through `visible_records(user, "account", …)` and answers `[]` when it is not found, as
+  002's Contacts list does.
 - **Ties**: name ignoring case comes from the database collation (`utf8mb4_0900_ai_ci`, as in
   002); `id` keeps creation order.
 - **The board route** is declared **before** `/{opportunity_id}` in the router, so
@@ -361,7 +371,11 @@ search helper, the JST time formatter and the shared field rules
 - **Drag and drop**: the browser's built-in drag and drop (`draggable`, `dragstart`,
   `dragover`, `drop`); the drop calls **the same function** as "Move to"
   (`requestMove(card, targetStage)`). Dropping on its own column does nothing. Touch screens use
-  "Move to" (spec FR-023, FR-038).
+  "Move to" (spec FR-023, FR-038). Three browser details: the name link on a card gets
+  `draggable={false}`, because browsers drag links by themselves (the link would be dragged
+  instead of the card); `dragstart` calls `dataTransfer.setData(...)`, because some browsers
+  start no drag without data; each column's `dragover` calls `preventDefault()`, otherwise the
+  browser never fires `drop`.
 - **`requestMove`** decides, from the card's stage as the board shows it:
   - open → open stage: `POST …/move`;
   - open → Won: `window.confirm("Mark this Opportunity as Won?")`, then `POST …/won`;
@@ -385,6 +399,14 @@ search helper, the JST time formatter and the shared field rules
   (`?view=all` or `?view=mine`) that was chosen, and on a phone keeps the shown stage. Only
   opening the board again (from the menu, a link or a browser refresh) starts on "All" and, on
   a phone, on New.
+- **How a reload runs**: the old board **stays visible** while the reload runs (no "Loading…"
+  in its place), so the scroll position and the focus are not lost. Each load gets a number;
+  an answer that arrives after a newer request was sent is **ignored** (for example after
+  switching quickly between "All" and "My Opportunities", the slower "All" answer must not
+  overwrite "My Opportunities"). If the reload itself fails, the old board stays and the
+  message area at the top shows "Something went wrong, please try again." (after the refusal
+  message, if there is one). Only the first load of the board shows "Loading…", and if that
+  first load fails, the message is shown without a board.
 - **Where the message appears**: a message after a refused or failed move is shown in one
   message area at the top of the board (above "All" / "My Opportunities"), with
   `role="alert"`. It stays visible through the reload, and is cleared when the user starts the
@@ -393,8 +415,9 @@ search helper, the JST time formatter and the shared field rules
   it. A message inside an open Lost or Reopen dialog is shown in the dialog instead (§14).
 - **Moves that need a question (Won, Lost, reopen)**: Won uses `window.confirm`. Lost and reopen
   use the shared dialogs (§14), which decide by the answer:
-  - **`422` field errors, a lost connection and a `500`**: the dialog **stays open**, shows the
-    message inside, and keeps everything typed (reason, note, stage). The card has not moved.
+  - **`422` field errors, a lost connection and every status of `500` or above**: the dialog
+    **stays open**, shows the message inside, and keeps everything typed (reason, note, stage).
+    The card has not moved.
     The user can correct, try again or cancel.
   - **`403`, `404` and `409`**: the dialog **closes**; the board shows the message and then
     follows the reload rule below (reload for `404` and the state codes; no reload for `403`).
@@ -416,6 +439,10 @@ search helper, the JST time formatter and the shared field rules
   (`?accountId=` from the Account page), `/opportunities/:id`, `/opportunities/:id/edit`.
   `NavLink` to `/opportunities` marks "Opportunities" as current on all of them. Until the board
   exists (build step 4), `/opportunities` redirects to `/opportunities/list`.
+- **An id that is not a whole number** (`/opportunities/abc`, `/opportunities/abc/edit`): the
+  page shows `RecordNotFound` at once without a request, with the same `ID_PATTERN` check as
+  002's pages (the backend would answer a `422` for such a path, which is not the not-found
+  page the spec asks for).
 - **Reused**: `SearchBox`, `FieldError`, `RecordNotFound` (link back to the board), `dates.js`
   (`formatDateTime`, plus the new `formatDate`), and the owner drop-down with "(inactive)". The
   owner drop-down logic exists twice in 002 (Account and Contact forms); 003 moves it into one
@@ -442,7 +469,8 @@ search helper, the JST time formatter and the shared field rules
     heading (the Opportunity's name).
 - **What the dialogs do with each answer** (same on the board and the page; spec FR-024):
   - **`422`** (`lost_reason`, `lost_note`, `stage`), **a lost connection** (`network_error`)
-    and **`500`**: the dialog stays open, the message is shown inside it (field errors next to
+    and **every status of `500` or above** (not only exactly 500; for example also 502 or
+    503): the dialog stays open, the message is shown inside it (field errors next to
     their field, the others at the top of the dialog), and everything typed is kept.
   - **`403`, `404`, `409`**: the dialog closes. The board shows the message and follows its
     reload rule (§13). The page shows the message, fetches the record again and keeps the
@@ -514,7 +542,19 @@ search helper, the JST time formatter and the shared field rules
   …). On a phone, CSS turns each row into a small card: the header row is hidden for the eye
   (kept for screen readers), each `<tr>` becomes a block, and each cell shows its label from
   `td::before { content: attr(data-label) }`. Same values, order, links and "Overdue" mark; **no
-  second copy of any screen**.
+  second copy of any screen**. The card rules use the selector **`.table-box .data-table`**, not
+  every `.data-table`: the 001 and 002 tables get `data-label` and the table box only in build
+  step 7, and until then they keep their normal table look on a phone instead of becoming cards
+  without labels.
+- **Temporary phone layout (build steps 2 to 5)**: the phone menu over the page comes only in
+  build step 6. Until then, on a phone, `.app-shell` uses one column (`minmax(0, 1fr)`) with the
+  areas header, sidebar, main under each other, so the page has the full width at 375 px and
+  the menu is shown above the page. Build step 6 replaces this rule with the menu over the
+  page (§15).
+- **Wrapping on a phone (from build step 2)**: `.page-header`, `.header-actions`,
+  `.form-actions` and `.search-box` wrap (the Opportunity's page has up to four buttons from
+  build step 3), and `.app-main` uses a smaller side padding. Because these are shared rules,
+  they also apply to the 001 and 002 pages from step 2; step 7 checks those pages.
 - **The page column can shrink**: `grid-template-columns: var(--sidebar-width) minmax(0, 1fr)`
   (and `minmax(0, 1fr)` alone when the menu is hidden or on a phone), so a wide board scrolls
   **inside itself** (`overflow-x: auto` on the board) and never widens the page (US9-6).
@@ -522,14 +562,19 @@ search helper, the JST time formatter and the shared field rules
   - **long names and emails wrap** (`overflow-wrap: anywhere` on table cells);
   - **amounts and dates never break in the middle**: their cells get the class `cell-nowrap`
     (`white-space: nowrap`) in 003's tables (the list and the Account's Opportunities
-    section). No 001 / 002 table shows an amount or a date (their record pages use the label /
+    section). The **stage** cells get it too, so "Negotiation" never breaks in the middle. No
+    001 / 002 table shows an amount or a date (their record pages use the label /
     value grid, not a table);
   - **a table that is still too wide scrolls inside its own box**: every `data-table` sits in a
     `<div className="table-box">` with `overflow-x: auto`, so only that box scrolls, never the
     page. On a phone the box has nothing to scroll, because rows are cards.
 - **Text sizes** (spec FR-038): **all text at least 14 px** at every width (the base text is
-  15 px); **form fields at least 16 px on a phone** (`input`, `select`, `textarea`), because
-  iPhones zoom in on smaller fields. Today 001 / 002 have four smaller texts: `.field-hint`,
+  15 px); **form fields at least 16 px on a phone**, because iPhones zoom in on smaller fields.
+  The existing rules `.form-field input / select / textarea` and `.search-box input` set
+  `font: inherit` and are stronger than a plain `input` selector, so the phone rule uses the
+  same selectors (`.form-field input`, `.form-field select`, `.form-field textarea`,
+  `.search-box input`; the Lost and Reopen dialogs put their fields inside `.form-field`) and
+  comes **after** the existing rules in `styles.css`. Today 001 / 002 have four smaller texts: `.field-hint`,
   `.form-hint` and `.field-error` (0.875rem = about 13 px) and `.badge` (0.8rem = 12 px). They
   are raised to 14 px in **build step 7** (§17). New 003 text ("Overdue", "Closed in the last 30
   days", "Moving…", card details) is 14 px or more from the start.
@@ -544,7 +589,9 @@ search helper, the JST time formatter and the shared field rules
 - **Fits 375 px**: dialogs (`max-width: calc(100vw - 2rem)`), the header (above), and the menu
   overlay.
 - **Order of work**: the new 003 screens are built this way from the start (build steps 2, 4,
-  6); the header in step 6 (with the menu button); the 001 and 002 screens (login, Home, Users
+  6); the shared phone rules (cards inside a table box, the temporary one-column layout,
+  wrapping, smaller page padding, 16 px fields) in step 2; the header in step 6 (with the menu
+  button, replacing the temporary layout); the 001 and 002 screens (login, Home, Users
   and the user form, My Password, Accounts and Contacts lists, pages and forms: `data-label`,
   table box, text sizes) are adjusted in **one separate step** (step 7).
 - **Alternatives**: a CSS framework or a separate phone version of each page (new library or
@@ -563,6 +610,11 @@ search helper, the JST time formatter and the shared field rules
   request builders get a third argument (`make_opportunity`), and the list check becomes
   `test_endpoint_list_covers_10_to_34`. Endpoints 33 and 34 (choices) join 22 as "login only".
 - **Rows are read again through the API or after `db.rollback()`** (§9).
+- **Tests never depend on the PC's real date**: every test that checks `is_overdue`,
+  `closed_date` or the 30-day window uses the `clock` fixture, or dates counted from
+  `clock.today_jst()`. `make_opportunity`'s default expected close date (2027-01-20) becomes
+  overdue after that day, so a test that relied on it being in the future would start failing
+  then.
 - **New fixture** `make_opportunity(owner=None, account=None, **fields)` in `conftest.py`, saving
   values exactly as given (so tests can set `closed_date` and stages directly), like 002's
   fixtures. Tests of the edit rules for closed Opportunities (build step 2) create Won and Lost
@@ -580,7 +632,7 @@ search helper, the JST time formatter and the shared field rules
 
   | File | Change | Why |
   |---|---|---|
-  | `frontend/src/styles.css` (001 / 002 rules) | build step 6: header row `minmax(var(--header-height), auto)` and wrapping header (no longer a fixed 56 px); build step 7: `.field-hint`, `.form-hint`, `.field-error` (about 13 px) and `.badge` (12 px) raised to at least 14 px | header at 375 px; text at least 14 px (spec FR-038) |
+  | `frontend/src/styles.css` (001 / 002 rules) | build step 2: `.app-shell` page column `minmax(0, 1fr)`; on a phone the temporary one-column layout, wrapping `.page-header`, `.header-actions`, `.form-actions`, `.search-box`, a smaller `.app-main` padding and 16 px fields (§16); build step 6: the temporary phone layout replaced by the menu over the page, header row `minmax(var(--header-height), auto)` and wrapping header (no longer a fixed 56 px); build step 7: `.field-hint`, `.form-hint`, `.field-error` (about 13 px) and `.badge` (12 px) raised to at least 14 px | header at 375 px; text at least 14 px (spec FR-038) |
   | `backend/tests/test_access_rules.py` | endpoints 23–34 added to `PROTECTED_ENDPOINTS`; docstring mentions 003 | new endpoints |
   | `backend/tests/test_record_permissions.py` | `ENDPOINT_REQUESTS` gets 23–34 and a `make_opportunity` argument; `test_endpoint_list_covers_10_to_22` → `test_endpoint_list_covers_10_to_34`; `LOGIN_ONLY_ENDPOINTS` = {22, 33, 34}; `spy`, `refuse`, `hide`, `ID_COLUMNS` and the `REAL_*` references moved out to `conftest.py` (same behaviour) | new endpoints; shared helpers |
   | `backend/tests/test_accounts.py` | new tests for the Account delete rule (FR-015): refused with Contacts and Opportunities unchanged, hidden Opportunities, only our foreign key gives 409; the existing delete tests stay (their Accounts have no Opportunities) | new Account delete rule |

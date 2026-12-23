@@ -62,10 +62,10 @@ number in [spec.md](./spec.md).
 | US1-9 edit open Opportunity, owner unchanged | T + M | test_opportunities.py; M2 |
 | US1-10 edit stage choice open only | T + M | test_opportunity_stages.py; M2 |
 | US1-11 page fields, JST times, Account link, lost reason | T + M | test_opportunities.py; M2, M7 |
-| US1-12 list: open first, then closed, by date | T + M | test_opportunities.py; M2 |
+| US1-12 list: open first, then closed, by date | T + M | test_opportunities.py; M2 (the closed part by hand once Won / Lost exist, tasks phase 3) |
 | US1-13 search | T + M | test_opportunities.py; M2 |
 | US1-14 cancel edit | M | M2 |
-| US1-15 empty amount stored empty, "—" | T + M | test_opportunity_fields.py; M2 |
+| US1-15 empty amount stored empty, "—" (open and Lost) | T + M | test_opportunities.py (open), test_opportunity_stages.py (Lost); M2 |
 | US2-1 six columns, header with probability, count, total | T + M | test_board.py; M4 |
 | US2-2 card contents, Overdue | T + M | test_board.py; M4 |
 | US2-3 cards sorted by date, ties by name, id | T | test_board.py |
@@ -82,7 +82,7 @@ number in [spec.md](./spec.md).
 | US2-14 other refusal / failure: card returns (missing amount on a card that showed none: no reload) | M | M5, M8 |
 | US2-15 All / My Opportunities; a reload keeps the view | T + M | test_board.py; M4, M5 |
 | US2-16 link to list and back | M | M4 |
-| US2-17 drop on own column: nothing | M | M5 |
+| US2-17 drop on own column: nothing | T (API) + M | test_opportunity_stages.py (move to the same stage: nothing saved); M5 |
 | US3-1 Mark as Won (confirm, cancel), closed date today, expected date unchanged | T + M | test_opportunity_stages.py; M7 |
 | US3-2 Won without amount refused; 0 is enough | T + M | test_opportunity_stages.py; M7 |
 | US3-3 Mark as Lost with reason and note | T + M | test_opportunity_stages.py; M7 |
@@ -98,7 +98,7 @@ number in [spec.md](./spec.md).
 | US3-13 edit opened open, closed at the save | T + M | test_opportunity_stages.py, test_opportunity_concurrency.py; M8 |
 | US3-14 already Won / already Lost | T + M | test_opportunity_stages.py; M8 |
 | US3-15 already open | T + M | test_opportunity_stages.py; M8 |
-| US3-16 closed never overdue | T | test_opportunities.py, test_board.py |
+| US3-16 closed never overdue | T | test_opportunity_stages.py, test_board.py |
 | US3-17 edit opened closed, reopened / other closed stage | T + M | test_opportunity_stages.py; M8 |
 | US3-18 same stage at both moments: accepted, last save wins | T | test_opportunity_stages.py |
 | US3-19 page reloads after refusal, message at the top until the next action; deleted → not-found page | M | M7, M8, M9 |
@@ -145,7 +145,8 @@ number in [spec.md](./spec.md).
 | Edge: overdue yesterday / today; closed date at 00:30 JST; 30-day limits | T | test_board.py, test_opportunity_stages.py, test_clock.py |
 | Edge: move changes only the stage | T | test_opportunity_stages.py |
 | Edge: Won checks the amount at the save | T | test_opportunity_stages.py |
-| Edge: Account deleted while creating / editing | T | test_opportunities.py |
+| Edge: Account deleted while creating / editing (POST and PATCH) | T | test_opportunities.py |
+| `?account_id=` of an Account the user may not see → `[]` (research §1) | T | test_opportunity_permissions.py |
 | Edge: create and Account delete at the same time (never both) | T | test_accounts.py and test_opportunities.py (the foreign key decides: delete → 409, or create → 422 `account_id`) |
 | Edge: unknown address → not-found with link to board | M | M9 |
 | Edge: lengths (name, description, note); currency other than JPY | T | test_opportunity_fields.py |
@@ -154,7 +155,7 @@ number in [spec.md](./spec.md).
 | Edge: database down | T | 001 test_errors.py (unchanged) |
 | SC-001 create from the Account page under 1 min | M | M10 |
 | SC-002 move under 5 s (mouse) / 10 s (keyboard) | M | M5, M6 |
-| SC-003 1,000 Opportunities / 500 Accounts: board and search under 2 s | T + M | test_board.py (bulk rows); M4 |
+| SC-003 1,000 Opportunities / 500 Accounts: board and search under 2 s | T | test_board.py (bulk rows, test database); by hand later with the 010 demo data |
 | SC-004 counts and totals = shown cards, both views | T | test_board.py |
 | SC-005 every endpoint refused without login | T | test_access_rules.py |
 | SC-006 refusal / hiding without screen changes | T | test_opportunity_permissions.py, test_record_permissions.py |
@@ -188,14 +189,16 @@ end of this file.
   "at most" message; "999,999,999,999" is saved. Empty name: "Opportunity name is required." Type
   an impossible or half date (e.g. only the month): "Enter a valid date." (not "… is required.");
   a cleared date: "Expected close date is required."; year 0026: "Enter a valid date."
-- **M4 Board (US2-1..5, US2-15, US2-16, SC-003)**: six columns in stage order with probability,
+- **M4 Board (US2-1..5, US2-15, US2-16)**: six columns in stage order with probability,
   "N Opportunities" ("1 Opportunity") and the total; amounts ¥1,000,000 + ¥250,000 + empty →
   "3 Opportunities", "¥1,250,000"; an empty column "0 Opportunities", "¥0". Cards show name
   (link), Account, amount or "—", date, owner, "Overdue" when overdue, sorted by date. Won and
   Lost say "Closed in the last 30 days" (use sample data with older closed dates: they are in
   the list but not on the board). "My Opportunities" shows only yours, with matching counts and
   totals; "All" again shows everything; reopening the board starts on "All". Links to the list
-  and back work. With the SC-003 sample data the board appears in under 2 seconds.
+  and back work. (SC-003, the board and search under 2 seconds with 500 Accounts and 1,000
+  Opportunities, is checked by `test_board.py` in the test database, because that data exists
+  only there; it is checked by hand later with the 010 demo data, not in 003.)
 - **M5 Board with the mouse (US2-6, US2-9..12, US2-14, US2-17, SC-002)**: drag an open card to
   another open column: it appears there after the reload, counts and totals change. Drop a card
   on its own column: nothing. Drag to Won: "Mark this Opportunity as Won?"; Cancel: the card
@@ -274,8 +277,8 @@ end of this file.
   Opportunity's name. Delete from the page (confirm): you land on the board, and
   it is gone from the list, the board, the totals and the Account's section. Open one from an
   Account's section and delete it: you are back on that Account's page. Delete and Cancel:
-  nothing. Open `/opportunities/999999`: "The requested item was not found." with a link to the
-  board. Open an Opportunity's page in two tabs, delete it in one, then press Delete in the
+  nothing. Open `/opportunities/999999` and `/opportunities/abc`: "The requested item was not
+  found." with a link to the board. Open an Opportunity's page in two tabs, delete it in one, then press Delete in the
   other: the not-found page.
 - **M10 Account page (US4-3, US4-6, US5, SC-001)**: an Account with Opportunities shows them
   below Contacts (open first, each by date) with name, stage, amount, date, owner, and

@@ -1041,7 +1041,8 @@ menu on a phone, and "Move to" by touch.
   amount for an existing Account, move it across the board to Won, and find it again in the list,
   without help.
 - **SC-009**: All tests from 001 and 002 still pass after this feature (with the sidebar checks
-  updated to include "Opportunities", and the 002 Account delete checks updated for FR-015).
+  updated to include "Opportunities", and new Account delete checks added for FR-015; the
+  existing 002 Account delete checks stay as they are).
 - **SC-010**: In 100% of tested cases where two users act on the same Opportunity (one closes,
   reopens or deletes it while the other's board, page or edit form shows the old state), the
   second action is refused with the message of FR-019 (or "The requested item was not found."),
