@@ -18,7 +18,9 @@
 // - A lost connection or a status of 500 or above on Mark as Won: the message is shown and the
 //   record is not fetched again. (In the dialogs these keep the dialog open; see ActionDialog.)
 // - Focus: Cancel / Escape in a dialog -> back on the button that opened it; after a success
-//   or a new fetch -> the page heading.
+//   or a new fetch -> the page heading. Also the page heading (phase 8 review, research §14)
+//   when Mark as Won fails with a lost connection or a status of 500 or above, and when Delete
+//   fails with anything except 404.
 // - Delete goes to /opportunities, or back to the Account's page when the router state has
 //   { fromAccountId } (set by the Account's section, T072). The "board" links go to
 //   /opportunities, the board.

@@ -319,6 +319,9 @@ end of this file.
     page, choose Mark as Won with the keyboard (Tab to it, Enter, then Enter on OK): the
     message is at the top; press Tab: the focus goes to "Edit", not to the start of the page.
     The same with Delete (Tab to it, Enter, then Enter on OK). Start the backend again.
+    Use the keyboard also for Cancel in the dialogs (Tab and Enter, or Escape) to see the focus
+    border: after a mouse click on Cancel the button has the focus, but the browser may show no
+    border.
 - **M8 Two browsers (US2-13, US2-14, US3-13..21, SC-010)**: browser A and browser B (another
   user or a private window) on the same Opportunity:
   1. A's board shows it open; B marks it Won; A drags it to another open column: "This
