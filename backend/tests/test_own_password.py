@@ -1,6 +1,9 @@
 """Changing one's own password on "My Password" (US6-1 to US6-4; FR-015, FR-016;
 contracts/api.md endpoint 4). The limit on wrong current passwords (US6-5, US6-6, added
-2026-12-23) is tested in test_password_change_blocking.py."""
+2026-12-23) is tested in test_password_change_blocking.py.
+
+Every test that counts a wrong current password or a failed login uses the clock fixture, so
+the counted rows never depend on the PC's real time (2026-12-23, T069)."""
 
 import pytest
 from sqlalchemy import select
@@ -80,14 +83,14 @@ def test_other_logins_of_the_user_keep_working(client, user, headers):
     assert response.status_code == 200
 
 
-def test_passwords_are_not_trimmed(client, user, headers):
+def test_passwords_are_not_trimmed(client, user, headers, clock):
     assert _change(client, headers, PASSWORD, "  spaced password  ").status_code == 204
 
     assert _login(client, user.email, "spaced password").status_code == 401
     assert _login(client, user.email, "  spaced password  ").status_code == 200
 
 
-def test_current_password_is_not_trimmed(client, headers):
+def test_current_password_is_not_trimmed(client, headers, clock):
     response = _change(client, headers, f" {PASSWORD} ", NEW_PASSWORD)
 
     assert response.status_code == 422
@@ -98,7 +101,7 @@ def test_current_password_is_not_trimmed(client, headers):
 # US6-2: wrong current password -> refused, nothing changed, not a failed login
 
 
-def test_wrong_current_password_is_refused(client, db, user, headers):
+def test_wrong_current_password_is_refused(client, db, user, headers, clock):
     before = user.password_hash
 
     response = _change(client, headers, "wrong-password", NEW_PASSWORD)
@@ -186,7 +189,7 @@ def test_missing_fields_are_refused(client, headers):
     assert set(response.json()["error"]["fields"]) == {"current_password", "new_password"}
 
 
-def test_no_password_appears_in_an_error_response(client, headers):
+def test_no_password_appears_in_an_error_response(client, headers, clock):
     # Both the wrong-current-password and the too-short-new-password answers.
     for current, new in [("my-secret-current", NEW_PASSWORD), (PASSWORD, "tiny-pw")]:
         response = _change(client, headers, current, new)
@@ -201,7 +204,7 @@ def test_no_password_appears_in_an_error_response(client, headers):
 # US6-4: afterwards only the new password logs in
 
 
-def test_only_the_new_password_logs_in_afterwards(client, user, headers):
+def test_only_the_new_password_logs_in_afterwards(client, user, headers, clock):
     assert _change(client, headers, PASSWORD, NEW_PASSWORD).status_code == 204
 
     assert _login(client, user.email, PASSWORD).status_code == 401

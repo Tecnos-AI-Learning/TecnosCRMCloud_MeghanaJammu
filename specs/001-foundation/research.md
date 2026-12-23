@@ -229,6 +229,9 @@ Each decision lists what was chosen, why, and what else was considered.
   `GET /api/me` (first load and `refreshUser`) only if the stored token is still the one it was
   sent with. `LoginPage` goes to Home only when a token is stored (no longer when only a user is
   in memory).
+  *(Changed 2026-12-23, T069, §18 (f) 4 and 5)* A request sent without a token is no longer an
+  exception: its 401 is handled only if still no token is stored. `refreshUser` asks again with
+  the new token when the stored token changed while it was waiting.
 
 ## 16. Company style
 
@@ -421,14 +424,29 @@ Edge Cases.)*
      try).
   4. Correct: lock the `users` row, re-check with the lock; blocked by now → `429`; otherwise
      save the new hash and delete the row.
+  *(Changed 2026-12-23, T069, (f) 1 and 2: for a correct current password the new hash is now
+  made only after the locks and the re-check, inside the lock, and the locked `users` row is
+  compared with the one that was checked first.)*
   An administrator setting a password (endpoint 9) also deletes the row. A new password refused
   for its length is refused by the request model before step 1, so it never counts.
   Login and My Password never read or change each other's table, and the user stays logged in.
-- **Lock order**: every transaction that touches a user's `password_change_attempts` row locks
-  the `users` row first (My Password locks it explicitly; endpoint 9 writes it with a flush
-  before deleting the attempts row). Inserting the attempts row checks its foreign key on
-  `users`; without one fixed order, a correct and a wrong try at the same moment could
-  deadlock.
+- **Lock order** *(corrected 2026-12-23, T069, review finding F10)*: every transaction takes
+  its locks in one order: **`login_attempts`, then `users`, then `password_change_attempts`**.
+  - Login touches only `login_attempts` (the user is read without a lock).
+  - My Password locks the `users` row explicitly (`SELECT ... FOR UPDATE`) before it touches
+    `password_change_attempts`. Inserting that row checks its foreign key on `users`, so
+    without this order a correct and a wrong try at the same moment could deadlock.
+  - Endpoint 9 (an administrator sets a password) makes the new hash before the first lock,
+    then deletes the `login_attempts` row, then writes the `users` row (flush), then deletes
+    the `password_change_attempts` row.
+  - Endpoint 8 with a new email deletes the old email's `login_attempts` row; the `users` row
+    is written only at the commit, after it (the session does not flush automatically).
+  - The expired-row cleanup ((e)) deletes `login_attempts` rows, then `password_change_attempts`
+    rows, without locking `users`. This is harmless: a delete does not check the foreign key,
+    so it never waits for a `users` lock.
+  Before T069, endpoint 9 wrote `users` first and `login_attempts` after it, the opposite of
+  endpoint 8, so an administrator setting a password and another changing the same user's
+  email at the same moment could deadlock (finding F1).
 - **Rationale**: without a limit, a stolen login (an unlocked PC) could try any number of
   current passwords on My Password. A separate table keeps the two limits independent, and the
   same numbers mean no new settings.
@@ -446,6 +464,8 @@ Edge Cases.)*
   and `refreshUser`) only if the stored token is still the one the request was sent with, and
   the first load still ends "Loading…" either way; `LoginPage` goes to Home only when a token
   is stored.
+  *(Changed 2026-12-23, T069, (f) 4 and 5: `refreshUser` asks again when the token changed, and
+  a request sent without a token is no longer an exception in `api.js`.)*
 - **Rationale**: clicking a menu entry and then at once "Log out" left `GET /api/me` running.
   Its late answer put the user back into memory; `LoginPage` then sent them to `/`, and
   `RequireLogin` (no token) sent them back to `/login`, again and again. In the same way, a
@@ -483,3 +503,65 @@ Edge Cases.)*
 - **Alternatives**: a scheduled job (one more process to run and to forget); deleting with one
   `DELETE ... WHERE <expired>` (locks every row and gap it scans, and so can block logins);
   cleaning on every login, also successful ones (more work on the common path).
+
+### (f) After the independent review (T069)
+
+*(Added 2026-12-23. `/code-review high` and `/security-review` on branch `001-review-fixes`;
+decisions approved by the developer on 2026-12-23. Spec notes at FR-016 and Edge Cases.)*
+
+1. **Timing on My Password** (security review). Before, a correct current password made the
+   new hash (slow bcrypt) before the lock, also when the locked re-check then answered `429`.
+   During a block a correct guess therefore took clearly longer than a wrong one, so the
+   answer time could show that a guess was right. **Decision**: the current password is still
+   checked outside the lock; for a correct one, first the `users` row is locked and the block
+   checked again, and only after that, inside the lock, the new hash is made. A correct guess
+   during a block does no extra slow work. The lock is held for one bcrypt hash longer, but
+   only for that one user's row.
+2. **The administrator's new password always wins** (F3). Before, a My Password change that
+   had checked the old password could overwrite a password an administrator set in the
+   meantime. **Decision**: `change_own_password` remembers the `password_hash` and
+   `token_version` it checked. For a correct current password, after locking the `users` row
+   it reads that row fresh (`FOR UPDATE` with `populate_existing`) and compares, before the
+   block check:
+   - `token_version` changed (the administrator set a password, changed the email or
+     deactivated the user) or the user is inactive: save nothing, `401 session_ended` (the
+     existing code and message);
+   - only `password_hash` changed (the user changed it in another window): save nothing,
+     `422` "Current password is incorrect.", not counted.
+3. **One lock order everywhere** (F1, F10): see "Lock order" in (b). `user_service.set_password`
+   now clears `login_attempts`, then flushes the `users` change, then clears
+   `password_change_attempts`; the new hash is made before the first lock. `update_user`
+   already used this order.
+4. **No endless "Loading…" in a second tab** (F5). Before, when tab A was loading and in tab B
+   the user logged out and in again, tab A's `GET /api/me` answers belonged to the old token
+   and were not used, so tab A stayed on "Loading…". **Decision**: in `auth.jsx`, when
+   `refreshUser` finds that the stored token changed while it was waiting (after an answer or
+   an error) and a token is stored, it asks again with the new token. When no token is stored
+   any more, it returns `null`. When the token did not change, errors are thrown as before.
+   Accepted: if the logout and the new login in the other tab fall exactly between two
+   answers of the first tab, it can still show "Loading…"; a reload solves it.
+5. **`api.js`** (F6): a 401 is handled only if `getToken() === token` (the token the request was
+   sent with), also for a request sent without a token. Before, a late 401 of a request sent
+   without a token could clear a token stored by a login made after it.
+6. **Long emails at login** (F12). Some characters become two characters when lower-cased
+   (for example "İ"), so an email of at most 254 characters could become longer after
+   `normalize_email` and give a `500` when it was saved in `login_attempts`. **Decision**:
+   `LoginRequest` refuses an email that is longer than 254 characters after `normalize_email`
+   with `422` on the field `email` and the same message as a too long email before ("String
+   should have at most 254 characters"); never a `500`, and not counted.
+
+**Accepted after the review** (no change):
+- **F2**: the cleanup's read of expired keys ((e)) has no index on `window_started_at` /
+  `blocked_until`, so it reads the whole table. It runs only after a counted failure,
+  without locks, and the slow password check limits how fast rows can be added; expired rows
+  are deleted, so the table stays small.
+- **F4**: a login at the same moment as an administrator's change (new password, new email or
+  deactivation) can still receive a token. That token belongs to the old `token_version`, so
+  the user's next click ends it with "You have been logged out. Please log in again.".
+- **F7**: the settings have no upper limit (for example a very large `JWT_EXPIRE_MINUTES`).
+  They are set by the person who runs the server; the lower limit ((d)) only prevents a
+  broken app.
+- **F11**: a browser without `:has()` shows no line under the heading of the list pages
+  (`.page-header:has(> h1)`, §16). Only the look is affected; current browsers support it.
+- **F13**: emails that differ only by accents (for example `josé@…` and `jose@…`) count as the
+  same email; already accepted in §9.

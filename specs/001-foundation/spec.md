@@ -336,6 +336,12 @@ log in with the new password.
   stays on the login page: a late answer that belongs to the login before the logout never
   logs them back in, never sends them back and forth between the login page and Home, and
   never ends a new login made after it.
+- *(Added 2026-12-23, independent review, T069)* A user changes their password on "My
+  Password" while, at the same moment, an administrator sets a new password for them, changes
+  their email or deactivates them: the administrator's change wins. Nothing of the user's
+  change is saved, and the user gets "You have been logged out. Please log in again.". If the
+  same user changes the password in two windows at the same moment, the first one is saved
+  and the other gets "Current password is incorrect." without counting as a wrong try.
 
 ## Requirements *(mandatory)*
 
@@ -431,6 +437,13 @@ log in with the new password.
   logged in. A successful change, and an administrator setting a new password for the user,
   MUST clear the count and any block. A new password refused for its length (FR-015) MUST NOT
   count. Tries at the same moment are counted as in the FR-003 note (locked re-check).*
+  *Note (2026-12-23, independent review, T069, research.md §18 (f)): the administrator's change
+  always wins. If the current password was correct, but while it was being checked an
+  administrator set a new password for the user, changed their email or deactivated them,
+  nothing MUST be saved and the answer MUST be "You have been logged out. Please log in
+  again." (as FR-025). If instead the user changed their password in another window at the
+  same moment, nothing MUST be saved and the answer MUST be "Current password is incorrect.";
+  this try MUST NOT count as a wrong try.*
 
 **Ending logins**
 

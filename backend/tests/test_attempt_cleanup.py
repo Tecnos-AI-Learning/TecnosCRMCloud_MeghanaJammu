@@ -13,7 +13,7 @@ import pytest
 from sqlalchemy import func, select
 
 from app.models import LoginAttempt, PasswordChangeAttempt
-from app.services import attempt_limits
+from app.services import attempt_limits, login_throttle
 
 PASSWORD = "correct-password"
 
@@ -121,6 +121,37 @@ def test_at_most_100_rows_per_table_are_deleted_each_time(client, db, bulk_inser
     assert old_rows_left() == 5
     assert _wrong_login(client).status_code == 401
     assert old_rows_left() == 0
+
+
+def test_a_row_that_gets_a_new_failure_during_the_cleanup_is_kept(
+    db, rows, clock, monkeypatch, TestSession
+):
+    # 2026-12-23, T069 (review finding F9): between the read of the keys and the DELETE, a
+    # login for an expired email fails again and starts a new window. The DELETE repeats the
+    # expiry condition, so that row is kept.
+    email = "window-passed@example.com"
+    triggered = []
+
+    with TestSession() as cleanup:
+        real_scalars = cleanup.scalars
+
+        def read_keys_then_a_new_failure(statement, *args, **kwargs):
+            keys = list(real_scalars(statement, *args, **kwargs))
+            if not triggered and email in keys:
+                triggered.append(email)
+                with TestSession() as other:  # another request, committed in between
+                    login_throttle.record_failure(other, email)
+                    other.commit()
+            return keys
+
+        monkeypatch.setattr(cleanup, "scalars", read_keys_then_a_new_failure)
+        attempt_limits.delete_expired(cleanup)
+
+    assert triggered == [email]
+    assert _login_cases_left(db) == KEPT | {"window-passed"}
+    row = db.get(LoginAttempt, email)
+    assert (row.failed_count, row.window_started_at, row.blocked_until) == (1, clock.now, None)
+    assert _password_cases_left(db, rows) == KEPT  # the other expired rows are still deleted
 
 
 def test_a_failing_cleanup_does_not_change_the_answer(client, db, rows, monkeypatch, caplog, clock):

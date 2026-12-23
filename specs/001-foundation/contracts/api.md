@@ -30,6 +30,11 @@ The password hash and `token_version` are never returned.
 ### Request bodies
 
 - **2 login**: `{"email": "...", "password": "..."}`
+  *(Added 2026-12-23, T069, research.md §18 (f) 6)* An `email` longer than 254 characters,
+  also when it becomes longer only after trimming and lower-casing (for example "İ" becomes
+  two characters), is refused with `422 validation_error`, field `email`: "String should have
+  at most 254 characters" (the message a too long email already had). Never a `500`; not
+  counted as a failed attempt.
 - **4 own password**: `{"current_password": "...", "new_password": "..."}`. The "type it twice"
   confirmation is checked on the screen only.
   *(Added 2026-12-23, review fix (b), research.md §18)* Answers, in this order: `422
@@ -40,6 +45,20 @@ The password hash and `token_version` are never returned.
   `LOGIN_MAX_FAILURES` still gets this answer); `429 password_change_blocked` if the user became
   blocked while the password was being checked; `204` otherwise, which also clears the count.
   This limit never changes `login_attempts`, and a login block never refuses this endpoint.
+  *(Changed 2026-12-23, T069, research.md §18 (f) 1 and 2)* The full order of answers is now:
+  1. `422 validation_error` for missing fields or a new password that is too short or too long
+     (not counted);
+  2. `429 password_change_blocked` while the user is blocked, without checking the current
+     password;
+  3. `422 validation_error`, field `current_password`, for a wrong current password (counted);
+  4. for a correct current password, after locking the user's row:
+     `401 session_ended` if an administrator set a new password, changed the email or
+     deactivated the user while it was being checked (nothing saved; the administrator's change
+     wins); `422 validation_error`, field `current_password`, if the user's password was
+     changed in another window meanwhile (nothing saved, not counted);
+     `429 password_change_blocked` if the user became blocked while it was being checked;
+  5. `204` otherwise, which also clears the count. The new password is hashed only at this
+     step, so a correct guess during a block takes no longer than a wrong one.
 - **6 create user**: `{"full_name", "email", "password", "user_type": "admin" | "standard"}`.
   The screen asks for the starting password twice and checks that both match; the API receives
   it once.
@@ -81,7 +100,7 @@ returns `404 not_found`, the same as an unknown path.
 | 401 | `invalid_credentials` | unknown email, wrong password, or inactive user (even with the correct password) at login; counts as a failed attempt; takes about the same time in all cases | Email or password is incorrect. |
 | 401 | `not_authenticated` | no token, or a broken token | Please log in. |
 | 401 | `session_expired` | token older than 8 hours | Your session has expired. Please log in again. |
-| 401 | `session_ended` | user inactive, or token_version changed (admin set password, changed email, or deactivated) | You have been logged out. Please log in again. |
+| 401 | `session_ended` | user inactive, or token_version changed (admin set password, changed email, or deactivated). *(2026-12-23, T069)* Also endpoint 4 when this happened while the current password was being checked | You have been logged out. Please log in again. |
 | 403 | `forbidden` | permission check refused (e.g. a standard user calling /api/users) | You do not have permission to do this. |
 | 404 | `not_found` | unknown user id or unknown /api path | The requested item was not found. |
 | 409 | `email_taken` | create or edit with an email already used | This email is already used by another user. |

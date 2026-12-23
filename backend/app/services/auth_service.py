@@ -10,6 +10,7 @@ from app.errors import (
     INVALID_CREDENTIALS,
     LOGIN_BLOCKED_CODE,
     PASSWORD_CHANGE_BLOCKED_CODE,
+    SESSION_ENDED,
     VALIDATION_ERROR,
     AppError,
 )
@@ -77,6 +78,26 @@ def _lock_user_row(db: Session, user_id: int) -> None:
     db.execute(select(User.id).where(User.id == user_id).with_for_update())
 
 
+def _locked_fresh_user(db: Session, user_id: int) -> User:
+    """Lock the users row (the same lock order as _lock_user_row) and read it as committed
+    now. populate_existing: the session holds the copy loaded for the login check, which may
+    be older (research.md §18 (f) 2)."""
+    return db.scalars(
+        select(User)
+        .where(User.id == user_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    ).one()
+
+
+def _current_password_incorrect() -> AppError:
+    return AppError(
+        422,
+        *VALIDATION_ERROR,
+        fields={"current_password": CURRENT_PASSWORD_INCORRECT_MESSAGE},
+    )
+
+
 def change_own_password(db: Session, user: User, current_password: str, new_password: str) -> None:
     """The logged-in user changes their own password on "My Password" (US6, FR-016).
 
@@ -85,19 +106,26 @@ def change_own_password(db: Session, user: User, current_password: str, new_pass
         being checked (locked re-check; not counted). Research.md §18 (b).
     422 validation_error (field current_password): the current password is wrong; counted in
         password_change_attempts (never in login_attempts), also on the try that reaches the
-        limit.
+        limit. Also, not counted, when the password was changed in another window while it was
+        being checked (research.md §18 (f) 2).
+    401 session_ended: an administrator set a new password, changed the email or deactivated
+        the user while the current password was being checked; nothing is saved, the
+        administrator's change wins (research.md §18 (f) 2).
     token_version is NOT changed, so the user's current login (and any other) keeps working,
     also while blocked. new_password has already passed validate_password (ChangeOwnPassword
     schema), so a refused new password never gets here and never counts.
     """
     user_id = user.id
+    # What the current password is checked against; compared again under the lock.
+    checked_hash = user.password_hash
+    checked_token_version = user.token_version
 
     # 1. First check, without a lock.
     if password_change_throttle.check_blocked(db, user_id):
         raise _password_change_blocked()
 
-    # 2. The (slow) checks outside any lock; the new hash too.
-    if not verify_password(current_password, user.password_hash):
+    # 2. The (slow) check of the current password, outside any lock.
+    if not verify_password(current_password, checked_hash):
         # 3. Wrong: count it under the locks, unless the user is blocked by now.
         _lock_user_row(db, user_id)
         if not password_change_throttle.record_failure(db, user_id):
@@ -105,18 +133,24 @@ def change_own_password(db: Session, user: User, current_password: str, new_pass
             raise _password_change_blocked()
         db.commit()
         attempt_limits.delete_expired(db)  # its own transaction; never changes the answer
-        raise AppError(
-            422,
-            *VALIDATION_ERROR,
-            fields={"current_password": CURRENT_PASSWORD_INCORRECT_MESSAGE},
-        )
-    new_hash = hash_password(new_password)
+        raise _current_password_incorrect()
 
-    # 4. Correct: check the block again under the locks, then save and clear the count.
-    _lock_user_row(db, user_id)
+    # 4. Correct: lock the users row and read it fresh. Nothing is saved if it changed while
+    #    the password was being checked (research.md §18 (f) 2).
+    fresh = _locked_fresh_user(db, user_id)
+    if fresh.token_version != checked_token_version or not fresh.is_active:
+        db.rollback()  # an administrator's change: it wins, and this login has ended
+        raise AppError(401, *SESSION_ENDED)
+    if fresh.password_hash != checked_hash:
+        db.rollback()  # changed in another window: the checked password is no longer current
+        raise _current_password_incorrect()
+
+    # 5. Check the block again under the locks. Only then, inside the lock, make the new
+    #    (slow) hash, so a correct guess during a block takes no longer than a wrong one
+    #    (research.md §18 (f) 1). Then save and clear the count.
     if password_change_throttle.blocked_after_check(db, user_id):
         db.rollback()
         raise _password_change_blocked()
-    user.password_hash = new_hash
+    fresh.password_hash = hash_password(new_password)
     password_change_throttle.clear(db, user_id)
     db.commit()

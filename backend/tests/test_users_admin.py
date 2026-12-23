@@ -6,6 +6,7 @@ Ending logins (US5-6 to US5-9, US5-13) is in test_sessions.py; login_attempts ro
 """
 
 import pytest
+from sqlalchemy import event
 
 from app.errors import AppError
 from app.models import User
@@ -530,3 +531,74 @@ def test_demoted_administrator_is_refused_at_their_next_action(
     assert response.json() == FORBIDDEN
     # Still logged in: a user type change does not end logins.
     assert client.get("/api/me", headers=ken_headers).json()["user_type"] == "standard"
+
+
+# ---------------------------------------------------------------------------
+# One lock order: login_attempts, then users, then password_change_attempts (2026-12-23,
+# T069; research.md §18 (b) lock order, (f) 3). The statements are recorded as they are sent
+# to the database; no real deadlock is needed.
+
+LOCKING_STATEMENTS = (
+    "delete from login_attempts",
+    "update users",
+    "delete from password_change_attempts",
+)
+
+
+@pytest.fixture
+def statements(db, test_engine):
+    """Every SQL statement sent to the test database from now on, in order (lower case,
+    spaces collapsed). Depends on db, so emptying the tables is not recorded. The listener is
+    always removed again."""
+    recorded = []
+
+    def record(conn, cursor, statement, parameters, context, executemany):
+        recorded.append(" ".join(statement.split()).lower())
+
+    event.listen(test_engine, "before_cursor_execute", record)
+    try:
+        yield recorded
+    finally:
+        event.remove(test_engine, "before_cursor_execute", record)
+
+
+def _lock_steps(statements):
+    """Only the hashing marker and the statements the lock order is about."""
+    steps = []
+    for statement in statements:
+        if statement == "hash":
+            steps.append(statement)
+        else:
+            steps.extend(kind for kind in LOCKING_STATEMENTS if statement.startswith(kind))
+    return steps
+
+
+def test_setting_a_password_takes_the_locks_in_the_one_order(
+    client, admin_headers, make_user, statements, monkeypatch, clock
+):
+    ken = make_user(email="ken@example.com")
+    real_hash = user_service.hash_password
+    monkeypatch.setattr(
+        user_service, "hash_password", lambda password: statements.append("hash") or real_hash(password)
+    )
+
+    response = client.put(
+        f"/api/users/{ken.id}/password", json={"new_password": "brand-new-pass"}, headers=admin_headers
+    )
+
+    assert response.status_code == 204
+    # The new hash is made before the first lock.
+    assert _lock_steps(statements) == ["hash", *LOCKING_STATEMENTS]
+
+
+def test_an_email_change_takes_the_locks_in_the_one_order(
+    client, admin_headers, make_user, statements, clock
+):
+    ken = make_user(email="ken@example.com")
+
+    response = client.patch(
+        f"/api/users/{ken.id}", json={"email": "kenji@example.com"}, headers=admin_headers
+    )
+
+    assert response.status_code == 200
+    assert _lock_steps(statements) == ["delete from login_attempts", "update users"]

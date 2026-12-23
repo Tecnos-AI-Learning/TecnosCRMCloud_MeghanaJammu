@@ -99,6 +99,11 @@ US = user story; the number after it is the scenario number in spec.md.
 | Logout race, late answers *(2026-12-23, T066)* | M | M10 (1, 6–8) |
 | FR-026 numbers at least 1 *(2026-12-23, T067)* | T | test_config.py |
 | Expired rows deleted *(2026-12-23, T068)* | T | test_attempt_cleanup.py |
+| FR-016 note: no slow work for a correct guess during a block; the administrator's change wins over My Password; a change in another window *(2026-12-23, T069)* | T + M | test_password_change_blocking.py; M11 (2, 3) |
+| One lock order (endpoint 9, email change) *(2026-12-23, T069)* | T + M | test_users_admin.py; M11 (3) |
+| A row that gets a new failure during the cleanup is kept *(2026-12-23, T069)* | T | test_attempt_cleanup.py |
+| A login email longer than 254 characters after lower-casing → 422, never 500 *(2026-12-23, T069)* | T | test_login.py |
+| Late answers in a second tab, late 401 of a request without a token *(2026-12-23, T069)* | M | M11 (4, 5) |
 
 ## Manual browser checks
 
@@ -193,3 +198,14 @@ tab still goes to Login, and they must log in again.
   8. In a second browser, an administrator deactivates the logged-in test user. The user's next
      click goes to the login page with "You have been logged out. Please log in again."
      Reactivate the user afterwards.
+- **M11 After the review** *(added 2026-12-23, T069, research.md §18 (f))*:
+  1. Log in and out as usual, at 1280 px and 375 px.
+  2. My Password: change the password of a test user. You stay logged in, and after a logout
+     only the new password works.
+  3. As an administrator: change the email of a test user, then set a new password. Both work.
+     Afterwards the user can log in only with the new email and the new password.
+  4. Two tabs with the same login. In tab A: DevTools, Network, "Slow 4G", reload the page.
+     While it loads, log out and log in again in tab B. Tab A shows the page or the login page,
+     and never stays on "Loading…". Then set "No throttling" again.
+  5. Click "Accounts" and at once Log out, with "Slow 4G": you stay on the login page. Then
+     set "No throttling" again.

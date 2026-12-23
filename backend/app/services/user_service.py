@@ -14,6 +14,9 @@ require_user_admin dependency); this module holds the data-safety rules:
   unchanged (research.md §5).
 - password_change_attempts (2026-12-23): setting a password deletes the user's row; an email
   change, deactivation and reactivation leave it unchanged (research.md §18 (b)).
+- Lock order (2026-12-23, research.md §18 (b), (f) 3): login_attempts, then users, then
+  password_change_attempts. update_user deletes the old email's login_attempts row before
+  the users row is written at the commit (the session does not flush automatically).
 - Removing administrator access: first the self-protection check
   (cannot_remove_own_access), then a simple count of active administrators
   (last_admin). No rows are locked (research.md §14).
@@ -131,11 +134,13 @@ def set_password(db: Session, user_id: int, new_password: str) -> None:
     logins, lifts any login block on their email and (2026-12-23, US6-6) any block on
     changing their own password on My Password."""
     user = get_user(db, user_id)
-    user.password_hash = hash_password(new_password)
-    user.token_version += 1
-    # Write (and so lock) the users row BEFORE touching password_change_attempts: the same
-    # lock order as My Password (research.md §18 (b)), so the two never deadlock.
-    db.flush()
+    new_hash = hash_password(new_password)  # the slow part, before the first lock
+    # One lock order everywhere: login_attempts, then users, then password_change_attempts
+    # (research.md §18 (b) lock order, (f) 3), so this never deadlocks with an email change,
+    # a login or My Password.
     login_throttle.clear(db, user.email)
+    user.password_hash = new_hash
+    user.token_version += 1
+    db.flush()  # writes (and so locks) the users row
     password_change_throttle.clear(db, user.id)
     db.commit()

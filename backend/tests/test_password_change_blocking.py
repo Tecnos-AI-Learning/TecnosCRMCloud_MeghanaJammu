@@ -10,8 +10,10 @@ from datetime import timedelta
 
 import pytest
 
-from app.models import LoginAttempt, PasswordChangeAttempt
-from app.services import auth_service, password_change_throttle
+from app import security
+from app.models import LoginAttempt, PasswordChangeAttempt, User
+from app.schemas.user import UserUpdate
+from app.services import auth_service, password_change_throttle, user_service
 
 PASSWORD = "correct-password"
 NEW_PASSWORD = "brand-new-password"
@@ -119,6 +121,107 @@ def test_correct_current_password_is_refused_if_blocked_while_it_is_checked(
     row = _row(db, PasswordChangeAttempt, user_id)  # kept, not cleared as after a change
     assert row.failed_count == 5
     assert row.blocked_until == clock.now + timedelta(minutes=15)
+
+
+def test_a_correct_guess_blocked_while_it_is_checked_makes_no_new_hash(
+    client, user, headers, clock, monkeypatch, TestSession
+):
+    # T069 (security review; research.md §18 (f) 1): the new hash is made only after the
+    # locked re-check, so a correct guess during a block does no extra slow work.
+    user_id = user.id
+    _wrong(client, headers, 4)
+    real_verify = auth_service.verify_password
+    hashed = []
+
+    def verify_while_a_parallel_try_blocks_the_user(password, password_hash):
+        with TestSession() as other:
+            password_change_throttle.record_failure(other, user_id)
+            other.commit()
+        return real_verify(password, password_hash)
+
+    monkeypatch.setattr(auth_service, "verify_password", verify_while_a_parallel_try_blocks_the_user)
+    monkeypatch.setattr(auth_service, "hash_password", lambda *a: hashed.append(a) or "never-used")
+
+    assert _change(client, headers, PASSWORD).status_code == 429
+    assert hashed == []
+
+
+# ---------------------------------------------------------------------------
+# The administrator's change wins over My Password (T069; FR-016 note; research.md §18 (f) 2)
+
+
+def _set_password(session, user_id, admin_id):
+    user_service.set_password(session, user_id, "set-by-admin")
+
+
+def _change_email(session, user_id, admin_id):
+    user_service.update_user(
+        session, session.get(User, admin_id), user_id, UserUpdate(email="kenji@example.com")
+    )
+
+
+def _deactivate(session, user_id, admin_id):
+    user_service.update_user(session, session.get(User, admin_id), user_id, UserUpdate(is_active=False))
+
+
+@pytest.mark.parametrize(
+    "admin_change",
+    [_set_password, _change_email, _deactivate],
+    ids=["set-password", "change-email", "deactivate"],
+)
+def test_an_administrators_change_while_the_correct_password_is_checked_wins(
+    client, db, user, headers, make_user, clock, monkeypatch, TestSession, admin_change
+):
+    user_id = user.id
+    admin_id = make_user(email="admin@example.com", user_type="admin").id
+    before = user.password_hash
+    real_verify = auth_service.verify_password
+
+    def verify_while_an_administrator_changes_the_user(password, password_hash):
+        with TestSession() as other:
+            admin_change(other, user_id, admin_id)  # commits
+        return real_verify(password, password_hash)
+
+    monkeypatch.setattr(auth_service, "verify_password", verify_while_an_administrator_changes_the_user)
+    response = _change(client, headers, PASSWORD)
+
+    assert response.status_code == 401
+    assert response.json()["error"] == {
+        "code": "session_ended",
+        "message": "You have been logged out. Please log in again.",
+    }
+    assert _row(db, PasswordChangeAttempt, user_id) is None  # not counted
+    monkeypatch.setattr(auth_service, "verify_password", real_verify)
+    if admin_change is _set_password:
+        # The administrator's password still works, the user's new one does not.
+        assert _login(client, user.email, "set-by-admin").status_code == 200
+        assert _login(client, user.email, NEW_PASSWORD).status_code == 401
+    else:
+        assert _password_hash(db, user) == before  # nothing of the user's change was saved
+
+
+def test_a_change_in_another_window_while_the_password_is_checked_is_not_counted(
+    client, db, user, headers, clock, monkeypatch, TestSession
+):
+    user_id = user.id
+    real_verify = auth_service.verify_password
+
+    def verify_while_another_window_changes_it(password, password_hash):
+        with TestSession() as other:
+            other.get(User, user_id).password_hash = security.hash_password("changed-elsewhere")
+            other.commit()
+        return real_verify(password, password_hash)
+
+    monkeypatch.setattr(auth_service, "verify_password", verify_while_another_window_changes_it)
+    response = _change(client, headers, PASSWORD)
+
+    assert response.status_code == 422
+    assert response.json() == WRONG_CURRENT
+    assert _row(db, PasswordChangeAttempt, user_id) is None  # not counted
+    monkeypatch.setattr(auth_service, "verify_password", real_verify)
+    assert client.get("/api/me", headers=headers).status_code == 200  # still logged in
+    assert _login(client, user.email, "changed-elsewhere").status_code == 200
+    assert _login(client, user.email, NEW_PASSWORD).status_code == 401
 
 
 # ---------------------------------------------------------------------------

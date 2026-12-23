@@ -4,16 +4,33 @@
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
+from pydantic_core import PydanticCustomError
 
-from app.schemas.user import ApiDateTime, UserOut
+from app.models.user import normalize_email
+from app.schemas.user import EMAIL_MAX, ApiDateTime, UserOut
 from app.security import validate_password
 
 
 class LoginRequest(BaseModel):
     # No email-format or password-length checks here: every wrong login gets the same
     # "Email or password is incorrect." (research.md §13). The password is never trimmed.
-    email: str = Field(max_length=254)
+    email: str = Field(max_length=EMAIL_MAX)
     password: str
+
+    @field_validator("email")
+    @classmethod
+    def _email_not_too_long_after_normalising(cls, value: str) -> str:
+        # 2026-12-23, T069 (research.md §18 (f) 6): some characters become two when
+        # lower-cased (e.g. "İ"), so an email within max_length can still be too long for the
+        # 254-character columns after normalize_email. Refused with the same error type and
+        # message as max_length gives, never a 500. The value itself is kept unchanged.
+        if len(normalize_email(value)) > EMAIL_MAX:
+            raise PydanticCustomError(
+                "string_too_long",
+                "String should have at most {max_length} characters",
+                {"max_length": EMAIL_MAX},
+            )
+        return value
 
 
 class LoginResponse(BaseModel):
