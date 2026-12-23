@@ -1,91 +1,26 @@
 """Every Account and Contact action and list asks the central permission check (spec US6-3,
 US6-4, US6-5, FR-015 to FR-017, SC-004; contracts/api.md "Permission check"; research.md §1).
 
-The module functions permissions.can / require / visible_records are replaced
-(monkeypatch) to record the calls, to refuse an action, or to hide records. This works
-because the app calls them through the module (`permissions.require(...)`).
+The fixtures spy, refuse and hide (in conftest.py since 003 T011) replace the module
+functions permissions.can / require / visible_records to record the calls, to refuse an
+action, or to hide records. This works because the app calls them through the module
+(`permissions.require(...)`).
 Phase 3 adds Contacts (15-18), phase 4 adds search and delete (14, 19). The last section
-checks, one endpoint per case, that none of 10-22 is left out.
+checks, one endpoint per case, that none of the endpoints built so far (BUILT_ENDPOINTS:
+10-22 and, from 003, 33 and 34; 003 phases 2-4 add 23-32) is left out.
 """
 
 import pytest
-from sqlalchemy import false, func, select
+from sqlalchemy import func, select
 
-from app import permissions
-from app.models import Account, Contact, User
-
-REAL_CAN = permissions.can
-REAL_REQUIRE = permissions.require
-REAL_VISIBLE_RECORDS = permissions.visible_records
+from app.models import Account, Contact
 
 FORBIDDEN = {"error": {"code": "forbidden", "message": "You do not have permission to do this."}}
 NOT_FOUND = {"error": {"code": "not_found", "message": "The requested item was not found."}}
 
-# The id column of each object type, for hide(type, ids).
-ID_COLUMNS = {"account": Account.id, "contact": Contact.id, "user": User.id}
-
 
 # ---------------------------------------------------------------------------
-# Helpers
-
-
-@pytest.fixture
-def spy(monkeypatch):
-    """Record every call as (function, action, object_type); visible_records has no
-    action, so it is recorded as ("visible_records", None, object_type)."""
-    calls = []
-
-    def can(user, action, object_type, record=None):
-        calls.append(("can", action, object_type))
-        return REAL_CAN(user, action, object_type, record)
-
-    def require(user, action, object_type, record=None):
-        calls.append(("require", action, object_type))
-        return REAL_REQUIRE(user, action, object_type, record)
-
-    def visible_records(user, object_type, query):
-        calls.append(("visible_records", None, object_type))
-        return REAL_VISIBLE_RECORDS(user, object_type, query)
-
-    monkeypatch.setattr(permissions, "can", can)
-    monkeypatch.setattr(permissions, "require", require)
-    monkeypatch.setattr(permissions, "visible_records", visible_records)
-    return calls
-
-
-@pytest.fixture
-def refuse(monkeypatch):
-    """refuse(object_type, action=None): permissions.can says no for that type (and action,
-    if given). The real require() asks can(), so it refuses too."""
-
-    def _refuse(object_type, action=None):
-        def can(user, act, obj_type, record=None):
-            if obj_type == object_type and (action is None or act == action):
-                return False
-            return REAL_CAN(user, act, obj_type, record)
-
-        monkeypatch.setattr(permissions, "can", can)
-
-    return _refuse
-
-
-@pytest.fixture
-def hide(monkeypatch):
-    """hide(object_type, ids=None): visible_records hides every record of that type, or
-    only the given ids."""
-
-    def _hide(object_type, ids=None):
-        def visible_records(user, obj_type, query):
-            query = REAL_VISIBLE_RECORDS(user, obj_type, query)
-            if obj_type != object_type:
-                return query
-            if ids is None:
-                return query.where(false())
-            return query.where(ID_COLUMNS[object_type].not_in(ids))
-
-        monkeypatch.setattr(permissions, "visible_records", visible_records)
-
-    return _hide
+# Helpers (spy, refuse and hide come from conftest.py)
 
 
 @pytest.fixture
@@ -684,42 +619,53 @@ def test_account_delete_clears_hidden_contacts_too(
 
 
 # ===========================================================================
-# Every endpoint 10-22 asks the central permission check (SC-004, T046)
+# Every endpoint built so far (10-22, and from 003: 33, 34) asks the central permission
+# check (SC-004, T046; 003 SC-006, T013)
 #
 # One case per endpoint; each case makes its own records and its own request, so it passes
 # when run alone. The detailed spy tests above check WHICH calls each endpoint makes; this
-# one makes sure none of the 13 endpoints is left out.
+# one makes sure none of the endpoints in BUILT_ENDPOINTS is left out.
 
-# number -> function(make_account, make_contact) giving (method, path, json body, status)
+# number -> function(make_account, make_contact, make_opportunity) giving
+# (method, path, json body, status)
 ENDPOINT_REQUESTS = {
-    10: lambda a, c: ("GET", "/api/accounts", None, 200),
-    11: lambda a, c: ("POST", "/api/accounts", {"name": "Kobe"}, 201),
-    12: lambda a, c: ("GET", f"/api/accounts/{a().id}", None, 200),
-    13: lambda a, c: ("PATCH", f"/api/accounts/{a().id}", {"city": "Kobe"}, 200),
-    14: lambda a, c: ("DELETE", f"/api/accounts/{a().id}", None, 204),
-    15: lambda a, c: ("GET", "/api/contacts", None, 200),
-    16: lambda a, c: ("POST", "/api/contacts", {"last_name": "Tanaka"}, 201),
-    17: lambda a, c: ("GET", f"/api/contacts/{c().id}", None, 200),
-    18: lambda a, c: ("PATCH", f"/api/contacts/{c().id}", {"job_title": "Buyer"}, 200),
-    19: lambda a, c: ("DELETE", f"/api/contacts/{c().id}", None, 204),
-    20: lambda a, c: ("GET", "/api/choices/accounts", None, 200),
-    21: lambda a, c: ("GET", "/api/choices/owners", None, 200),
-    22: lambda a, c: ("GET", "/api/choices/industries", None, 200),
+    10: lambda a, c, o: ("GET", "/api/accounts", None, 200),
+    11: lambda a, c, o: ("POST", "/api/accounts", {"name": "Kobe"}, 201),
+    12: lambda a, c, o: ("GET", f"/api/accounts/{a().id}", None, 200),
+    13: lambda a, c, o: ("PATCH", f"/api/accounts/{a().id}", {"city": "Kobe"}, 200),
+    14: lambda a, c, o: ("DELETE", f"/api/accounts/{a().id}", None, 204),
+    15: lambda a, c, o: ("GET", "/api/contacts", None, 200),
+    16: lambda a, c, o: ("POST", "/api/contacts", {"last_name": "Tanaka"}, 201),
+    17: lambda a, c, o: ("GET", f"/api/contacts/{c().id}", None, 200),
+    18: lambda a, c, o: ("PATCH", f"/api/contacts/{c().id}", {"job_title": "Buyer"}, 200),
+    19: lambda a, c, o: ("DELETE", f"/api/contacts/{c().id}", None, 204),
+    20: lambda a, c, o: ("GET", "/api/choices/accounts", None, 200),
+    21: lambda a, c, o: ("GET", "/api/choices/owners", None, 200),
+    22: lambda a, c, o: ("GET", "/api/choices/industries", None, 200),
+    # 003 phase 1 (T013): the stage and lost reason lists.
+    33: lambda a, c, o: ("GET", "/api/choices/stages", None, 200),
+    34: lambda a, c, o: ("GET", "/api/choices/lost-reasons", None, 200),
 }
 
-# contracts/api.md: endpoint 22 needs a login only, no permission function.
-LOGIN_ONLY_ENDPOINTS = {22}
+# contracts/api.md: endpoints 22, 33 and 34 need a login only, no permission function.
+LOGIN_ONLY_ENDPOINTS = {22, 33, 34}
+
+# The endpoints that exist so far. 003 phases 2-4 add 23-32 (T024, T045, T059); phase 4
+# replaces this with range(10, 35), so the test below then checks every endpoint 10-34.
+BUILT_ENDPOINTS = [*range(10, 23), 33, 34]
 
 
-def test_endpoint_list_covers_10_to_22():
-    assert sorted(ENDPOINT_REQUESTS) == list(range(10, 23))
+def test_endpoint_list_covers_10_to_34():
+    assert sorted(ENDPOINT_REQUESTS) == sorted(BUILT_ENDPOINTS)
 
 
 @pytest.mark.parametrize("number", sorted(ENDPOINT_REQUESTS), ids=str)
 def test_every_endpoint_asks_the_permission_check(
-    client, headers, make_account, make_contact, spy, number
+    client, headers, make_account, make_contact, make_opportunity, spy, number
 ):
-    method, path, body, status = ENDPOINT_REQUESTS[number](make_account, make_contact)
+    method, path, body, status = ENDPOINT_REQUESTS[number](
+        make_account, make_contact, make_opportunity
+    )
     spy.clear()  # count only the calls made by the request itself
     response = client.request(method, path, json=body, headers=headers)
     assert response.status_code == status, response.text

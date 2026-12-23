@@ -4,6 +4,7 @@ from app.models.account import INDUSTRIES, Account
 from app.models.base import Base, OwnedMixin, TimestampMixin, UTCDateTime
 from app.models.contact import Contact
 from app.models.login_attempt import LoginAttempt
+from app.models.opportunity import LOST_REASONS, STAGES, Opportunity
 from app.models.user import USER_TYPE_ADMIN, USER_TYPE_STANDARD, USER_TYPES, User, normalize_email
 
 __all__ = [
@@ -11,8 +12,11 @@ __all__ = [
     "Base",
     "Contact",
     "INDUSTRIES",
+    "LOST_REASONS",
     "LoginAttempt",
+    "Opportunity",
     "OwnedMixin",
+    "STAGES",
     "TimestampMixin",
     "USER_TYPES",
     "USER_TYPE_ADMIN",

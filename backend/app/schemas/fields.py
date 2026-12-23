@@ -12,16 +12,26 @@ Order for every field (research.md §7):
   4. format check;
   5. length check on the final value, with the field's label.
 Names, address and description are kept exactly as typed (no NFKC).
+
+003 adds the Opportunity rules at the end of this file (specs/003-opportunities/research.md
+§2, §4, §6; data-model.md "Messages"). Those fields are declared with type Any in the
+request models and checked "before" Pydantic, so each check below accepts ANY JSON value
+(text, a number, true / false, a list, an object, null) and either returns the value to
+save or raises ValueError with the spec's message; it never raises anything else, so a
+wrong value type can never become a 500.
 """
 
 import re
 import unicodedata
+from datetime import date
+from typing import Any
 from urllib.parse import urlsplit
 
 from email_validator import EmailNotValidError, validate_email
 
 from app.errors import INVALID_EMAIL_MESSAGE
 from app.models.account import INDUSTRIES
+from app.models.opportunity import DEFAULT_CURRENCY, LOST_REASONS, OPEN_STAGES, STAGE_NAMES
 
 # Maximum lengths in characters (data-model.md accounts.*, contacts.*).
 NAME_MAX = 255  # Account name
@@ -230,3 +240,156 @@ def postal_code(value: str | None) -> str | None:
     if not _POSTAL_CODE_RE.fullmatch(value):
         raise ValueError(POSTAL_CODE_MESSAGE)
     return _check_length(value, "Postal code", POSTAL_CODE_MAX)
+
+
+# ===========================================================================
+# 003 Opportunities (data-model.md opportunities.*, "Messages"; research.md §2, §4, §6)
+
+OPPORTUNITY_NAME_MAX = 255
+LOST_NOTE_MAX = 1000
+AMOUNT_MAX = 999_999_999_999
+AMOUNT_MAX_DIGITS = 12  # len(str(AMOUNT_MAX))
+DATE_YEAR_MIN = 2000
+DATE_YEAR_MAX = 2100
+# The largest id MySQL's INT column can hold; a larger whole number cannot be an Account.
+_ID_MAX = 2_147_483_647
+
+OPPORTUNITY_NAME_REQUIRED_MESSAGE = "Opportunity name is required."
+ACCOUNT_CHOICE_MESSAGE = "Choose an Account from the list."
+OPEN_STAGE_MESSAGE = "Choose an open stage."
+ANY_STAGE_MESSAGE = "Choose a stage from the list."
+AMOUNT_FORMAT_MESSAGE = "Amount must be a whole number of yen, 0 or more."
+AMOUNT_MAX_MESSAGE = "Amount must be at most 999,999,999,999 yen."
+DATE_REQUIRED_MESSAGE = "Expected close date is required."
+DATE_INVALID_MESSAGE = "Enter a valid date."
+# Used by the services (phases 2 and 3), next to is_lost_reason() and check_currency().
+LOST_REASON_MESSAGE = "Choose a lost reason."
+LOST_NOTE_REQUIRED_MESSAGE = "Write a note to explain the reason."
+CURRENCY_MESSAGE = "JPY is the only currency available."
+
+# Amount text: digits only, or correct groups of three with commas (research.md §4 step 3).
+# [0-9] (not \d) so only ASCII digits count; NFKC has already turned full-width ones into them.
+_AMOUNT_DIGITS_RE = re.compile(r"[0-9]+")
+_AMOUNT_GROUPED_RE = re.compile(r"[0-9]{1,3}(,[0-9]{3})+")
+_DATE_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+
+
+def opportunity_name(value: Any) -> str:
+    """Trimmed; required; at most 255. Anything that is not text (null, a number, true /
+    false, a list, an object) -> "Opportunity name is required." (research.md §2 table)."""
+    if not isinstance(value, str):
+        raise ValueError(OPPORTUNITY_NAME_REQUIRED_MESSAGE)
+    return _required(
+        value, OPPORTUNITY_NAME_REQUIRED_MESSAGE, "Opportunity name", OPPORTUNITY_NAME_MAX
+    )
+
+
+def amount(value: Any) -> int | None:
+    """Whole yen 0 to 999,999,999,999, or None for empty (research.md §4 steps 1-5).
+
+    1. true / false refused (bool is a kind of int in Python, so checked first); a JSON
+       float (5.5, also 5.0), a list or an object refused; a JSON whole number used as is.
+    2. Text: NFKC (full-width digits and comma -> half-width), trim; empty -> None.
+    3. Digits only, or correct groups of three with commas ("1,200,000").
+    4. Commas and leading zeros removed; more than 12 digits -> "at most" message, decided
+       on the text BEFORE int(), so a very long number never reaches Python's limit on
+       converting long text (which would raise a different error).
+    5. 0 to 999,999,999,999.
+    """
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        raise ValueError(AMOUNT_FORMAT_MESSAGE)
+    if isinstance(value, int):
+        number = value
+    elif isinstance(value, str):
+        text = _nfkc(value).strip()
+        if not text:
+            return None
+        if not (_AMOUNT_DIGITS_RE.fullmatch(text) or _AMOUNT_GROUPED_RE.fullmatch(text)):
+            raise ValueError(AMOUNT_FORMAT_MESSAGE)
+        digits = text.replace(",", "").lstrip("0") or "0"
+        if len(digits) > AMOUNT_MAX_DIGITS:
+            raise ValueError(AMOUNT_MAX_MESSAGE)
+        number = int(digits)
+    else:  # a float, a list, an object
+        raise ValueError(AMOUNT_FORMAT_MESSAGE)
+    if number < 0:
+        raise ValueError(AMOUNT_FORMAT_MESSAGE)
+    if number > AMOUNT_MAX:
+        raise ValueError(AMOUNT_MAX_MESSAGE)
+    return number
+
+
+def expected_close_date(value: Any) -> date:
+    """YYYY-MM-DD text only (research.md §6), a date that exists, year 2000-2100.
+
+    null / "" -> "Expected close date is required."; anything else that is not such a
+    date (other text, a number, true / false, a list, an object) -> "Enter a valid date."
+    Pydantic's own date parsing is not used: it also accepts other forms, such as a number
+    of seconds.
+    """
+    if value is None:
+        raise ValueError(DATE_REQUIRED_MESSAGE)
+    if not isinstance(value, str):
+        raise ValueError(DATE_INVALID_MESSAGE)
+    text = value.strip()
+    if not text:
+        raise ValueError(DATE_REQUIRED_MESSAGE)
+    if not _DATE_RE.fullmatch(text):
+        raise ValueError(DATE_INVALID_MESSAGE)
+    try:
+        result = date.fromisoformat(text)
+    except ValueError:  # a date that does not exist, such as Feb 30
+        raise ValueError(DATE_INVALID_MESSAGE) from None
+    if not DATE_YEAR_MIN <= result.year <= DATE_YEAR_MAX:
+        raise ValueError(DATE_INVALID_MESSAGE)
+    return result
+
+
+def open_stage(value: Any) -> str:
+    """One of the open stages (create, edit, move, reopen). Won, Lost, an unknown stage,
+    null or any value that is not text -> "Choose an open stage." (FR-008)."""
+    if isinstance(value, str) and value in OPEN_STAGES:
+        return value
+    raise ValueError(OPEN_STAGE_MESSAGE)
+
+
+def any_stage(value: Any) -> str:
+    """One of the six stages (the edit's opened_stage). Anything else, also a value that is
+    not text -> "Choose a stage from the list." (API only, research.md §8)."""
+    if isinstance(value, str) and value in STAGE_NAMES:
+        return value
+    raise ValueError(ANY_STAGE_MESSAGE)
+
+
+def account_id(value: Any) -> int:
+    """A JSON whole number only: true / false (a kind of int in Python), "5", 5.0, null, a
+    list or an object -> "Choose an Account from the list." Whether the Account exists and
+    may be seen is checked in the service (research.md §1, §2). A number outside MySQL's
+    INT range cannot be an Account id, so it gets the same message here."""
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(ACCOUNT_CHOICE_MESSAGE)
+    if not 1 <= value <= _ID_MAX:
+        raise ValueError(ACCOUNT_CHOICE_MESSAGE)
+    return value
+
+
+def lost_note(value: str | None) -> str | None:
+    """Trimmed; empty -> None; at most 1,000. Declared str | None in the request models
+    (not Any), with a normal validator as 002's text fields, so Pydantic checks the type
+    first. Whether a note is needed ("Other") is checked in the service."""
+    return _optional(value, "Note", LOST_NOTE_MAX)
+
+
+def is_lost_reason(value: Any) -> bool:
+    """True only for text that is one of LOST_REASONS; False for anything else, also for a
+    number, true / false, a list, an object or null (used by the services, research.md §2)."""
+    return isinstance(value, str) and value in LOST_REASONS
+
+
+def check_currency(value: Any) -> bool:
+    """True only for "JPY" (FR-010, research.md §5). The service calls it only when
+    currency_code was sent (a missing currency_code means JPY); null and every other value,
+    of any type, give False."""
+    return isinstance(value, str) and value == DEFAULT_CURRENCY

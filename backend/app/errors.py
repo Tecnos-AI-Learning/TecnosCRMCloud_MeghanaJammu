@@ -29,6 +29,30 @@ VALIDATION_ERROR = ("validation_error", "Some fields are not valid.")
 LOGIN_BLOCKED_CODE = "login_blocked"  # message is built from LOGIN_BLOCK_MINUTES (T028)
 INTERNAL_ERROR = ("internal_error", "Something went wrong, please try again.")
 
+# 003: Opportunity state refusals and the Account delete rule, all 409 without "fields"
+# (specs/003-opportunities/contracts/api.md "Errors"; FR-015 to FR-019).
+ALREADY_CLOSED = (
+    "already_closed",
+    "This Opportunity is already closed. Reopen it to change its stage.",
+)
+REOPENED_BY_SOMEONE_ELSE = (
+    "reopened_by_someone_else",
+    "This Opportunity was reopened by someone else. Open it again to edit it.",
+)
+ALREADY_WON = ("already_won", "This Opportunity is already Won.")
+ALREADY_LOST = ("already_lost", "This Opportunity is already Lost.")
+ALREADY_OPEN = ("already_open", "This Opportunity is already open.")
+REOPEN_BEFORE_WON = ("reopen_before_won", "Reopen this Opportunity before marking it as Won.")
+REOPEN_BEFORE_LOST = ("reopen_before_lost", "Reopen this Opportunity before marking it as Lost.")
+AMOUNT_REQUIRED_FOR_WON = (
+    "amount_required_for_won",
+    "Enter an amount before marking this Opportunity as Won.",
+)
+ACCOUNT_HAS_OPPORTUNITIES = (
+    "account_has_opportunities",
+    "This Account has Opportunities. Delete them or move them to another Account first.",
+)
+
 FIELD_REQUIRED_MESSAGE = "This field is required."
 INVALID_EMAIL_MESSAGE = "Enter a valid email address."
 CURRENT_PASSWORD_INCORRECT_MESSAGE = "Current password is incorrect."

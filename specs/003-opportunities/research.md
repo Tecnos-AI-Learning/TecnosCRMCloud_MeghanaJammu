@@ -77,6 +77,19 @@ search helper, the JST time formatter and the shared field rules
   | `amount` | empty (allowed) | `null` / `""`: empty; `true` / `false`, a decimal, a list: "Amount must be a whole number of yen, 0 or more." |
   | `lost_reason` (Lost, checked in the service) | "Choose a lost reason." | same |
 
+  **"Wrong type" means any JSON value of another kind**: a number, `true` / `false`, a list or
+  an object. The checks in `schemas/fields.py` (`opportunity_name`, `amount`,
+  `expected_close_date`, `open_stage`, `any_stage`, `account_id`) handle every one of them
+  without crashing and raise `ValueError` with the message in this table (for example a name
+  sent as `5` or `[]` gives "Opportunity name is required."; `opened_stage` of the wrong type
+  gives "Choose a stage from the list."); the two helpers `is_lost_reason` and
+  `check_currency` return `False`. **A wrong value type never gives a 500.**
+
+  **`description` and `lost_note` are not of type `Any`**: they stay declared as
+  `str | None` with a normal validator, exactly as 002's `schemas/account.py` does for its text
+  fields. Pydantic checks the type first, so a number or a list there gives a `422` with
+  Pydantic's own "Input should be a valid string" on that field, as in 002 (never a 500).
+
   In create models the required fields use `validate_default=True`, so "missing" reaches the
   validator. In the edit model a missing field means "not changed" and is not validated.
 - **Ignored fields**: `closed_date` in any request is ignored (there is no such field in any
@@ -279,8 +292,11 @@ search helper, the JST time formatter and the shared field rules
   test). Expected: `409 already_closed`, and the row is still Won. Without `FOR UPDATE` or
   without `populate_existing`, this test fails. **Cleanup**: after the request the first
   session still holds the row lock (its transaction is still open), so the test rolls it back,
-  closes it and removes its `get_db` override at its end, in a `try/finally` or a fixture
-  teardown that also runs when the test fails; otherwise the next test waits for the lock.
+  closes it and **puts back the `get_db` override that was there before** (the `client`
+  fixture's, kept in a variable before the test replaces it) at its end, in a `try/finally` or
+  a fixture teardown that also runs when the test fails; otherwise the next test waits for the
+  lock. The earlier override is put back, not just removed: without any override, a later
+  request in the same test would use the real database from `DATABASE_URL`.
 - **Tests read rows again** through the API, or after `db.rollback()` (002 research §5): a test
   session keeps its snapshot until its transaction ends.
 - **Alternatives**: a version column with optimistic locking (the spec compares stages, not

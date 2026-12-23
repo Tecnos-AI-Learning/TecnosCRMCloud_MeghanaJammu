@@ -82,6 +82,12 @@ returns `404 not_found`, the same as an unknown path.
 | 429 | `login_blocked` | email is blocked after `LOGIN_MAX_FAILURES` failures (default 5; real or unknown email); the attempt is not counted and does not extend the block | Too many failed attempts. Login is blocked for N minutes; please try again later. (N = `LOGIN_BLOCK_MINUTES`, default 15; built from the settings) |
 | 500 | `internal_error` | anything unexpected, including the database being down | Something went wrong, please try again. |
 
+*Note (2026-12-23): 003 Opportunities adds nine `409` codes (`already_closed`,
+`reopened_by_someone_else`, `already_won`, `already_lost`, `already_open`, `reopen_before_won`,
+`reopen_before_lost`, `amount_required_for_won`, `account_has_opportunities`), in this same
+error format, without `fields`. They are listed with their messages in
+[specs/003-opportunities/contracts/api.md](../../003-opportunities/contracts/api.md#errors).*
+
 ## Setup command (not HTTP)
 
 ```powershell

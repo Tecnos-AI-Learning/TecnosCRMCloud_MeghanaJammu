@@ -1,5 +1,6 @@
 """Drop-down lists: GET /api/choices/owners, /accounts, /industries
-(contracts/api.md endpoints 20-22; spec FR-012, US6-8 list part, FR-022 industry list)."""
+(contracts/api.md endpoints 20-22; spec FR-012, US6-8 list part, FR-022 industry list),
+and from 003: /stages and /lost-reasons (003 endpoints 33, 34; FR-007, FR-017)."""
 
 import pytest
 
@@ -90,5 +91,35 @@ def test_industries_in_the_spec_order(client, make_user, auth_header):
         "Construction and Real Estate",
         "Transport and Logistics",
         "Government and Public",
+        "Other",
+    ]
+
+
+# ---------------------------------------------------------------------------
+# 003 endpoints 33 and 34 (T016)
+
+
+def test_stages_in_stage_order_with_probability(client, make_user, auth_header):
+    response = client.get("/api/choices/stages", headers=auth_header(make_user()))
+    assert response.status_code == 200
+    assert response.json() == [
+        {"name": "New", "probability": 10, "is_closed": False},
+        {"name": "Discovery", "probability": 25, "is_closed": False},
+        {"name": "Proposal", "probability": 50, "is_closed": False},
+        {"name": "Negotiation", "probability": 75, "is_closed": False},
+        {"name": "Won", "probability": 100, "is_closed": True},
+        {"name": "Lost", "probability": 0, "is_closed": True},
+    ]
+
+
+def test_lost_reasons_in_the_spec_order(client, make_user, auth_header):
+    response = client.get("/api/choices/lost-reasons", headers=auth_header(make_user()))
+    assert response.status_code == 200
+    assert response.json() == [
+        "Price",
+        "Competitor",
+        "No budget",
+        "No decision",
+        "Not a good fit",
         "Other",
     ]

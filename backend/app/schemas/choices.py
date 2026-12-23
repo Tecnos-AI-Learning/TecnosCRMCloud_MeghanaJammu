@@ -19,3 +19,11 @@ class AccountChoice(BaseModel):
 
     id: int
     name: str
+
+
+class StageChoice(BaseModel):
+    """One stage of GET /api/choices/stages (003 contracts/api.md endpoint 33)."""
+
+    name: str
+    probability: int
+    is_closed: bool
