@@ -1,6 +1,6 @@
-"""Opportunities (specs/003-opportunities/contracts/api.md endpoints 23, 24, 26, 27, 28).
-Every route needs a login; the permission checks are made in opportunity_service through
-app/permissions.py.
+"""Opportunities (specs/003-opportunities/contracts/api.md endpoints 23, 24, 26, 27, 28 and,
+from phase 3, 30, 31, 32). Every route needs a login; the permission checks are made in
+opportunity_service and opportunity_stages through app/permissions.py.
 
 IMPORTANT for phase 4: the board route (25, GET /api/opportunities/board) must be declared
 BEFORE "/{opportunity_id}", so "board" is never read as an id (research.md §12).
@@ -14,11 +14,13 @@ from app.deps import get_current_user
 from app.models.user import User
 from app.schemas.opportunity import (
     OpportunityCreate,
+    OpportunityLost,
     OpportunityOut,
+    OpportunityReopen,
     OpportunitySummary,
     OpportunityUpdate,
 )
-from app.services import opportunity_service
+from app.services import opportunity_service, opportunity_stages
 
 router = APIRouter(prefix="/opportunities", dependencies=[Depends(get_current_user)])
 
@@ -77,3 +79,39 @@ def delete_opportunity(
     """28: delete the Opportunity. Empty answer."""
     opportunity_service.delete_opportunity(db, user, opportunity_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# Phase 4: POST /{opportunity_id}/move (endpoint 29) goes here.
+
+
+@router.post("/{opportunity_id}/won", response_model=OpportunityOut)
+def mark_won(
+    opportunity_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> OpportunityOut:
+    """30: Mark as Won. No body (an empty body or {}; anything sent is ignored)."""
+    opportunity = opportunity_stages.mark_won(db, user, opportunity_id)
+    return opportunity_service.to_out(db, user, opportunity)
+
+
+@router.post("/{opportunity_id}/lost", response_model=OpportunityOut)
+def mark_lost(
+    opportunity_id: int,
+    body: OpportunityLost,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> OpportunityOut:
+    """31: Mark as Lost with {lost_reason, lost_note}."""
+    opportunity = opportunity_stages.mark_lost(db, user, opportunity_id, body)
+    return opportunity_service.to_out(db, user, opportunity)
+
+
+@router.post("/{opportunity_id}/reopen", response_model=OpportunityOut)
+def reopen(
+    opportunity_id: int,
+    body: OpportunityReopen,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> OpportunityOut:
+    """32: Reopen in the open stage {stage}."""
+    opportunity = opportunity_stages.reopen(db, user, opportunity_id, body)
+    return opportunity_service.to_out(db, user, opportunity)

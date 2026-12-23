@@ -1,0 +1,156 @@
+// The frame shared by the Lost and Reopen dialogs (003 FR-024, research.md §14). It holds no
+// page- or board-specific code: the caller sends the request and decides what happens after
+// the dialog closes, so the Opportunity's page (phase 3) and the board (phase 4) use it alike.
+//
+// - A native <dialog> opened with showModal(): the rest of the page cannot be used meanwhile.
+// - When it opens, the focus goes to the first field (the first entry of fieldRefs).
+// - Escape (the dialog's `cancel` event) counts as Cancel. Cancel closes the dialog and puts
+//   the focus back on `returnFocus` (the element that opened it), then calls
+//   onClose({ cancelled: true }).
+// - Confirm calls send(), which returns the promise of the request. While it runs, Confirm and
+//   Cancel are disabled and Escape does nothing (no double clicks, no "cancelled" action that
+//   is saved anyway). Then, by the answer:
+//   - success: the dialog closes and onClose({ result }) gets the saved Opportunity;
+//   - 403, 404, 409: the dialog closes and onClose({ error }) hands the error to the caller,
+//     which shows the message and decides about a reload and the focus;
+//   - 422, a lost connection (network_error), any status of 500 or above, or anything else:
+//     the dialog STAYS OPEN with everything typed; field errors are shown next to their
+//     fields (fieldErrors, given to children), any other message at the top of the dialog.
+// - listError: the message when the dialog's own list (lost reasons, stages) could not be
+//   loaded; shown at the top. The caller mounts a new dialog for each opening, so opening it
+//   again asks for the list again.
+//
+// e.g. <ActionDialog title="Mark as Lost" confirmLabel="Mark as Lost"
+//        fieldRefs={{ lost_reason: reasonRef, lost_note: noteRef }} listError={listError}
+//        send={() => onConfirm(values)} onClose={onClose} returnFocus={button}>
+//        {({ fieldErrors }) => <>…fields…</>}
+//      </ActionDialog>
+
+import { useEffect, useId, useRef, useState } from 'react'
+
+// Answers after which the dialog closes and the caller takes over (FR-024).
+const CLOSING_STATUSES = new Set([403, 404, 409])
+
+export default function ActionDialog({
+  title,
+  confirmLabel,
+  fieldRefs,
+  listError,
+  send,
+  onClose,
+  returnFocus,
+  children,
+}) {
+  const dialogRef = useRef(null)
+  const busyRef = useRef(false) // read by the native listeners below
+  const [busy, setBusy] = useState(false)
+  const [fieldErrors, setFieldErrors] = useState({})
+  const [message, setMessage] = useState(null)
+  const titleId = useId()
+
+  const fieldNames = Object.keys(fieldRefs)
+  const focusField = (name) => fieldRefs[name ?? fieldNames[0]]?.current?.focus()
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog.open) dialog.showModal()
+    focusField()
+    // While a request runs, Escape must not close the dialog. Stopping the keydown itself
+    // (before the browser turns it into a `cancel`) works even when the focus has left the
+    // disabled Confirm button.
+    function blockEscapeWhileBusy(event) {
+      if (event.key === 'Escape' && busyRef.current) event.preventDefault()
+    }
+    document.addEventListener('keydown', blockEscapeWhileBusy, true)
+    return () => {
+      document.removeEventListener('keydown', blockEscapeWhileBusy, true)
+      if (dialog.open) dialog.close()
+    }
+    // Runs once per opening; the caller mounts a new dialog each time.
+  }, [])
+
+  function setRunning(value) {
+    busyRef.current = value
+    setBusy(value)
+  }
+
+  function close() {
+    if (dialogRef.current?.open) dialogRef.current.close()
+  }
+
+  function cancel() {
+    if (busyRef.current) return
+    close()
+    returnFocus?.focus()
+    onClose({ cancelled: true })
+  }
+
+  // Escape: the browser's own closing is stopped; it counts as Cancel (when not busy).
+  function handleCancelEvent(event) {
+    event.preventDefault()
+    cancel()
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+    if (busyRef.current) return
+    setMessage(null)
+    setFieldErrors({})
+    setRunning(true)
+    try {
+      const result = await send()
+      close()
+      onClose({ result })
+    } catch (err) {
+      if (CLOSING_STATUSES.has(err.status)) {
+        close()
+        onClose({ error: err })
+        return
+      }
+      // Stays open with everything typed.
+      setRunning(false)
+      const known = Object.fromEntries(
+        Object.entries(err.fields ?? {}).filter(([name]) => fieldNames.includes(name)),
+      )
+      const firstWithError = fieldNames.find((name) => known[name])
+      if (firstWithError) {
+        setFieldErrors(known)
+      } else {
+        setMessage(err.message)
+      }
+      focusField(firstWithError)
+    }
+  }
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="action-dialog"
+      aria-labelledby={titleId}
+      onCancel={handleCancelEvent}
+    >
+      <h2 id={titleId}>{title}</h2>
+      {listError && (
+        <p className="alert alert-error dialog-message" role="alert">
+          {listError}
+        </p>
+      )}
+      {message && (
+        <p className="alert alert-error dialog-message" role="alert">
+          {message}
+        </p>
+      )}
+      <form onSubmit={handleSubmit} noValidate>
+        {children({ fieldErrors, busy })}
+        <div className="form-actions dialog-actions">
+          <button type="submit" className="btn btn-primary" disabled={busy}>
+            {busy ? 'Saving…' : confirmLabel}
+          </button>
+          <button type="button" className="btn" onClick={cancel} disabled={busy}>
+            Cancel
+          </button>
+        </div>
+      </form>
+    </dialog>
+  )
+}

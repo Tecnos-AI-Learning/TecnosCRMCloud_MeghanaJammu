@@ -1,16 +1,22 @@
-"""Opportunity stages (003 US1-10, US3, FR-003, FR-013, FR-017, FR-019; research.md §8).
+"""Opportunity stages (003 US1-10, US3, US4-7, FR-003, FR-011..FR-013, FR-016..FR-019;
+research.md §2, §7, §8).
 
 Edit-rules part (phase 2, T020): what an edit (PATCH, endpoint 27) may change on open, Won and
 Lost Opportunities, and the 409 answers when the stage changed since the form was opened. Won
-and Lost ones are made directly with make_opportunity. Phase 3 adds Won, Lost and reopen.
+and Lost ones are made directly with make_opportunity.
+Won, Lost and reopen part (phase 3, T043): endpoints 30, 31, 32 (at the end of this file).
+Phase 4 adds move.
 
-Rows are read again after db.rollback() (MySQL REPEATABLE READ, research.md §9).
+Rows are read again after db.rollback() (MySQL REPEATABLE READ, research.md §9). Tests that
+check closed_date or is_overdue use the `clock` fixture (today = 2026-12-21 in Japan), never
+the PC's real date.
 """
 
-from datetime import date
+from datetime import date, datetime, timezone
 
 import pytest
 
+from app import clock as app_clock
 from app.models import Opportunity
 
 OPEN_STAGE = "Choose an open stage."
@@ -362,3 +368,347 @@ def test_updated_at_changes_on_a_save(client, headers, make_account, clock):
     body = response.json()
     assert body["created_at"] == "2026-12-21T09:00:00Z"
     assert body["updated_at"] == "2026-12-21T09:05:00Z"
+
+
+# ===========================================================================
+# Won, Lost, reopen: endpoints 30, 31, 32 (phase 3, T043)
+
+NOT_FOUND = {"error": {"code": "not_found", "message": "The requested item was not found."}}
+ALREADY_WON = {"error": {"code": "already_won", "message": "This Opportunity is already Won."}}
+ALREADY_LOST = {"error": {"code": "already_lost", "message": "This Opportunity is already Lost."}}
+ALREADY_OPEN = {"error": {"code": "already_open", "message": "This Opportunity is already open."}}
+REOPEN_BEFORE_WON = {
+    "error": {
+        "code": "reopen_before_won",
+        "message": "Reopen this Opportunity before marking it as Won.",
+    }
+}
+REOPEN_BEFORE_LOST = {
+    "error": {
+        "code": "reopen_before_lost",
+        "message": "Reopen this Opportunity before marking it as Lost.",
+    }
+}
+AMOUNT_REQUIRED = {
+    "error": {
+        "code": "amount_required_for_won",
+        "message": "Enter an amount before marking this Opportunity as Won.",
+    }
+}
+NOTE_TOO_LONG = "Note must be at most 1,000 characters."
+
+
+def _won(client, headers, opportunity, body=None):
+    return client.post(
+        f"/api/opportunities/{opportunity.id}/won", json=body, headers=headers
+    )
+
+
+def _lost(client, headers, opportunity, **body):
+    return client.post(f"/api/opportunities/{opportunity.id}/lost", json=body, headers=headers)
+
+
+def _reopen(client, headers, opportunity, **body):
+    return client.post(
+        f"/api/opportunities/{opportunity.id}/reopen", json=body, headers=headers
+    )
+
+
+# ---------------------------------------------------------------------------
+# Mark as Won (US3-1, US3-2, FR-016)
+
+
+def test_won_with_an_amount(client, db, headers, make_opportunity, clock):
+    opportunity = make_opportunity(
+        stage="Proposal", amount=1200000, expected_close_date=date(2027, 1, 20)
+    )
+    clock.advance(minutes=5)
+    response = _won(client, headers, opportunity)
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert (body["stage"], body["probability"], body["is_closed"]) == ("Won", 100, True)
+    assert body["closed_date"] == app_clock.today_jst().isoformat() == "2026-12-21"
+    assert body["expected_close_date"] == "2027-01-20"  # unchanged (FR-011)
+    assert body["amount"] == 1200000
+    assert body["created_at"] == "2026-12-21T09:00:00Z"
+    assert body["updated_at"] == "2026-12-21T09:05:00Z"  # changed
+    saved = _saved(db, opportunity)
+    assert (saved.stage, saved.closed_date) == ("Won", date(2026, 12, 21))
+    assert saved.expected_close_date == date(2027, 1, 20)
+
+
+def test_won_without_an_amount_is_refused(client, db, headers, make_opportunity):
+    opportunity = make_opportunity(stage="Negotiation", amount=None)
+    before = _values(opportunity)
+    response = _won(client, headers, opportunity)
+    _assert_conflict(response, AMOUNT_REQUIRED)  # no "fields": a top-level message
+    assert _values(_saved(db, opportunity)) == before
+
+
+def test_won_with_amount_zero(client, db, headers, make_opportunity, clock):
+    opportunity = make_opportunity(amount=0)
+    response = _won(client, headers, opportunity, {})  # {} works as well as no body
+    assert response.status_code == 200, response.text
+    assert (response.json()["stage"], response.json()["amount"]) == ("Won", 0)
+    assert _saved(db, opportunity).stage == "Won"
+
+
+def test_won_checks_the_amount_at_the_save(client, db, headers, make_opportunity):
+    """spec Edge Cases: the amount emptied by an edit in the meantime -> refused."""
+    opportunity = make_opportunity(amount=500)
+    response = _patch(client, headers, opportunity, opened_stage="New", amount="")
+    assert response.status_code == 200
+    _assert_conflict(_won(client, headers, opportunity), AMOUNT_REQUIRED)
+    assert _saved(db, opportunity).stage == "New"
+
+
+# ---------------------------------------------------------------------------
+# Mark as Lost (US3-3, US3-4, FR-017)
+
+
+def test_lost_with_a_reason_and_a_note(client, db, headers, make_opportunity, clock):
+    opportunity = make_opportunity(
+        stage="Discovery", amount=300, expected_close_date=date(2027, 1, 20)
+    )
+    response = _lost(
+        client, headers, opportunity, lost_reason="Competitor", lost_note="  Chose another.  "
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert (body["stage"], body["probability"], body["is_closed"]) == ("Lost", 0, True)
+    assert body["closed_date"] == "2026-12-21"
+    assert (body["lost_reason"], body["lost_note"]) == ("Competitor", "Chose another.")
+    assert body["expected_close_date"] == "2027-01-20"
+    saved = _saved(db, opportunity)
+    assert (saved.stage, saved.closed_date) == ("Lost", date(2026, 12, 21))
+    assert (saved.lost_reason, saved.lost_note) == ("Competitor", "Chose another.")
+
+
+@pytest.mark.parametrize("reason", ["Price", "No budget", "Not a good fit"])
+def test_lost_note_is_optional_except_for_other(client, db, headers, make_opportunity, reason):
+    opportunity = make_opportunity()
+    response = _lost(client, headers, opportunity, lost_reason=reason, lost_note="")
+    assert response.status_code == 200, response.text
+    saved = _saved(db, opportunity)
+    assert (saved.stage, saved.lost_reason, saved.lost_note) == ("Lost", reason, None)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [{}, {"lost_reason": None}, {"lost_reason": "Unknown"}, {"lost_reason": "price"},
+     {"lost_reason": ""}, {"lost_reason": 5}, {"lost_reason": ["Price"]}],
+    ids=["missing", "null", "unknown", "lower-case", "empty", "number", "list"],
+)
+def test_lost_without_a_known_reason(client, db, headers, make_opportunity, body):
+    opportunity = make_opportunity()
+    before = _values(opportunity)
+    response = _lost(client, headers, opportunity, **body)
+    assert _field_errors(response) == {"lost_reason": LOST_REASON}
+    assert _values(_saved(db, opportunity)) == before
+
+
+@pytest.mark.parametrize("note", ["", "   ", None, "missing"])
+def test_lost_other_needs_a_note(client, db, headers, make_opportunity, note):
+    opportunity = make_opportunity()
+    before = _values(opportunity)
+    body = {"lost_reason": "Other"}
+    if note != "missing":
+        body["lost_note"] = note
+    response = _lost(client, headers, opportunity, **body)
+    assert _field_errors(response) == {"lost_note": LOST_NOTE}
+    assert _values(_saved(db, opportunity)) == before
+
+
+def test_lost_note_length(client, db, headers, make_opportunity):
+    too_long = make_opportunity()
+    before = _values(too_long)
+    response = _lost(client, headers, too_long, lost_reason="Price", lost_note="x" * 1001)
+    assert _field_errors(response) == {"lost_note": NOTE_TOO_LONG}
+    assert _values(_saved(db, too_long)) == before
+
+    just_fits = make_opportunity()
+    response = _lost(client, headers, just_fits, lost_reason="Other", lost_note="x" * 1000)
+    assert response.status_code == 200
+    assert len(_saved(db, just_fits).lost_note) == 1000
+
+
+# ---------------------------------------------------------------------------
+# Won <-> Lost directly, and already Won / Lost / open (US3-5, US3-14, US3-15, FR-019)
+
+
+def test_won_on_a_lost_one(client, db, headers, make_lost):
+    lost = make_lost(amount=500, lost_note="Too expensive")
+    before = _values(lost)
+    _assert_conflict(_won(client, headers, lost), REOPEN_BEFORE_WON)
+    assert _values(_saved(db, lost)) == before
+
+
+def test_lost_on_a_won_one(client, db, headers, make_won):
+    won = make_won()
+    before = _values(won)
+    _assert_conflict(_lost(client, headers, won, lost_reason="Price"), REOPEN_BEFORE_LOST)
+    assert _values(_saved(db, won)) == before
+
+
+def test_won_on_a_won_one(client, db, headers, make_won):
+    won = make_won()
+    before = _values(won)
+    _assert_conflict(_won(client, headers, won), ALREADY_WON)
+    saved = _saved(db, won)
+    assert saved.closed_date == CLOSED_ON  # unchanged
+    assert _values(saved) == before
+
+
+def test_lost_on_a_lost_one(client, db, headers, make_lost):
+    lost = make_lost(lost_reason="Other", lost_note="Budget moved to next year.")
+    before = _values(lost)
+    response = _lost(client, headers, lost, lost_reason="Price", lost_note="New note")
+    _assert_conflict(response, ALREADY_LOST)
+    saved = _saved(db, lost)
+    assert (saved.lost_reason, saved.lost_note, saved.closed_date) == (
+        "Other",
+        "Budget moved to next year.",
+        CLOSED_ON,
+    )
+    assert _values(saved) == before
+
+
+@pytest.mark.parametrize("now", ["Won", "Lost"])
+def test_lost_on_a_closed_one_gives_the_state_message_without_a_reason(
+    client, headers, make_won, make_lost, now
+):
+    """research.md §2: the reason is checked after the state rules."""
+    opportunity = make_won() if now == "Won" else make_lost()
+    expected = REOPEN_BEFORE_LOST if now == "Won" else ALREADY_LOST
+    _assert_conflict(_lost(client, headers, opportunity), expected)
+
+
+def test_reopen_on_an_open_one(client, db, headers, make_opportunity):
+    opportunity = make_opportunity(stage="Discovery")
+    before = _values(opportunity)
+    _assert_conflict(_reopen(client, headers, opportunity, stage="Proposal"), ALREADY_OPEN)
+    assert _saved(db, opportunity).stage == "Discovery"
+    assert _values(_saved(db, opportunity)) == before
+
+
+# ---------------------------------------------------------------------------
+# Reopen (US3-6, US3-7, FR-018)
+
+
+def test_reopen_a_won_one(client, db, headers, make_won, clock):
+    past = app_clock.today_jst().replace(day=1)  # Dec 1, before today (Dec 21)
+    won = make_won(amount=800000, expected_close_date=past)
+    response = _reopen(client, headers, won, stage="Proposal")
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert (body["stage"], body["probability"], body["is_closed"]) == ("Proposal", 50, False)
+    assert (body["closed_date"], body["lost_reason"], body["lost_note"]) == (None, None, None)
+    assert body["amount"] == 800000  # unchanged
+    assert body["expected_close_date"] == past.isoformat()  # unchanged
+    assert body["is_overdue"] is True  # open again with a past date
+    saved = _saved(db, won)
+    assert (saved.stage, saved.closed_date, saved.amount) == ("Proposal", None, 800000)
+
+
+def test_reopen_a_lost_one_clears_reason_and_note(client, db, headers, make_lost):
+    """Also when the screen showed Won (the reopen does not say which closed stage it
+    showed; spec Edge Cases, accepted)."""
+    lost = make_lost(lost_reason="Other", lost_note="Went quiet.", amount=None)
+    response = _reopen(client, headers, lost, stage="New")
+    assert response.status_code == 200, response.text
+    saved = _saved(db, lost)
+    assert (saved.stage, saved.closed_date, saved.lost_reason, saved.lost_note) == (
+        "New",
+        None,
+        None,
+        None,
+    )
+    assert saved.amount is None
+
+
+@pytest.mark.parametrize(
+    "body",
+    [{}, {"stage": None}, {"stage": "Won"}, {"stage": "Lost"}, {"stage": "Closed"},
+     {"stage": 5}],
+    ids=["missing", "null", "won", "lost", "unknown", "number"],
+)
+def test_reopen_needs_an_open_stage(client, db, headers, make_won, body):
+    won = make_won()
+    before = _values(won)
+    response = _reopen(client, headers, won, **body)
+    assert _field_errors(response) == {"stage": OPEN_STAGE}
+    assert _values(_saved(db, won)) == before
+
+
+# ---------------------------------------------------------------------------
+# The closed date is set by the app only (US3-8, FR-013)
+
+
+def test_closed_date_in_a_body_is_ignored(
+    client, db, headers, make_opportunity, make_won, clock
+):
+    won = make_opportunity(amount=1)
+    response = _won(client, headers, won, {"closed_date": "2020-01-01"})
+    assert response.json()["closed_date"] == "2026-12-21"
+
+    lost = make_opportunity()
+    response = _lost(client, headers, lost, lost_reason="Price", closed_date="2020-01-01")
+    assert response.json()["closed_date"] == "2026-12-21"
+
+    reopened = make_won()
+    response = _reopen(client, headers, reopened, stage="New", closed_date="2020-01-01")
+    assert response.json()["closed_date"] is None
+
+    assert _saved(db, won).closed_date == date(2026, 12, 21)
+    assert _saved(db, lost).closed_date == date(2026, 12, 21)
+    assert _saved(db, reopened).closed_date is None
+
+
+@pytest.mark.parametrize("action", ["won", "lost"])
+def test_closed_date_is_the_date_in_japan(client, db, headers, make_opportunity, clock, action):
+    """spec Edge Cases: 00:30 JST on Dec 23 is still Dec 22 in UTC -> closed date Dec 23."""
+    clock.now = datetime(2026, 12, 22, 15, 30, tzinfo=timezone.utc)
+    opportunity = make_opportunity(amount=1)
+    if action == "won":
+        response = _won(client, headers, opportunity)
+    else:
+        response = _lost(client, headers, opportunity, lost_reason="Price")
+    assert response.status_code == 200, response.text
+    assert response.json()["closed_date"] == "2026-12-23"
+    assert _saved(db, opportunity).closed_date == date(2026, 12, 23)
+
+
+@pytest.mark.parametrize("action", ["won", "lost"])
+def test_a_closed_one_is_never_overdue(client, headers, make_opportunity, clock, action):
+    """US3-16: an expected close date in the past does not make a closed one overdue."""
+    past = app_clock.today_jst().replace(day=1)
+    opportunity = make_opportunity(amount=1, expected_close_date=past)
+    page = client.get(f"/api/opportunities/{opportunity.id}", headers=headers).json()
+    assert page["is_overdue"] is True  # still open
+    if action == "won":
+        response = _won(client, headers, opportunity)
+    else:
+        response = _lost(client, headers, opportunity, lost_reason="Price")
+    assert response.json()["is_overdue"] is False
+    listed = client.get("/api/opportunities", headers=headers).json()
+    assert [item["is_overdue"] for item in listed] == [False]
+
+
+# ---------------------------------------------------------------------------
+# Deleted by someone else (US4-7)
+
+
+@pytest.mark.parametrize("action", ["won", "lost", "reopen"])
+def test_actions_on_a_deleted_one(client, headers, make_opportunity, action):
+    stage = "Won" if action == "reopen" else "New"
+    opportunity = make_opportunity(stage=stage, amount=1)
+    assert client.delete(f"/api/opportunities/{opportunity.id}", headers=headers).status_code == 204
+    body = {"lost": {"lost_reason": "Price"}, "reopen": {"stage": "New"}}.get(action)
+    response = client.post(
+        f"/api/opportunities/{opportunity.id}/{action}", json=body, headers=headers
+    )
+    assert response.status_code == 404
+    assert response.json() == NOT_FOUND
+    # Nothing created again: still not found, and the list is empty.
+    assert client.get(f"/api/opportunities/{opportunity.id}", headers=headers).status_code == 404
+    assert client.get("/api/opportunities", headers=headers).json() == []

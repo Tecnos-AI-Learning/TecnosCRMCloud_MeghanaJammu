@@ -1,6 +1,6 @@
 // Create an Opportunity (/opportunities/new) or edit one (/opportunities/:id/edit) (003 US1-1..
-// US1-10, US1-14, US3-20, US3-21, US6-3, US6-7; FR-001, FR-003, FR-008..FR-011, FR-019, FR-028;
-// research.md §6, §8, §14).
+// US1-10, US1-14, US3-9..US3-11, US3-20, US3-21, US6-3, US6-7; FR-001, FR-003, FR-008..FR-011,
+// FR-017, FR-019, FR-028; research.md §6, §8, §14).
 // - Account drop-down from GET /api/choices/accounts. On create, when there is no Account at
 //   all: "You need an Account first." with a link "New Account" (spec Edge Cases). On edit, an
 //   Account the user may not see ("account": null) is an extra first entry "Account not
@@ -17,8 +17,11 @@
 //   Opportunity's page, 404 (deleted by someone else) a link to the board (/opportunities,
 //   which opens the list until the board exists in phase 4).
 // - After a save: the Opportunity's page. Cancel goes back without saving.
-// This is the form for open Opportunities; the closed one's form (stage as text, lost reason
-// and note) comes in phase 3 (T054).
+// - A closed (Won or Lost) Opportunity (T054, US3-9..US3-11): the stage is shown as text, with
+//   no stage field and no closed date field; opened_stage is that closed stage. A Lost one also
+//   has a lost reason drop-down and a note (GET /api/choices/lost-reasons), both always sent
+//   and checked by the server with the Mark as Lost rules. A Won one keeps the amount field;
+//   emptying it is refused by the server next to the field.
 
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -26,7 +29,7 @@ import { api } from '../api.js'
 import FieldError from '../components/FieldError.jsx'
 import OwnerSelect from '../components/OwnerSelect.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
-import { loadOpenStages } from '../opportunityChoices.js'
+import { loadLostReasons, loadOpenStages } from '../opportunityChoices.js'
 
 const ID_PATTERN = /^[1-9][0-9]*$/
 const DATE_INVALID_MESSAGE = 'Enter a valid date.'
@@ -71,6 +74,9 @@ function OpportunityForm({ id }) {
   const [stage, setStage] = useState('New')
   const [ownerId, setOwnerId] = useState('')
   const [ownerChanged, setOwnerChanged] = useState(false)
+  const [lostReasons, setLostReasons] = useState([]) // a Lost one only
+  const [lostReason, setLostReason] = useState('')
+  const [lostNote, setLostNote] = useState('')
   const [notFound, setNotFound] = useState(false)
   const [error, setError] = useState(null) // the message at the top
   const [linkAfterError, setLinkAfterError] = useState(null) // { to, label } or null
@@ -82,7 +88,10 @@ function OpportunityForm({ id }) {
     const loads = [api.get('/choices/accounts'), loadOpenStages()]
     if (isEdit) loads.push(api.get(`/opportunities/${id}`))
     Promise.all(loads)
-      .then(([accountList, openStages, loaded]) => {
+      .then(async ([accountList, openStages, loaded]) => {
+        // A Lost one also needs the lost reasons (only then, so the other forms do not
+        // depend on that list).
+        const reasons = loaded?.stage === 'Lost' ? await loadLostReasons() : []
         if (cancelled) return
         setAccounts(accountList)
         setStages(openStages)
@@ -93,6 +102,9 @@ function OpportunityForm({ id }) {
           setInitialAccountId(current)
           setStage(loaded.stage)
           setOwnerId(String(loaded.owner.id))
+          setLostReasons(reasons)
+          setLostReason(loaded.lost_reason ?? '')
+          setLostNote(loaded.lost_note ?? '')
         }
         setForm(formFrom(loaded))
       })
@@ -124,6 +136,10 @@ function OpportunityForm({ id }) {
 
   const set = (name) => (value) => setForm((f) => ({ ...f, [name]: value }))
   const isClosed = isEdit && opportunity.is_closed
+  const isLost = isEdit && opportunity.stage === 'Lost'
+  // The saved reason stays a choice even if the list lacks it.
+  const reasonOptions =
+    lostReason && !lostReasons.includes(lostReason) ? [lostReason, ...lostReasons] : lostReasons
 
   // The Account choices; the current Account is kept as a choice even if the list lacks it,
   // and an Account the user may not see is the first entry, "Account not available".
@@ -156,6 +172,11 @@ function OpportunityForm({ id }) {
       body.account_id = Number(accountId)
     }
     if (ownerChanged) body.owner_id = Number(ownerId)
+    if (isLost) {
+      // Both always sent for a Lost one (never for open or Won ones).
+      body.lost_reason = lostReason || null
+      body.lost_note = lostNote
+    }
     return body
   }
 
@@ -234,8 +255,7 @@ function OpportunityForm({ id }) {
         </div>
 
         {isClosed ? (
-          // Phase 2: a closed one (made outside the screens) keeps its stage, shown as text;
-          // the closed form with its own fields comes in phase 3 (T054).
+          // A closed one: the stage as text; it changes only by reopening (FR-003).
           <div className="form-field">
             <span className="form-label">Stage</span>
             <p className="form-static">{opportunity.stage}</p>
@@ -253,6 +273,32 @@ function OpportunityForm({ id }) {
             </select>
             <FieldError message={fields.stage} />
           </div>
+        )}
+
+        {isLost && (
+          <>
+            <div className="form-field">
+              <label htmlFor="lost_reason">Lost reason</label>
+              <select id="lost_reason" value={lostReason}
+                onChange={(e) => setLostReason(e.target.value)}
+                aria-invalid={Boolean(fields.lost_reason)}>
+                {!lostReason && <option value="">Choose a reason</option>}
+                {reasonOptions.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+              </select>
+              <FieldError message={fields.lost_reason} />
+            </div>
+            <div className="form-field">
+              <label htmlFor="lost_note">Note</label>
+              <textarea id="lost_note" rows={3} value={lostNote}
+                onChange={(e) => setLostNote(e.target.value)}
+                aria-invalid={Boolean(fields.lost_note)} />
+              <FieldError message={fields.lost_note} />
+            </div>
+          </>
         )}
 
         <div className="form-field">

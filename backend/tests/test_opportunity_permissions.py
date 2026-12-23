@@ -1,11 +1,14 @@
 """Every Opportunity endpoint asks the central permission check (003 US6-4..US6-7, US1-5,
 FR-014, FR-029, FR-030, SC-006; contracts/api.md "Permission check"; research.md §1).
 
-Phase 2 (T023): endpoints 23, 24, 26, 27, 28. Phases 3-4 add 25 and 29-32.
+Phase 2 (T023): endpoints 23, 24, 26, 27, 28. Phase 3 (T044): 30, 31, 32 (Won, Lost, reopen,
+at the end of this file). Phase 4 adds 25 and 29.
 The fixtures spy, refuse and hide (conftest.py) replace permissions.can / require /
 visible_records to record the calls, refuse an action or hide records. This works because the
 app calls them through the module (`permissions.require(...)`).
 """
+
+from datetime import date
 
 import pytest
 from sqlalchemy import func, select
@@ -333,3 +336,67 @@ def test_hidden_account_cannot_be_chosen(
     assert response.status_code == 422
     assert response.json()["error"]["fields"] == {"account_id": ACCOUNT_MESSAGE}
     assert _saved(db, opportunity.id).account_id == shown.id
+
+
+# ===========================================================================
+# Won, Lost, reopen: endpoints 30, 31, 32 (phase 3, T044). They count as edits (FR-029):
+# visible_records(opportunity) (404) first, then require(edit, opportunity, record) (403).
+
+# action -> (fields of the Opportunity to make, request body)
+STAGE_ACTIONS = {
+    "won": ({"amount": 1000}, None),
+    "lost": ({}, {"lost_reason": "Price"}),
+    "reopen": (
+        {"stage": "Won", "amount": 1000, "closed_date": date(2026, 12, 1)},
+        {"stage": "New"},
+    ),
+}
+
+
+@pytest.mark.parametrize("action", sorted(STAGE_ACTIONS))
+def test_30_31_32_calls_in_order(client, headers, make_opportunity, spy, action):
+    made_with, body = STAGE_ACTIONS[action]
+    opportunity = make_opportunity(**made_with)
+    spy.clear()
+    response = client.post(
+        f"/api/opportunities/{opportunity.id}/{action}", json=body, headers=headers
+    )
+    assert response.status_code == 200, response.text
+    required = ("require", "edit", "opportunity")
+    _assert_calls_include(spy, [VISIBLE_OPPORTUNITY, required])
+    assert spy.index(VISIBLE_OPPORTUNITY) < spy.index(required)  # 404 is decided before 403
+
+
+@pytest.mark.parametrize("refused", [None, "edit"], ids=["every-action", "edit-only"])
+@pytest.mark.parametrize("action", sorted(STAGE_ACTIONS))
+def test_30_31_32_refused(client, db, headers, make_opportunity, refuse, action, refused):
+    made_with, body = STAGE_ACTIONS[action]
+    opportunity = make_opportunity(**made_with)
+    stage_before = opportunity.stage
+    refuse("opportunity", refused)
+    response = client.post(
+        f"/api/opportunities/{opportunity.id}/{action}", json=body, headers=headers
+    )
+    assert response.status_code == 403
+    assert response.json() == FORBIDDEN
+    saved = _saved(db, opportunity.id)
+    assert (saved.stage, saved.closed_date, saved.lost_reason) == (
+        stage_before,
+        made_with.get("closed_date"),
+        None,
+    )
+
+
+@pytest.mark.parametrize("action", sorted(STAGE_ACTIONS))
+def test_30_31_32_hidden_is_not_found(client, db, headers, make_opportunity, hide, action):
+    made_with, body = STAGE_ACTIONS[action]
+    opportunity = make_opportunity(**made_with)
+    stage_before = opportunity.stage
+    hide("opportunity")
+    response = client.post(
+        f"/api/opportunities/{opportunity.id}/{action}", json=body, headers=headers
+    )
+    assert response.status_code == 404
+    assert response.json() == NOT_FOUND
+    saved = _saved(db, opportunity.id)
+    assert (saved.stage, saved.closed_date) == (stage_before, made_with.get("closed_date"))

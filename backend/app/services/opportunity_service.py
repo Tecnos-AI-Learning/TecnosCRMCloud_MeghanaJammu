@@ -8,9 +8,10 @@ through `permissions.<function>`, never decided here:
 - one record: visible_records (no row -> 404), then require(action, record) -> 403;
 - create: require(create); the owner is always the caller.
 
-Every change (edit, delete; from phase 3 also Won, Lost, reopen, move) reads the row with the
-LOCKED, FRESH read of get_locked(): SELECT ... FOR UPDATE (only the opportunities row) with
-populate_existing, then checks the state and saves in the same transaction (research.md §9).
+Every change (edit and delete here; Won, Lost and reopen in opportunity_stages.py; from phase
+4 also move) reads the row with the LOCKED, FRESH read of get_locked(): SELECT ... FOR UPDATE
+(only the opportunities row) with populate_existing, then checks the state and saves in the
+same transaction (research.md §9).
 
 An Opportunity's `account` in every answer comes from visible_records(user, "account", ...),
 ONE query per list (visible_account_names); an Account the user may not see is null.
@@ -116,7 +117,7 @@ def to_summary(
 
 
 def to_out(db: Session, user: User, opportunity: Opportunity) -> OpportunityOut:
-    """The answer for one Opportunity (24, 26, 27)."""
+    """The answer for one Opportunity (24, 26, 27, 30-32)."""
     account_names = visible_account_names(db, user, {opportunity.account_id})
     return OpportunityOut(
         **_summary_values(opportunity, account_names, clock.today_jst()),

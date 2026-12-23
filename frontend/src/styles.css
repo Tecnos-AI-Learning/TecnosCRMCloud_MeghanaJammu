@@ -499,6 +499,66 @@ a:hover {
   margin: 0.3rem 0 0;
 }
 
+/* Several messages in one message area (e.g. a refusal, then a failed new fetch). */
+.alert-line {
+  margin: 0;
+}
+
+.alert-line + .alert-line {
+  margin-top: 0.25rem;
+}
+
+/* A page heading that gets the focus after an action (tabindex="-1"): no focus ring, it is
+   not something to press. */
+h1[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* A link styled as a button that cannot be used right now (e.g. Edit while an action runs). */
+.btn[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: default;
+  pointer-events: none;
+}
+
+/* ---- Lost and Reopen dialogs (003 T053, research.md §14, §16) ---- */
+
+/* Fits a 375 px phone: never wider than the screen minus 1 rem on each side. */
+.action-dialog {
+  width: 28rem;
+  max-width: calc(100vw - 2rem);
+  padding: 1.25rem 1.5rem;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.action-dialog::backdrop {
+  background: rgba(36, 41, 47, 0.45);
+}
+
+.action-dialog h2 {
+  font-size: 1.15rem;
+}
+
+/* The message area inside a dialog (a lost connection, a server error, a list not loaded). */
+.dialog-message {
+  margin: 0 0 1rem;
+}
+
+/* The reopen warning; keeps its room while empty, so the buttons do not jump. */
+.dialog-warning {
+  min-height: 1.5em;
+  margin: 0 0 0.5rem;
+}
+
+/* The Confirm / Cancel row wraps at 375 px. */
+.dialog-actions {
+  flex-wrap: wrap;
+  margin-top: 0.5rem;
+}
+
 /* Phone: up to 767 px. frontend/src/screen.js (003 phase 4, T065) uses the same limit. */
 @media (max-width: 767.98px) {
   /* Temporary phone layout (003 build steps 2 to 5): header, menu and page under each

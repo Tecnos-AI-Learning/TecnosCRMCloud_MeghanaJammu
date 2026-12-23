@@ -298,6 +298,17 @@ search helper, the JST time formatter and the shared field rules
   a fixture teardown that also runs when the test fails; otherwise the next test waits for the
   lock. The earlier override is put back, not just removed: without any override, a later
   request in the same test would use the real database from `DATABASE_URL`.
+- **Won, Lost and reopen use the same test** *(added 2026-12-23, before phase 3)*: in
+  `backend/tests/test_opportunity_concurrency.py`, with the same setup and the same cleanup as
+  the edit test (the first session rolled back and closed, and the `client` fixture's `get_db`
+  override put back, also when the test fails):
+  - **Won**: the first session holds the Opportunity as open, another user marks it Won and
+    commits; Mark as Won on the first session → `409 already_won`, the closed date unchanged;
+  - **Lost**: the first session holds it as open, another user marks it Lost and commits; Mark
+    as Lost on the first session → `409 already_lost`, the reason and note unchanged;
+  - **Reopen**: the first session holds it as Won, another user reopens it and commits; Reopen
+    on the first session → `409 already_open`, the stage unchanged.
+  Without `FOR UPDATE` or without `populate_existing` in `get_locked`, these tests fail too.
 - **Tests read rows again** through the API, or after `db.rollback()` (002 research §5): a test
   session keeps its snapshot until its transaction ends.
 - **Alternatives**: a version column with optimistic locking (the spec compares stages, not
@@ -498,10 +509,24 @@ search helper, the JST time formatter and the shared field rules
   - **`403`, `404`, `409`**: the dialog closes. The board shows the message and follows its
     reload rule (§13). The page shows the message, fetches the record again and keeps the
     message visible; for `404` it shows only the not-found page.
+- **While a request runs** *(added 2026-12-23, before phase 3)*: while a Won, Lost, Reopen or
+  Delete request is running, the page's action buttons and the dialog's Confirm and Cancel are
+  disabled, and Escape does not close the dialog. This prevents double clicks, and a
+  "cancelled" action that is still saved.
+- **The dialogs' own lists** *(added 2026-12-23, before phase 3)*: if the lost reasons (Lost
+  dialog) or the stages (Reopen dialog) cannot be loaded, the dialog shows the message inside
+  ("Something went wrong, please try again."); opening the dialog again asks again (the failed
+  load is not remembered, §3).
 - **The Opportunity's page after a refused action** (Won, Lost, Reopen): it fetches the record
   again and keeps the message visible above it. If the record is gone (`404`), it shows only
   the not-found page (so the message is not shown twice: the not-found page itself says "The
-  requested item was not found."). **Where the message appears** (spec FR-024, US3-19): in one
+  requested item was not found."). *(Added 2026-12-23, before phase 3:)* while the record is
+  fetched again, **the old page stays visible** (no "Loading…" in its place). If that fetch
+  fails with a lost connection or a server error, the old page and the refusal message stay,
+  and "Something went wrong, please try again." is added below the refusal message; a `404`
+  shows only the not-found page. **If Mark as Won itself fails** with a lost connection or a
+  status of `500` or above, the message is shown at the top and the record is **not** fetched
+  again (nothing was refused, so there is nothing new to show). **Where the message appears** (spec FR-024, US3-19): in one
   message area at the top of the page, above the Opportunity's name, with `role="alert"`; it
   stays through the reload and is cleared when the user starts the next action on the page
   (Mark as Won, Mark as Lost, Reopen, Delete, Edit) or another page opens. Delete: after success, go to the

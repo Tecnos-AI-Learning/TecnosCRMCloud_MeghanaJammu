@@ -7,7 +7,8 @@ the row with SELECT ... FOR UPDATE and populate_existing (get_locked). This test
 request use a session whose snapshot AND identity map already hold the old, open row: without
 the locked fresh read the edit would be saved (200) on a Won Opportunity.
 
-Phase 3 adds the Won, Lost, reopen and move parts.
+Phase 3 (T043, added 2026-12-23) adds the Won, Lost and reopen parts at the end of this file,
+with the same setup and the same cleanup; phase 4 adds the move part.
 """
 
 from datetime import date
@@ -83,3 +84,123 @@ def test_edit_sees_a_close_committed_after_its_snapshot(
     db.rollback()  # new snapshot: MySQL REPEATABLE READ
     saved = db.get(Opportunity, opportunity.id)
     assert (saved.stage, saved.name) == ("Won", "Kept")
+
+
+# ===========================================================================
+# Won, Lost and reopen (phase 3, T043; research.md §9)
+#
+# The same older-snapshot setup and cleanup as the edit test above, in one helper:
+# 1. the first session reads the row (its snapshot and identity map hold the old state);
+# 2. another user changes the row in a second session and commits;
+# 3. the request runs on the FIRST session (get_db override);
+# 4. finally, also when the test fails: the first session is rolled back and closed (it may
+#    hold the row lock), and the get_db override that was there before (the client
+#    fixture's) is put back, not just removed.
+
+ALREADY_WON = {"error": {"code": "already_won", "message": "This Opportunity is already Won."}}
+ALREADY_LOST = {"error": {"code": "already_lost", "message": "This Opportunity is already Lost."}}
+ALREADY_OPEN = {"error": {"code": "already_open", "message": "This Opportunity is already open."}}
+COLLEAGUES_CLOSED_DATE = date(2026, 12, 1)
+
+
+def _request_on_an_older_session(
+    app, client, TestSession, opportunity, colleague_change, path, body, headers
+):
+    """Run steps 1-4 above; return (the stage the first session held, the response)."""
+    previous_override = app.dependency_overrides.get(get_db)  # the client fixture's
+    first = TestSession()
+    try:
+        held_stage = first.get(Opportunity, opportunity.id).stage
+
+        with TestSession() as second:
+            colleague_change(second.get(Opportunity, opportunity.id))
+            second.commit()
+
+        def _first_session():
+            yield first
+
+        app.dependency_overrides[get_db] = _first_session
+        response = client.post(path, json=body, headers=headers)
+    finally:
+        first.rollback()
+        first.close()
+        if previous_override is None:
+            app.dependency_overrides.pop(get_db, None)
+        else:
+            app.dependency_overrides[get_db] = previous_override
+
+    assert app.dependency_overrides.get(get_db) is previous_override is not None
+    return held_stage, response
+
+
+def _saved(db, opportunity):
+    db.rollback()  # new snapshot: MySQL REPEATABLE READ
+    return db.get(Opportunity, opportunity.id)
+
+
+def test_won_sees_a_won_committed_after_its_snapshot(
+    client, db, headers, make_opportunity, TestSession, web_app
+):
+    opportunity = make_opportunity(stage="Proposal", amount=100)
+
+    def colleague_marks_won(row):
+        row.stage = "Won"
+        row.closed_date = COLLEAGUES_CLOSED_DATE
+
+    held, response = _request_on_an_older_session(
+        web_app, client, TestSession, opportunity, colleague_marks_won,
+        f"/api/opportunities/{opportunity.id}/won", None, headers,
+    )
+    assert held == "Proposal"
+    assert response.status_code == 409, response.text
+    assert response.json() == ALREADY_WON
+    saved = _saved(db, opportunity)
+    assert (saved.stage, saved.closed_date) == ("Won", COLLEAGUES_CLOSED_DATE)  # unchanged
+
+
+def test_lost_sees_a_lost_committed_after_its_snapshot(
+    client, db, headers, make_opportunity, TestSession, web_app
+):
+    opportunity = make_opportunity(stage="Negotiation")
+
+    def colleague_marks_lost(row):
+        row.stage = "Lost"
+        row.closed_date = COLLEAGUES_CLOSED_DATE
+        row.lost_reason = "Price"
+        row.lost_note = "The colleague's note."
+
+    held, response = _request_on_an_older_session(
+        web_app, client, TestSession, opportunity, colleague_marks_lost,
+        f"/api/opportunities/{opportunity.id}/lost",
+        {"lost_reason": "Competitor", "lost_note": "My note."}, headers,
+    )
+    assert held == "Negotiation"
+    assert response.status_code == 409, response.text
+    assert response.json() == ALREADY_LOST
+    saved = _saved(db, opportunity)
+    assert (saved.stage, saved.closed_date, saved.lost_reason, saved.lost_note) == (
+        "Lost",
+        COLLEAGUES_CLOSED_DATE,
+        "Price",
+        "The colleague's note.",
+    )
+
+
+def test_reopen_sees_a_reopen_committed_after_its_snapshot(
+    client, db, headers, make_opportunity, TestSession, web_app
+):
+    opportunity = make_opportunity(stage="Won", amount=100, closed_date=COLLEAGUES_CLOSED_DATE)
+
+    def colleague_reopens(row):
+        row.stage = "Discovery"
+        row.closed_date = None
+
+    held, response = _request_on_an_older_session(
+        web_app, client, TestSession, opportunity, colleague_reopens,
+        f"/api/opportunities/{opportunity.id}/reopen", {"stage": "Proposal"}, headers,
+    )
+    assert held == "Won"
+    assert response.status_code == 409, response.text
+    assert response.json() == ALREADY_OPEN
+    saved = _saved(db, opportunity)
+    assert (saved.stage, saved.closed_date) == ("Discovery", None)  # stage unchanged

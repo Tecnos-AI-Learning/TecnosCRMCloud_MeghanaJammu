@@ -1,5 +1,6 @@
 """Opportunity shapes for the API (specs/003-opportunities/contracts/api.md "Objects", request
-bodies 24 and 27; research.md §2, §4, §8; data-model.md "Messages").
+bodies 24, 27, 31 and 32; research.md §2, §4, §8; data-model.md "Messages"). Mark as Won (30)
+has no body.
 
 Fields whose spec message must replace Pydantic's own text (name, account_id, stage,
 opened_stage, amount, expected_close_date) are declared with type Any and checked by a
@@ -83,6 +84,29 @@ class OpportunityUpdate(BaseModel):
         return value
 
 
+class OpportunityLost(BaseModel):
+    """POST /api/opportunities/{id}/lost (31). lost_reason is Any and checked in the service,
+    AFTER the state rules, so an already closed Opportunity gets the state message, not
+    "Choose a lost reason." (research.md §2). lost_note is `str | None` with the normal note
+    check (trim, empty -> None, at most 1,000): its length is a simple field rule (step 2).
+    A closed_date in the body is not a field here, so it is ignored (FR-013)."""
+
+    lost_reason: Any = None
+    lost_note: str | None = None
+
+    _lost_note = field_validator("lost_note")(fields.lost_note)
+
+
+class OpportunityReopen(BaseModel):
+    """POST /api/opportunities/{id}/reopen (32). stage must be an open stage; missing, null,
+    Won, Lost or unknown -> "Choose an open stage." (validate_default, so "missing" reaches
+    the check; FR-008, US3-7). A closed_date in the body is ignored (FR-013)."""
+
+    stage: Any = Field(default=None, validate_default=True)
+
+    _stage = _before("stage", fields.open_stage)
+
+
 class OpportunitySummary(BaseModel):
     """One row of the list (23) and, from phase 4, one board card (25).
 
@@ -104,7 +128,7 @@ class OpportunitySummary(BaseModel):
 
 
 class OpportunityOut(OpportunitySummary):
-    """The Opportunity object (24, 26, 27). Times in UTC with a Z, as AccountOut."""
+    """The Opportunity object (24, 26, 27, 30-32). Times in UTC with a Z, as AccountOut."""
 
     currency_code: str
     lost_reason: str | None

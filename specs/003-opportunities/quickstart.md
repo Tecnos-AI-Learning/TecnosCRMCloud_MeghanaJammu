@@ -248,6 +248,26 @@ end of this file.
   Reopen the focus is on the page's heading. With no amount, Mark as Won: the message is at the
   top of the page, still there after the page has reloaded, and gone after the next action
   (for example Mark as Lost, then Cancel).
+  *Added 2026-12-23, before phase 3 (research §14):*
+  - **While a request runs**: in DevTools → Network, set throttling to "Slow 3G". Mark as Lost
+    with a reason and press Confirm: until the answer, Confirm and Cancel are greyed out,
+    Escape does not close the dialog, and on the page Edit, Mark as Won, Mark as Lost and
+    Delete cannot be used. Likewise Mark as Won (after OK in the question), Reopen and Delete:
+    the page's buttons cannot be used until the answer. Set throttling back to "No throttling".
+  - **The page stays while it is fetched again**: on an open one with no amount choose Mark as
+    Won: the page does not turn into "Loading…"; the message appears and the page is shown
+    again. Then in DevTools → Network → right-click → "Block request URL", block
+    `*/api/opportunities/<id>` (the page's own address, not `/won`); Mark as Won again: the
+    refusal message stays, "Something went wrong, please try again." is added below it, and
+    the old page is still shown. Remove the block.
+  - **Mark as Won fails**: stop the backend, choose Mark as Won and OK: "Something went wrong,
+    please try again." at the top; the page stays as it was and is not fetched again. Start
+    the backend again.
+  - **The dialog's list cannot be loaded**: refresh the page, block
+    `*/api/choices/lost-reasons` in DevTools, choose Mark as Lost: the dialog shows "Something
+    went wrong, please try again." inside it. Cancel, remove the block, choose Mark as Lost
+    again: the reasons are there. The same on a closed one with Reopen and
+    `*/api/choices/stages` (refresh the page first, so the stages are not already loaded).
 - **M8 Two browsers (US2-13, US2-14, US3-13..21, SC-010)**: browser A and browser B (another
   user or a private window) on the same Opportunity:
   1. A's board shows it open; B marks it Won; A drags it to another open column: "This
