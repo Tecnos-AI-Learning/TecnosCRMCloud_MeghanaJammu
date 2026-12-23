@@ -57,31 +57,42 @@ export default function AccountsPage() {
         </p>
       )}
 
+      {/* Table box and data-label: on a phone each row is a card (003 research.md §16 (d)). */}
       {accounts && accounts.length > 0 && (
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>Account name</th>
-              <th>Industry</th>
-              <th>Phone</th>
-              <th>City</th>
-              <th>Owner</th>
-            </tr>
-          </thead>
-          <tbody>
-            {accounts.map((a) => (
-              <tr key={a.id}>
-                <td>
-                  <Link to={`/accounts/${a.id}`}>{a.name}</Link>
-                </td>
-                <td>{a.industry}</td>
-                <td>{a.phone}</td>
-                <td>{a.city}</td>
-                <td>{a.owner.full_name}</td>
+        <div className="table-box">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Account name</th>
+                <th>Industry</th>
+                <th>Phone</th>
+                <th>City</th>
+                <th>Owner</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {accounts.map((a) => (
+                <tr key={a.id}>
+                  <td data-label="Account name" className="cell-text">
+                    <Link to={`/accounts/${a.id}`}>{a.name}</Link>
+                  </td>
+                  <td data-label="Industry" className="cell-text">
+                    {a.industry}
+                  </td>
+                  <td data-label="Phone" className="cell-text">
+                    {a.phone}
+                  </td>
+                  <td data-label="City" className="cell-text">
+                    {a.city}
+                  </td>
+                  <td data-label="Owner" className="cell-text">
+                    {a.owner.full_name}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   )

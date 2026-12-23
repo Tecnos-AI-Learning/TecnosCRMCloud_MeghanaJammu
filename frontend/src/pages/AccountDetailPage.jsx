@@ -202,31 +202,40 @@ function AccountContacts({ accountId, onLoaded, onFailed }) {
       {!error && contacts === null && <p className="muted">Loading…</p>}
       {contacts && contacts.length === 0 && <p className="muted">No Contacts yet.</p>}
 
+      {/* Table box and data-label: on a phone each row is a card (003 research.md §16 (d)). */}
       {contacts && contacts.length > 0 && (
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Job title</th>
-              <th>Email</th>
-              <th>Phone</th>
-            </tr>
-          </thead>
-          <tbody>
-            {contacts.map((c) => (
-              <tr key={c.id}>
-                <td>
-                  <Link to={`/contacts/${c.id}`} state={{ fromAccountId: accountId }}>
-                    {contactFullName(c)}
-                  </Link>
-                </td>
-                <td>{c.job_title}</td>
-                <td>{c.email}</td>
-                <td>{c.phone}</td>
+        <div className="table-box">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Job title</th>
+                <th>Email</th>
+                <th>Phone</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {contacts.map((c) => (
+                <tr key={c.id}>
+                  <td data-label="Name" className="cell-text">
+                    <Link to={`/contacts/${c.id}`} state={{ fromAccountId: accountId }}>
+                      {contactFullName(c)}
+                    </Link>
+                  </td>
+                  <td data-label="Job title" className="cell-text">
+                    {c.job_title}
+                  </td>
+                  <td data-label="Email" className="cell-text">
+                    {c.email}
+                  </td>
+                  <td data-label="Phone" className="cell-text">
+                    {c.phone}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   )

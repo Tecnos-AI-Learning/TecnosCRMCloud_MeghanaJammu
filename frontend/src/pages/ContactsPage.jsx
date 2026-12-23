@@ -59,33 +59,46 @@ export default function ContactsPage() {
         </p>
       )}
 
+      {/* Table box and data-label: on a phone each row is a card (003 research.md §16 (d)). */}
       {contacts && contacts.length > 0 && (
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Account</th>
-              <th>Job title</th>
-              <th>Email</th>
-              <th>Phone</th>
-              <th>Owner</th>
-            </tr>
-          </thead>
-          <tbody>
-            {contacts.map((c) => (
-              <tr key={c.id}>
-                <td>
-                  <Link to={`/contacts/${c.id}`}>{contactFullName(c)}</Link>
-                </td>
-                <td>{c.account && <Link to={`/accounts/${c.account.id}`}>{c.account.name}</Link>}</td>
-                <td>{c.job_title}</td>
-                <td>{c.email}</td>
-                <td>{c.phone}</td>
-                <td>{c.owner.full_name}</td>
+        <div className="table-box">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Account</th>
+                <th>Job title</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Owner</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {contacts.map((c) => (
+                <tr key={c.id}>
+                  <td data-label="Name" className="cell-text">
+                    <Link to={`/contacts/${c.id}`}>{contactFullName(c)}</Link>
+                  </td>
+                  <td data-label="Account" className="cell-text">
+                    {c.account && <Link to={`/accounts/${c.account.id}`}>{c.account.name}</Link>}
+                  </td>
+                  <td data-label="Job title" className="cell-text">
+                    {c.job_title}
+                  </td>
+                  <td data-label="Email" className="cell-text">
+                    {c.email}
+                  </td>
+                  <td data-label="Phone" className="cell-text">
+                    {c.phone}
+                  </td>
+                  <td data-label="Owner" className="cell-text">
+                    {c.owner.full_name}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   )

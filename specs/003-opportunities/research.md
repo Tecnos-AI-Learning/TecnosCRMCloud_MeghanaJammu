@@ -726,7 +726,8 @@ search helper, the JST time formatter and the shared field rules
   `.search-box input`; the Lost and Reopen dialogs put their fields inside `.form-field`) and
   comes **after** the existing rules in `styles.css`. Today 001 / 002 have four smaller texts: `.field-hint`,
   `.form-hint` and `.field-error` (0.875rem = about 13 px) and `.badge` (0.8rem = 12 px). They
-  are raised to 14 px in **build step 7** (§17). New 003 text ("Overdue", "Closed in the last 30
+  are raised to 14 px in **build step 7** (§17; written as `14px`, see the phase 7 additions
+  below). New 003 text ("Overdue", "Closed in the last 30
   days", "Moving…", card details) is 14 px or more from the start.
   *Added 2026-12-23, before phase 4:* the root font is 15 px, so `0.875rem` is only about
   13 px. New board text is therefore written **in px (at least 14px) or as at least
@@ -748,6 +749,37 @@ search helper, the JST time formatter and the shared field rules
   area, the row below the header), not with a fixed 56 px offset, so it follows the header's
   real height. It lies above the board's sticky message area (`z-index: 2`), so that message
   never covers the open menu.
+- *Added 2026-12-23, before phase 7 (approved by the developer):*
+  - **(a) Long text without spaces never widens the page**, up to the longest allowed name
+    (Account name 255 characters, user full name 100, Contact first and last name 100 each,
+    email 254). Page headings (`h1`, `h2`) and messages (`.alert`) get
+    `overflow-wrap: anywhere`. **`.page-header` wraps at every width** (`flex-wrap: wrap` with a
+    gap, no longer only on a phone), so a long heading takes its own row and is not squeezed next
+    to the buttons. `.page-header` is shared with the 003 pages (board, list, Opportunity's page,
+    the Account's sections), which are checked again in phase 7.
+  - **(b) An empty value on a phone card shows "—"** after its label, like the record pages. CSS
+    only (`td:empty::after`), only inside `.table-box` and only on a phone; the tables on a
+    tablet and PC do not change. Because the rule is shared, it also applies to the empty cells
+    of the 003 tables on a phone (for example an Opportunity without an amount).
+  - **(c) The Home page text** becomes "This is Tecnos CRM Cloud. Use the menu to get started."
+    (was "…the menu on the left…"), because the menu can be hidden (US8) and is not on the left
+    on a phone. 001 FR-019 (a welcome that greets the user by name) is unchanged.
+  - **(d) The 001 and 002 table cells**: the `data-label` of each cell is the same as its column
+    heading. Users table: **Type, Status and the Edit cell get `cell-nowrap`**, so
+    "Administrator" never breaks in the middle; the Edit cell's label is **"Actions"** (the
+    heading's hidden text). In all 001 and 002 tables **every other cell gets `cell-text`**,
+    also phone numbers, because a long one must wrap on a phone card.
+  - **(e) `.table-box` gets `position: relative`**. The hidden "Actions" heading of the Users
+    table (`.visually-hidden`) and the hidden header row of a phone card table are
+    `position: absolute`; without a positioned table box they can sit outside the scrolling box
+    and make the whole page scroll sideways at 768 px.
+  - **Text sizes (T082)**: `.field-hint`, `.form-hint`, `.field-error` and `.badge` are written
+    as `14px` (not `0.875rem`, which is about 13 px with the 15 px root font).
+  - **Found in T083 (phase 7)**: like `.page-header`, the button rows `.header-actions`,
+    `.form-actions` and `.search-box` now wrap at every width (before: only on a phone). Today
+    they fit at 768 px with the menu shown (the Opportunity's four buttons need about 390 of
+    about 480 px), so nothing changes on screen; with larger browser text they wrap instead of
+    widening the page.
 - **Order of work**: the new 003 screens are built this way from the start (build steps 2, 4,
   6); the shared phone rules (cards inside a table box, the temporary one-column layout,
   wrapping, smaller page padding, 16 px fields) in step 2; the header in step 6 (with the menu

@@ -234,19 +234,23 @@ a:hover {
   resize: vertical;
 }
 
+/* 14px, written in px: the root font is 15 px, so 0.875rem would be only about 13 px (003
+   FR-038, research.md §16). Also .form-hint and .badge below. */
 .field-hint {
   margin: 0.3rem 0 0;
-  font-size: 0.875rem;
+  font-size: 14px;
 }
 
 .field-error {
   margin: 0.3rem 0 0;
-  font-size: 0.875rem;
+  font-size: 14px;
   color: var(--color-error);
 }
 
+/* The button rows wrap at every width instead of pushing the page wider (003 research.md §16). */
 .form-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   margin-top: 1.25rem;
 }
@@ -331,10 +335,15 @@ a:hover {
   font-weight: 600;
 }
 
+/* Wraps at every width: a heading longer than the row takes its own row, with the buttons
+   below it, instead of being squeezed next to them (003 research.md §16 (a)). Shared by the
+   001, 002 and 003 pages. */
 .page-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 0.5rem 1rem;
   margin-bottom: 1rem;
 }
 
@@ -346,6 +355,7 @@ a:hover {
 /* Search box above a list (002). */
 .search-box {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   max-width: 560px;
   margin-bottom: 1rem;
@@ -384,6 +394,7 @@ a:hover {
 
 .header-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
@@ -419,14 +430,14 @@ a:hover {
 
 .form-hint {
   margin: -0.25rem 0 1rem;
-  font-size: 0.875rem;
+  font-size: 14px;
 }
 
 .badge {
   display: inline-block;
   padding: 0.1rem 0.55rem;
   border-radius: 999px;
-  font-size: 0.8rem;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -485,14 +496,26 @@ a:hover {
 
 /* ---- Shared list and page rules for phone, tablet and PC (003, research.md §16) ---- */
 
-/* A table sits in a box: a table that is still too wide scrolls inside it, never the page. */
+/* Long text without spaces (up to the longest allowed name) never widens the page: page
+   headings and messages wrap anywhere if they must (003 research.md §16 (a)). */
+h1,
+h2,
+.alert {
+  overflow-wrap: anywhere;
+}
+
+/* A table sits in a box: a table that is still too wide scrolls inside it, never the page.
+   position: relative keeps absolutely positioned hidden text (the Users table's "Actions"
+   heading, the phone cards' header row) inside the scrolling box; without it that text could
+   make the whole page scroll sideways at 768 px (research.md §16 (e)). */
 .table-box {
+  position: relative;
   overflow-x: auto;
   margin-bottom: 1rem;
 }
 
-/* Long names and emails wrap ... Only inside a table box: the 001 and 002 tables get a table
-   box in 003 build step 7 and do not change before then. */
+/* Long names and emails wrap ... Only inside a table box: every 001, 002 and 003 list table
+   sits in one (the 001 and 002 tables since 003 phase 7). */
 .table-box .data-table td {
   overflow-wrap: anywhere;
 }
@@ -876,17 +899,7 @@ h1[tabindex="-1"]:focus {
     padding: 1rem 0.75rem;
   }
 
-  /* Wrapping: the page header and the button rows never push the page wider. */
-  .page-header,
-  .header-actions,
-  .form-actions,
-  .search-box {
-    flex-wrap: wrap;
-  }
-
-  .page-header {
-    gap: 0.5rem;
-  }
+  /* (The page header and the button rows wrap at every width: rules above, 003 phase 7.) */
 
   /* Record pages: label above value, one column. */
   .detail-grid {
@@ -899,8 +912,8 @@ h1[tabindex="-1"]:focus {
   }
 
   /* Lists: every row of a table INSIDE A TABLE BOX becomes a card, each cell labelled from
-     its data-label. Only `.table-box .data-table`: the 001 and 002 tables get data-label and
-     a table box in 003 build step 7 and keep their normal table look until then. */
+     its data-label. Only `.table-box .data-table`: every 001, 002 and 003 list table sits in
+     a table box with a data-label on each cell (the 001 and 002 tables since 003 phase 7). */
   /* td is not in this list: it is a flex row (below). */
   .table-box .data-table,
   .table-box .data-table tbody,
@@ -951,6 +964,13 @@ h1[tabindex="-1"]:focus {
     flex: 0 0 7rem;
     white-space: normal;
     font-weight: 600;
+    color: var(--color-text-muted);
+  }
+
+  /* An empty value shows "—" after its label, like the record pages (research.md §16 (b)).
+     Phone cards only: the tables on a tablet and PC keep empty cells empty. */
+  .table-box .data-table td:empty::after {
+    content: "—";
     color: var(--color-text-muted);
   }
 

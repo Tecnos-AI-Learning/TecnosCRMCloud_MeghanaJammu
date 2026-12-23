@@ -433,6 +433,22 @@ end of this file.
   - **(f) Same page or not**: on an Opportunity's page (`/opportunities/5`), open the menu and
     choose "Opportunities": the board opens (a page change). On the board, open the menu and
     choose "Opportunities": the menu closes and the focus is on the menu button.
+  *Added 2026-12-23, before phase 7 (research §16 (a)–(e)):* test data first: an Account and a
+  Contact with long names (with spaces), an Account whose name is one long word without spaces
+  (up to 255 characters), a Contact with a long email (up to 254 characters) and an Account with
+  only a name (every other field empty).
+  - **(a) Long text without spaces**: open the Account with the name without spaces, its edit
+    form, the Accounts list and a Contact linked to it: no sideways page scroll; the heading
+    wraps inside the page and takes its own row, with Edit and Delete below it, not squeezed
+    next to them; a message (`.alert`) with that name also wraps.
+  - **(b) Empty values**: in the Accounts list, the card of the Account with only a name shows
+    "Industry —", "Phone —", "City —"; the same for an empty Job title, Email, Phone or Account
+    on the Contacts cards, and an empty Job title, Email or Phone in the Account's Contacts
+    section.
+  - **(c) Home**: the text reads "This is Tecnos CRM Cloud. Use the menu to get started."
+  - **(d) Users cards**: labels "Full name", "Email", "Type", "Status", "Actions"; the Edit link
+    is on the "Actions" line; a long phone number on an Account or Contact card wraps inside the
+    card.
 - **M14 Tablet 768 px and PC 1280 px (US9-1, US9-6, FR-038, SC-011)**: open the same pages at
   768 px and 1280 px: no sideways page scroll; long names and emails in tables wrap (use an
   Account and a Contact with long names and a long email); amounts and dates in the
@@ -443,6 +459,17 @@ end of this file.
   window narrower than 1280 px, for example 1100 px) the board's columns may scroll sideways inside the board, while
   the header, the menu button, "All" / "My Opportunities" and the link to the list stay in
   place. 768 px is the narrowest tablet width: the menu is shown (not the phone overlay).
+  *Added 2026-12-23, before phase 7 (research §16 (a)–(e)), with the test data of M13:*
+  - **(a)** the pages of the Account and Contact with long names, and of the name without
+    spaces: no sideways page scroll; a heading longer than the row takes its own row, the
+    buttons below it. The board, the Opportunities list, an Opportunity's page (four buttons)
+    and the Account's two sections still look as before (`.page-header` is shared).
+  - **(b)** the tables on tablet and PC show empty cells empty (no "—"), as before.
+  - **(d)** Users table at 768 px with the menu shown: "Administrator", "Standard User",
+    "Active" / "Inactive" and "Edit" never break in the middle; if the table is too wide it
+    scrolls inside its own box.
+  - **(e)** Users page at 768 px with the menu shown: the page itself never scrolls sideways
+    (the hidden "Actions" heading stays inside the table box); only the table box may.
 - **M15 Touch screen (US9-7)**: the normal check uses **touch emulation** in the browser's device
   mode (DevTools device toolbar, a phone or tablet preset, which sends touch events): move a card
   with "Move to" by touch: same result as on the PC. A real phone or tablet is **optional**: it
