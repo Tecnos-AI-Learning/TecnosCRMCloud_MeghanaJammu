@@ -13,6 +13,10 @@ import HomePage from './pages/HomePage.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import MyPasswordPage from './pages/MyPasswordPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
+import OpportunitiesPage from './pages/OpportunitiesPage.jsx'
+import OpportunityBoardPage from './pages/OpportunityBoardPage.jsx'
+import OpportunityDetailPage from './pages/OpportunityDetailPage.jsx'
+import OpportunityFormPage from './pages/OpportunityFormPage.jsx'
 import UserFormPage from './pages/UserFormPage.jsx'
 import UsersPage from './pages/UsersPage.jsx'
 
@@ -41,6 +45,14 @@ export default function App() {
             <Route path="contacts/new" element={<ContactFormPage />} />
             <Route path="contacts/:id" element={<ContactDetailPage />} />
             <Route path="contacts/:id/edit" element={<ContactFormPage />} />
+            {/* 003: Opportunities, every logged-in user (the API asks the permission check).
+                /opportunities is the board (phase 4); the board and the list link to each
+                other. */}
+            <Route path="opportunities" element={<OpportunityBoardPage />} />
+            <Route path="opportunities/list" element={<OpportunitiesPage />} />
+            <Route path="opportunities/new" element={<OpportunityFormPage />} />
+            <Route path="opportunities/:id" element={<OpportunityDetailPage />} />
+            <Route path="opportunities/:id/edit" element={<OpportunityFormPage />} />
             {/* US5: administrators only (FR-013) */}
             <Route
               path="users"

@@ -1,0 +1,343 @@
+// An Opportunity's page (/opportunities/:id; 003 US1-11, US3-1..US3-7, US3-19, US4-1, US4-2,
+// FR-002, FR-004, FR-016..FR-019, FR-024; research.md §14): every field, the Account (a link,
+// or "Account not available" without a link when the user may not see it), the probability of
+// its stage, "Overdue" when overdue, the owner's full name and when it was created and last
+// changed, in Japan time.
+// - Actions: Edit; an open one offers "Mark as Won" (window.confirm, then POST …/won) and
+//   "Mark as Lost" (the shared LostDialog); a closed one offers "Reopen" (the shared
+//   ReopenDialog) instead; Delete ("Delete <name>?").
+// - While a Won, Lost, Reopen or Delete request runs (and while the record is fetched again
+//   after a refusal), the page's action buttons cannot be used.
+// - The message area at the top (role="alert", above the name) shows a refused or failed
+//   action. It stays through the new fetch and is cleared when the next action starts (Edit,
+//   Mark as Won, Mark as Lost, Reopen, Delete) or another page opens.
+// - After a refusal (403, or 409 such as already_won or amount_required_for_won) the record
+//   is fetched again while the old page stays visible; if that fetch fails (lost connection,
+//   server error) the old page and the message stay, and the fetch's message is added. A 404,
+//   of the action or of that fetch, shows only the not-found page (deleted by someone else).
+// - A lost connection or a status of 500 or above on Mark as Won: the message is shown and the
+//   record is not fetched again. (In the dialogs these keep the dialog open; see ActionDialog.)
+// - Focus: Cancel / Escape in a dialog -> back on the button that opened it; after a success
+//   or a new fetch -> the page heading. Also the page heading (phase 8 review, research §14)
+//   when Mark as Won fails with a lost connection or a status of 500 or above, and when Delete
+//   fails with anything except 404.
+// - Delete goes to /opportunities, or back to the Account's page when the router state has
+//   { fromAccountId } (set by the Account's section, T072). The "board" links go to
+//   /opportunities, the board.
+
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { api } from '../api.js'
+import LostDialog from '../components/LostDialog.jsx'
+import RecordNotFound from '../components/RecordNotFound.jsx'
+import ReopenDialog from '../components/ReopenDialog.jsx'
+import { formatDate, formatDateTime } from '../dates.js'
+import { formatYen } from '../money.js'
+
+// A record id is a positive whole number: /opportunities/abc is not an Opportunity.
+const ID_PATTERN = /^[1-9][0-9]*$/
+
+// A refusal after which the record is fetched again (someone else may have changed it).
+const REFUSALS_THAT_RELOAD = new Set([403, 409])
+
+function NotFound() {
+  return <RecordNotFound backTo="/opportunities" backLabel="Opportunities" />
+}
+
+export default function OpportunityDetailPage() {
+  const { id } = useParams()
+  if (!ID_PATTERN.test(id)) return <NotFound />
+  // key: a different id gives a fresh page.
+  return <OpportunityDetail key={id} id={id} />
+}
+
+function OpportunityDetail({ id }) {
+  const location = useLocation()
+  const fromAccountId = location.state?.fromAccountId
+  const back = fromAccountId
+    ? { to: `/accounts/${fromAccountId}`, label: '← Back to the Account' }
+    : { to: '/opportunities', label: '← Back to Opportunities' }
+
+  const navigate = useNavigate()
+  const [opportunity, setOpportunity] = useState(null)
+  const [loadError, setLoadError] = useState(null)
+  const [notFound, setNotFound] = useState(false)
+  const [messages, setMessages] = useState([]) // the top message area
+  const [busy, setBusy] = useState(false)
+  const [dialog, setDialog] = useState(null) // null, 'lost' or 'reopen'
+  const mounted = useRef(true)
+  const headingRef = useRef(null)
+  const lostButtonRef = useRef(null)
+  const reopenButtonRef = useRef(null)
+
+  useEffect(() => {
+    mounted.current = true
+    let cancelled = false
+    api
+      .get(`/opportunities/${id}`)
+      .then((o) => {
+        if (!cancelled) setOpportunity(o)
+      })
+      .catch((err) => {
+        if (cancelled) return
+        if (err.status === 404) setNotFound(true)
+        else setLoadError(err.message)
+      })
+    return () => {
+      cancelled = true
+      mounted.current = false
+    }
+  }, [id])
+
+  function focusHeading() {
+    headingRef.current?.focus()
+  }
+
+  // A new action on the page clears the last message.
+  function startAction() {
+    setMessages([])
+  }
+
+  // After an action succeeded: show the saved Opportunity from the answer.
+  function showSaved(saved) {
+    setOpportunity(saved)
+    setBusy(false)
+    focusHeading()
+  }
+
+  // After an action failed (Won, or a dialog that closed with an error). The page stays busy
+  // until the end, so nothing can be started on an old state.
+  async function handleFailure(err) {
+    if (err.status === 404) {
+      setNotFound(true) // deleted by someone else: only the not-found page (US3-19)
+      return
+    }
+    setMessages([err.message])
+    if (REFUSALS_THAT_RELOAD.has(err.status)) {
+      // The old page stays visible while the record is fetched again.
+      try {
+        const fresh = await api.get(`/opportunities/${id}`)
+        if (mounted.current) setOpportunity(fresh)
+      } catch (fetchErr) {
+        if (!mounted.current) return
+        if (fetchErr.status === 404) {
+          setNotFound(true)
+          return
+        }
+        // The old page and the refusal message stay; the fetch's message is added.
+        setMessages((current) => [...current, fetchErr.message])
+      }
+      if (!mounted.current) return
+      setBusy(false)
+      focusHeading()
+      return
+    }
+    // A lost connection, a status of 500 or above, or anything else: nothing was refused,
+    // so nothing new to fetch.
+    setBusy(false)
+    focusHeading()
+  }
+
+  async function handleWon() {
+    startAction()
+    if (!window.confirm('Mark this Opportunity as Won?')) return // FR-016; Cancel: nothing
+    setBusy(true)
+    try {
+      showSaved(await api.post(`/opportunities/${opportunity.id}/won`))
+    } catch (err) {
+      await handleFailure(err)
+    }
+  }
+
+  function openDialog(name) {
+    startAction()
+    setDialog(name)
+  }
+
+  // The request of a dialog. The page is busy while it runs; when the dialog stays open after
+  // a failure (422, lost connection, 500 or above) the page is usable again behind it.
+  function dialogRequest(action) {
+    return async (body) => {
+      setBusy(true)
+      try {
+        return await api.post(`/opportunities/${opportunity.id}/${action}`, body)
+      } catch (err) {
+        setBusy(false)
+        throw err
+      }
+    }
+  }
+
+  // The dialog closed: saved, refused (403, 404, 409) or cancelled.
+  function handleDialogClose({ result, error }) {
+    setDialog(null)
+    if (result) {
+      showSaved(result)
+    } else if (error) {
+      setBusy(true)
+      handleFailure(error)
+    }
+    // Cancelled: the dialog put the focus back on the button that opened it.
+  }
+
+  async function handleDelete() {
+    startAction()
+    if (!window.confirm(`Delete ${opportunity.name}?`)) return // FR-004
+    setBusy(true)
+    try {
+      await api.del(`/opportunities/${opportunity.id}`)
+      navigate(fromAccountId ? `/accounts/${fromAccountId}` : '/opportunities')
+    } catch (err) {
+      if (err.status === 404) {
+        setNotFound(true) // deleted by someone else in the meantime (US4-7)
+      } else {
+        setMessages([err.message]) // e.g. 403 from the central permission check
+        setBusy(false)
+        focusHeading()
+      }
+    }
+  }
+
+  if (notFound) return <NotFound />
+
+  if (!opportunity) {
+    return (
+      <section>
+        <p>
+          <Link to={back.to}>{back.label}</Link>
+        </p>
+        {loadError ? (
+          <p className="alert alert-error">{loadError}</p>
+        ) : (
+          <p className="muted">Loading…</p>
+        )}
+      </section>
+    )
+  }
+
+  const o = opportunity
+  return (
+    <section>
+      <p>
+        <Link to={back.to}>{back.label}</Link>
+      </p>
+
+      {messages.length > 0 && (
+        <div className="alert alert-error top-message" role="alert">
+          {messages.map((text, i) => (
+            <p key={i} className="alert-line">
+              {text}
+            </p>
+          ))}
+        </div>
+      )}
+
+      <div className="page-header">
+        <h1 ref={headingRef} tabIndex={-1}>
+          {o.name}
+        </h1>
+        <div className="header-actions">
+          <Link
+            to={`/opportunities/${o.id}/edit`}
+            className="btn btn-primary"
+            aria-disabled={busy || undefined}
+            onClick={(event) => {
+              if (busy) event.preventDefault()
+              else startAction()
+            }}
+          >
+            Edit
+          </Link>
+          {o.is_closed ? (
+            <button type="button" className="btn" ref={reopenButtonRef}
+              onClick={() => openDialog('reopen')} disabled={busy}>
+              Reopen
+            </button>
+          ) : (
+            <>
+              <button type="button" className="btn" onClick={handleWon} disabled={busy}>
+                Mark as Won
+              </button>
+              <button type="button" className="btn" ref={lostButtonRef}
+                onClick={() => openDialog('lost')} disabled={busy}>
+                Mark as Lost
+              </button>
+            </>
+          )}
+          <button type="button" className="btn btn-danger" onClick={handleDelete} disabled={busy}>
+            Delete
+          </button>
+        </div>
+      </div>
+
+      <div className="card">
+        <dl className="detail-grid">
+          <Detail
+            label="Account"
+            value={
+              o.account ? (
+                <Link to={`/accounts/${o.account.id}`}>{o.account.name}</Link>
+              ) : (
+                'Account not available'
+              )
+            }
+          />
+          <Detail label="Stage" value={o.stage} />
+          <Detail label="Probability" value={`${o.probability}%`} />
+          <Detail label="Amount" value={o.amount === null ? null : formatYen(o.amount)} />
+          <Detail
+            label="Expected close date"
+            value={
+              <>
+                {formatDate(o.expected_close_date)}
+                {o.is_overdue && <span className="overdue-mark">Overdue</span>}
+              </>
+            }
+          />
+          <Detail label="Closed date" value={formatDate(o.closed_date)} />
+          {o.stage === 'Lost' && (
+            <>
+              <Detail label="Lost reason" value={o.lost_reason} />
+              <Detail
+                label="Note"
+                value={o.lost_note && <span className="pre-wrap">{o.lost_note}</span>}
+              />
+            </>
+          )}
+          <Detail
+            label="Description"
+            value={o.description && <span className="pre-wrap">{o.description}</span>}
+          />
+          <Detail label="Owner" value={o.owner.full_name} />
+          <Detail label="Created" value={formatDateTime(o.created_at)} />
+          <Detail label="Last changed" value={formatDateTime(o.updated_at)} />
+        </dl>
+      </div>
+
+      {dialog === 'lost' && (
+        <LostDialog
+          onConfirm={dialogRequest('lost')}
+          onClose={handleDialogClose}
+          returnFocus={lostButtonRef.current}
+        />
+      )}
+      {dialog === 'reopen' && (
+        <ReopenDialog
+          closedStage={o.stage}
+          onConfirm={dialogRequest('reopen')}
+          onClose={handleDialogClose}
+          returnFocus={reopenButtonRef.current}
+        />
+      )}
+    </section>
+  )
+}
+
+function Detail({ label, value }) {
+  return (
+    <>
+      <dt>{label}</dt>
+      <dd>{value || <span className="muted">—</span>}</dd>
+    </>
+  )
+}

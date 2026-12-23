@@ -38,37 +38,47 @@ export default function UsersPage() {
       {error && <p className="alert alert-error">{error}</p>}
       {!error && users === null && <p className="muted">Loading…</p>}
 
+      {/* Table box and data-label: on a phone each row is a card (003 research.md §16 (d)).
+          Type, Status and Edit never break in the middle ("Administrator"). */}
       {users && (
-        <table className="data-table">
-          <thead>
-            <tr>
-              <th>Full name</th>
-              <th>Email</th>
-              <th>Type</th>
-              <th>Status</th>
-              <th>
-                <span className="visually-hidden">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {users.map((u) => (
-              <tr key={u.id} className={u.is_active ? undefined : 'row-inactive'}>
-                <td>{u.full_name}</td>
-                <td>{u.email}</td>
-                <td>{userTypeLabel(u.user_type)}</td>
-                <td>
-                  <span className={u.is_active ? 'badge badge-active' : 'badge badge-inactive'}>
-                    {statusLabel(u.is_active)}
-                  </span>
-                </td>
-                <td>
-                  <Link to={`/users/${u.id}`}>Edit</Link>
-                </td>
+        <div className="table-box">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Full name</th>
+                <th>Email</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>
+                  <span className="visually-hidden">Actions</span>
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {users.map((u) => (
+                <tr key={u.id} className={u.is_active ? undefined : 'row-inactive'}>
+                  <td data-label="Full name" className="cell-text">
+                    {u.full_name}
+                  </td>
+                  <td data-label="Email" className="cell-text">
+                    {u.email}
+                  </td>
+                  <td data-label="Type" className="cell-nowrap">
+                    {userTypeLabel(u.user_type)}
+                  </td>
+                  <td data-label="Status" className="cell-nowrap">
+                    <span className={u.is_active ? 'badge badge-active' : 'badge badge-inactive'}>
+                      {statusLabel(u.is_active)}
+                    </span>
+                  </td>
+                  <td data-label="Actions" className="cell-nowrap">
+                    <Link to={`/users/${u.id}`}>Edit</Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   )

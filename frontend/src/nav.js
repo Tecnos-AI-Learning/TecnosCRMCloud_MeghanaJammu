@@ -8,6 +8,9 @@ const nav = [
   // Home uses `end`).
   { label: 'Accounts', path: '/accounts', adminOnly: false },
   { label: 'Contacts', path: '/contacts', adminOnly: false },
+  // 003: marked as current on every /opportunities/... page (the board, the list, a page, the
+  // form).
+  { label: 'Opportunities', path: '/opportunities', adminOnly: false },
   { label: 'Users', path: '/users', adminOnly: true },
   { label: 'My Password', path: '/my-password', adminOnly: false },
 ]

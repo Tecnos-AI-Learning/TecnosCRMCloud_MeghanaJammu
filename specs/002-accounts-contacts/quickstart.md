@@ -72,10 +72,8 @@ the scenario number in [spec.md](./spec.md).
 
 ## Manual browser checks
 
-- **M1 Sidebar (replaces the sidebar part of 001's M4)**: as a standard user the sidebar shows
-  Home, Accounts, Contacts, My Password; as an administrator Home, Accounts, Contacts, Users, My
-  Password. On any `/accounts/...` page "Accounts" is marked as current; on `/contacts/...`
-  pages "Contacts" is. Log out and open `/accounts`: you are sent to Login.
+- **M1 Sidebar**: *(2026-12-23)* replaced by 003 quickstart M1, which checks the whole sidebar
+  (with "Opportunities") and that "Accounts" and "Contacts" are marked as current on their pages.
 - **M2 Accounts**: create an Account with only a name; then one with every field. Save with an
   empty name: "Account name is required." next to the name. Type the website `example.com`:
   it is saved as `https://example.com` and opens in a new tab. Type `javascript:alert(1)`: it
@@ -97,6 +95,8 @@ the scenario number in [spec.md](./spec.md).
   Delete again but cancel: nothing changes. Delete an Account with 2 Contacts: the confirmation
   says 2 Contacts will lose their Account; after confirming, both Contacts are still in the
   Contacts list with an empty Account.
+  *(2026-12-23, from 003)* An Account with Opportunities cannot be deleted: see 003 quickstart
+  M10.
 - **M6 Owner**: on an Account you created, change the owner to another active user: the new
   owner's name is shown. The owner drop-down lists only active users and shows no emails.
   Then, as an administrator, deactivate a user who owns an Account. Open that Account's edit

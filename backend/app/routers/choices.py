@@ -1,7 +1,9 @@
-"""Small lists for the drop-downs (contracts/api.md endpoints 20, 21, 22; research.md §2-§4).
+"""Small lists for the drop-downs (contracts/api.md endpoints 20, 21, 22; research.md §2-§4;
+003 endpoints 33 and 34).
 
 Every route needs a login (router-level get_current_user). Every list of records goes
-through permissions.visible_records before it is sorted.
+through permissions.visible_records before it is sorted. The fixed lists (industries,
+stages, lost reasons) are not records: login only, no permission function.
 """
 
 from fastapi import APIRouter, Depends
@@ -12,8 +14,9 @@ from app import permissions
 from app.database import get_db
 from app.deps import get_current_user
 from app.models.account import INDUSTRIES, Account
+from app.models.opportunity import LOST_REASONS, STAGES
 from app.models.user import User
-from app.schemas.choices import AccountChoice, OwnerChoice
+from app.schemas.choices import AccountChoice, OwnerChoice, StageChoice
 
 router = APIRouter(prefix="/choices", dependencies=[Depends(get_current_user)])
 
@@ -49,3 +52,19 @@ def owner_choices(
 def industry_choices() -> list[str]:
     """22: the fixed industry list in the spec's order (FR-022). Login only."""
     return list(INDUSTRIES)
+
+
+@router.get("/stages", response_model=list[StageChoice])
+def stage_choices() -> list[StageChoice]:
+    """33: the six stages in stage order, with probability and open / closed (003 FR-007).
+    Login only, like 22."""
+    return [
+        StageChoice(name=stage.name, probability=stage.probability, is_closed=stage.is_closed)
+        for stage in STAGES
+    ]
+
+
+@router.get("/lost-reasons", response_model=list[str])
+def lost_reason_choices() -> list[str]:
+    """34: the six lost reasons in the spec's order (003 FR-017). Login only, like 22."""
+    return list(LOST_REASONS)

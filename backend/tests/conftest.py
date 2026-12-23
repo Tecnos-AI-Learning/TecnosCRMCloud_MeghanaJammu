@@ -5,18 +5,18 @@ database (spec FR-027). Tests that use the database get freshly emptied tables.
 """
 
 import itertools
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, insert
+from sqlalchemy import create_engine, false, insert
 from sqlalchemy.orm import sessionmaker
 
 from app import clock as app_clock
-from app import security
+from app import permissions, security
 from app.config import ConfigError, get_settings
 from app.database import get_db
-from app.models import USER_TYPE_STANDARD, Account, Base, Contact, User
+from app.models import USER_TYPE_STANDARD, Account, Base, Contact, Opportunity, User
 from tests.db_guard import check_test_database
 
 
@@ -162,6 +162,41 @@ def make_contact(db, make_user):
 
 
 @pytest.fixture
+def make_opportunity(db, make_user, make_account):
+    """Create and save an Opportunity: make_opportunity(owner=None, account=None, name=..., ...).
+
+    The owner defaults to a new user and the Account to a new Account. Defaults: name
+    "Test Opportunity <n>", stage "New", expected close date 2027-01-20, currency "JPY".
+    Every value is saved exactly as given, without the field rules, so tests can create
+    Won and Lost ones directly, with closed_date, lost_reason and lost_note (003 T010,
+    research.md §17). The default expected close date becomes overdue after 2027-01-20:
+    tests that check is_overdue use the `clock` fixture or dates counted from
+    clock.today_jst(), never the PC's real date.
+    """
+    counter = itertools.count(1)
+
+    def _make_opportunity(
+        owner: User | None = None, account: Account | None = None, **fields
+    ) -> Opportunity:
+        n = next(counter)
+        fields.setdefault("name", f"Test Opportunity {n}")
+        fields.setdefault("stage", "New")
+        fields.setdefault("expected_close_date", date(2027, 1, 20))
+        fields.setdefault("currency_code", "JPY")
+        opportunity = Opportunity(
+            owner_id=(owner or make_user()).id,
+            account_id=(account or make_account()).id,
+            **fields,
+        )
+        db.add(opportunity)
+        db.commit()
+        db.refresh(opportunity)
+        return opportunity
+
+    return _make_opportunity
+
+
+@pytest.fixture
 def bulk_insert(db):
     """bulk_insert(Model, rows): insert many rows with ONE insert statement, then commit
     (used by the SC-002 timing test). Each row is a dict of column values."""
@@ -202,3 +237,84 @@ def clock(monkeypatch):
     fake = FakeClock(datetime(2026, 12, 21, 9, 0, 0, tzinfo=timezone.utc))
     monkeypatch.setattr(app_clock, "utcnow", fake)
     return fake
+
+
+# ---------------------------------------------------------------------------
+# Shared permission helpers (moved unchanged from test_record_permissions.py in 003 T011,
+# research.md §17), so every test file can make the central permission check record its
+# calls, refuse an action or hide records.
+#
+# The module functions permissions.can / require / visible_records are replaced
+# (monkeypatch). This works because the app calls them through the module
+# (`permissions.require(...)`).
+
+REAL_CAN = permissions.can
+REAL_REQUIRE = permissions.require
+REAL_VISIBLE_RECORDS = permissions.visible_records
+
+# The id column of each object type, for hide(type, ids).
+ID_COLUMNS = {
+    "account": Account.id,
+    "contact": Contact.id,
+    "user": User.id,
+    "opportunity": Opportunity.id,
+}
+
+
+@pytest.fixture
+def spy(monkeypatch):
+    """Record every call as (function, action, object_type); visible_records has no
+    action, so it is recorded as ("visible_records", None, object_type)."""
+    calls = []
+
+    def can(user, action, object_type, record=None):
+        calls.append(("can", action, object_type))
+        return REAL_CAN(user, action, object_type, record)
+
+    def require(user, action, object_type, record=None):
+        calls.append(("require", action, object_type))
+        return REAL_REQUIRE(user, action, object_type, record)
+
+    def visible_records(user, object_type, query):
+        calls.append(("visible_records", None, object_type))
+        return REAL_VISIBLE_RECORDS(user, object_type, query)
+
+    monkeypatch.setattr(permissions, "can", can)
+    monkeypatch.setattr(permissions, "require", require)
+    monkeypatch.setattr(permissions, "visible_records", visible_records)
+    return calls
+
+
+@pytest.fixture
+def refuse(monkeypatch):
+    """refuse(object_type, action=None): permissions.can says no for that type (and action,
+    if given). The real require() asks can(), so it refuses too."""
+
+    def _refuse(object_type, action=None):
+        def can(user, act, obj_type, record=None):
+            if obj_type == object_type and (action is None or act == action):
+                return False
+            return REAL_CAN(user, act, obj_type, record)
+
+        monkeypatch.setattr(permissions, "can", can)
+
+    return _refuse
+
+
+@pytest.fixture
+def hide(monkeypatch):
+    """hide(object_type, ids=None): visible_records hides every record of that type, or
+    only the given ids."""
+
+    def _hide(object_type, ids=None):
+        def visible_records(user, obj_type, query):
+            query = REAL_VISIBLE_RECORDS(user, obj_type, query)
+            if obj_type != object_type:
+                return query
+            if ids is None:
+                return query.where(false())
+            return query.where(ID_COLUMNS[object_type].not_in(ids))
+
+        monkeypatch.setattr(permissions, "visible_records", visible_records)
+
+    return _hide

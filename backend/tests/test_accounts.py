@@ -2,11 +2,16 @@
 contracts/api.md endpoints 10-14)."""
 
 import re
+from datetime import date
 
+import pymysql
 import pytest
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 
-from app.models import Account
+from app.models import Account, Contact, Opportunity
+from app.models.opportunity import ACCOUNT_FK_NAME
+from app.services import account_service
 
 API_TIME = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 VALIDATION = "validation_error"
@@ -325,3 +330,199 @@ def test_deleted_account_is_not_found(client, db, headers, make_account, method)
     assert response.status_code == 404
     assert response.json() == NOT_FOUND
     assert _count(db) == 0
+
+
+# ---------------------------------------------------------------------------
+# An Account with Opportunities cannot be deleted (003 FR-015, US4-3..US4-6, US4-8, SC-007;
+# research.md §10; phase 2, T022). The 002 delete tests above stay: their Accounts have no
+# Opportunities.
+
+HAS_OPPORTUNITIES = {
+    "error": {
+        "code": "account_has_opportunities",
+        "message": (
+            "This Account has Opportunities. Delete them or move them to another Account first."
+        ),
+    }
+}
+
+
+def _account_with_contact_and_opportunities(make_account, make_contact, make_opportunity):
+    account = make_account(name="Kobe Steel Works")
+    contact = make_contact(account=account)
+    open_one = make_opportunity(account=account, stage="Proposal", name="Open one")
+    closed_one = make_opportunity(
+        account=account, stage="Won", amount=5, closed_date=date(2026, 12, 1), name="Won one"
+    )
+    return account, contact, [open_one, closed_one]
+
+
+def _snapshot(db, account, contact, opportunities):
+    """What the refused delete must leave unchanged, read after db.rollback()."""
+    db.rollback()  # new snapshot: MySQL REPEATABLE READ
+    return (
+        db.get(Account, account.id) is not None,
+        db.get(Contact, contact.id).account_id,
+        [
+            (o.account_id, o.stage, o.name)
+            for o in (db.get(Opportunity, item.id) for item in opportunities)
+        ],
+    )
+
+
+def test_account_with_an_opportunity_is_not_deleted(
+    client, db, headers, make_account, make_contact, make_opportunity
+):
+    """US4-3, SC-007: 409, no fields; the Account, its Contact's link and both Opportunities
+    (one open, one closed) are unchanged."""
+    account, contact, opportunities = _account_with_contact_and_opportunities(
+        make_account, make_contact, make_opportunity
+    )
+    response = client.delete(f"/api/accounts/{account.id}", headers=headers)
+    assert response.status_code == 409
+    assert response.json() == HAS_OPPORTUNITIES
+    assert _snapshot(db, account, contact, opportunities) == (
+        True,
+        account.id,
+        [(account.id, "Proposal", "Open one"), (account.id, "Won", "Won one")],
+    )
+
+
+def test_account_with_only_a_closed_opportunity_is_not_deleted(
+    client, db, headers, make_account, make_opportunity
+):
+    account = make_account()
+    make_opportunity(
+        account=account, stage="Lost", lost_reason="Price", closed_date=date(2026, 12, 1)
+    )
+    response = client.delete(f"/api/accounts/{account.id}", headers=headers)
+    assert response.status_code == 409
+    assert response.json() == HAS_OPPORTUNITIES
+    assert _count(db) == 1
+
+
+def test_hidden_opportunities_still_stop_the_delete(
+    client, db, headers, make_account, make_opportunity, hide
+):
+    """US4-4: the same 409 when the user may not see the Opportunities; the message gives
+    no number."""
+    account = make_account()
+    make_opportunity(account=account)
+    hide("opportunity")
+    response = client.delete(f"/api/accounts/{account.id}", headers=headers)
+    assert response.status_code == 409
+    assert response.json() == HAS_OPPORTUNITIES
+    assert not re.search(r"\d", response.json()["error"]["message"])
+    assert _count(db) == 1
+
+
+def test_hidden_account_is_not_found_before_the_opportunities_rule(
+    client, db, headers, make_account, make_opportunity, hide
+):
+    """US4-5: 404 first; the Opportunities rule is not reached."""
+    account = make_account()
+    make_opportunity(account=account)
+    hide("account")
+    response = client.delete(f"/api/accounts/{account.id}", headers=headers)
+    assert response.status_code == 404
+    assert response.json() == NOT_FOUND
+    assert _count(db) == 1
+
+
+def test_refused_delete_is_forbidden_before_the_opportunities_rule(
+    client, db, headers, make_account, make_opportunity, refuse
+):
+    """US4-5: 403 first; the Opportunities rule is not reached."""
+    account = make_account()
+    make_opportunity(account=account)
+    refuse("account", "delete")
+    response = client.delete(f"/api/accounts/{account.id}", headers=headers)
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "forbidden"
+    assert _count(db) == 1
+
+
+def test_account_without_opportunities_is_deleted_and_contacts_kept(
+    client, headers, make_account, make_contact, make_opportunity
+):
+    """US4-6: another Account's Opportunity does not matter; the Contact stays, unlinked."""
+    account = make_account()
+    contact = make_contact(account=account)
+    make_opportunity(account=make_account())
+    assert client.delete(f"/api/accounts/{account.id}", headers=headers).status_code == 204
+    assert client.get(f"/api/contacts/{contact.id}", headers=headers).json()["account"] is None
+
+
+@pytest.mark.parametrize("how", ["deleted", "moved"])
+def test_account_is_deleted_after_its_opportunities_are_gone(
+    client, db, headers, make_account, make_opportunity, how
+):
+    """US4-8: after its Opportunities are deleted, or moved to another Account with PATCH
+    account_id, the Account can be deleted."""
+    account = make_account()
+    other = make_account()
+    opportunities = [make_opportunity(account=account) for _ in range(2)]
+    for opportunity in opportunities:
+        url = f"/api/opportunities/{opportunity.id}"
+        if how == "deleted":
+            response = client.delete(url, headers=headers)
+            assert response.status_code == 204
+        else:
+            body = {"opened_stage": "New", "account_id": other.id}
+            response = client.patch(url, json=body, headers=headers)
+            assert response.status_code == 200
+    assert client.delete(f"/api/accounts/{account.id}", headers=headers).status_code == 204
+    assert _count(db) == 1  # only the other Account is left
+
+
+def _integrity_error(code, constraint):
+    message = (
+        "Cannot delete or update a parent row: a foreign key constraint fails "
+        f"(`tecnos`.`opportunities`, CONSTRAINT `{constraint}` FOREIGN KEY (`account_id`) "
+        "REFERENCES `accounts` (`id`) ON DELETE RESTRICT)"
+    )
+    return IntegrityError("DELETE FROM accounts ...", {}, pymysql.err.IntegrityError(code, message))
+
+
+@pytest.mark.parametrize(
+    ("code", "constraint", "ours"),
+    [
+        (1451, ACCOUNT_FK_NAME, True),
+        (1451, "fk_leads_converted_account_id_accounts", False),  # another constraint
+        (1452, ACCOUNT_FK_NAME, False),  # another error number
+        (1062, ACCOUNT_FK_NAME, False),
+    ],
+)
+def test_opportunity_fk_error_is_recognised_only_for_1451_and_our_name(code, constraint, ours):
+    """research.md §10: only this exact refusal becomes 409; any other error is raised."""
+    error = _integrity_error(code, constraint)
+    assert account_service.is_opportunity_account_fk_error(error) is ours
+
+
+def test_opportunity_saved_first_makes_the_delete_409(client, db, headers, make_account):
+    """spec Edge Cases, create and Account delete at the same time: whichever is saved first
+    wins; never both. Here the Opportunity is saved first. (An Account deleted between the
+    create's check and its save is tested in test_opportunities.py.)"""
+    account = make_account()
+    created = client.post(
+        "/api/opportunities",
+        json={"name": "Kobe", "account_id": account.id, "expected_close_date": "2027-01-20"},
+        headers=headers,
+    )
+    assert created.status_code == 201
+    assert client.delete(f"/api/accounts/{account.id}", headers=headers).status_code == 409
+    db.rollback()  # new snapshot: MySQL REPEATABLE READ
+    assert db.get(Opportunity, created.json()["id"]).account_id == account.id
+
+
+def test_account_deleted_first_makes_the_create_422(client, db, headers, make_account):
+    account = make_account()
+    assert client.delete(f"/api/accounts/{account.id}", headers=headers).status_code == 204
+    response = client.post(
+        "/api/opportunities",
+        json={"name": "Kobe", "account_id": account.id, "expected_close_date": "2027-01-20"},
+        headers=headers,
+    )
+    assert _field_error(response, "account_id") == "Choose an Account from the list."
+    db.rollback()  # new snapshot: MySQL REPEATABLE READ
+    assert db.scalar(select(func.count()).select_from(Opportunity)) == 0

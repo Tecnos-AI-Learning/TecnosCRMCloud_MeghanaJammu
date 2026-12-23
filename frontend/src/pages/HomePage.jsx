@@ -8,7 +8,8 @@ export default function HomePage() {
   return (
     <section>
       <h1>Welcome, {user?.full_name}</h1>
-      <p className="muted">This is Tecnos CRM Cloud. Use the menu on the left to get started.</p>
+      {/* "the menu", not "the menu on the left": it can be hidden (003 research.md §16 (c)). */}
+      <p className="muted">This is Tecnos CRM Cloud. Use the menu to get started.</p>
     </section>
   )
 }

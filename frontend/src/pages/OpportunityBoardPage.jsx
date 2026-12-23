@@ -1,0 +1,547 @@
+// The pipeline board (/opportunities; 003 US2, US9-4..US9-7, FR-020..FR-026, FR-038;
+// research.md §13, §14, §16).
+// - GET /api/opportunities/board?view=all|mine: six columns in stage order, each with its stage,
+//   probability, "N Opportunities", total and (Won, Lost) "Closed in the last 30 days"; the
+//   counts and totals come from the server, from exactly the cards it sends.
+// - "All" / "My Opportunities" (aria-pressed; "All" when the board opens), "New Opportunity"
+//   and a link to the list.
+// - Cards: name (link), Account or "Account not available", amount or "—", expected close date,
+//   "Overdue", owner, and "Move to…" (MoveToMenu; the list opens inside the card and only one
+//   list is open at a time; its stages come from the board answer).
+// - EVERY move goes through requestMove(card, targetStage), from "Move to…" and from a drop:
+//   open -> open: POST …/move; open -> Won: window.confirm, then POST …/won; open -> Lost: the
+//   shared LostDialog; closed -> open: the shared ReopenDialog with that stage chosen;
+//   Won <-> Lost: "Reopen this Opportunity before marking it as …" at once, no request.
+// - Drag and drop with a mouse (T070, research.md §13 (c)–(f)), the browser's own events:
+//   a card can be dragged only when no move runs, no view loads and the screen is not a phone.
+//   dragstart keeps the card's id in dragRef (and calls setData, some browsers start no drag
+//   without it). One dragover listener for the page finds the column under the pointer: only
+//   while dragRef is set (so files, text and links from elsewhere are ignored) and not for the
+//   card's own column does it accept the drop (preventDefault) and mark that column; working
+//   from the element under the pointer, the mark does not flicker over the cards. dragend
+//   always clears the mark and dragRef (also after Escape or a drop outside the board). The
+//   drop finds the card by its id on the board now shown and calls requestMove just after the
+//   drop event has ended (a question or dialog opened during a drop can leave the browser's
+//   drag unfinished); nothing happens if the page was left meanwhile. No move rule is copied.
+// - The message area stays visible while the page scrolls (sticky, research.md §13 (a)). The
+//   board's focusable elements keep a top scroll margin of its height (--board-message-space),
+//   and the board's own focus moves scroll the element into view with it, so the message never
+//   covers the element that gets the focus.
+// - No optimistic move. One move at a time: from the start of a request until its answer, and
+//   until the end of the reload if there is one, every "Move to…" and the view buttons are
+//   disabled; only the moving card shows "Moving…". After a success the board is loaded again.
+//   After a refusal it is loaded again only for the error codes in RELOAD_CODES, and for
+//   amount_required_for_won only when the card showed an amount (decided by error code, never
+//   by message text). 403, 422 and a lost connection only show the message.
+// - Loading: each load gets a number and an answer older than the newest request is ignored.
+//   The old board stays visible while a reload runs; if it fails, the old board stays and the
+//   message is added. Only the first load shows "Loading…" (or, if it fails, the message
+//   without a board). A reload always asks for the view chosen at that moment (viewRef).
+//   While a view change loads, "Move to…" is disabled but the view buttons still work; if it
+//   fails, the old board stays, the message is shown and the pressed button goes back to the
+//   view of the board shown.
+// - One message area at the top (role="alert"): kept through a reload, cleared when the next
+//   move or view change starts, or another page opens (not by choosing a stage on a phone).
+// - Focus (research.md §13 (f)): after any reload the card is found again BY ITS ID on the
+//   board now shown: its "Move to…" button, else the heading of the target column (after a
+//   reopen, the stage in the saved answer). Set only after the buttons are enabled again. On
+//   a phone after a reload: the heading of the shown stage. After a cancel or a refusal
+//   without reload: the card's "Move to…". A dialog's returnFocus is that button too.
+// - Phone (useIsPhone): one column at a time, chosen with stage buttons with counts, starting
+//   with New and kept through every reload.
+
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { api } from '../api.js'
+import LostDialog from '../components/LostDialog.jsx'
+import MoveToMenu from '../components/MoveToMenu.jsx'
+import ReopenDialog from '../components/ReopenDialog.jsx'
+import { formatDate } from '../dates.js'
+import { formatYen } from '../money.js'
+import { useIsPhone } from '../screen.js'
+
+const VIEWS = [
+  { value: 'all', label: 'All' },
+  { value: 'mine', label: 'My Opportunities' },
+]
+
+// Refusals after which the board is loaded again: someone else deleted, closed or reopened the
+// Opportunity since the board was shown (FR-024, research.md §13).
+const RELOAD_CODES = new Set([
+  'not_found',
+  'already_closed',
+  'already_won',
+  'already_lost',
+  'already_open',
+  'reopen_before_won',
+  'reopen_before_lost',
+])
+
+function shouldReload(card, error) {
+  if (RELOAD_CODES.has(error.code)) return true
+  // The card showed an amount, so someone else emptied it: show the current state.
+  return error.code === 'amount_required_for_won' && card.amount !== null
+}
+
+function countLabel(count) {
+  return count === 1 ? '1 Opportunity' : `${count} Opportunities`
+}
+
+// The data type a dragged card carries. Our own type, so a card dropped into another program
+// or a text field gives it no text.
+const DRAG_TYPE = 'application/x-tecnos-opportunity'
+
+function findCard(board, cardId) {
+  for (const column of board?.columns ?? []) {
+    const card = column.cards.find((c) => c.id === cardId)
+    if (card) return card
+  }
+  return null
+}
+
+// Sets the focus without the browser's own scrolling, then scrolls the element into view with
+// its scroll-margin-top, so the sticky message area does not cover it (research.md §13 (a)).
+function focusWithRoom(element) {
+  element.focus({ preventScroll: true })
+  element.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+}
+
+export default function OpportunityBoardPage() {
+  const isPhone = useIsPhone()
+  const [board, setBoard] = useState(null)
+  const [firstLoadError, setFirstLoadError] = useState(null)
+  const [view, setView] = useState('all') // the pressed view button
+  const [loadingView, setLoadingView] = useState(false)
+  const [movingId, setMovingId] = useState(null) // the card whose move (and reload) runs
+  const [messages, setMessages] = useState([]) // the top message area
+  const [openMenuId, setOpenMenuId] = useState(null) // the one card whose list is open
+  const [dialog, setDialog] = useState(null) // { kind: 'lost' | 'reopen', card, target, returnFocus }
+  const [phoneStage, setPhoneStage] = useState('New')
+  const [pendingFocus, setPendingFocus] = useState(null) // { cardId, target?, reloaded? }
+  const [dropStage, setDropStage] = useState(null) // the column marked as the drop target
+
+  const viewRef = useRef('all') // the chosen view, read when a load starts
+  const boardRef = useRef(null) // the board shown, for answers that arrive later
+  const loadNumber = useRef(0)
+  const mounted = useRef(true)
+  const pageRef = useRef(null)
+  const messageAreaRef = useRef(null)
+  const dragRef = useRef(null) // { id, stage } of OUR card being dragged, else null
+  const dropTimer = useRef(null) // the requestMove that starts just after a drop
+
+  function showBoard(fresh) {
+    boardRef.current = fresh
+    setBoard(fresh)
+  }
+
+  // One load of the board, in the view chosen NOW. `stale`: a newer load was started since
+  // (or the page is gone), so the answer must be ignored.
+  async function fetchBoard() {
+    const number = ++loadNumber.current
+    const isStale = () => number !== loadNumber.current || !mounted.current
+    try {
+      const fresh = await api.get(`/opportunities/board?view=${viewRef.current}`)
+      return { stale: isStale(), fresh }
+    } catch (error) {
+      return { stale: isStale(), error }
+    }
+  }
+
+  useEffect(() => {
+    mounted.current = true
+    fetchBoard().then(({ stale, fresh, error }) => {
+      if (stale) return
+      if (error) setFirstLoadError(error.message)
+      else showBoard(fresh)
+    })
+    return () => {
+      mounted.current = false
+      clearTimeout(dropTimer.current)
+    }
+    // Runs once: the first load of the page.
+  }, [])
+
+  // The height of the sticky message area (0 when empty), kept in --board-message-space for
+  // the scroll-margin-top of the board's focusable elements (research.md §13 (a)).
+  function updateMessageSpace() {
+    const page = pageRef.current
+    const area = messageAreaRef.current
+    if (page && area) page.style.setProperty('--board-message-space', `${area.offsetHeight}px`)
+  }
+
+  useEffect(() => {
+    const observer = new ResizeObserver(updateMessageSpace)
+    observer.observe(messageAreaRef.current)
+    return () => observer.disconnect()
+  }, [])
+
+  // Drag and drop: one dragover listener for the page (research.md §13 (d), (e)). It accepts a
+  // drop (preventDefault) and marks the column only while one of our cards is dragged and the
+  // pointer is over another column than the card's own. The column is found from the element
+  // under the pointer at every dragover, so passing over the cards inside it does not flicker.
+  useEffect(() => {
+    function handleDragOver(event) {
+      const dragged = dragRef.current
+      if (!dragged) return // not our card: files, text and links are ignored
+      const column = event.target instanceof Element
+        ? event.target.closest('[data-drop-stage]')
+        : null
+      const stage = column && pageRef.current?.contains(column) ? column.dataset.dropStage : null
+      if (stage && stage !== dragged.stage) {
+        event.preventDefault()
+        event.dataTransfer.dropEffect = 'move'
+        setDropStage(stage)
+      } else {
+        setDropStage(null)
+      }
+    }
+    document.addEventListener('dragover', handleDragOver)
+    return () => document.removeEventListener('dragover', handleDragOver)
+  }, [])
+
+  // Focus after a move, a refusal or a cancel, once nothing runs and the buttons are enabled.
+  useEffect(() => {
+    if (!pendingFocus || movingId !== null || loadingView) return
+    setPendingFocus(null)
+    const root = pageRef.current
+    if (!root) return
+    updateMessageSpace() // the message may have just appeared
+    const heading = (stage) => root.querySelector(`[data-stage-heading="${CSS.escape(stage)}"]`)
+    const focusHeading = (stage) => {
+      const element = heading(stage)
+      if (element) focusWithRoom(element)
+      return element
+    }
+    const { cardId, target, reloaded } = pendingFocus
+    if (isPhone && reloaded) {
+      focusHeading(phoneStage)
+      return
+    }
+    const button = root.querySelector(`[data-card-id="${cardId}"] .move-to__button`)
+    if (button && !button.disabled) {
+      focusWithRoom(button)
+      return
+    }
+    if (target && !focusHeading(target)) focusHeading(phoneStage)
+  }, [pendingFocus, movingId, loadingView, isPhone, phoneStage])
+
+  function moveButtonOf(cardId) {
+    return pageRef.current?.querySelector(`[data-card-id="${cardId}"] .move-to__button`) ?? null
+  }
+
+  // ---- Views ------------------------------------------------------------------------------
+
+  function chooseView(next) {
+    if (movingId !== null || next === viewRef.current) return
+    setMessages([])
+    setOpenMenuId(null)
+    viewRef.current = next
+    setView(next)
+    setLoadingView(true)
+    fetchBoard().then(({ stale, fresh, error }) => {
+      if (stale) return // a newer view was chosen meanwhile
+      setLoadingView(false)
+      if (error) {
+        // The board shown stays; the pressed button goes back to its view (FR-025).
+        setMessages([error.message])
+        viewRef.current = boardRef.current.view
+        setView(boardRef.current.view)
+      } else {
+        showBoard(fresh)
+      }
+    })
+  }
+
+  // ---- Moves ------------------------------------------------------------------------------
+
+  // The one entry point for every move: "Move to…" and a drop.
+  function requestMove(card, targetStage) {
+    if (movingId !== null || loadingView || !boardRef.current) return
+    if (targetStage === card.stage) return // its own column: nothing changes (US2-17)
+    setMessages([])
+    setOpenMenuId(null)
+    const closed = new Set(boardRef.current.columns.filter((c) => c.is_closed).map((c) => c.stage))
+    const fromClosed = closed.has(card.stage)
+    const toClosed = closed.has(targetStage)
+    const base = `/opportunities/${card.id}`
+
+    if (!fromClosed && !toClosed) {
+      runMove(card, targetStage, () => api.post(`${base}/move`, { stage: targetStage }))
+    } else if (!fromClosed && targetStage === 'Won') {
+      if (window.confirm('Mark this Opportunity as Won?')) {
+        runMove(card, targetStage, () => api.post(`${base}/won`))
+      } else {
+        setPendingFocus({ cardId: card.id }) // Cancel: nothing changes
+      }
+    } else if (!fromClosed) {
+      setDialog({ kind: 'lost', card, target: targetStage, returnFocus: moveButtonOf(card.id) })
+    } else if (!toClosed) {
+      setDialog({ kind: 'reopen', card, target: targetStage, returnFocus: moveButtonOf(card.id) })
+    } else {
+      // Won <-> Lost: refused at once, without a question or a request (US2-12).
+      setMessages([`Reopen this Opportunity before marking it as ${targetStage}.`])
+      setPendingFocus({ cardId: card.id })
+    }
+  }
+
+  async function runMove(card, target, request) {
+    setMovingId(card.id)
+    let saved
+    try {
+      saved = await request()
+    } catch (error) {
+      await handleRefusal(card, target, error)
+      return
+    }
+    await reloadAfterMove(card.id, saved.stage)
+  }
+
+  // Load the board again after a move (saved or refused). The old board stays visible
+  // meanwhile; if the load fails it stays, and the message is added.
+  async function reloadAfterMove(cardId, target) {
+    const { stale, fresh, error } = await fetchBoard()
+    if (!mounted.current) return
+    if (!stale) {
+      if (error) setMessages((current) => [...current, error.message])
+      else showBoard(fresh)
+    }
+    setMovingId(null)
+    setPendingFocus({ cardId, target, reloaded: !error })
+  }
+
+  async function handleRefusal(card, target, error) {
+    setMessages([error.message])
+    if (shouldReload(card, error)) {
+      await reloadAfterMove(card.id, target)
+    } else {
+      // The card stays where it was; counts and totals as before.
+      setMovingId(null)
+      setPendingFocus({ cardId: card.id })
+    }
+  }
+
+  // The request of a Lost or Reopen dialog. The board is busy while it runs; when the dialog
+  // stays open after a failure (422, lost connection, 500 or above) the board is free again.
+  function dialogRequest(action) {
+    const card = dialog.card
+    return async (body) => {
+      setMovingId(card.id)
+      try {
+        return await api.post(`/opportunities/${card.id}/${action}`, body)
+      } catch (error) {
+        setMovingId(null)
+        throw error
+      }
+    }
+  }
+
+  // The dialog closed: saved, refused (403, 404, 409) or cancelled.
+  function handleDialogClose({ result, error }) {
+    const { card, target } = dialog
+    setDialog(null)
+    if (result) {
+      setMovingId(card.id)
+      reloadAfterMove(card.id, result.stage) // after a reopen: the stage in the saved answer
+    } else if (error) {
+      setMovingId(card.id)
+      handleRefusal(card, target, error)
+    }
+    // Cancelled: the dialog put the focus back on the card's "Move to…" button.
+  }
+
+  // ---- Drag and drop (mouse; research.md §13 (c)–(f)) ---------------------------------------
+
+  function handleDragStart(event, card) {
+    if (!canDrag) {
+      event.preventDefault()
+      return
+    }
+    dragRef.current = { id: card.id, stage: card.stage }
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData(DRAG_TYPE, String(card.id))
+  }
+
+  // Always comes at the end of a drag: after a drop, Escape, or a drop outside the board.
+  function handleDragEnd() {
+    dragRef.current = null
+    setDropStage(null)
+  }
+
+  function handleDrop(event, stage) {
+    const dragged = dragRef.current
+    if (!dragged) return
+    event.preventDefault() // the browser must not open the dropped data itself
+    dragRef.current = null
+    setDropStage(null)
+    if (stage === dragged.stage) return // its own column: nothing (not accepted anyway)
+    // Start just after the drop event has ended: a question or dialog opened during a drop
+    // can leave the browser's drag unfinished.
+    clearTimeout(dropTimer.current)
+    dropTimer.current = setTimeout(() => {
+      dropTimer.current = null
+      if (!mounted.current) return // the page was left meanwhile
+      const card = findCard(boardRef.current, dragged.id) // on the board now shown
+      if (card) requestMove(card, stage)
+    }, 0)
+  }
+
+  // ---- Page -------------------------------------------------------------------------------
+
+  const busy = movingId !== null
+  const canDrag = !busy && !loadingView && !isPhone
+  const columns = board?.columns ?? []
+  const shownColumns = isPhone ? columns.filter((c) => c.stage === phoneStage) : columns
+
+  function renderCard(card) {
+    const moving = movingId === card.id
+    return (
+      <li key={card.id} className={`board-card${moving ? ' board-card--moving' : ''}`}
+        data-card-id={card.id} aria-busy={moving || undefined}
+        draggable={canDrag}
+        onDragStart={(event) => handleDragStart(event, card)}
+        onDragEnd={handleDragEnd}>
+        {/* draggable={false}: browsers drag a link by themselves, instead of the card. */}
+        <Link to={`/opportunities/${card.id}`} className="board-card__name" draggable={false}>
+          {card.name}
+        </Link>
+        <p className="board-card__line">
+          <span className="visually-hidden">Account: </span>
+          {card.account ? card.account.name : <span className="muted">Account not available</span>}
+        </p>
+        <p className="board-card__line board-card__amount">
+          <span className="visually-hidden">Amount: </span>
+          {formatYen(card.amount)}
+        </p>
+        <p className="board-card__line">
+          <span className="visually-hidden">Expected close date: </span>
+          <span className="cell-nowrap">{formatDate(card.expected_close_date)}</span>
+          {card.is_overdue && <span className="overdue-mark">Overdue</span>}
+        </p>
+        <p className="board-card__line muted">
+          <span className="visually-hidden">Owner: </span>
+          {card.owner.full_name}
+        </p>
+        <MoveToMenu
+          cardName={card.name}
+          stages={columns.map((c) => c.stage).filter((stage) => stage !== card.stage)}
+          open={openMenuId === card.id}
+          disabled={busy || loadingView}
+          moving={moving}
+          onToggle={() => setOpenMenuId((current) => (current === card.id ? null : card.id))}
+          onClose={() => setOpenMenuId(null)}
+          onChoose={(stage) => requestMove(card, stage)}
+        />
+      </li>
+    )
+  }
+
+  return (
+    <section ref={pageRef} className="board-page">
+      <div className="page-header">
+        <h1>Pipeline board</h1>
+        <Link to="/opportunities/new" className="btn btn-primary">
+          New Opportunity
+        </Link>
+      </div>
+
+      {/* Sticky: stays visible while the page scrolls (research.md §13 (a)). Always present,
+          so its height can be measured; empty (0 px high) when there is no message. */}
+      <div className="board-message-area" ref={messageAreaRef}>
+        {messages.length > 0 && (
+          <div className="alert alert-error top-message" role="alert">
+            {messages.map((text, i) => (
+              <p key={i} className="alert-line">
+                {text}
+              </p>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="board-toolbar">
+        {board && (
+          <div className="board-views" role="group" aria-label="Which Opportunities">
+            {VIEWS.map((v) => (
+              <button key={v.value} type="button" className="btn board-view-button"
+                aria-pressed={view === v.value} disabled={busy}
+                onClick={() => chooseView(v.value)}>
+                {v.label}
+              </button>
+            ))}
+          </div>
+        )}
+        <Link to="/opportunities/list" className="board-toolbar__link">
+          Show as list
+        </Link>
+      </div>
+
+      {!board && firstLoadError && <p className="alert alert-error">{firstLoadError}</p>}
+      {!board && !firstLoadError && <p className="muted">Loading…</p>}
+
+      {board && isPhone && (
+        <div className="board-stage-chooser" role="group" aria-label="Stage">
+          {columns.map((c) => (
+            <button key={c.stage} type="button" className="btn board-stage-button"
+              aria-pressed={c.stage === phoneStage}
+              onClick={() => {
+                setOpenMenuId(null)
+                setPhoneStage(c.stage)
+              }}>
+              {c.stage} <span className="board-stage-button__count">{c.count}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {board && (
+        <div className={isPhone ? 'board-box board-box--phone' : 'board-box'}>
+          <div className="board-columns">
+            {shownColumns.map((column) => (
+              <section key={column.stage}
+                className={`board-column${dropStage === column.stage ? ' board-column--drop-target' : ''}`}
+                aria-labelledby={`board-heading-${column.stage}`}
+                data-drop-stage={column.stage}
+                onDrop={(event) => handleDrop(event, column.stage)}>
+                <div className="board-column__header">
+                  <h2 id={`board-heading-${column.stage}`} className="board-column__heading"
+                    tabIndex={-1} data-stage-heading={column.stage}>
+                    {column.stage}{' '}
+                    <span className="board-column__probability">{column.probability}%</span>
+                  </h2>
+                  <p className="board-column__summary">
+                    {countLabel(column.count)} · {formatYen(column.total)}
+                  </p>
+                  {column.is_closed && (
+                    <p className="board-column__note">Closed in the last 30 days</p>
+                  )}
+                </div>
+                {column.cards.length === 0 ? (
+                  <p className="board-column__empty muted">No Opportunities</p>
+                ) : (
+                  <ul className="board-cards">{column.cards.map(renderCard)}</ul>
+                )}
+              </section>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {dialog?.kind === 'lost' && (
+        <LostDialog
+          onConfirm={dialogRequest('lost')}
+          onClose={handleDialogClose}
+          returnFocus={dialog.returnFocus}
+        />
+      )}
+      {dialog?.kind === 'reopen' && (
+        <ReopenDialog
+          closedStage={dialog.card.stage}
+          initialStage={dialog.target}
+          onConfirm={dialogRequest('reopen')}
+          onClose={handleDialogClose}
+          returnFocus={dialog.returnFocus}
+        />
+      )}
+    </section>
+  )
+}
