@@ -1,8 +1,8 @@
 """Every Opportunity endpoint asks the central permission check (003 US6-4..US6-7, US1-5,
 FR-014, FR-029, FR-030, SC-006; contracts/api.md "Permission check"; research.md §1).
 
-Phase 2 (T023): endpoints 23, 24, 26, 27, 28. Phase 3 (T044): 30, 31, 32 (Won, Lost, reopen,
-at the end of this file). Phase 4 adds 25 and 29.
+Phase 2 (T023): endpoints 23, 24, 26, 27, 28. Phase 3 (T044): 30, 31, 32 (Won, Lost, reopen).
+Phase 4 (T058): 29 (move) joins the 30-32 tests, and the board (25) is at the end of this file.
 The fixtures spy, refuse and hide (conftest.py) replace permissions.can / require /
 visible_records to record the calls, refuse an action or hide records. This works because the
 app calls them through the module (`permissions.require(...)`).
@@ -13,6 +13,7 @@ from datetime import date
 import pytest
 from sqlalchemy import func, select
 
+from app import clock as app_clock
 from app.models import Opportunity
 
 FORBIDDEN = {"error": {"code": "forbidden", "message": "You do not have permission to do this."}}
@@ -25,8 +26,13 @@ VISIBLE_USER = ("visible_records", None, "user")
 
 
 @pytest.fixture
-def headers(make_user, auth_header):
-    return auth_header(make_user())
+def me(make_user):
+    return make_user()
+
+
+@pytest.fixture
+def headers(me, auth_header):
+    return auth_header(me)
 
 
 def _assert_calls_include(calls, expected):
@@ -339,11 +345,13 @@ def test_hidden_account_cannot_be_chosen(
 
 
 # ===========================================================================
-# Won, Lost, reopen: endpoints 30, 31, 32 (phase 3, T044). They count as edits (FR-029):
-# visible_records(opportunity) (404) first, then require(edit, opportunity, record) (403).
+# Move, Won, Lost, reopen: endpoints 29 (phase 4, T058), 30, 31, 32 (phase 3, T044). They
+# count as edits (FR-029): visible_records(opportunity) (404) first, then
+# require(edit, opportunity, record) (403).
 
 # action -> (fields of the Opportunity to make, request body)
 STAGE_ACTIONS = {
+    "move": ({}, {"stage": "Discovery"}),
     "won": ({"amount": 1000}, None),
     "lost": ({}, {"lost_reason": "Price"}),
     "reopen": (
@@ -354,7 +362,7 @@ STAGE_ACTIONS = {
 
 
 @pytest.mark.parametrize("action", sorted(STAGE_ACTIONS))
-def test_30_31_32_calls_in_order(client, headers, make_opportunity, spy, action):
+def test_29_to_32_calls_in_order(client, headers, make_opportunity, spy, action):
     made_with, body = STAGE_ACTIONS[action]
     opportunity = make_opportunity(**made_with)
     spy.clear()
@@ -369,7 +377,7 @@ def test_30_31_32_calls_in_order(client, headers, make_opportunity, spy, action)
 
 @pytest.mark.parametrize("refused", [None, "edit"], ids=["every-action", "edit-only"])
 @pytest.mark.parametrize("action", sorted(STAGE_ACTIONS))
-def test_30_31_32_refused(client, db, headers, make_opportunity, refuse, action, refused):
+def test_29_to_32_refused(client, db, headers, make_opportunity, refuse, action, refused):
     made_with, body = STAGE_ACTIONS[action]
     opportunity = make_opportunity(**made_with)
     stage_before = opportunity.stage
@@ -388,7 +396,7 @@ def test_30_31_32_refused(client, db, headers, make_opportunity, refuse, action,
 
 
 @pytest.mark.parametrize("action", sorted(STAGE_ACTIONS))
-def test_30_31_32_hidden_is_not_found(client, db, headers, make_opportunity, hide, action):
+def test_29_to_32_hidden_is_not_found(client, db, headers, make_opportunity, hide, action):
     made_with, body = STAGE_ACTIONS[action]
     opportunity = make_opportunity(**made_with)
     stage_before = opportunity.stage
@@ -400,3 +408,71 @@ def test_30_31_32_hidden_is_not_found(client, db, headers, make_opportunity, hid
     assert response.json() == NOT_FOUND
     saved = _saved(db, opportunity.id)
     assert (saved.stage, saved.closed_date) == (stage_before, made_with.get("closed_date"))
+
+
+# ===========================================================================
+# The board: endpoint 25 (phase 4, T058; US6-4..US6-7, FR-029, FR-030, SC-006; research.md
+# §1, §12). require(read, opportunity) and visible_records(opportunity) BEFORE the 30-day
+# window, "mine" and the sorting; the Account names of every card in ONE visible_records.
+
+
+def _board(client, headers, view):
+    response = client.get(f"/api/opportunities/board?view={view}", headers=headers)
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+@pytest.mark.parametrize("view", ["all", "mine"])
+def test_25_board_calls(client, me, headers, make_account, make_opportunity, spy, view):
+    """5 cards on 3 Accounts: ONE visible_records(..., "account", ...) for the whole board."""
+    accounts = [make_account() for _ in range(3)]
+    for n in range(5):
+        make_opportunity(owner=me, account=accounts[n % 3], stage=("New", "Proposal")[n % 2])
+    spy.clear()
+    board = _board(client, headers, view)
+    assert sum(column["count"] for column in board["columns"]) == 5
+    _assert_calls_include(spy, [("require", "read", "opportunity"), VISIBLE_OPPORTUNITY])
+    assert spy.index(("require", "read", "opportunity")) < spy.index(VISIBLE_OPPORTUNITY)
+    assert spy.count(VISIBLE_OPPORTUNITY) == 1
+    assert spy.count(VISIBLE_ACCOUNT) == 1
+
+
+@pytest.mark.parametrize("view", ["all", "mine"])
+def test_25_refused_board(client, headers, make_opportunity, refuse, view):
+    make_opportunity()
+    refuse("opportunity")
+    response = client.get(f"/api/opportunities/board?view={view}", headers=headers)
+    assert response.status_code == 403
+    assert response.json() == FORBIDDEN
+
+
+@pytest.mark.parametrize("view", ["all", "mine"])
+def test_25_hidden_opportunities_are_left_out_of_columns_counts_and_totals(
+    client, me, headers, make_opportunity, hide, view
+):
+    shown = make_opportunity(owner=me, stage="Proposal", amount=100)
+    hidden_open = make_opportunity(owner=me, stage="Proposal", amount=5000)
+    hidden_won = make_opportunity(
+        owner=me, stage="Won", amount=7000, closed_date=app_clock.today_jst()
+    )
+    hide("opportunity", ids=[hidden_open.id, hidden_won.id])
+    board = _board(client, headers, view)
+    columns = {column["stage"]: column for column in board["columns"]}
+    assert [card["id"] for card in columns["Proposal"]["cards"]] == [shown.id]
+    assert (columns["Proposal"]["count"], columns["Proposal"]["total"]) == (1, 100)
+    assert (columns["Won"]["count"], columns["Won"]["total"], columns["Won"]["cards"]) == (0, 0, [])
+    every_id = {card["id"] for column in board["columns"] for card in column["cards"]}
+    assert every_id == {shown.id}
+
+
+def test_25_hidden_account_is_null_on_a_card(
+    client, headers, make_account, make_opportunity, hide
+):
+    shown = make_account(name="Shown")
+    hidden = make_account(name="Hidden")
+    with_shown = make_opportunity(account=shown)
+    with_hidden = make_opportunity(account=hidden)
+    hide("account", ids=[hidden.id])
+    cards = {card["id"]: card for card in _board(client, headers, "all")["columns"][0]["cards"]}
+    assert cards[with_shown.id]["account"] == {"id": shown.id, "name": "Shown"}
+    assert cards[with_hidden.id]["account"] is None

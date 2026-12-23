@@ -8,8 +8,8 @@ through `permissions.<function>`, never decided here:
 - one record: visible_records (no row -> 404), then require(action, record) -> 403;
 - create: require(create); the owner is always the caller.
 
-Every change (edit and delete here; Won, Lost and reopen in opportunity_stages.py; from phase
-4 also move) reads the row with the LOCKED, FRESH read of get_locked(): SELECT ... FOR UPDATE
+Every change (edit and delete here; move, Won, Lost and reopen in opportunity_stages.py) reads
+the row with the LOCKED, FRESH read of get_locked(): SELECT ... FOR UPDATE
 (only the opportunities row) with populate_existing, then checks the state and saves in the
 same transaction (research.md §9).
 
@@ -63,7 +63,7 @@ MYSQL_CHILD_ROW_ERROR = 1452  # cannot add or update a child row (parent missing
 
 def visible_account_names(db: Session, user: User, account_ids: set[int]) -> dict[int, str]:
     """{id: name} of the given Accounts that the user may see, in ONE query (research.md §1).
-    Shared by the list, one record and, from phase 4, the board."""
+    Shared by the list, one record and the board (board_service.py)."""
     if not account_ids:
         return {}
     query = permissions.visible_records(
@@ -112,12 +112,12 @@ def _summary_values(
 def to_summary(
     opportunity: Opportunity, account_names: dict[int, str], today: date
 ) -> OpportunitySummary:
-    """One list row (and, from phase 4, one board card)."""
+    """One list row, or one board card (board_service.py)."""
     return OpportunitySummary(**_summary_values(opportunity, account_names, today))
 
 
 def to_out(db: Session, user: User, opportunity: Opportunity) -> OpportunityOut:
-    """The answer for one Opportunity (24, 26, 27, 30-32)."""
+    """The answer for one Opportunity (24, 26, 27, 29-32)."""
     account_names = visible_account_names(db, user, {opportunity.account_id})
     return OpportunityOut(
         **_summary_values(opportunity, account_names, clock.today_jst()),

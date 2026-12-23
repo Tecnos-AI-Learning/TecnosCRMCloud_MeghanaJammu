@@ -7,8 +7,9 @@ the row with SELECT ... FOR UPDATE and populate_existing (get_locked). This test
 request use a session whose snapshot AND identity map already hold the old, open row: without
 the locked fresh read the edit would be saved (200) on a Won Opportunity.
 
-Phase 3 (T043, added 2026-12-23) adds the Won, Lost and reopen parts at the end of this file,
-with the same setup and the same cleanup; phase 4 adds the move part.
+Phase 3 (T043, added 2026-12-23) adds the Won, Lost and reopen parts, with the same setup and
+the same cleanup; phase 4 (T057) adds the move part at the end of this file, through the same
+helper _request_on_an_older_session.
 """
 
 from datetime import date
@@ -204,3 +205,29 @@ def test_reopen_sees_a_reopen_committed_after_its_snapshot(
     assert response.json() == ALREADY_OPEN
     saved = _saved(db, opportunity)
     assert (saved.stage, saved.closed_date) == ("Discovery", None)  # stage unchanged
+
+
+# ===========================================================================
+# Move (phase 4, T057; US2-13, SC-010; research.md §9): the same setup and cleanup, through
+# _request_on_an_older_session. A board that still shows the card as open moves it after
+# another user marked it Won: the move must see the Won and answer already_closed.
+
+
+def test_move_sees_a_close_committed_after_its_snapshot(
+    client, db, headers, make_opportunity, TestSession, web_app
+):
+    opportunity = make_opportunity(stage="Proposal", amount=100)
+
+    def colleague_marks_won(row):
+        row.stage = "Won"
+        row.closed_date = COLLEAGUES_CLOSED_DATE
+
+    held, response = _request_on_an_older_session(
+        web_app, client, TestSession, opportunity, colleague_marks_won,
+        f"/api/opportunities/{opportunity.id}/move", {"stage": "Discovery"}, headers,
+    )
+    assert held == "Proposal"
+    assert response.status_code == 409, response.text
+    assert response.json() == ALREADY_CLOSED
+    saved = _saved(db, opportunity)
+    assert (saved.stage, saved.closed_date) == ("Won", COLLEAGUES_CLOSED_DATE)  # still Won

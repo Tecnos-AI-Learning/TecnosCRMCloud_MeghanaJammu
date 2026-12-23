@@ -4,8 +4,8 @@ research.md §2, §7, §8).
 Edit-rules part (phase 2, T020): what an edit (PATCH, endpoint 27) may change on open, Won and
 Lost Opportunities, and the 409 answers when the stage changed since the form was opened. Won
 and Lost ones are made directly with make_opportunity.
-Won, Lost and reopen part (phase 3, T043): endpoints 30, 31, 32 (at the end of this file).
-Phase 4 adds move.
+Won, Lost and reopen part (phase 3, T043): endpoints 30, 31, 32.
+Move part (phase 4, T056): endpoint 29, at the end of this file.
 
 Rows are read again after db.rollback() (MySQL REPEATABLE READ, research.md §9). Tests that
 check closed_date or is_overdue use the `clock` fixture (today = 2026-12-21 in Japan), never
@@ -711,4 +711,98 @@ def test_actions_on_a_deleted_one(client, headers, make_opportunity, action):
     assert response.json() == NOT_FOUND
     # Nothing created again: still not found, and the list is empty.
     assert client.get(f"/api/opportunities/{opportunity.id}", headers=headers).status_code == 404
+    assert client.get("/api/opportunities", headers=headers).json() == []
+
+
+# ===========================================================================
+# Move: endpoint 29 (phase 4, T056; US2-6, US2-13, US2-17, US4-7, FR-019, FR-023;
+# research.md §7). Only "open or closed" is checked; the stage the board showed is not sent.
+
+
+def _move(client, headers, opportunity, **body):
+    return client.post(f"/api/opportunities/{opportunity.id}/move", json=body, headers=headers)
+
+
+def test_move_changes_only_the_stage(client, db, headers, make_opportunity, make_user, clock):
+    """US2-6 (API) and spec Edge Cases: the date, amount and owner do not change."""
+    owner = make_user()
+    opportunity = make_opportunity(
+        owner=owner, stage="New", amount=1200000, expected_close_date=date(2027, 1, 20)
+    )
+    clock.advance(minutes=5)
+    response = _move(client, headers, opportunity, stage="Proposal")
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert (body["stage"], body["probability"], body["is_closed"]) == ("Proposal", 50, False)
+    assert (body["amount"], body["expected_close_date"]) == (1200000, "2027-01-20")
+    assert body["owner"]["id"] == owner.id
+    assert body["closed_date"] is None
+    assert body["updated_at"] == "2026-12-21T09:05:00Z"
+    saved = _saved(db, opportunity)
+    assert (saved.stage, saved.amount, saved.expected_close_date, saved.owner_id) == (
+        "Proposal",
+        1200000,
+        date(2027, 1, 20),
+        owner.id,
+    )
+
+
+def test_move_to_the_same_stage_saves_nothing(client, db, headers, make_opportunity, clock):
+    """US2-17 (API), research.md §7: 200, nothing saved, updated_at unchanged."""
+    opportunity = make_opportunity(stage="Discovery")
+    before = _values(opportunity)
+    updated_before = opportunity.updated_at
+    clock.advance(minutes=5)
+    response = _move(client, headers, opportunity, stage="Discovery")
+    assert response.status_code == 200, response.text
+    assert response.json()["stage"] == "Discovery"
+    assert response.json()["updated_at"] == "2026-12-21T09:00:00Z"
+    saved = _saved(db, opportunity)
+    assert _values(saved) == before
+    assert saved.updated_at == updated_before
+
+
+@pytest.mark.parametrize("closed", ["Won", "Lost"])
+def test_move_of_a_closed_one_is_refused(
+    client, db, headers, make_won, make_lost, closed
+):
+    """US2-13 (API), FR-019: a move never reopens; only an explicit reopen does."""
+    opportunity = make_won() if closed == "Won" else make_lost()
+    before = _values(opportunity)
+    _assert_conflict(_move(client, headers, opportunity, stage="Discovery"), ALREADY_CLOSED)
+    assert _values(_saved(db, opportunity)) == before
+
+
+@pytest.mark.parametrize(
+    "body",
+    [{}, {"stage": None}, {"stage": "Won"}, {"stage": "Lost"}, {"stage": "Closed"},
+     {"stage": 5}, {"stage": ["New"]}],
+    ids=["missing", "null", "won", "lost", "unknown", "number", "list"],
+)
+def test_move_needs_an_open_stage(client, db, headers, make_opportunity, body):
+    opportunity = make_opportunity(stage="New")
+    before = _values(opportunity)
+    response = _move(client, headers, opportunity, **body)
+    assert _field_errors(response) == {"stage": OPEN_STAGE}
+    assert _values(_saved(db, opportunity)) == before
+
+
+def test_two_moves_between_open_stages_the_later_wins(client, db, headers, make_opportunity):
+    """spec Edge Cases "Between open stages": B moves the card to Proposal; A, whose board
+    still shows it in New, moves it to Discovery. Both are accepted; the later one wins."""
+    opportunity = make_opportunity(stage="New")
+    first = _move(client, headers, opportunity, stage="Proposal")
+    second = _move(client, headers, opportunity, stage="Discovery")
+    assert (first.status_code, second.status_code) == (200, 200)
+    assert second.json()["stage"] == "Discovery"
+    assert _saved(db, opportunity).stage == "Discovery"
+
+
+def test_move_of_a_deleted_one(client, headers, make_opportunity):
+    """US4-7: 404, and nothing is created again."""
+    opportunity = make_opportunity(stage="New")
+    assert client.delete(f"/api/opportunities/{opportunity.id}", headers=headers).status_code == 204
+    response = _move(client, headers, opportunity, stage="Discovery")
+    assert response.status_code == 404
+    assert response.json() == NOT_FOUND
     assert client.get("/api/opportunities", headers=headers).json() == []

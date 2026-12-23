@@ -205,6 +205,17 @@ end of this file.
   and back work. (SC-003, the board and search under 2 seconds with 500 Accounts and 1,000
   Opportunities, is checked by `test_board.py` in the test database, because that data exists
   only there; it is checked by hand later with the 010 demo data, not in 003.)
+  *Added 2026-12-23, before phase 4 (research §13 (a), (c), (d)):*
+  - **New Opportunity**: the board has a "New Opportunity" button; it opens the new
+    Opportunity form.
+  - **Switching quickly**: in DevTools → Network set "Slow 3G"; press "My Opportunities", then
+    at once "All", then "My Opportunities" again: while it loads every "Move to…" is greyed
+    out but the view buttons still work; at the end the board shows "My Opportunities" (the
+    pressed button) and never jumps back to an older answer. Set "No throttling".
+  - **A view that cannot be loaded**: on "All", block `*/api/opportunities/board?view=mine`
+    in DevTools (Network → right-click → "Block request URL"); press "My Opportunities":
+    "Something went wrong, please try again." at the top, the "All" board stays and the "All"
+    button is pressed again. Remove the block.
 - **M5 Board with the mouse (US2-6, US2-9..12, US2-14, US2-17, SC-002)**: drag an open card to
   another open column: it appears there after the reload, counts and totals change. Drop a card
   on its own column: nothing. Drag to Won: "Mark this Opportunity as Won?"; Cancel: the card
@@ -226,6 +237,13 @@ end of this file.
   (SC-002, mouse)**: start the stopwatch when you press the mouse button on a card on the fully
   shown board; stop it when the card is shown in the next column with both columns' counts
   updated. Under 5 seconds.
+  *Added 2026-12-23, before phase 4 (research §13 (b), (e)):*
+  - **One move at a time**: with "Slow 3G", move a card: only that card shows "Moving…", and
+    until the board has reloaded every other card's "Move to…" and the "All" / "My
+    Opportunities" buttons are greyed out. Set "No throttling".
+  - **The "Move to…" list**: it opens inside the card (the card grows), also on a card in the
+    Lost column at the right end of the board at 768 px, where it is not cut off; opening the
+    list of another card closes the first one.
 - **M6 Board with the keyboard only (US2-7, US2-8, SC-002)**: with Tab reach a card's "Move
   to…", press Enter: a list of every other stage; arrow keys do not move anything by
   themselves; Escape closes it and the focus is back on "Move to…". Choose a stage with Enter:
@@ -235,6 +253,15 @@ end of this file.
   the focus is back on the card's "Move to…". **Timing (SC-002, keyboard)**: start the stopwatch
   when the focus is on the card's name link (reached with Tab); stop it when the card is shown
   in the next column with both columns' counts updated. Under 10 seconds.
+  *Added 2026-12-23, before phase 4 (research §13 (f)):* move a Won card to Proposal with the
+  keyboard, and in the Reopen dialog choose Negotiation instead and confirm: the focus is on
+  the card's "Move to…" in the **Negotiation** column. Move a card whose Opportunity was
+  deleted in another tab: after the message and the reload the focus is on the heading of the
+  column you chose. **Saved, but the reload fails**: in DevTools block
+  `*/api/opportunities/board*` (Network → right-click → "Block request URL"; the move request
+  itself is not blocked), then move a card with the keyboard: "Something went wrong, please
+  try again." at the top, the old board stays, and the focus is on that card's "Move to…".
+  Remove the block and refresh: the card is in its new column.
 - **M7 Opportunity's page (US3-1..11)**: Mark as Won with an amount: confirm → Won, 100%, closed
   date today (JST), expected date unchanged; Cancel → nothing. With no amount: refused; with 0:
   works. Mark as Lost: reason list in order, none chosen; with a reason → Lost, 0%, reason and
@@ -356,6 +383,11 @@ end of this file.
   menu button; "Hide menu" and Escape close it, focus back on the menu button. Then widen to
   1280 px: the remembered choice is unchanged. The lost reason, reopen and Won questions fit the
   screen.
+  *Added 2026-12-23, before phase 4 (research §13 (f), §16):* on the board at 375 px, after a
+  move or a refused move that reloads the board, the focus is on the heading of the shown
+  stage; after a Cancel it is on the card's "Move to…". In DevTools the board's smallest texts
+  (card details, "Moving…", "Closed in the last 30 days", the stage buttons, the "Move to…"
+  list) are at least 14 px.
 - **M14 Tablet 768 px and PC 1280 px (US9-1, US9-6, FR-038, SC-011)**: open the same pages at
   768 px and 1280 px: no sideways page scroll; long names and emails in tables wrap (use an
   Account and a Contact with long names and a long email); amounts and dates in the

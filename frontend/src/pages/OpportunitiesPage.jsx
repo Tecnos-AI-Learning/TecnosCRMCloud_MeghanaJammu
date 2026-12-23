@@ -4,7 +4,7 @@
 // text as ?q= (part of the name); an empty search shows the full list.
 // The table sits in a table box and every cell has a data-label, so on a phone each row is
 // shown as a card (styles.css). An Account the user may not see is "Account not available",
-// with no link. The link to the board comes in phase 4 (T068).
+// with no link. A link goes back to the board (/opportunities; US2-16, FR-005).
 
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -45,6 +45,10 @@ export default function OpportunitiesPage() {
           New Opportunity
         </Link>
       </div>
+
+      <p>
+        <Link to="/opportunities">Show as board</Link>
+      </p>
 
       <SearchBox label="Search Opportunities by name" value={query} onSearch={setQuery} />
 

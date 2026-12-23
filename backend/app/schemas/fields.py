@@ -266,6 +266,8 @@ DATE_INVALID_MESSAGE = "Enter a valid date."
 LOST_REASON_MESSAGE = "Choose a lost reason."
 LOST_NOTE_REQUIRED_MESSAGE = "Write a note to explain the reason."
 CURRENCY_MESSAGE = "JPY is the only currency available."
+# The board's ?view= (phase 4, FR-025), checked in services/board_service.py.
+BOARD_VIEW_MESSAGE = "Choose All or My Opportunities."
 
 # Amount text: digits only, or correct groups of three with commas (research.md §4 step 3).
 # [0-9] (not \d) so only ASCII digits count; NFKC has already turned full-width ones into them.

@@ -14,8 +14,7 @@
 //   when the user changed them (field by field "last save wins", research.md §8).
 // - After a refused save the message is shown at the top and everything typed is kept; the
 //   form never reloads by itself: 409 (closed or reopened by someone else) adds a link to the
-//   Opportunity's page, 404 (deleted by someone else) a link to the board (/opportunities,
-//   which opens the list until the board exists in phase 4).
+//   Opportunity's page, 404 (deleted by someone else) a link to the board (/opportunities).
 // - After a save: the Opportunity's page. Cancel goes back without saving.
 // - A closed (Won or Lost) Opportunity (T054, US3-9..US3-11): the stage is shown as text, with
 //   no stage field and no closed date field; opened_stage is that closed stage. A Lost one also

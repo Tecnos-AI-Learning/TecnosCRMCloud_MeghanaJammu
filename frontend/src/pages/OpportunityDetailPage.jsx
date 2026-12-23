@@ -21,7 +21,7 @@
 //   or a new fetch -> the page heading.
 // - Delete goes to /opportunities, or back to the Account's page when the router state has
 //   { fromAccountId } (set by the Account's section, T072). The "board" links go to
-//   /opportunities, which opens the list until the board exists (phase 4).
+//   /opportunities, the board.
 
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'

@@ -6,8 +6,8 @@ PUT /api/me/password, and later features add theirs.
 
 002 adds its endpoints (10 to 22) phase by phase, in the same phase as the endpoint itself:
 a path that does not exist yet would answer 404, not 401, so it cannot be listed early.
-003 adds its endpoints (23 to 34) the same way, phase by phase (phase 1: 33 and 34; phase 2:
-23, 24, 26-28; phase 3: 30-32; phase 4: 25 and 29).
+003 added its endpoints (23 to 34) the same way, phase by phase (phase 1: 33 and 34; phase 2:
+23, 24, 26-28; phase 3: 30-32; phase 4: 25 and 29), so all of 23-34 are listed now.
 test_every_api_route_is_listed fails as soon as an endpoint exists without being listed
 here (SC-003 "checked against the full list").
 """
@@ -78,6 +78,10 @@ PROTECTED_ENDPOINTS = [
     ("POST", "/api/opportunities/1/won", None),
     ("POST", "/api/opportunities/1/lost", {"lost_reason": "Price"}),
     ("POST", "/api/opportunities/1/reopen", {"stage": "New"}),
+    # 003 phase 4 (T060): the board and move, endpoints 25 and 29.
+    ("GET", "/api/opportunities/board", None),
+    ("GET", "/api/opportunities/board?view=mine", None),
+    ("POST", "/api/opportunities/1/move", {"stage": "Discovery"}),
 ]
 
 

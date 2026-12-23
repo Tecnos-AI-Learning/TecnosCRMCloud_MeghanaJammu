@@ -6,8 +6,8 @@ functions permissions.can / require / visible_records to record the calls, to re
 action, or to hide records. This works because the app calls them through the module
 (`permissions.require(...)`).
 Phase 3 adds Contacts (15-18), phase 4 adds search and delete (14, 19). The last section
-checks, one endpoint per case, that none of the endpoints built so far (BUILT_ENDPOINTS:
-10-22 and, from 003, 23, 24, 26-28, 30-34; 003 phase 4 adds 25 and 29) is left out.
+checks, one endpoint per case, that none of the endpoints 10-34 (BUILT_ENDPOINTS; 003 added
+23-34 phase by phase, the last ones, 25 and 29, in its phase 4) is left out.
 The Opportunity permission checks in detail are in test_opportunity_permissions.py.
 """
 
@@ -622,8 +622,8 @@ def test_account_delete_clears_hidden_contacts_too(
 
 
 # ===========================================================================
-# Every endpoint built so far (10-22, and from 003: 23, 24, 26-28, 30-34) asks the central
-# permission check (SC-004, T046; 003 SC-006, T013, T024, T045)
+# Every endpoint 10-34 asks the central permission check (SC-004, T046; 003 SC-006, T013,
+# T024, T045, T059)
 #
 # One case per endpoint; each case makes its own records and its own request, so it passes
 # when run alone. The detailed spy tests above check WHICH calls each endpoint makes; this
@@ -661,6 +661,14 @@ ENDPOINT_REQUESTS = {
         200,
     ),
     28: lambda a, c, o: ("DELETE", f"/api/opportunities/{o().id}", None, 204),
+    # 003 phase 4 (T059): the board and move.
+    25: lambda a, c, o: ("GET", "/api/opportunities/board", None, 200),
+    29: lambda a, c, o: (
+        "POST",
+        f"/api/opportunities/{o().id}/move",
+        {"stage": "Discovery"},
+        200,
+    ),
     # 003 phase 3 (T045): Won, Lost, reopen.
     30: lambda a, c, o: ("POST", f"/api/opportunities/{o(amount=1000).id}/won", None, 200),
     31: lambda a, c, o: (
@@ -684,10 +692,9 @@ ENDPOINT_REQUESTS = {
 # contracts/api.md: endpoints 22, 33 and 34 need a login only, no permission function.
 LOGIN_ONLY_ENDPOINTS = {22, 33, 34}
 
-# The endpoints that exist so far. 003 phase 2 added 23, 24, 26-28 (T024), phase 3 added
-# 30-32 (T045); phase 4 adds 25 and 29 and replaces this with range(10, 35) (T059), so the
-# test below then checks every endpoint 10-34.
-BUILT_ENDPOINTS = [*range(10, 25), 26, 27, 28, *range(30, 35)]
+# Every endpoint 10-34 now exists (003 phase 4 added the last two, 25 and 29; T059), so the
+# test below checks that ENDPOINT_REQUESTS has a case for each of them.
+BUILT_ENDPOINTS = range(10, 35)
 
 
 def test_endpoint_list_covers_10_to_34():

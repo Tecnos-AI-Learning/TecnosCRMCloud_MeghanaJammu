@@ -1,6 +1,6 @@
-"""Opportunity shapes for the API (specs/003-opportunities/contracts/api.md "Objects", request
-bodies 24, 27, 31 and 32; research.md §2, §4, §8; data-model.md "Messages"). Mark as Won (30)
-has no body.
+"""Opportunity shapes for the API (specs/003-opportunities/contracts/api.md "Objects" and
+"Board", request bodies 24, 27, 29, 31 and 32; research.md §2, §4, §8, §12; data-model.md
+"Messages"). Mark as Won (30) has no body.
 
 Fields whose spec message must replace Pydantic's own text (name, account_id, stage,
 opened_stage, amount, expected_close_date) are declared with type Any and checked by a
@@ -107,8 +107,18 @@ class OpportunityReopen(BaseModel):
     _stage = _before("stage", fields.open_stage)
 
 
+class OpportunityMove(BaseModel):
+    """POST /api/opportunities/{id}/move (29). stage must be an open stage; missing, null,
+    Won, Lost or unknown -> "Choose an open stage." (FR-008). The stage the board showed is
+    not sent: between open stages only open / closed is checked (research.md §7)."""
+
+    stage: Any = Field(default=None, validate_default=True)
+
+    _stage = _before("stage", fields.open_stage)
+
+
 class OpportunitySummary(BaseModel):
-    """One row of the list (23) and, from phase 4, one board card (25).
+    """One row of the list (23) and one board card (25).
 
     account is null only when the user may not see the Account. amount is a whole JSON
     number or null. probability, is_closed and is_overdue are worked out by the service
@@ -128,7 +138,7 @@ class OpportunitySummary(BaseModel):
 
 
 class OpportunityOut(OpportunitySummary):
-    """The Opportunity object (24, 26, 27, 30-32). Times in UTC with a Z, as AccountOut."""
+    """The Opportunity object (24, 26, 27, 29-32). Times in UTC with a Z, as AccountOut."""
 
     currency_code: str
     lost_reason: str | None
@@ -136,3 +146,23 @@ class OpportunityOut(OpportunitySummary):
     description: str | None
     created_at: ApiDateTime
     updated_at: ApiDateTime
+
+
+class BoardColumn(BaseModel):
+    """One column of the board (25): a stage, its probability, and its cards. count and total
+    are worked out from exactly these cards (empty amounts count as 0; SC-004)."""
+
+    stage: str
+    probability: int
+    is_closed: bool
+    count: int
+    total: int
+    cards: list[OpportunitySummary]
+
+
+class Board(BaseModel):
+    """GET /api/opportunities/board (25): the view asked for and always six columns, in stage
+    order (contracts/api.md "Board")."""
+
+    view: str
+    columns: list[BoardColumn]

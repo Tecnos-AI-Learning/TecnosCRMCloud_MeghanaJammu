@@ -466,6 +466,38 @@ search helper, the JST time formatter and the shared field rules
   now in a column that is not shown. After a cancel or a refusal without reload, the focus
   returns to the card's "Move to…" button, as on a PC. These focus rules after a move stay as
   they are; the dialogs' own focus rules are in §14.
+- **Added 2026-12-23, before phase 4** (developer decisions; they make the rules above more
+  exact and do not change them):
+  - **(a) "New Opportunity" on the board**: the board has a "New Opportunity" button that
+    opens `/opportunities/new`, as the list does.
+  - **(b) One move at a time**: from the start of a move request (move, Won, Lost or reopen)
+    until its answer, and until the end of the reload if there is one, **every** card's
+    "Move to…" and the "All" / "My Opportunities" buttons are disabled. Only the moving card
+    shows "Moving…".
+  - **(c) Switching views quickly**: while a view change loads, every "Move to…" is disabled,
+    but the "All" / "My Opportunities" buttons still work, so the user can switch again at
+    once. An answer older than the newest request is ignored (the load numbers above).
+  - **(d) A view that cannot be loaded**: if loading the other view fails, the board shown
+    stays, the message is shown in the message area at the top, and the pressed view button
+    goes back to the view of the board that is shown. A later reload asks for that view.
+  - **(e) The "Move to…" list**: it opens **inside the card, in the normal page flow**, not
+    as a floating box, because the board's `overflow-x: auto` would cut a floating box off.
+    Only one list is open at a time (opening another card's list closes the first). Its stages
+    come from the board answer (the columns' `stage` and `is_closed`), not from a list kept in
+    the frontend.
+  - **(f) Focus, in detail**: the stage button in the list disappears when the list closes, so
+    the `returnFocus` given to a Lost or Reopen dialog is always the card's "Move to…" button.
+    After any reload no saved element is used: the card is found again **by its id** after the
+    new board is shown. If the card is still on the board, its "Move to…" button gets the
+    focus; otherwise the heading of the target column. When the user chose another stage in
+    the Reopen dialog, the target is the stage in the saved answer. The focus is set only
+    after the button is enabled again (after the end of the move and its reload). If a move
+    was saved but the reload failed, the card's button on the old board gets the focus. On a
+    phone, after a reload, the heading of the shown stage gets the focus. The column headings
+    can receive the focus (`tabIndex={-1}`).
+  - **One function for every move**: all moves go through `requestMove(card, targetStage)`,
+    so phase 5 calls it from a drop. A reload always asks for the view chosen at that moment
+    (read when the reload starts), never a value kept in an older function.
 
 ## 14. Frontend: pages, dialogs, forms
 
@@ -639,6 +671,11 @@ search helper, the JST time formatter and the shared field rules
   `.form-hint` and `.field-error` (0.875rem = about 13 px) and `.badge` (0.8rem = 12 px). They
   are raised to 14 px in **build step 7** (§17). New 003 text ("Overdue", "Closed in the last 30
   days", "Moving…", card details) is 14 px or more from the start.
+  *Added 2026-12-23, before phase 4:* the root font is 15 px, so `0.875rem` is only about
+  13 px. New board text is therefore written **in px (at least 14px) or as at least
+  `0.95rem`**, never as a smaller rem value. The board's "Move to…" list sits inside the card
+  in the normal page flow (not a floating box), so the board's `overflow-x: auto` never cuts
+  it off (§13 (e)).
 - **Forms on a phone**: one column. Record pages: the label / value grid becomes one column.
 - **The header at 375 px**: nothing in it is hidden or cut: the app name, the user's full name
   (001 FR-017), the menu button and Log out are always shown. It may wrap onto **two rows**, so

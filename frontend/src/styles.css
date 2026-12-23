@@ -559,7 +559,201 @@ h1[tabindex="-1"]:focus {
   margin-top: 0.5rem;
 }
 
-/* Phone: up to 767 px. frontend/src/screen.js (003 phase 4, T065) uses the same limit. */
+/* ---- Pipeline board (003 T069, research.md §13, §16) ----
+   The root font is 15 px, so 0.875rem would be only about 13 px: every board text below is
+   written in px, at least 14px (FR-038). */
+
+.board-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.board-views,
+.board-stage-chooser {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+/* The pressed "All" / "My Opportunities" button and the shown stage on a phone. */
+.board-view-button[aria-pressed="true"],
+.board-stage-button[aria-pressed="true"] {
+  background: var(--color-brand);
+  border-color: var(--color-brand);
+  color: #fff;
+}
+
+.board-stage-chooser {
+  margin-bottom: 0.75rem;
+}
+
+.board-stage-button {
+  padding: 0.35rem 0.7rem;
+}
+
+.board-stage-button__count {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0 0.35rem;
+  font-size: 14px;
+  text-align: center;
+  border-radius: 999px;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+/* The columns sit in a box that scrolls sideways by itself, never the page (US9-6). Six
+   columns of at least 140 px with 0.5 rem gaps fit at 1280 px with the menu shown. */
+.board-box {
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+}
+
+.board-columns {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(140px, 1fr));
+  gap: 0.5rem;
+  align-items: start;
+}
+
+/* Phone: only the shown stage's column, over the full width. */
+.board-box--phone .board-columns {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.board-column {
+  min-width: 0;
+  padding: 0.5rem;
+  background: #ecebe4;
+  border-radius: var(--radius);
+}
+
+.board-column__header {
+  margin-bottom: 0.5rem;
+}
+
+.board-column__heading {
+  margin: 0;
+  font-size: 16px;
+}
+
+/* The heading gets the focus after a move (tabindex="-1"): a visible ring shows where. */
+.board-column__heading:focus {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+.board-column__probability,
+.board-column__summary,
+.board-column__note,
+.board-column__empty {
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.board-column__probability {
+  color: var(--color-text-muted);
+}
+
+.board-column__summary,
+.board-column__note,
+.board-column__empty {
+  margin: 0.15rem 0 0;
+}
+
+.board-column__note {
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.board-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.board-card {
+  padding: 0.5rem 0.6rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+
+.board-card__name {
+  display: block;
+  font-weight: 600;
+}
+
+.board-card__line {
+  margin: 0.15rem 0 0;
+  font-size: 14px;
+}
+
+.board-card__amount {
+  font-weight: 600;
+}
+
+/* The card whose move runs: "Moving…" on its button, and the card looks inactive. */
+.board-card--moving {
+  opacity: 0.7;
+  border-style: dashed;
+}
+
+/* "Move to…": the list opens INSIDE the card, in the normal page flow (no position:
+   absolute), so the board's overflow-x: auto never cuts it off (research.md §13 (e)). */
+.move-to {
+  margin-top: 0.5rem;
+}
+
+.move-to__button {
+  width: 100%;
+  padding: 0.35rem 0.6rem;
+  font-size: 14px;
+}
+
+.move-to__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.move-to__stage {
+  width: 100%;
+  padding: 0.35rem 0.6rem;
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  color: var(--color-brand-dark);
+  background: var(--color-brand-soft);
+  border: 1px solid var(--color-brand);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.move-to__stage:hover {
+  background: #cfe9e2;
+}
+
+.move-to__stage:focus-visible,
+.move-to__button:focus-visible,
+.board-stage-button:focus-visible,
+.board-view-button:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 1px;
+}
+
+/* Phone: up to 767 px. frontend/src/screen.js uses the same limit: change both together. */
 @media (max-width: 767.98px) {
   /* Temporary phone layout (003 build steps 2 to 5): header, menu and page under each
      other, so the page has the full width. Build step 6 (T077) replaces this with the menu

@@ -1,9 +1,9 @@
-"""Opportunities (specs/003-opportunities/contracts/api.md endpoints 23, 24, 26, 27, 28 and,
-from phase 3, 30, 31, 32). Every route needs a login; the permission checks are made in
-opportunity_service and opportunity_stages through app/permissions.py.
+"""Opportunities (specs/003-opportunities/contracts/api.md endpoints 23-32). Every route needs
+a login; the permission checks are made in opportunity_service, opportunity_stages and
+board_service through app/permissions.py.
 
-IMPORTANT for phase 4: the board route (25, GET /api/opportunities/board) must be declared
-BEFORE "/{opportunity_id}", so "board" is never read as an id (research.md §12).
+IMPORTANT: the board route (25, GET /api/opportunities/board) is declared BEFORE
+"/{opportunity_id}", so "board" is never read as an id (research.md §12). Keep it there.
 """
 
 from fastapi import APIRouter, Depends, Response, status
@@ -13,14 +13,16 @@ from app.database import get_db
 from app.deps import get_current_user
 from app.models.user import User
 from app.schemas.opportunity import (
+    Board,
     OpportunityCreate,
     OpportunityLost,
+    OpportunityMove,
     OpportunityOut,
     OpportunityReopen,
     OpportunitySummary,
     OpportunityUpdate,
 )
-from app.services import opportunity_service, opportunity_stages
+from app.services import board_service, opportunity_service, opportunity_stages
 
 router = APIRouter(prefix="/opportunities", dependencies=[Depends(get_current_user)])
 
@@ -48,7 +50,17 @@ def create_opportunity(
     return opportunity_service.to_out(db, user, opportunity)
 
 
-# Phase 4: declare GET /board (endpoint 25) here, before /{opportunity_id}.
+# Declared BEFORE /{opportunity_id}, so "board" is never read as an id (research.md §12).
+@router.get("/board", response_model=Board)
+def get_board(
+    view: str = "all",
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Board:
+    """25: six columns in stage order with count, total and cards; ?view=all (default) or
+    mine. Any other view -> 422 field `view` "Choose All or My Opportunities." (FR-025):
+    declared as plain text, so the service gives the spec's message, never Pydantic's."""
+    return board_service.get_board(db, user, view)
 
 
 @router.get("/{opportunity_id}", response_model=OpportunityOut)
@@ -81,7 +93,16 @@ def delete_opportunity(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-# Phase 4: POST /{opportunity_id}/move (endpoint 29) goes here.
+@router.post("/{opportunity_id}/move", response_model=OpportunityOut)
+def move(
+    opportunity_id: int,
+    body: OpportunityMove,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> OpportunityOut:
+    """29: move an open Opportunity to the open stage {stage} (from the board)."""
+    opportunity = opportunity_stages.move(db, user, opportunity_id, body)
+    return opportunity_service.to_out(db, user, opportunity)
 
 
 @router.post("/{opportunity_id}/won", response_model=OpportunityOut)

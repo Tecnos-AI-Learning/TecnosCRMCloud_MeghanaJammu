@@ -131,6 +131,11 @@ filled in before marking as Won; the largest allowed amount."
   Profiles" and "006 Roles" in this spec mean 005 Roles and access. Plan documents only: the
   header at 375 px, focus in dialogs and the phone menu, the start and end of each timing, and
   "Choose a stage from the list." (API only).
+- Additions (developer, 2026-12-23, before phase 4): the board offers "New Opportunity" (FR-026);
+  if the other board view cannot be loaded, the board shown stays, the message is shown and the
+  chosen view goes back to the shown one (FR-025). Plan documents only (research.md §13, §16):
+  one move at a time, switching views quickly, the "Move to" list inside the card, focus after
+  a reload, and board text sizes.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -919,8 +924,12 @@ menu on a phone, and "Move to" by touch.
 - **FR-025**: The board MUST offer "All" (every Opportunity the user may see; chosen when the board
   opens) and "My Opportunities" (only those the user owns). A reload of the board after a move or
   a refusal MUST keep the chosen view. A request for any other view MUST be refused with "Choose
-  All or My Opportunities."
-- **FR-026**: The board MUST link to the Opportunities list.
+  All or My Opportunities." *(Added 2026-12-23, before phase 4:)* If the other view cannot be
+  loaded, the board shown MUST stay, the message MUST be shown at the top of the board, and the
+  chosen view MUST go back to the view of the board that is shown.
+- **FR-026**: The board MUST link to the Opportunities list. *(Added 2026-12-23, before phase
+  4:)* The board MUST also offer "New Opportunity", which opens the new Opportunity form, as the
+  list does.
 
 **Account page**
 
