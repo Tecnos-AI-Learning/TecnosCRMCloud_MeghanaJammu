@@ -510,6 +510,9 @@ column, count, total and action respects it; check that a logged-out visitor is 
 
 1. **Given** a user who creates an Opportunity, **When** it is saved, **Then** its owner is that
    user, whatever the request asked for.
+   *Note (2026-12-23, 004): an Opportunity created by converting a Lead is owned by the Lead's
+   owner (by the converting user if that owner is inactive); see `specs/004-leads/spec.md`
+   FR-017.*
 2. **Given** an existing Opportunity, open or closed, **When** a user who may edit it chooses
    another **active** user as owner and saves, **Then** the new owner is saved and shown; **When**
    they edit other fields without touching the owner, **Then** the owner stays the same.
@@ -770,6 +773,8 @@ menu on a phone, and "Move to" by touch.
 - **FR-001**: Users MUST be able to create an Opportunity with a name (required), an Account
   (required), a stage (one of the open stages; New if not chosen), an amount (optional), an
   expected close date (required) and a description (optional).
+  *Note (2026-12-23, 004): Opportunities can also be created on the Convert page of a Lead
+  (always in stage New, with the field rules here); see `specs/004-leads/spec.md` FR-014.*
 - **FR-002**: Users MUST be able to view an Opportunity's page, showing all its fields, its stage
   and probability, its closed date, its lost reason and note (when Lost), its owner's full name,
   and when it was created and last changed, in JST.
@@ -956,6 +961,9 @@ menu on a phone, and "Move to" by touch.
   refused with "Choose an active user as owner."; editing other fields MUST NOT change the owner;
   an inactive current owner MUST be shown as their full name followed by "(inactive)" in the owner
   choice.
+  *Note (2026-12-23, 004): one exception, only for Convert: an Opportunity created by converting a
+  Lead is owned by the Lead's owner, or by the converting user if that owner is inactive
+  (`specs/004-leads/spec.md` FR-017).*
 - **FR-029**: Every read, create, edit, delete, move, Won, Lost and reopen of an Opportunity MUST be
   decided by the central permission check from 001 before anything is shown or changed (moves,
   Won, Lost and reopen count as edits). A refusal MUST return "You do not have permission to do
