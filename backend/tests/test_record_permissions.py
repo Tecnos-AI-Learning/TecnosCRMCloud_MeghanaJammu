@@ -7,7 +7,8 @@ action, or to hide records. This works because the app calls them through the mo
 (`permissions.require(...)`).
 Phase 3 adds Contacts (15-18), phase 4 adds search and delete (14, 19). The last section
 checks, one endpoint per case, that none of the endpoints built so far (BUILT_ENDPOINTS:
-10-22 and, from 003, 33 and 34; 003 phases 2-4 add 23-32) is left out.
+10-22 and, from 003, 23, 24, 26-28, 33 and 34; 003 phases 3-4 add 25 and 29-32) is left out.
+The Opportunity permission checks in detail are in test_opportunity_permissions.py.
 """
 
 import pytest
@@ -619,8 +620,8 @@ def test_account_delete_clears_hidden_contacts_too(
 
 
 # ===========================================================================
-# Every endpoint built so far (10-22, and from 003: 33, 34) asks the central permission
-# check (SC-004, T046; 003 SC-006, T013)
+# Every endpoint built so far (10-22, and from 003: 23, 24, 26-28, 33, 34) asks the central
+# permission check (SC-004, T046; 003 SC-006, T013, T024)
 #
 # One case per endpoint; each case makes its own records and its own request, so it passes
 # when run alone. The detailed spy tests above check WHICH calls each endpoint makes; this
@@ -642,6 +643,22 @@ ENDPOINT_REQUESTS = {
     20: lambda a, c, o: ("GET", "/api/choices/accounts", None, 200),
     21: lambda a, c, o: ("GET", "/api/choices/owners", None, 200),
     22: lambda a, c, o: ("GET", "/api/choices/industries", None, 200),
+    # 003 phase 2 (T024): Opportunities list, create, read, edit, delete.
+    23: lambda a, c, o: ("GET", "/api/opportunities", None, 200),
+    24: lambda a, c, o: (
+        "POST",
+        "/api/opportunities",
+        {"name": "Kobe renewal", "account_id": a().id, "expected_close_date": "2027-01-20"},
+        201,
+    ),
+    26: lambda a, c, o: ("GET", f"/api/opportunities/{o().id}", None, 200),
+    27: lambda a, c, o: (
+        "PATCH",
+        f"/api/opportunities/{o().id}",
+        {"opened_stage": "New", "description": "Changed"},
+        200,
+    ),
+    28: lambda a, c, o: ("DELETE", f"/api/opportunities/{o().id}", None, 204),
     # 003 phase 1 (T013): the stage and lost reason lists.
     33: lambda a, c, o: ("GET", "/api/choices/stages", None, 200),
     34: lambda a, c, o: ("GET", "/api/choices/lost-reasons", None, 200),
@@ -650,9 +667,10 @@ ENDPOINT_REQUESTS = {
 # contracts/api.md: endpoints 22, 33 and 34 need a login only, no permission function.
 LOGIN_ONLY_ENDPOINTS = {22, 33, 34}
 
-# The endpoints that exist so far. 003 phases 2-4 add 23-32 (T024, T045, T059); phase 4
-# replaces this with range(10, 35), so the test below then checks every endpoint 10-34.
-BUILT_ENDPOINTS = [*range(10, 23), 33, 34]
+# The endpoints that exist so far. 003 phase 2 added 23, 24, 26-28 (T024); phases 3-4 add
+# 30-32 and 25, 29 (T045, T059); phase 4 replaces this with range(10, 35), so the test below
+# then checks every endpoint 10-34.
+BUILT_ENDPOINTS = [*range(10, 25), 26, 27, 28, 33, 34]
 
 
 def test_endpoint_list_covers_10_to_34():

@@ -735,6 +735,11 @@ menu on a phone, and "Move to" by touch.
   an Opportunity never points at an Account that no longer exists.
 - Opening an address for an Opportunity that does not exist shows "The requested item was not
   found." inside the layout, with a link back to the board.
+- No Accounts yet *(added 2026-12-23)*: when the user may see no Accounts at all, the New
+  Opportunity form's Account list is empty, so no Opportunity can be created. The form then
+  shows "You need an Account first." next to the Account field, with a link "New Account" that
+  opens the new Account form. The server rules do not change (without an Account, saving is
+  still refused with "Choose an Account from the list.").
 - If the database cannot be reached, users see "Something went wrong, please try again." (as in
   001).
 - The lost reason note is limited to 1,000 characters; longer is refused with "Note must be at

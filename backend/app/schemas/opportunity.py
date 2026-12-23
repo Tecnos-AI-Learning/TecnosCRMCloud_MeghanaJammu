@@ -1,0 +1,114 @@
+"""Opportunity shapes for the API (specs/003-opportunities/contracts/api.md "Objects", request
+bodies 24 and 27; research.md §2, §4, §8; data-model.md "Messages").
+
+Fields whose spec message must replace Pydantic's own text (name, account_id, stage,
+opened_stage, amount, expected_close_date) are declared with type Any and checked by a
+mode="before" validator from app/schemas/fields.py, which accepts any JSON value and raises
+ValueError with the spec's message. description and lost_note stay `str | None` with a
+normal validator, as 002's text fields (Pydantic checks their type first).
+
+currency_code and lost_reason are Any and checked in the service (research.md §2): their
+errors depend on the record or must land on another field (currency -> `amount`).
+"""
+
+from datetime import date
+from typing import Any
+
+from pydantic import BaseModel, Field, field_validator
+
+from app.schemas import fields
+from app.schemas.choices import AccountChoice, OwnerChoice
+from app.schemas.user import NOT_EMPTY_MESSAGE, ApiDateTime
+
+
+def _before(field_name: str, check):
+    """A mode="before" validator that runs `check` on the raw JSON value."""
+    return field_validator(field_name, mode="before")(check)
+
+
+class OpportunityCreate(BaseModel):
+    """POST /api/opportunities (24). Required: name, account_id, expected_close_date (missing
+    gives the spec's message, through validate_default). stage missing -> New. owner_id and
+    closed_date are not fields here, so they are ignored (FR-013, FR-028)."""
+
+    name: Any = Field(default=None, validate_default=True)
+    account_id: Any = Field(default=None, validate_default=True)
+    stage: Any = "New"
+    amount: Any = None
+    currency_code: Any = None  # checked in the service, only when sent
+    expected_close_date: Any = Field(default=None, validate_default=True)
+    description: str | None = None
+
+    _name = _before("name", fields.opportunity_name)
+    _account_id = _before("account_id", fields.account_id)
+    _stage = _before("stage", fields.open_stage)
+    _amount = _before("amount", fields.amount)
+    _expected_close_date = _before("expected_close_date", fields.expected_close_date)
+    _description = field_validator("description")(fields.description)
+
+
+class OpportunityUpdate(BaseModel):
+    """PATCH /api/opportunities/{id} (27). opened_stage is required (missing -> "This field
+    is required."). Every other field is optional: only the fields sent change ("not sent"
+    is told apart from null with model_fields_set). name, account_id, stage,
+    expected_close_date and owner_id cannot be null (their checks refuse null).
+    lost_reason / lost_note are used only for a Lost Opportunity (service)."""
+
+    opened_stage: Any
+    name: Any = None
+    account_id: Any = None
+    stage: Any = None
+    amount: Any = None
+    currency_code: Any = None
+    expected_close_date: Any = None
+    description: str | None = None
+    owner_id: int | None = None
+    lost_reason: Any = None
+    lost_note: str | None = None
+
+    _opened_stage = _before("opened_stage", fields.any_stage)
+    _name = _before("name", fields.opportunity_name)
+    _account_id = _before("account_id", fields.account_id)
+    _stage = _before("stage", fields.open_stage)
+    _amount = _before("amount", fields.amount)
+    _expected_close_date = _before("expected_close_date", fields.expected_close_date)
+    _description = field_validator("description")(fields.description)
+    _lost_note = field_validator("lost_note")(fields.lost_note)
+
+    @field_validator("owner_id", mode="before")
+    @classmethod
+    def _owner_not_null(cls, value):
+        if value is None:
+            raise ValueError(NOT_EMPTY_MESSAGE)
+        return value
+
+
+class OpportunitySummary(BaseModel):
+    """One row of the list (23) and, from phase 4, one board card (25).
+
+    account is null only when the user may not see the Account. amount is a whole JSON
+    number or null. probability, is_closed and is_overdue are worked out by the service
+    (data-model.md "Derived values")."""
+
+    id: int
+    name: str
+    account: AccountChoice | None
+    stage: str
+    probability: int
+    is_closed: bool
+    amount: int | None
+    expected_close_date: date
+    closed_date: date | None
+    is_overdue: bool
+    owner: OwnerChoice
+
+
+class OpportunityOut(OpportunitySummary):
+    """The Opportunity object (24, 26, 27). Times in UTC with a Z, as AccountOut."""
+
+    currency_code: str
+    lost_reason: str | None
+    lost_note: str | None
+    description: str | None
+    created_at: ApiDateTime
+    updated_at: ApiDateTime

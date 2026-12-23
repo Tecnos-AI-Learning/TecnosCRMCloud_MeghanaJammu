@@ -43,7 +43,7 @@ that Account. Empty optional fields are `null`.
 | 11 | `POST /api/accounts` | `require(create, "account")` | 201 Account (owner = caller) | US1-1..3, FR-001, FR-014 |
 | 12 | `GET /api/accounts/{id}` | `visible_records` (else 404) + `require(read, "account", record)` | 200 Account | US1-6, FR-002 |
 | 13 | `PATCH /api/accounts/{id}` | `visible_records` (else 404) + `require(edit, "account", record)` | 200 Account | US1-5, US6-2, FR-003, FR-014 |
-| 14 | `DELETE /api/accounts/{id}` | `visible_records` (else 404) + `require(delete, "account", record)` | 204; its Contacts get `account: null` | US5-3, US5-4, FR-004 |
+| 14 | `DELETE /api/accounts/{id}` | `visible_records` (else 404) + `require(delete, "account", record)` | 204; its Contacts get `account: null`. *(2026-12-23, from 003)* 409 `account_has_opportunities` when any Opportunity uses the Account; nothing changes (003 FR-015, 003 contracts/api.md "Changed 002 endpoint") | US5-3, US5-4, FR-004 |
 | 15 | `GET /api/contacts?q=&account_id=` | `require(read, "contact")` + `visible_records` | 200 `[Contact, ...]` sorted by last name, first name | US2-4, US3-1, US4, FR-010, FR-011 |
 | 16 | `POST /api/contacts` | `require(create, "contact")`; `account_id` through `visible_records("account")` | 201 Contact (owner = caller) | US2-1..3, US3-3, FR-006 |
 | 17 | `GET /api/contacts/{id}` | `visible_records` (else 404) + `require(read, "contact", record)` | 200 Contact | FR-007 |

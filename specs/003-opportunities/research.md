@@ -70,7 +70,7 @@ search helper, the JST time formatter and the shared field rules
   | Field | Missing | `null` / wrong type |
   |---|---|---|
   | `name` (create) | "Opportunity name is required." | same |
-  | `account_id` (create) | "Choose an Account from the list." | same (a JSON whole number only; `true` / `"5"` are refused) |
+  | `account_id` (create) | "Choose an Account from the list." | same (a JSON whole number only; `true` / `"5"` are refused; a whole number below 1 or above 2,147,483,647, the largest id MySQL's `INT` column holds, cannot be an Account and gets the same message) |
   | `stage` (create) | taken as New (FR-001) | "Choose an open stage." |
   | `stage` (move, reopen) | "Choose an open stage." | same |
   | `expected_close_date` (create) | "Expected close date is required." | `null` / `""`: same; a number or other text: "Enter a valid date." |
@@ -173,8 +173,9 @@ search helper, the JST time formatter and the shared field rules
   - The **browser never uses its own date** for any of these.
 - **Expected close date input**: only `YYYY-MM-DD` text is accepted (`^\d{4}-\d{2}-\d{2}$`, then
   `date.fromisoformat`), because Pydantic's own date parsing also accepts other forms, such as
-  a number of seconds. A date that does not exist (Feb 30) or a year outside 2000–2100 →
-  "Enter a valid date."; empty or `null` → "Expected close date is required."
+  a number of seconds. **Spaces at the start and end are ignored** (`" 2026-12-25 "` is
+  accepted). A date that does not exist (Feb 30) or a year outside 2000–2100 → "Enter a valid
+  date."; empty, only spaces or `null` → "Expected close date is required."
 - **Frontend**:
   - `formatDate("2026-12-25")` in `dates.js` → "25 Dec 2026". It builds the date with
     `Date.UTC(y, m - 1, d)` and formats it with `timeZone: 'UTC'`, so a date-only value never
@@ -347,12 +348,18 @@ search helper, the JST time formatter and the shared field rules
 
 - **Decision**: as in 002 (research §9): the chosen `account_id` is checked through
   `visible_records`; if the Account is deleted before the commit, the foreign key makes the
-  commit fail with `IntegrityError`; when `account_id` was sent in that request, the service
-  rolls back and answers `422` field `account_id`: "Choose an Account from the list." This
-  holds for **both** the create (24) and the edit (27, when `account_id` is sent), and is tested
-  for both, like 002's test of the same name. Any other `IntegrityError` is raised unchanged
-  (`500`). With RESTRICT, the opposite order also holds:
-  an Opportunity saved first makes the Account delete fail (§10). Never both (spec Edge Cases).
+  commit fail with `IntegrityError`. Saving a row that points at a missing parent is MySQL
+  error **1452** ("cannot add or update a child row"), not 1451 (which is the Account delete's
+  "cannot delete or update a parent row", §10). The create (24) and the edit (27) answer `422`
+  field `account_id`: "Choose an Account from the list." **only** when the error is **1452
+  and its message names `ACCOUNT_FK_NAME`** (`fk_opportunities_account_id_accounts`), **and**
+  `account_id` was sent in that request; the service then rolls back. Any other
+  `IntegrityError` is raised unchanged (`500`). This is tested for both the create and the
+  edit, like 002's test of the same name, plus unit tests of the check: 1452 with our name is
+  ours; 1452 with another constraint name is not; 1451 with our name is not. (The Account
+  delete's `is_opportunity_account_fk_error` of §10 stays for 1451 only.) With RESTRICT, the
+  opposite order also holds: an Opportunity saved first makes the Account delete fail (§10).
+  Never both (spec Edge Cases).
 
 ## 12. Board, list, Account section, search
 

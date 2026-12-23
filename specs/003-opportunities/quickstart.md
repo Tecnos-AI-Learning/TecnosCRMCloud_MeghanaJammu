@@ -149,6 +149,7 @@ number in [spec.md](./spec.md).
 | `?account_id=` of an Account the user may not see → `[]` (research §1) | T | test_opportunity_permissions.py |
 | Edge: create and Account delete at the same time (never both) | T | test_accounts.py and test_opportunities.py (the foreign key decides: delete → 409, or create → 422 `account_id`) |
 | Edge: unknown address → not-found with link to board | M | M9 |
+| Edge: no Accounts yet → "You need an Account first." with "New Account" (2026-12-23) | M | M2 |
 | Edge: lengths (name, description, note); currency other than JPY | T | test_opportunity_fields.py |
 | FR-025 unknown board view: "Choose All or My Opportunities." | T | test_board.py |
 | FR-004 delete question "Delete <name>?" | M | M9 |
@@ -183,6 +184,9 @@ end of this file.
   board; owner unchanged. Start an edit and Cancel: nothing changes. The list shows open ones
   first, then closed, each by date; search "kobe", search for nothing (message and a way to
   clear), search " kobe " (spaces ignored). Leave the amount empty on an open one: "—".
+  **No Accounts yet** (spec Edge Cases, 2026-12-23): in a database with no Accounts, open "New
+  Opportunity": next to the Account field "You need an Account first." with a link "New
+  Account", which opens the new Account form.
 - **M3 Field input**: amount "１２０００００" and "1,200,000" are saved as ¥1,200,000; "007" is
   saved as ¥7; " 500 " (spaces at both ends) as ¥500; "1,5", "12,00", "¥100", "-5", "1.5" give
   "Amount must be a whole number of yen, 0 or more."; "1000000000000" gives the

@@ -9,11 +9,13 @@ The owner is loaded together with the records (joinedload), so a list needs no q
 """
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from app import permissions
-from app.errors import NOT_FOUND, AppError
+from app.errors import ACCOUNT_HAS_OPPORTUNITIES, NOT_FOUND, AppError
 from app.models.account import Account
+from app.models.opportunity import ACCOUNT_FK_NAME
 from app.models.user import User
 from app.schemas.account import AccountCreate, AccountUpdate
 from app.services import owners
@@ -74,10 +76,37 @@ def update_account(db: Session, user: User, account_id: int, data: AccountUpdate
     return account
 
 
+# MySQL error 1451: "cannot delete or update a parent row" (003 research.md §10).
+MYSQL_PARENT_ROW_ERROR = 1451
+
+
+def is_opportunity_account_fk_error(exc: IntegrityError) -> bool:
+    """True only when the database refused an Account delete because an Opportunity uses
+    the Account: MySQL error 1451 naming fk_opportunities_account_id_accounts (003 research.md
+    §10). Other constraints (004 and 009 may add their own links to Accounts) and other
+    error numbers are not ours."""
+    args = getattr(exc.orig, "args", ())
+    code = args[0] if args else None
+    message = str(args[1]) if len(args) > 1 else str(exc.orig)
+    return code == MYSQL_PARENT_ROW_ERROR and ACCOUNT_FK_NAME in message
+
+
 def delete_account(db: Session, user: User, account_id: int) -> None:
     """Delete one Account (US5-3, US5-4, FR-004): 404 when not visible, 403 when refused.
     Its Contacts are kept: the database's ON DELETE SET NULL clears their account_id in the
-    same statement, including Contacts the user may not see (research.md §5)."""
+    same statement, including Contacts the user may not see (research.md §5).
+
+    003 (FR-015): an Account that any Opportunity uses, visible to the user or not, is not
+    deleted. The foreign key (ON DELETE RESTRICT) refuses the delete, which becomes
+    409 account_has_opportunities; nothing changes (the whole statement is refused, so the
+    Contacts stay linked). No Opportunity is read here (research.md §10). Any other
+    IntegrityError is raised unchanged (500)."""
     account = get_account(db, user, account_id, "delete")
     db.delete(account)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        if is_opportunity_account_fk_error(exc):
+            raise AppError(409, *ACCOUNT_HAS_OPPORTUNITIES) from None
+        raise

@@ -1,0 +1,305 @@
+// Create an Opportunity (/opportunities/new) or edit one (/opportunities/:id/edit) (003 US1-1..
+// US1-10, US1-14, US3-20, US3-21, US6-3, US6-7; FR-001, FR-003, FR-008..FR-011, FR-019, FR-028;
+// research.md §6, §8, §14).
+// - Account drop-down from GET /api/choices/accounts. On create, when there is no Account at
+//   all: "You need an Account first." with a link "New Account" (spec Edge Cases). On edit, an
+//   Account the user may not see ("account": null) is an extra first entry "Account not
+//   available", chosen; while it is chosen the Account counts as unchanged.
+// - Stage drop-down: the open stages only (GET /api/choices/stages), New chosen on create.
+// - Amount: a text field, sent as typed (the server reads "1,200,000", full-width digits ...).
+// - Expected close date: <input type="date">; a half-typed or impossible date gives an empty
+//   value, so the form checks validity.badInput first: "Enter a valid date." without sending.
+// - Edit: the request always sends opened_stage (the stage shown when the form was opened),
+//   name, amount, expected_close_date and description; stage, account_id and owner_id ONLY
+//   when the user changed them (field by field "last save wins", research.md §8).
+// - After a refused save the message is shown at the top and everything typed is kept; the
+//   form never reloads by itself: 409 (closed or reopened by someone else) adds a link to the
+//   Opportunity's page, 404 (deleted by someone else) a link to the board (/opportunities,
+//   which opens the list until the board exists in phase 4).
+// - After a save: the Opportunity's page. Cancel goes back without saving.
+// This is the form for open Opportunities; the closed one's form (stage as text, lost reason
+// and note) comes in phase 3 (T054).
+
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { api } from '../api.js'
+import FieldError from '../components/FieldError.jsx'
+import OwnerSelect from '../components/OwnerSelect.jsx'
+import RecordNotFound from '../components/RecordNotFound.jsx'
+import { loadOpenStages } from '../opportunityChoices.js'
+
+const ID_PATTERN = /^[1-9][0-9]*$/
+const DATE_INVALID_MESSAGE = 'Enter a valid date.'
+// The value of the "Account not available" entry (never sent).
+const ACCOUNT_NOT_AVAILABLE = 'not-available'
+// Codes of a save refused because the stage changed since the form was opened (FR-019).
+const STAGE_CONFLICTS = new Set(['already_closed', 'reopened_by_someone_else'])
+
+function NotFound() {
+  return <RecordNotFound backTo="/opportunities" backLabel="Opportunities" />
+}
+
+export default function OpportunityFormPage() {
+  const { id } = useParams()
+  if (id === undefined) return <OpportunityForm key="new" />
+  if (!ID_PATTERN.test(id)) return <NotFound />
+  // key: a different id gives a fresh form.
+  return <OpportunityForm key={id} id={id} />
+}
+
+// The text fields, from the loaded Opportunity (edit) or empty (create).
+function formFrom(opportunity) {
+  return {
+    name: opportunity?.name ?? '',
+    amount: opportunity?.amount == null ? '' : String(opportunity.amount),
+    expected_close_date: opportunity?.expected_close_date ?? '',
+    description: opportunity?.description ?? '',
+  }
+}
+
+function OpportunityForm({ id }) {
+  const isEdit = id !== undefined
+  const navigate = useNavigate()
+  const dateInput = useRef(null)
+
+  const [opportunity, setOpportunity] = useState(null) // edit: the record as loaded
+  const [form, setForm] = useState(null)
+  const [accounts, setAccounts] = useState([])
+  const [stages, setStages] = useState([]) // the open stages
+  const [accountId, setAccountId] = useState('') // as text; '' = none chosen yet
+  const [initialAccountId, setInitialAccountId] = useState('')
+  const [stage, setStage] = useState('New')
+  const [ownerId, setOwnerId] = useState('')
+  const [ownerChanged, setOwnerChanged] = useState(false)
+  const [notFound, setNotFound] = useState(false)
+  const [error, setError] = useState(null) // the message at the top
+  const [linkAfterError, setLinkAfterError] = useState(null) // { to, label } or null
+  const [fields, setFields] = useState({})
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    const loads = [api.get('/choices/accounts'), loadOpenStages()]
+    if (isEdit) loads.push(api.get(`/opportunities/${id}`))
+    Promise.all(loads)
+      .then(([accountList, openStages, loaded]) => {
+        if (cancelled) return
+        setAccounts(accountList)
+        setStages(openStages)
+        if (isEdit) {
+          const current = loaded.account ? String(loaded.account.id) : ACCOUNT_NOT_AVAILABLE
+          setOpportunity(loaded)
+          setAccountId(current)
+          setInitialAccountId(current)
+          setStage(loaded.stage)
+          setOwnerId(String(loaded.owner.id))
+        }
+        setForm(formFrom(loaded))
+      })
+      .catch((err) => {
+        if (cancelled) return
+        if (err.status === 404) setNotFound(true)
+        else setError(err.message)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [id, isEdit])
+
+  const backTo = isEdit ? `/opportunities/${id}` : '/opportunities'
+  const backLabel = isEdit ? 'Back to the Opportunity' : 'Back to Opportunities'
+
+  if (notFound) return <NotFound />
+
+  if (!form) {
+    return (
+      <section>
+        <p>
+          <Link to={backTo}>← Back</Link>
+        </p>
+        {error ? <p className="alert alert-error">{error}</p> : <p className="muted">Loading…</p>}
+      </section>
+    )
+  }
+
+  const set = (name) => (value) => setForm((f) => ({ ...f, [name]: value }))
+  const isClosed = isEdit && opportunity.is_closed
+
+  // The Account choices; the current Account is kept as a choice even if the list lacks it,
+  // and an Account the user may not see is the first entry, "Account not available".
+  let accountOptions = accounts.map((a) => ({ value: String(a.id), label: a.name }))
+  if (opportunity?.account && !accounts.some((a) => a.id === opportunity.account.id)) {
+    accountOptions = [
+      { value: String(opportunity.account.id), label: opportunity.account.name },
+      ...accountOptions,
+    ]
+  }
+  if (isEdit && !opportunity.account) {
+    accountOptions = [
+      { value: ACCOUNT_NOT_AVAILABLE, label: 'Account not available' },
+      ...accountOptions,
+    ]
+  }
+  const noAccounts = !isEdit && accounts.length === 0
+
+  function buildBody() {
+    if (!isEdit) {
+      return {
+        ...form,
+        account_id: accountId ? Number(accountId) : null,
+        stage,
+      }
+    }
+    const body = { opened_stage: opportunity.stage, ...form }
+    if (stage !== opportunity.stage) body.stage = stage
+    if (accountId !== initialAccountId && accountId !== ACCOUNT_NOT_AVAILABLE) {
+      body.account_id = Number(accountId)
+    }
+    if (ownerChanged) body.owner_id = Number(ownerId)
+    return body
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+    setError(null)
+    setLinkAfterError(null)
+    setFields({})
+    // A half-typed or impossible date: the field's value is empty, but it is not "required".
+    if (dateInput.current?.validity.badInput) {
+      setFields({ expected_close_date: DATE_INVALID_MESSAGE })
+      return
+    }
+    setSaving(true)
+    try {
+      const saved = isEdit
+        ? await api.patch(`/opportunities/${id}`, buildBody())
+        : await api.post('/opportunities', buildBody())
+      navigate(`/opportunities/${saved.id}`)
+    } catch (err) {
+      // Everything typed is kept; the form does not reload.
+      setError(err.message)
+      setFields(err.fields ?? {})
+      if (isEdit && err.status === 409 && STAGE_CONFLICTS.has(err.code)) {
+        setLinkAfterError({ to: `/opportunities/${id}`, label: 'Open the Opportunity' })
+      } else if (isEdit && err.status === 404) {
+        setLinkAfterError({ to: '/opportunities', label: 'Go to Opportunities' })
+      }
+      setSaving(false)
+    }
+  }
+
+  return (
+    <section>
+      <p>
+        <Link to={backTo}>← {backLabel}</Link>
+      </p>
+      <h1>{isEdit ? `Edit ${opportunity.name}` : 'New Opportunity'}</h1>
+      {error && (
+        <div className="alert alert-error" role="alert">
+          {error}
+          {linkAfterError && (
+            <>
+              {' '}
+              <Link to={linkAfterError.to}>{linkAfterError.label}</Link>
+            </>
+          )}
+        </div>
+      )}
+
+      <form className="card form-card" onSubmit={handleSubmit} noValidate>
+        <div className="form-field">
+          <label htmlFor="name">Opportunity name</label>
+          <input id="name" type="text" value={form.name}
+            onChange={(e) => set('name')(e.target.value)} aria-invalid={Boolean(fields.name)} />
+          <FieldError message={fields.name} />
+        </div>
+
+        <div className="form-field">
+          <label htmlFor="account_id">Account</label>
+          <select id="account_id" value={accountId} onChange={(e) => setAccountId(e.target.value)}
+            aria-invalid={Boolean(fields.account_id)}>
+            {!isEdit && <option value="">Choose an Account</option>}
+            {accountOptions.map((a) => (
+              <option key={a.value} value={a.value}>
+                {a.label}
+              </option>
+            ))}
+          </select>
+          {noAccounts && (
+            <p className="field-note">
+              You need an Account first. <Link to="/accounts/new">New Account</Link>
+            </p>
+          )}
+          <FieldError message={fields.account_id} />
+        </div>
+
+        {isClosed ? (
+          // Phase 2: a closed one (made outside the screens) keeps its stage, shown as text;
+          // the closed form with its own fields comes in phase 3 (T054).
+          <div className="form-field">
+            <span className="form-label">Stage</span>
+            <p className="form-static">{opportunity.stage}</p>
+          </div>
+        ) : (
+          <div className="form-field">
+            <label htmlFor="stage">Stage</label>
+            <select id="stage" value={stage} onChange={(e) => setStage(e.target.value)}
+              aria-invalid={Boolean(fields.stage)}>
+              {stages.map((s) => (
+                <option key={s.name} value={s.name}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+            <FieldError message={fields.stage} />
+          </div>
+        )}
+
+        <div className="form-field">
+          <label htmlFor="amount">Amount (¥)</label>
+          <input id="amount" type="text" inputMode="numeric" value={form.amount}
+            onChange={(e) => set('amount')(e.target.value)} aria-invalid={Boolean(fields.amount)} />
+          <FieldError message={fields.amount} />
+        </div>
+
+        <div className="form-field">
+          <label htmlFor="expected_close_date">Expected close date</label>
+          <input id="expected_close_date" type="date" ref={dateInput}
+            value={form.expected_close_date}
+            onChange={(e) => set('expected_close_date')(e.target.value)}
+            aria-invalid={Boolean(fields.expected_close_date)} />
+          <FieldError message={fields.expected_close_date} />
+        </div>
+
+        <div className="form-field">
+          <label htmlFor="description">Description</label>
+          <textarea id="description" rows={4} value={form.description}
+            onChange={(e) => set('description')(e.target.value)}
+            aria-invalid={Boolean(fields.description)} />
+          <FieldError message={fields.description} />
+        </div>
+
+        {isEdit && (
+          <OwnerSelect
+            currentOwner={opportunity.owner}
+            value={ownerId}
+            onChange={(value, changed) => {
+              setOwnerId(value)
+              setOwnerChanged(changed)
+            }}
+            error={fields.owner_id}
+          />
+        )}
+
+        <div className="form-actions">
+          <button type="submit" className="btn btn-primary" disabled={saving}>
+            {saving ? 'Saving…' : isEdit ? 'Save changes' : 'Create Opportunity'}
+          </button>
+          <Link to={backTo} className="btn">
+            Cancel
+          </Link>
+        </div>
+      </form>
+    </section>
+  )
+}

@@ -14,3 +14,20 @@ export function formatDateTime(iso) {
   if (Number.isNaN(date.getTime())) return ''
   return `${JST_FORMAT.format(date)} JST`
 }
+
+// Dates without a time (003: expected close date, closed date) are shown as they are stored,
+// never moved by a day: the date is built in UTC and formatted in UTC (003 research.md §6).
+const DATE_ONLY_FORMAT = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'UTC',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+})
+
+// "2026-12-25" -> "25 Dec 2026". Empty text for a missing or unreadable value.
+export function formatDate(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value ?? '')
+  if (!match) return ''
+  const [year, month, day] = match.slice(1).map(Number)
+  return DATE_ONLY_FORMAT.format(new Date(Date.UTC(year, month - 1, day)))
+}

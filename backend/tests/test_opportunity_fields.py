@@ -2,15 +2,16 @@
 Edge Cases "Amount input in detail" and lengths; data-model.md "Messages"; research.md §2,
 §4, §6).
 
-Unit part (phase 1, T015): calls on app/schemas/fields.py, no HTTP. The API part (every
-field error as a 422 next to its field, on POST and PATCH) is added in phase 2 (T019).
+Unit part (phase 1, T015): calls on app/schemas/fields.py, no HTTP. API part (phase 2, T019):
+every field error as a 422 next to its field, on POST and PATCH, nothing saved.
 """
 
 from datetime import date
 
 import pytest
+from sqlalchemy import func, select
 
-from app.models import LOST_REASONS
+from app.models import LOST_REASONS, Opportunity
 from app.schemas import fields
 
 AMOUNT_FORMAT = "Amount must be a whole number of yen, 0 or more."
@@ -323,3 +324,145 @@ def test_name_sent_as_a_number_or_an_empty_list():
 @pytest.mark.parametrize("helper", [fields.is_lost_reason, fields.check_currency])
 def test_helpers_answer_false_for_wrong_types(helper, value):
     assert helper(value) is False
+
+
+# ===========================================================================
+# API part (phase 2, T019): on POST and PATCH every field error comes back as 422
+# validation_error with the field key and the exact message, and nothing is saved.
+
+CURRENCY = "JPY is the only currency available."
+REQUIRED = "This field is required."
+DESCRIPTION_MAX = "Description must be at most 4,000 characters."
+
+
+@pytest.fixture
+def headers(make_user, auth_header):
+    return auth_header(make_user())
+
+
+def _only_field_error(response, field, message):
+    assert response.status_code == 422, response.text
+    body = response.json()["error"]
+    assert body["code"] == "validation_error"
+    assert body["fields"][field] == message
+
+
+# Errors for both POST and PATCH: (field, value sent, field with the error, message).
+FIELD_ERRORS = [
+    ("name", "", "name", NAME_REQUIRED),
+    ("name", "   ", "name", NAME_REQUIRED),
+    ("name", None, "name", NAME_REQUIRED),
+    ("name", "a" * 256, "name", "Opportunity name must be at most 255 characters."),
+    ("account_id", None, "account_id", ACCOUNT),
+    ("account_id", "5", "account_id", ACCOUNT),
+    ("account_id", True, "account_id", ACCOUNT),
+    ("account_id", 999999, "account_id", ACCOUNT),  # unknown (checked by the service)
+    ("stage", "Won", "stage", OPEN_STAGE),
+    ("stage", "Lost", "stage", OPEN_STAGE),
+    ("stage", "Closed", "stage", OPEN_STAGE),
+    ("stage", None, "stage", OPEN_STAGE),
+    ("expected_close_date", "", "expected_close_date", DATE_REQUIRED),
+    ("expected_close_date", "2026-02-30", "expected_close_date", DATE_INVALID),
+    ("expected_close_date", "0026-12-25", "expected_close_date", DATE_INVALID),
+    ("expected_close_date", "2101-01-01", "expected_close_date", DATE_INVALID),
+    ("amount", "1,5", "amount", AMOUNT_FORMAT),
+    ("amount", "¥100", "amount", AMOUNT_FORMAT),
+    ("amount", -5, "amount", AMOUNT_FORMAT),
+    ("amount", 1.5, "amount", AMOUNT_FORMAT),
+    ("amount", "1000000000000", "amount", AMOUNT_MAX),
+    ("currency_code", "USD", "amount", CURRENCY),  # the currency error is shown at amount
+    ("currency_code", None, "amount", CURRENCY),
+    ("description", "a" * 4001, "description", DESCRIPTION_MAX),
+]
+each_field_error = pytest.mark.parametrize(
+    ("field", "value", "error_field", "message"),
+    FIELD_ERRORS,
+    ids=[f"{field}={value!r:.20}" for field, value, _, _ in FIELD_ERRORS],
+)
+
+# Missing on create only (a PATCH changes only the fields sent).
+MISSING_ON_CREATE = [
+    ("name", NAME_REQUIRED),
+    ("account_id", ACCOUNT),
+    ("expected_close_date", DATE_REQUIRED),
+]
+
+
+@each_field_error
+def test_create_field_error(
+    client, db, headers, make_account, field, value, error_field, message
+):
+    body = {
+        "name": "Kobe Steel renewal",
+        "account_id": make_account().id,
+        "expected_close_date": "2027-01-20",
+        field: value,
+    }
+    response = client.post("/api/opportunities", json=body, headers=headers)
+    _only_field_error(response, error_field, message)
+    db.rollback()  # new snapshot: MySQL REPEATABLE READ
+    assert db.scalar(select(func.count()).select_from(Opportunity)) == 0
+
+
+@pytest.mark.parametrize(("field", "message"), MISSING_ON_CREATE)
+def test_create_missing_required_field(client, db, headers, make_account, field, message):
+    body = {
+        "name": "Kobe Steel renewal",
+        "account_id": make_account().id,
+        "expected_close_date": "2027-01-20",
+    }
+    del body[field]
+    response = client.post("/api/opportunities", json=body, headers=headers)
+    _only_field_error(response, field, message)
+    db.rollback()  # new snapshot: MySQL REPEATABLE READ
+    assert db.scalar(select(func.count()).select_from(Opportunity)) == 0
+
+
+def test_create_reports_every_field_error_together(client, headers):
+    response = client.post(
+        "/api/opportunities",
+        json={"name": "", "amount": "abc", "expected_close_date": "tomorrow"},
+        headers=headers,
+    )
+    assert response.status_code == 422
+    assert response.json()["error"]["fields"] == {
+        "name": NAME_REQUIRED,
+        "account_id": ACCOUNT,
+        "amount": AMOUNT_FORMAT,
+        "expected_close_date": DATE_INVALID,
+    }
+
+
+@each_field_error
+def test_edit_field_error(
+    client, db, headers, make_opportunity, field, value, error_field, message
+):
+    opportunity = make_opportunity(name="Kept", amount=100, description="Kept")
+    before = (opportunity.name, opportunity.account_id, opportunity.stage, opportunity.amount)
+    response = client.patch(
+        f"/api/opportunities/{opportunity.id}",
+        json={"opened_stage": "New", "name": "Changed", field: value},
+        headers=headers,
+    )
+    _only_field_error(response, error_field, message)
+    db.rollback()  # new snapshot: MySQL REPEATABLE READ
+    saved = db.get(Opportunity, opportunity.id)
+    assert (saved.name, saved.account_id, saved.stage, saved.amount) == before
+    assert saved.description == "Kept"
+
+
+def test_edit_without_opened_stage(client, headers, make_opportunity):
+    opportunity = make_opportunity()
+    response = client.patch(
+        f"/api/opportunities/{opportunity.id}", json={"name": "Changed"}, headers=headers
+    )
+    _only_field_error(response, "opened_stage", REQUIRED)
+
+
+@pytest.mark.parametrize("value", ["Closed", None, "won", 5])
+def test_edit_with_an_unknown_opened_stage(client, headers, make_opportunity, value):
+    opportunity = make_opportunity()
+    response = client.patch(
+        f"/api/opportunities/{opportunity.id}", json={"opened_stage": value}, headers=headers
+    )
+    _only_field_error(response, "opened_stage", ANY_STAGE)

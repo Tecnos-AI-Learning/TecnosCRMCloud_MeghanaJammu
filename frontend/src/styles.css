@@ -61,7 +61,9 @@ a:hover {
 .app-shell {
   display: grid;
   grid-template-rows: var(--header-height) 1fr;
-  grid-template-columns: var(--sidebar-width) 1fr;
+  /* minmax(0, 1fr): the page column may shrink, so a wide table or board scrolls inside its
+     own box and never widens the page (003 research.md §16). */
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   grid-template-areas:
     "header header"
     "sidebar main";
@@ -446,4 +448,152 @@ a:hover {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* ---- Shared list and page rules for phone, tablet and PC (003, research.md §16) ---- */
+
+/* A table sits in a box: a table that is still too wide scrolls inside it, never the page. */
+.table-box {
+  overflow-x: auto;
+  margin-bottom: 1rem;
+}
+
+/* Long names and emails wrap ... */
+.data-table td {
+  overflow-wrap: anywhere;
+}
+
+/* ... but amounts, dates and stages never break in the middle. */
+.cell-nowrap {
+  white-space: nowrap;
+}
+
+/* The message area at the top of a page, above its heading (e.g. a refused delete). */
+.top-message {
+  margin: 0 0 1rem;
+}
+
+/* "Overdue" next to an expected close date (FR-012): 14 px, never smaller. */
+.overdue-mark {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0 0.45rem;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--color-error);
+  background: var(--color-error-soft);
+  border-radius: 999px;
+}
+
+/* The account field's note when there is no Account to choose (spec Edge Cases). */
+.field-note {
+  margin: 0.3rem 0 0;
+}
+
+/* Phone: up to 767 px. frontend/src/screen.js (003 phase 4, T065) uses the same limit. */
+@media (max-width: 767.98px) {
+  /* Temporary phone layout (003 build steps 2 to 5): header, menu and page under each
+     other, so the page has the full width. Build step 6 (T077) replaces this with the menu
+     over the page. */
+  .app-shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: var(--header-height) auto 1fr;
+    grid-template-areas:
+      "header"
+      "sidebar"
+      "main";
+  }
+
+  .app-sidebar {
+    border-right: none;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .app-main {
+    padding: 1rem 0.75rem;
+  }
+
+  /* Wrapping: the page header and the button rows never push the page wider. */
+  .page-header,
+  .header-actions,
+  .form-actions,
+  .search-box {
+    flex-wrap: wrap;
+  }
+
+  .page-header {
+    gap: 0.5rem;
+  }
+
+  /* Record pages: label above value, one column. */
+  .detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.15rem;
+  }
+
+  .detail-grid dd {
+    margin-bottom: 0.6rem;
+  }
+
+  /* Lists: every row of a table INSIDE A TABLE BOX becomes a card, each cell labelled from
+     its data-label. Only `.table-box .data-table`: the 001 and 002 tables get data-label and
+     a table box in 003 build step 7 and keep their normal table look until then. */
+  .table-box .data-table,
+  .table-box .data-table tbody,
+  .table-box .data-table tr,
+  .table-box .data-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .table-box .data-table {
+    border: none;
+    background: none;
+  }
+
+  /* The header row is hidden for the eye but kept for screen readers. */
+  .table-box .data-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .table-box .data-table tr {
+    margin-bottom: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+  }
+
+  .table-box .data-table td {
+    position: relative;
+    min-height: 1.9rem;
+    padding: 0.25rem 0 0.25rem 7.5rem;
+    border-bottom: none;
+  }
+
+  .table-box .data-table td::before {
+    content: attr(data-label);
+    position: absolute;
+    left: 0;
+    top: 0.25rem;
+    width: 7rem;
+    font-weight: 600;
+    color: var(--color-text-muted);
+  }
+
+  /* 16 px fields, so phones do not zoom in. Written after the rules above with the same
+     selectors (which set `font: inherit` and would win over a plain input rule). */
+  .form-field input,
+  .form-field select,
+  .form-field textarea,
+  .search-box input {
+    font-size: 16px;
+  }
 }

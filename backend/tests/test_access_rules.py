@@ -61,6 +61,18 @@ PROTECTED_ENDPOINTS = [
     # 003 phase 1 (T012): stage and lost reason lists, endpoints 33 and 34.
     ("GET", "/api/choices/stages", None),
     ("GET", "/api/choices/lost-reasons", None),
+    # 003 phase 2 (T025): Opportunities, endpoints 23, 24, 26, 27, 28.
+    ("GET", "/api/opportunities", None),
+    ("GET", "/api/opportunities?q=kobe", None),
+    ("GET", "/api/opportunities?account_id=1", None),
+    (
+        "POST",
+        "/api/opportunities",
+        {"name": "Kobe renewal", "account_id": 1, "expected_close_date": "2027-01-20"},
+    ),
+    ("GET", "/api/opportunities/1", None),
+    ("PATCH", "/api/opportunities/1", {"opened_stage": "New", "name": "Changed"}),
+    ("DELETE", "/api/opportunities/1", None),
 ]
 
 
