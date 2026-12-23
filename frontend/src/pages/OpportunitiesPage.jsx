@@ -81,10 +81,10 @@ export default function OpportunitiesPage() {
             <tbody>
               {opportunities.map((o) => (
                 <tr key={o.id}>
-                  <td data-label="Name">
+                  <td data-label="Name" className="cell-text">
                     <Link to={`/opportunities/${o.id}`}>{o.name}</Link>
                   </td>
-                  <td data-label="Account">
+                  <td data-label="Account" className="cell-text">
                     {o.account ? (
                       <Link to={`/accounts/${o.account.id}`}>{o.account.name}</Link>
                     ) : (
@@ -101,7 +101,9 @@ export default function OpportunitiesPage() {
                     <span className="cell-nowrap">{formatDate(o.expected_close_date)}</span>
                     {o.is_overdue && <span className="overdue-mark">Overdue</span>}
                   </td>
-                  <td data-label="Owner">{o.owner.full_name}</td>
+                  <td data-label="Owner" className="cell-text">
+                    {o.owner.full_name}
+                  </td>
                 </tr>
               ))}
             </tbody>

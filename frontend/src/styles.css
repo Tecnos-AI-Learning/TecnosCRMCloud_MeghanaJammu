@@ -458,14 +458,21 @@ a:hover {
   margin-bottom: 1rem;
 }
 
-/* Long names and emails wrap ... */
-.data-table td {
+/* Long names and emails wrap ... Only inside a table box: the 001 and 002 tables get a table
+   box in 003 build step 7 and do not change before then. */
+.table-box .data-table td {
   overflow-wrap: anywhere;
 }
 
-/* ... but amounts, dates and stages never break in the middle. */
+/* ... but amounts, dates and stages never break in the middle ... */
 .cell-nowrap {
   white-space: nowrap;
+}
+
+/* ... and cells with names, emails or other longer text keep room for normal words, so they
+   do not break in the middle at 768 px. A table that is then too wide scrolls inside its box. */
+.cell-text {
+  min-width: 8rem;
 }
 
 /* The message area at the top of a page, above its heading (e.g. a refused delete). */
@@ -540,10 +547,10 @@ a:hover {
   /* Lists: every row of a table INSIDE A TABLE BOX becomes a card, each cell labelled from
      its data-label. Only `.table-box .data-table`: the 001 and 002 tables get data-label and
      a table box in 003 build step 7 and keep their normal table look until then. */
+  /* td is not in this list: it is a flex row (below). */
   .table-box .data-table,
   .table-box .data-table tbody,
-  .table-box .data-table tr,
-  .table-box .data-table td {
+  .table-box .data-table tr {
     display: block;
     width: 100%;
   }
@@ -571,21 +578,33 @@ a:hover {
     border-radius: var(--radius);
   }
 
+  /* Each cell is a flex row: the label, then the value next to it; the cell grows with the
+     taller of the two. The label is a normal flex item, never positioned absolutely, so a
+     long label ("Expected close date") wraps onto two lines instead of covering the next
+     cell's label. Long values wrap inside the card (overflow-wrap: anywhere above). */
   .table-box .data-table td {
-    position: relative;
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    width: 100%;
     min-height: 1.9rem;
-    padding: 0.25rem 0 0.25rem 7.5rem;
+    padding: 0.25rem 0;
     border-bottom: none;
   }
 
   .table-box .data-table td::before {
     content: attr(data-label);
-    position: absolute;
-    left: 0;
-    top: 0.25rem;
-    width: 7rem;
+    flex: 0 0 7rem;
+    white-space: normal;
     font-weight: 600;
     color: var(--color-text-muted);
+  }
+
+  /* The date cell with "Overdue": if the mark does not fit next to the date, it wraps onto
+     its own line below instead of running out of the card. Only this cell wraps, so a long
+     name in any other cell stays next to its label and wraps inside itself. */
+  .table-box .data-table td:has(> .overdue-mark) {
+    flex-wrap: wrap;
   }
 
   /* 16 px fields, so phones do not zoom in. Written after the rules above with the same

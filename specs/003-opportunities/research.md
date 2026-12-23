@@ -569,6 +569,14 @@ search helper, the JST time formatter and the shared field rules
   every `.data-table`: the 001 and 002 tables get `data-label` and the table box only in build
   step 7, and until then they keep their normal table look on a phone instead of becoming cards
   without labels.
+- **A cell of a phone card** *(corrected 2026-12-23, phase 2 review)*: each cell is a **flex
+  row**: the label (`td::before`) is a normal flex item with a fixed width (`flex: 0 0 7rem`)
+  and may wrap onto two lines; the value sits next to it; the cell grows with the taller of the
+  two. The label is **never positioned absolutely**: a long label such as "Expected close date"
+  would then run over the label of the next cell. Long values still wrap inside the card, and
+  "Overdue" stays next to the date or wraps below it without covering anything (only the cell
+  that holds "Overdue" may wrap onto a second line, `td:has(> .overdue-mark)`; every other cell
+  keeps its value next to the label).
 - **Temporary phone layout (build steps 2 to 5)**: the phone menu over the page comes only in
   build step 6. Until then, on a phone, `.app-shell` uses one column (`minmax(0, 1fr)`) with the
   areas header, sidebar, main under each other, so the page has the full width at 375 px and
@@ -582,7 +590,12 @@ search helper, the JST time formatter and the shared field rules
   (and `minmax(0, 1fr)` alone when the menu is hidden or on a phone), so a wide board scrolls
   **inside itself** (`overflow-x: auto` on the board) and never widens the page (US9-6).
 - **Tables on a tablet and PC** (spec FR-038):
-  - **long names and emails wrap** (`overflow-wrap: anywhere` on table cells);
+  - **long names and emails wrap**: `overflow-wrap: anywhere` applies only to the cells of
+    **`.table-box .data-table`**, not to every `.data-table`, so the 001 and 002 tables do not
+    change before build step 7 *(corrected 2026-12-23, phase 2 review)*;
+  - **normal words do not break in the middle at 768 px**: cells with names, emails or other
+    longer text get the class `cell-text` (`min-width: 8rem`); if the table is then too wide,
+    it scrolls inside its own box (below) *(added 2026-12-23, phase 2 review)*;
   - **amounts and dates never break in the middle**: their cells get the class `cell-nowrap`
     (`white-space: nowrap`) in 003's tables (the list and the Account's Opportunities
     section). The **stage** cells get it too, so "Negotiation" never breaks in the middle. No

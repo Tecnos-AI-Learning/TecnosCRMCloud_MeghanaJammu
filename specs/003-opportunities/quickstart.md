@@ -174,7 +174,9 @@ end of this file.
 - **M1 Sidebar (replaces 002 quickstart M1 and the sidebar part of 001 M4)**: as a standard user
   the sidebar shows Home, Accounts, Contacts, Opportunities, My Password; as an administrator
   Home, Accounts, Contacts, Opportunities, Users, My Password. "Opportunities" opens the board
-  and is marked current on the board, the list, an Opportunity's page and its form. Log out and
+  and is marked current on the board, the list, an Opportunity's page and its form. "Accounts" is
+  marked current on every `/accounts/...` page (list, an Account's page, its form) and "Contacts"
+  on every `/contacts/...` page (moved here from 002 quickstart M1, 2026-12-23). Log out and
   open `/opportunities`: you are sent to Login.
 - **M2 Create, list, edit (US1)**: create one with only name, Account and an expected close date:
   stage New, 10%, amount "—", closed date empty, owner = you. Create one with every field (stage
