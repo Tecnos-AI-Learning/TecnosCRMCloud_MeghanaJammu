@@ -94,6 +94,11 @@ US = user story; the number after it is the scenario number in spec.md.
 | FR-027 test-database guard | T | test_config.py |
 | FR-024 own look; company style *(2026-12-23)* | M | M8 |
 | US3-1, FR-017 header with icons; full name in the phone menu *(2026-12-23, T063)* | M | M9 |
+| FR-003 failures at the same moment counted without lost updates; locked re-check *(2026-12-23, T064)* | T + M | test_login_blocking.py; M10 (5) |
+| US6-5, US6-6, FR-016 limit on My Password *(2026-12-23, T065)* | T + M | test_password_change_blocking.py, test_own_password.py; M10 (2–4) |
+| Logout race, late answers *(2026-12-23, T066)* | M | M10 (1, 6–8) |
+| FR-026 numbers at least 1 *(2026-12-23, T067)* | T | test_config.py |
+| Expired rows deleted *(2026-12-23, T068)* | T | test_attempt_cleanup.py |
 
 ## Manual browser checks
 
@@ -170,3 +175,21 @@ tab still goes to Login, and they must log in again.
   8. Keyboard only: Tab reaches the menu icon and Log out, each with a visible white ring. Enter
      and Space work. Escape closes the phone menu and the focus returns to the menu icon.
   9. The board at 375 px: the menu opens directly below the header and above the board.
+- **M10 Review fixes** *(added 2026-12-23, T064–T068, research.md §18)*:
+  1. Log in and out as usual. After the login you are on Home.
+  2. As a test user on My Password: 5 times a wrong current password shows "Current password
+     is incorrect.". The 6th try, with the correct one, shows "Too many wrong attempts.
+     Changing your password is blocked for 15 minutes; please try again later.".
+  3. The same user is still logged in, other pages work, and the user can log in from a private
+     window.
+  4. As an administrator, set a new password for this user. The user is logged out, logs in
+     with the new password, and can change the password on My Password again.
+  5. 5 wrong logins for a test user: the 6th try, with the correct password, is blocked. An
+     administrator's new password lifts it.
+  6. Logout race: DevTools, Network, "Slow 4G". Click "Accounts" and then at once Log out. You
+     stay on the login page, without flicker or jumping. Repeat 3 times. Then set "No
+     throttling" again.
+  7. Log out and log in as another user: the header shows the new user's name.
+  8. In a second browser, an administrator deactivates the logged-in test user. The user's next
+     click goes to the login page with "You have been logged out. Please log in again."
+     Reactivate the user afterwards.

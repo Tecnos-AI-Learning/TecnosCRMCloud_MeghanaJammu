@@ -1,5 +1,6 @@
 """Changing one's own password on "My Password" (US6-1 to US6-4; FR-015, FR-016;
-contracts/api.md endpoint 4)."""
+contracts/api.md endpoint 4). The limit on wrong current passwords (US6-5, US6-6, added
+2026-12-23) is tested in test_password_change_blocking.py."""
 
 import pytest
 from sqlalchemy import select
@@ -108,9 +109,14 @@ def test_wrong_current_password_is_refused(client, db, user, headers):
     assert _login(client, user.email, PASSWORD).status_code == 200
 
 
-def test_wrong_current_password_does_not_count_as_a_failed_login(client, db, user, headers):
-    for _ in range(6):
+def test_wrong_current_password_does_not_count_as_a_failed_login(client, db, user, headers, clock):
+    # Changed 2026-12-23 (review fix (b), T065): the 6th try is now refused by the My Password
+    # limit (test_password_change_blocking.py), but still never counts as a failed login.
+    for _ in range(5):
         assert _change(client, headers, "wrong-password", NEW_PASSWORD).status_code == 422
+    response = _change(client, headers, "wrong-password", NEW_PASSWORD)
+    assert response.status_code == 429
+    assert response.json()["error"]["code"] == "password_change_blocked"
 
     db.rollback()
     assert db.scalar(select(LoginAttempt).where(LoginAttempt.email == user.email)) is None

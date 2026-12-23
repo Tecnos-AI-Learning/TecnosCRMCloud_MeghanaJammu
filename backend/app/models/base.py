@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, ForeignKey, MetaData
+from sqlalchemy import DateTime, ForeignKey, Integer, MetaData
 from sqlalchemy.dialects import mysql
 from sqlalchemy.orm import DeclarativeBase, Mapped, declared_attr, mapped_column
 from sqlalchemy.types import TypeDecorator
@@ -63,6 +63,19 @@ class TimestampMixin:
     updated_at: Mapped[datetime] = mapped_column(
         UTCDateTime, nullable=False, default=_now, onupdate=_now
     )
+
+
+class AttemptWindowMixin:
+    """The three columns of a counted-attempts table: login_attempts and
+    password_change_attempts (data-model.md; research.md §5, §18). The rules that use them are
+    in app/services/attempt_limits.py, once for both tables."""
+
+    # Failures in the current window.
+    failed_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    # The first failure of the current window (the window is fixed from here).
+    window_started_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
+    # Set when failed_count reaches LOGIN_MAX_FAILURES; null otherwise.
+    blocked_until: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
 
 
 class OwnedMixin:

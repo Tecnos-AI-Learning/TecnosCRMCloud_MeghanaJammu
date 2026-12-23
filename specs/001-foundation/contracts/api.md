@@ -32,6 +32,14 @@ The password hash and `token_version` are never returned.
 - **2 login**: `{"email": "...", "password": "..."}`
 - **4 own password**: `{"current_password": "...", "new_password": "..."}`. The "type it twice"
   confirmation is checked on the screen only.
+  *(Added 2026-12-23, review fix (b), research.md §18)* Answers, in this order: `422
+  validation_error` for missing fields or a new password that is too short or too long (does
+  not count as a wrong try); `429 password_change_blocked` while the user is blocked, without
+  checking the current password (also a correct one); `422 validation_error` with field
+  `current_password` for a wrong current password (counted; the try that reaches
+  `LOGIN_MAX_FAILURES` still gets this answer); `429 password_change_blocked` if the user became
+  blocked while the password was being checked; `204` otherwise, which also clears the count.
+  This limit never changes `login_attempts`, and a login block never refuses this endpoint.
 - **6 create user**: `{"full_name", "email", "password", "user_type": "admin" | "standard"}`.
   The screen asks for the starting password twice and checks that both match; the API receives
   it once.
@@ -44,7 +52,8 @@ The password hash and `token_version` are never returned.
   active administrator.
 - **9 set password**: `{"new_password": "..."}`. The screen asks for the new password twice
   and checks that both match; the API receives it once. It increases `token_version` and deletes
-  the `login_attempts` row for the user's email.
+  the `login_attempts` row for the user's email *(2026-12-23)* and the user's
+  `password_change_attempts` row.
 - **8 and 9 on one's own account**: allowed (except the self-protection rule above). Because
   `token_version` increases, the administrator's own current token stops working; the response
   is still a success, and the frontend then goes to the login page.
@@ -79,7 +88,8 @@ returns `404 not_found`, the same as an unknown path.
 | 409 | `cannot_remove_own_access` | an administrator deactivating or demoting themselves | Administrators cannot remove their own access. |
 | 409 | `last_admin` | the change would leave no active administrator | At least one active administrator must remain. |
 | 422 | `validation_error` | missing or invalid fields; wrong current password (field `current_password`: "Current password is incorrect."); password too short ("Password must be at least 8 characters.") or too long ("Password must be at most 72 bytes (fewer if it has non-English characters).") on `password` / `new_password` | Some fields are not valid. |
-| 429 | `login_blocked` | email is blocked after `LOGIN_MAX_FAILURES` failures (default 5; real or unknown email); the attempt is not counted and does not extend the block | Too many failed attempts. Login is blocked for N minutes; please try again later. (N = `LOGIN_BLOCK_MINUTES`, default 15; built from the settings) |
+| 429 | `login_blocked` | email is blocked after `LOGIN_MAX_FAILURES` failures (default 5; real or unknown email); the attempt is not counted and does not extend the block. *(2026-12-23)* Also when the email became blocked while this attempt's password was being checked (wrong or correct password) | Too many failed attempts. Login is blocked for N minutes; please try again later. (N = `LOGIN_BLOCK_MINUTES`, default 15; built from the settings) |
+| 429 | `password_change_blocked` *(2026-12-23)* | endpoint 4: the user entered `LOGIN_MAX_FAILURES` wrong current passwords within `LOGIN_WINDOW_MINUTES`; refused without checking the password, not counted, does not extend the block; also when the user became blocked while this try's password was being checked | Too many wrong attempts. Changing your password is blocked for N minutes; please try again later. (N = `LOGIN_BLOCK_MINUTES`) |
 | 500 | `internal_error` | anything unexpected, including the database being down | Something went wrong, please try again. |
 
 *Note (2026-12-23): 003 Opportunities adds nine `409` codes (`already_closed`,
@@ -106,3 +116,6 @@ It asks for the password twice, without showing it. Results:
   (exit code 1)
 - `JWT_SECRET` is missing, shorter than 32 characters, or the placeholder: the command (like the
   server) refuses to start, with a message saying how to fix `.env` (exit code 1)
+- *(2026-12-23)* `JWT_EXPIRE_MINUTES`, `LOGIN_MAX_FAILURES`, `LOGIN_WINDOW_MINUTES` or
+  `LOGIN_BLOCK_MINUTES` below 1: the command (like the server) refuses to start with
+  `<SETTING> in backend/.env must be at least 1.` (exit code 1)

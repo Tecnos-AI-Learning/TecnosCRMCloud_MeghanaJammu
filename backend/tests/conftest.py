@@ -5,6 +5,7 @@ database (spec FR-027). Tests that use the database get freshly emptied tables.
 """
 
 import itertools
+import threading
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
@@ -237,6 +238,66 @@ def clock(monkeypatch):
     fake = FakeClock(datetime(2026, 12, 21, 9, 0, 0, tzinfo=timezone.utc))
     monkeypatch.setattr(app_clock, "utcnow", fake)
     return fake
+
+
+# ---------------------------------------------------------------------------
+# Requests at the same moment (001 review fixes (a) and (b), research.md §18, added 2026-12-23)
+
+# No test may hang: every wait below ends after this many seconds.
+PARALLEL_TIMEOUT_SECONDS = 20
+
+
+@pytest.fixture
+def at_once():
+    """at_once(calls) -> results: run every call in its own thread at the same time and
+    return each one's result (or the exception it raised), in the same order. Fails the test
+    if a thread is still running after PARALLEL_TIMEOUT_SECONDS."""
+
+    def _at_once(calls):
+        results = [None] * len(calls)
+
+        def _run(index, call):
+            try:
+                results[index] = call()
+            except BaseException as exc:  # reported in results, never lost in a thread
+                results[index] = exc
+
+        threads = [
+            threading.Thread(target=_run, args=(i, call), daemon=True)
+            for i, call in enumerate(calls)
+        ]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(PARALLEL_TIMEOUT_SECONDS)
+        assert not any(thread.is_alive() for thread in threads), "a request did not finish"
+        return results
+
+    return _at_once
+
+
+@pytest.fixture
+def barrier_before_password_check(monkeypatch):
+    """barrier_before_password_check(parties): replace auth_service.verify_password so that
+    every request waits until `parties` requests have reached the password check, and only
+    then checks its password for real. So all of them have passed the first block check
+    before any failure is recorded. With a timeout: if fewer arrive, the barrier breaks and
+    those requests fail (500) instead of hanging."""
+    from app.services import auth_service
+
+    real_verify = auth_service.verify_password
+
+    def _install(parties):
+        barrier = threading.Barrier(parties, timeout=PARALLEL_TIMEOUT_SECONDS)
+
+        def verify(password, password_hash):
+            barrier.wait()
+            return real_verify(password, password_hash)
+
+        monkeypatch.setattr(auth_service, "verify_password", verify)
+        return barrier
+
+    return _install
 
 
 # ---------------------------------------------------------------------------

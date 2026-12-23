@@ -1,5 +1,8 @@
 // AuthContext: the stored token and the current user (research.md §3, §4).
 // Logout happens in the browser only: the token is deleted.
+// An answer of GET /api/me is used only if the stored token is still the one the request was
+// sent with (2026-12-23, research.md §18 (c)): a late answer from before a logout (or from
+// an older login) never puts a user back.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { api, clearToken, getToken, setToken } from './api.js'
@@ -12,18 +15,21 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(() => Boolean(getToken()))
 
   useEffect(() => {
-    if (!getToken()) return undefined
+    const sentToken = getToken()
+    if (!sentToken) return undefined
     let cancelled = false
+    const stillCurrent = () => !cancelled && getToken() === sentToken
     api
       .get('/me')
       .then((me) => {
-        if (!cancelled) setUser(me)
+        if (stillCurrent()) setUser(me)
       })
       .catch(() => {
         // A 401 is handled by api.js (token cleared, sent to /login).
-        if (!cancelled) setUser(null)
+        if (stillCurrent()) setUser(null)
       })
       .finally(() => {
+        // Always end "Loading…", also when the answer was not used.
         if (!cancelled) setLoading(false)
       })
     return () => {
@@ -43,9 +49,12 @@ export function AuthProvider({ children }) {
     setUser(null)
   }, [])
 
-  // Load the latest user from the server (used on every page change, T031).
+  // Load the latest user from the server (used on every page change, T031). An answer that
+  // arrives after a logout or a new login is not used.
   const refreshUser = useCallback(async () => {
+    const sentToken = getToken()
     const me = await api.get('/me')
+    if (getToken() !== sentToken) return null
     setUser(me)
     return me
   }, [])

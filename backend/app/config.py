@@ -1,4 +1,8 @@
-"""Settings read from backend/.env (spec FR-026, research.md §12)."""
+"""Settings read from backend/.env (spec FR-026, research.md §12).
+
+check_settings refuses a missing, short or placeholder JWT_SECRET, and (2026-12-23) the
+four number settings below 1.
+"""
 
 from functools import lru_cache
 from pathlib import Path
@@ -10,6 +14,14 @@ ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
 # The value in .env.example. A copy of the example file must not be usable as-is.
 PLACEHOLDER_JWT_SECRET = "change-me-to-a-random-secret-of-at-least-32-characters"
 MIN_JWT_SECRET_LENGTH = 32
+
+# Settings that must be at least 1 (spec FR-026 note).
+POSITIVE_SETTINGS = (
+    "JWT_EXPIRE_MINUTES",
+    "LOGIN_MAX_FAILURES",
+    "LOGIN_WINDOW_MINUTES",
+    "LOGIN_BLOCK_MINUTES",
+)
 
 _HOW_TO_FIX_SECRET = (
     'Make one with: uv run python -c "import secrets; print(secrets.token_urlsafe(48))" '
@@ -57,6 +69,12 @@ def check_settings(settings: Settings) -> None:
             f"JWT_SECRET in backend/.env is too short: it must be at least "
             f"{MIN_JWT_SECRET_LENGTH} characters. {_HOW_TO_FIX_SECRET}"
         )
+
+    # 2026-12-23, review fix (d), research.md §12: 0 or a negative number would expire every
+    # login at once, block after 0 failures, or end every window at once.
+    for name in POSITIVE_SETTINGS:
+        if getattr(settings, name.lower()) < 1:
+            raise ConfigError(f"{name} in backend/.env must be at least 1.")
 
 
 def load_settings(**overrides) -> Settings:

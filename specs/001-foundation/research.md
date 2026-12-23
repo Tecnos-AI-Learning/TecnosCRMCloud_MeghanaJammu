@@ -70,9 +70,16 @@ Each decision lists what was chosen, why, and what else was considered.
   fixed dummy hash, so the answer takes about as long as for a real email (SC-004).
 - **Time in tests**: all "now" values come from `app/clock.py`, which tests replace to jump
   forward 15 minutes.
-- **Accepted risk**: two simultaneous first failed logins for an email that has no
-  `login_attempts` row yet can both try to insert the row, so one of them fails with
+- **Accepted risk** *(until 2026-12-23)*: two simultaneous first failed logins for an email that
+  has no `login_attempts` row yet can both try to insert the row, so one of them fails with
   `500 internal_error`. Very unlikely in a small internal app; not tested.
+  **Solved 2026-12-23 (review fix (a), §18)**: the row is now made with one MySQL
+  `INSERT ... ON DUPLICATE KEY UPDATE` that changes nothing, then read with
+  `SELECT ... FOR UPDATE`, so simultaneous failures wait for each other and are all counted;
+  no 500. Rules 1 and 4 also check the block again, with the lock, after the password check.
+  Tested with 8 failures at the same moment (`test_login_blocking.py`).
+- *(2026-12-23, review fix (e), §18)* Rows whose window has passed and whose block, if any, has
+  ended are deleted after a counted failure, so the table does not grow without end.
 - **Alternatives**: in-memory counter (lost on restart; breaks with more than one worker); per
   source address (spec says per email); a rate-limit library (more than needed).
 
@@ -165,6 +172,10 @@ Each decision lists what was chosen, why, and what else was considered.
 - **How to make a secret** (in quickstart.md):
   `uv run python -c "import secrets; print(secrets.token_urlsafe(48))"`.
 - **Rationale**: FR-026. A weak or known secret would let anyone create valid login tokens.
+- *(Added 2026-12-23, review fix (d), §18)* The same check also refuses `JWT_EXPIRE_MINUTES`,
+  `LOGIN_MAX_FAILURES`, `LOGIN_WINDOW_MINUTES` and `LOGIN_BLOCK_MINUTES` below 1, with
+  `<SETTING> in backend/.env must be at least 1.`, so the server and the setup command refuse to
+  start (0 or a negative number would make every login expire at once, or block every login).
 
 ## 13. Password length in bytes
 
@@ -212,6 +223,12 @@ Each decision lists what was chosen, why, and what else was considered.
   and used by the header, the sidebar and `RequireAdmin`, so a changed user type shows at once.
 - **Rationale**: one place handles FR-004, FR-014 and FR-025 for every page, including pages
   that later features add.
+- *(Added 2026-12-23, review fix (c), §18)* Late answers: `api.js` handles a 401 (clear the
+  token, go to `/login`) only if the token the request was sent with is still the stored one; a
+  request sent without a token keeps the behaviour above. `auth.jsx` uses an answer of
+  `GET /api/me` (first load and `refreshUser`) only if the stored token is still the one it was
+  sent with. `LoginPage` goes to Home only when a token is stored (no longer when only a user is
+  in memory).
 
 ## 16. Company style
 
@@ -353,3 +370,116 @@ Each decision lists what was chosen, why, and what else was considered.
     out.
   - Keeping the header in two rows on a phone (003 research §16): works, but takes more height
     and looks crowded.
+
+## 18. Review fixes
+
+*(Added 2026-12-23, branch `001-review-fixes`, tasks T064–T068; the five findings of the 001
+review, PROJECT_CONTEXT.md section 6. Spec notes at FR-003, FR-016, FR-026, US6-5, US6-6 and
+Edge Cases.)*
+
+### (a) Login failures counted without lost updates (T064)
+
+- **Decision**: rules of §5, with these steps in `auth_service.login`:
+  1. First check, a plain read without a lock: blocked → `429 login_blocked`, the password is
+     not checked (unchanged).
+  2. The password check (slow bcrypt) runs **outside** any lock.
+  3. Wrong password (or unknown email, or inactive user): make sure the row exists with one
+     `INSERT ... ON DUPLICATE KEY UPDATE` (`sqlalchemy.dialects.mysql.insert`, `failed_count`
+     0) that changes nothing in an existing row. Then read the row with `SELECT ... FOR UPDATE`
+     and `populate_existing` (the request's session may hold an older copy from step 1). If the
+     email is blocked by now → `429 login_blocked`, without counting and without extending the
+     block. Otherwise apply the window rules of §5, count, commit → `401`. The attempt that
+     reaches the limit still gets `401`.
+  4. Correct password: read the row with the lock (no insert). Blocked by now → `429`, the row is
+     not deleted. Otherwise delete the row, commit → `200`.
+- **Rationale**: the old code read the row, added 1 in Python and saved it, so two failures at
+  the same moment could both read the same count (a lost update), and two first failures could
+  both insert the row (one `500`). With the row lock, failures at the same moment are counted
+  one after another, and the re-check means a burst of parallel guesses that all passed step 1
+  can never get more than `LOGIN_MAX_FAILURES` password checks counted, nor a correct password
+  through after the email was blocked. Keeping bcrypt outside the lock keeps the lock short.
+- **Alternatives**: `UPDATE ... SET failed_count = failed_count + 1` in SQL (also atomic, but
+  the window and block rules would have to be written in SQL a second time); catching the
+  duplicate-key error and retrying (more code, still lost updates); a lock around the whole
+  login including bcrypt (slow attempts for one email would queue for seconds).
+
+### (b) A limit on wrong current passwords on My Password (T065)
+
+- **Decision**: a new table `password_change_attempts` (data-model.md), keyed by `user_id`, with
+  the same three columns and the **same rules** as `login_attempts`, and the same settings
+  (`LOGIN_MAX_FAILURES`, `LOGIN_WINDOW_MINUTES`, `LOGIN_BLOCK_MINUTES`). The window and lock rules
+  exist once, in `app/services/attempt_limits.py`, used by both `login_throttle.py` and
+  `password_change_throttle.py`; the three columns exist once, in `AttemptWindowMixin`
+  (`app/models/base.py`). `auth_service.change_own_password`:
+  1. Blocked (plain read) → `429 password_change_blocked` "Too many wrong attempts. Changing
+     your password is blocked for N minutes; please try again later." (N =
+     `LOGIN_BLOCK_MINUTES`), without checking the password, also for the correct one.
+  2. The current password is checked outside any lock; for a correct one the new hash is also
+     made before the lock.
+  3. Wrong: lock the user's `users` row, then count with the same locked re-check as (a); blocked
+     by now → `429`, otherwise `422` "Current password is incorrect." (also on the 5th wrong
+     try).
+  4. Correct: lock the `users` row, re-check with the lock; blocked by now → `429`; otherwise
+     save the new hash and delete the row.
+  An administrator setting a password (endpoint 9) also deletes the row. A new password refused
+  for its length is refused by the request model before step 1, so it never counts.
+  Login and My Password never read or change each other's table, and the user stays logged in.
+- **Lock order**: every transaction that touches a user's `password_change_attempts` row locks
+  the `users` row first (My Password locks it explicitly; endpoint 9 writes it with a flush
+  before deleting the attempts row). Inserting the attempts row checks its foreign key on
+  `users`; without one fixed order, a correct and a wrong try at the same moment could
+  deadlock.
+- **Rationale**: without a limit, a stolen login (an unlocked PC) could try any number of
+  current passwords on My Password. A separate table keeps the two limits independent, and the
+  same numbers mean no new settings.
+- **Alternatives rejected**: counting in `login_attempts` (one wrong try on My Password would
+  count toward a login block, so a user could lock themselves out of logging in, and the user
+  on the PC could block the real owner's login); logging the user out after 5 wrong tries (more
+  disruptive for a typo, and the login could be taken again at once with the same token
+  anyway, since logout happens in the browser only, §3); a new set of settings (not needed).
+
+### (c) The logout race (T066)
+
+- **Decision**: three small changes in the frontend (§15 note): `api.js` remembers the token a
+  request was sent with and handles a 401 only if that token is still the stored one (a request
+  sent without a token behaves as before); `auth.jsx` uses a `GET /api/me` answer (first load
+  and `refreshUser`) only if the stored token is still the one the request was sent with, and
+  the first load still ends "Loading…" either way; `LoginPage` goes to Home only when a token
+  is stored.
+- **Rationale**: clicking a menu entry and then at once "Log out" left `GET /api/me` running.
+  Its late answer put the user back into memory; `LoginPage` then sent them to `/`, and
+  `RequireLogin` (no token) sent them back to `/login`, again and again. In the same way, a
+  late 401 of an old login could clear a new login's token. Comparing tokens ties every answer
+  to the login it belongs to.
+- **Alternatives**: cancelling requests with `AbortController` on logout (every page would need
+  it); a login counter in `AuthContext` (the token already identifies the login).
+
+### (d) Settings at least 1 (T067)
+
+- **Decision**: `check_settings` in `app/config.py` refuses `JWT_EXPIRE_MINUTES`,
+  `LOGIN_MAX_FAILURES`, `LOGIN_WINDOW_MINUTES` and `LOGIN_BLOCK_MINUTES` below 1 with a
+  `ConfigError` that names the setting (§12). The server and the setup command already stop on
+  a `ConfigError`.
+- **Rationale**: 0 or a negative number gives tokens that are expired at once, a block after 0
+  failures, or a window that is always over; a clear message at startup is better than a
+  strange app.
+- **Alternatives**: Pydantic `Field(ge=1)` (its error message would not follow our format and
+  would not be a `ConfigError`); silently using the default (hides a typo).
+
+### (e) Expired rows are deleted (T068)
+
+- **Decision**: after a failure has been counted and committed (login or My Password), the same
+  request deletes expired rows in **both** tables, in a separate transaction. Expired = the
+  window has passed (`window_started_at <= now - LOGIN_WINDOW_MINUTES`) AND there is no block
+  or it has ended (`blocked_until` is null or `<= now`). First the keys of at most 100 expired
+  rows per table are read without a lock, then those keys are deleted with the expiry
+  condition repeated in the `DELETE`, so a row that got a new failure in between is kept. If
+  the cleanup fails, it is rolled back and logged with only the error type (never an email or
+  user id), and the normal answer is still given.
+- **Rationale**: unknown emails also get rows (§5), so without cleanup the table grows forever.
+  An expired row has no effect (the next failure starts a new window anyway), so deleting it
+  changes no answer. Reading a few keys first and deleting by key avoids locking a range of the
+  table; 100 per failure is far more than new rows per failure (at most one).
+- **Alternatives**: a scheduled job (one more process to run and to forget); deleting with one
+  `DELETE ... WHERE <expired>` (locks every row and gap it scans, and so can block logins);
+  cleaning on every login, also successful ones (more work on the common path).

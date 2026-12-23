@@ -1,10 +1,10 @@
-"""Safe operation (spec FR-026, FR-027): the JWT_SECRET startup check and the
-test-database guard."""
+"""Safe operation (spec FR-026, FR-027): the JWT_SECRET startup check, the number settings
+(at least 1; review fix (d), 2026-12-23) and the test-database guard."""
 
 import pytest
 
-from app import main
-from app.config import PLACEHOLDER_JWT_SECRET, ConfigError, load_settings
+from app import main, seed
+from app.config import POSITIVE_SETTINGS, PLACEHOLDER_JWT_SECRET, ConfigError, load_settings
 from tests.db_guard import check_test_database
 
 DB_URL = "mysql+pymysql://tecnos_app:pw@localhost:3306/tecnos_crm?charset=utf8mb4"
@@ -16,6 +16,8 @@ def _no_env_secret(monkeypatch):
     # Only the values passed in each test count, never the real .env or environment.
     monkeypatch.delenv("JWT_SECRET", raising=False)
     monkeypatch.delenv("DATABASE_URL", raising=False)
+    for name in POSITIVE_SETTINGS:
+        monkeypatch.delenv(name, raising=False)
 
 
 def _settings(**values):
@@ -60,6 +62,70 @@ def test_app_refuses_to_start_with_a_bad_secret(monkeypatch, secret):
     assert "JWT_SECRET" in message
     if secret:
         assert secret not in message  # the secret itself is never printed
+
+
+# --- Number settings at least 1 (FR-026 note, review fix (d), T067) ----------
+
+
+def test_the_four_number_settings_are_checked():
+    assert POSITIVE_SETTINGS == (
+        "JWT_EXPIRE_MINUTES",
+        "LOGIN_MAX_FAILURES",
+        "LOGIN_WINDOW_MINUTES",
+        "LOGIN_BLOCK_MINUTES",
+    )
+
+
+@pytest.mark.parametrize("value", [0, -1])
+@pytest.mark.parametrize("name", POSITIVE_SETTINGS)
+def test_a_number_setting_below_1_is_refused(name, value):
+    with pytest.raises(ConfigError) as error:
+        _settings(database_url=DB_URL, jwt_secret=GOOD_SECRET, **{name.lower(): value})
+    assert str(error.value) == f"{name} in backend/.env must be at least 1."
+
+
+@pytest.mark.parametrize("name", POSITIVE_SETTINGS)
+def test_a_number_setting_of_1_is_accepted(name):
+    settings = _settings(database_url=DB_URL, jwt_secret=GOOD_SECRET, **{name.lower(): 1})
+    assert getattr(settings, name.lower()) == 1
+
+
+@pytest.mark.parametrize("name", POSITIVE_SETTINGS)
+def test_a_number_setting_below_1_is_refused_when_read_from_the_environment(monkeypatch, name):
+    monkeypatch.setenv(name, "0")  # as it would come from backend/.env
+    with pytest.raises(ConfigError, match=name):
+        _settings(database_url=DB_URL, jwt_secret=GOOD_SECRET)
+
+
+@pytest.mark.parametrize("name", POSITIVE_SETTINGS)
+def test_app_refuses_to_start_with_a_number_setting_below_1(monkeypatch, name):
+    values = {"database_url": DB_URL, "jwt_secret": GOOD_SECRET, name.lower(): 0}
+    monkeypatch.setattr(main, "get_settings", lambda: _settings(**values))
+
+    with pytest.raises(SystemExit) as exit_info:
+        main.create_app()
+
+    message = str(exit_info.value.code)
+    assert "cannot start" in message
+    assert name in message
+
+
+@pytest.mark.parametrize("name", POSITIVE_SETTINGS)
+def test_setup_command_refuses_to_start_with_a_number_setting_below_1(monkeypatch, capsys, name):
+    values = {"database_url": DB_URL, "jwt_secret": GOOD_SECRET, name.lower(): 0}
+    monkeypatch.setattr(seed, "get_settings", lambda: _settings(**values))
+
+    def no_database():
+        raise AssertionError("the setup command must stop before opening the database")
+
+    monkeypatch.setattr(seed, "_open_session", no_database)
+
+    code = seed.main(["--name", "Aiko Tanaka", "--email", "aiko@example.com"])
+
+    assert code == 1
+    output = capsys.readouterr().err
+    assert "Setup cannot start" in output
+    assert f"{name} in backend/.env must be at least 1." in output
 
 
 # --- Test-database guard (FR-027) --------------------------------------------

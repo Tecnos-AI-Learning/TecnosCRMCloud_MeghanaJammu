@@ -27,6 +27,8 @@ CANNOT_REMOVE_OWN_ACCESS = ("cannot_remove_own_access", "Administrators cannot r
 LAST_ADMIN = ("last_admin", "At least one active administrator must remain.")
 VALIDATION_ERROR = ("validation_error", "Some fields are not valid.")
 LOGIN_BLOCKED_CODE = "login_blocked"  # message is built from LOGIN_BLOCK_MINUTES (T028)
+# 2026-12-23, review fix (b): My Password blocked; message built from LOGIN_BLOCK_MINUTES too.
+PASSWORD_CHANGE_BLOCKED_CODE = "password_change_blocked"
 INTERNAL_ERROR = ("internal_error", "Something went wrong, please try again.")
 
 # 003: Opportunity state refusals and the Account delete rule, all 409 without "fields"

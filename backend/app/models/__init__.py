@@ -1,14 +1,16 @@
 """All models, imported here so Base.metadata knows every table (Alembic, tests)."""
 
 from app.models.account import INDUSTRIES, Account
-from app.models.base import Base, OwnedMixin, TimestampMixin, UTCDateTime
+from app.models.base import AttemptWindowMixin, Base, OwnedMixin, TimestampMixin, UTCDateTime
 from app.models.contact import Contact
 from app.models.login_attempt import LoginAttempt
 from app.models.opportunity import LOST_REASONS, STAGES, Opportunity
+from app.models.password_change_attempt import PasswordChangeAttempt
 from app.models.user import USER_TYPE_ADMIN, USER_TYPE_STANDARD, USER_TYPES, User, normalize_email
 
 __all__ = [
     "Account",
+    "AttemptWindowMixin",
     "Base",
     "Contact",
     "INDUSTRIES",
@@ -16,6 +18,7 @@ __all__ = [
     "LoginAttempt",
     "Opportunity",
     "OwnedMixin",
+    "PasswordChangeAttempt",
     "STAGES",
     "TimestampMixin",
     "USER_TYPES",
