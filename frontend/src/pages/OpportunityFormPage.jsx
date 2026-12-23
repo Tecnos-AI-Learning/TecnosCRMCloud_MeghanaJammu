@@ -16,6 +16,11 @@
 //   form never reloads by itself: 409 (closed or reopened by someone else) adds a link to the
 //   Opportunity's page, 404 (deleted by someone else) a link to the board (/opportunities).
 // - After a save: the Opportunity's page. Cancel goes back without saving.
+// - Opened from an Account's page (/opportunities/new?accountId=7; T073, US5-3, FR-027,
+//   research.md §14 (b)): as returnAccountId in ContactFormPage, ?accountId= counts only when
+//   that Account is in the loaded Account list. Then it is chosen, and Save, Cancel and the back
+//   link go to that Account's page; after Save also when another Account was chosen in the
+//   form. Otherwise it is ignored and the form works as when opened from the board. Create only.
 // - A closed (Won or Lost) Opportunity (T054, US3-9..US3-11): the stage is shown as text, with
 //   no stage field and no closed date field; opened_stage is that closed stage. A Lost one also
 //   has a lost reason drop-down and a note (GET /api/choices/lost-reasons), both always sent
@@ -23,7 +28,7 @@
 //   emptying it is refused by the server next to the field.
 
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api.js'
 import FieldError from '../components/FieldError.jsx'
 import OwnerSelect from '../components/OwnerSelect.jsx'
@@ -43,7 +48,13 @@ function NotFound() {
 
 export default function OpportunityFormPage() {
   const { id } = useParams()
-  if (id === undefined) return <OpportunityForm key="new" />
+  const [searchParams] = useSearchParams()
+  const rawAccountId = searchParams.get('accountId')
+  const fromAccountId = rawAccountId && ID_PATTERN.test(rawAccountId) ? rawAccountId : null
+
+  if (id === undefined) {
+    return <OpportunityForm key={`new-${fromAccountId}`} fromAccountId={fromAccountId} />
+  }
   if (!ID_PATTERN.test(id)) return <NotFound />
   // key: a different id gives a fresh form.
   return <OpportunityForm key={id} id={id} />
@@ -59,7 +70,7 @@ function formFrom(opportunity) {
   }
 }
 
-function OpportunityForm({ id }) {
+function OpportunityForm({ id, fromAccountId = null }) {
   const isEdit = id !== undefined
   const navigate = useNavigate()
   const dateInput = useRef(null)
@@ -76,6 +87,8 @@ function OpportunityForm({ id }) {
   const [lostReasons, setLostReasons] = useState([]) // a Lost one only
   const [lostReason, setLostReason] = useState('')
   const [lostNote, setLostNote] = useState('')
+  // Create from an Account's page: ?accountId= found in the Account list, else null.
+  const [returnAccountId, setReturnAccountId] = useState(null)
   const [notFound, setNotFound] = useState(false)
   const [error, setError] = useState(null) // the message at the top
   const [linkAfterError, setLinkAfterError] = useState(null) // { to, label } or null
@@ -104,6 +117,10 @@ function OpportunityForm({ id }) {
           setLostReasons(reasons)
           setLostReason(loaded.lost_reason ?? '')
           setLostNote(loaded.lost_note ?? '')
+        } else if (fromAccountId && accountList.some((a) => String(a.id) === fromAccountId)) {
+          // Counts only when that Account is in the list; otherwise ignored.
+          setReturnAccountId(fromAccountId)
+          setAccountId(fromAccountId)
         }
         setForm(formFrom(loaded))
       })
@@ -115,10 +132,19 @@ function OpportunityForm({ id }) {
     return () => {
       cancelled = true
     }
-  }, [id, isEdit])
+  }, [id, isEdit, fromAccountId])
 
-  const backTo = isEdit ? `/opportunities/${id}` : '/opportunities'
-  const backLabel = isEdit ? 'Back to the Opportunity' : 'Back to Opportunities'
+  // Where Back and Cancel go: the Account when opened from it, else the Opportunity or the board.
+  const backTo = returnAccountId
+    ? `/accounts/${returnAccountId}`
+    : isEdit
+      ? `/opportunities/${id}`
+      : '/opportunities'
+  const backLabel = returnAccountId
+    ? 'Back to the Account'
+    : isEdit
+      ? 'Back to the Opportunity'
+      : 'Back to Opportunities'
 
   if (notFound) return <NotFound />
 
@@ -194,7 +220,8 @@ function OpportunityForm({ id }) {
       const saved = isEdit
         ? await api.patch(`/opportunities/${id}`, buildBody())
         : await api.post('/opportunities', buildBody())
-      navigate(`/opportunities/${saved.id}`)
+      // Back to the Account it was opened from, even if another Account was chosen.
+      navigate(returnAccountId ? `/accounts/${returnAccountId}` : `/opportunities/${saved.id}`)
     } catch (err) {
       // Everything typed is kept; the form does not reload.
       setError(err.message)

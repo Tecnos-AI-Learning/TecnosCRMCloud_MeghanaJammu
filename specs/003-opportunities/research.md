@@ -605,6 +605,18 @@ search helper, the JST time formatter and the shared field rules
   are the Accounts the user may see, as on create. As long as that entry is chosen, the Account
   counts as **unchanged** and `account_id` is **not sent** (§8). Choosing another Account sends
   it, as for any change; choosing "Account not available" again makes it unchanged again.
+- **Added 2026-12-23, before phase 6** (developer decisions for the Account's Opportunities
+  section and `?accountId=`):
+  - **(a) The Account's Opportunities section loads by itself**: its own request
+    (`GET /api/opportunities?account_id=`), its own "Loading…". If it fails, its message is
+    shown **inside the section**; the rest of the Account's page still works, including the
+    Contacts section and Delete (Delete waits only for the Contacts section, as in 002).
+  - **(b) `?accountId=` on the new Opportunity form** works as `returnAccountId` in 002's
+    `ContactFormPage.jsx`: it counts **only when that Account is in the loaded Account list**
+    (`GET /api/choices/accounts`). Then that Account is chosen, and Save, Cancel and the back
+    link go to that Account's page. Otherwise (unknown, not a whole number, not in the list) it
+    is ignored and the form works as when opened from the board. After Save the user returns
+    to the Account they came from, **even if they chose another Account in the form**.
 
 ## 15. Hide / show menu (spec US8, FR-034, FR-035, US9-8..10)
 
@@ -629,6 +641,22 @@ search helper, the JST time formatter and the shared field rules
   `aria-expanded` and `aria-controls`, so Enter and Space work.
 - **A hidden menu cannot be reached with the keyboard**: when hidden it is not displayed
   (`display: none`), not just moved off screen.
+- **Added 2026-12-23, before phase 6** (developer decisions; they make the rules above more
+  exact and do not change them):
+  - **(c) The page behind an open phone menu**: while the phone menu is open, the page behind
+    it cannot be used or reached with Tab (`inert` on the main area); the header stays usable
+    (its menu button and Log out). A tap outside the menu (on the dimmed page) closes it, and
+    the focus goes back to the menu button.
+  - **(d) Widening the window**: if the window becomes wider than a phone while the phone menu
+    is open, `phoneMenuOpen` is set to closed, so the menu is not still open when the window
+    becomes narrow again.
+  - **(f) "The entry of the page already open"** means the same address (pathname). On
+    `/opportunities/5`, choosing "Opportunities" opens the board (`/opportunities`), so it is a
+    page change, not the same page: the menu simply closes and the board opens.
+  - **(g) No flash of a hidden menu**: the remembered choice is read before the first display
+    (the state's first value, not an effect after it), so a hidden menu never appears for a
+    moment when a page opens. The phone check (`useIsPhone`) is also read before the first
+    display.
 - **Alternatives**: one shared state for all widths (opening the menu on a phone would change
   the tablet / PC choice, which US9-10 forbids); saving the choice on the server (spec says
   per browser).
@@ -715,6 +743,11 @@ search helper, the JST time formatter and the shared field rules
   menu button, so the header fits at 375 px from the moment the button is added.
 - **Fits 375 px**: dialogs (`max-width: calc(100vw - 2rem)`), the header (above), and the menu
   overlay.
+- **(e) Where the phone menu opens** *(added 2026-12-23, before phase 6)*: directly below the
+  header, also when the header has two rows. It is placed **with the page grid** (in the page
+  area, the row below the header), not with a fixed 56 px offset, so it follows the header's
+  real height. It lies above the board's sticky message area (`z-index: 2`), so that message
+  never covers the open menu.
 - **Order of work**: the new 003 screens are built this way from the start (build steps 2, 4,
   6); the shared phone rules (cards inside a table box, the temporary one-column layout,
   wrapping, smaller page padding, 16 px fields) in step 2; the header in step 6 (with the menu

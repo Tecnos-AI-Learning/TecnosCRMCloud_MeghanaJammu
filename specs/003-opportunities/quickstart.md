@@ -365,6 +365,16 @@ end of this file.
   the fully shown Account's page; fill in name, amount and expected close date and save; stop it
   when the Account's page is shown again with the new Opportunity in its section. Under 1
   minute.
+  *Added 2026-12-23, before phase 6 (research §14 (a), (b)):*
+  - **(a) The section loads by itself**: block `*/api/opportunities?account_id=*` in DevTools
+    (Network → right-click → "Block request URL") and open an Account's page: "Something went
+    wrong, please try again." inside the Opportunities section; the Account's fields and the
+    Contacts section are shown, and Delete works (asks its question). Remove the block.
+  - **(b) `?accountId=`**: from an Account's section press "New Opportunity", choose **another**
+    Account in the form and save: you are back on the Account you came from (the new
+    Opportunity is listed on the other Account). Open `/opportunities/new?accountId=999999` and
+    `/opportunities/new?accountId=abc`: no Account is chosen, and Cancel and the back link go to
+    the board, as when opened from the board.
 - **M11 Owner (US6-2, US6-3, US6-7, US6-8)**: change an Opportunity's owner to another active
   user: shown. The owner list shows only active users, no emails. Deactivate a user who owns an
   Opportunity: their name is still shown; the edit form shows them as "(inactive)"; changing only
@@ -379,6 +389,8 @@ end of this file.
   browser profile where it was never used, the menu is shown. With storage refused (in the
   DevTools console: `Storage.prototype.setItem = () => { throw new Error('blocked') }`), the
   button still hides and shows the menu.
+  *Added 2026-12-23, before phase 6 (research §15 (g)):* with the menu hidden, refresh several
+  pages (also the board): the menu never appears for a moment before it is hidden.
 - **M13 Phone, 375 px (US9-1..5, US9-8..10, SC-011)**: in the browser's device mode at 375 px,
   open every page: Login, Home, Users and the user form, My Password, Accounts list / page /
   form, Contacts list / page / form, the board, the Opportunities list / page / form. On each:
@@ -407,6 +419,20 @@ end of this file.
   stage; after a Cancel it is on the card's "Move to…". In DevTools the board's smallest texts
   (card details, "Moving…", "Closed in the last 30 days", the stage buttons, the "Move to…"
   list) are at least 14 px.
+  *Added 2026-12-23, before phase 6 (research §15 (c), (d), (f), §16 (e)):*
+  - **(c) The page behind the open menu**: open the menu; press Tab repeatedly: the focus goes
+    through the menu entries and the header (menu button, Log out), never into the page behind;
+    tapping a link or button of the page behind does nothing. Tap the dimmed page outside the
+    menu: the menu closes and the focus is on the menu button.
+  - **(d) Widening**: open the menu at 375 px, widen to 1280 px, then narrow to 375 px again:
+    the menu is closed and the button says "Show menu".
+  - **(e) Where the menu opens**: with a long full name the header uses two rows; open the menu:
+    it starts directly below the header, without a gap and without covering the header. On the
+    board, after a refused move that shows the sticky message, open the menu: the menu lies
+    above the message.
+  - **(f) Same page or not**: on an Opportunity's page (`/opportunities/5`), open the menu and
+    choose "Opportunities": the board opens (a page change). On the board, open the menu and
+    choose "Opportunities": the menu closes and the focus is on the menu button.
 - **M14 Tablet 768 px and PC 1280 px (US9-1, US9-6, FR-038, SC-011)**: open the same pages at
   768 px and 1280 px: no sideways page scroll; long names and emails in tables wrap (use an
   Account and a Contact with long names and a long email); amounts and dates in the

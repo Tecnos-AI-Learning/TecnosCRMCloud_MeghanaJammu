@@ -1,14 +1,16 @@
 // An Account's page (/accounts/:id; US1-6, US3, US5, FR-002, FR-004, FR-011): every field,
 // the owner's full name and when it was created and last changed, in Japan time, then its
-// Contacts section. "Delete" asks first, saying how many Contacts (of those the user may see,
-// research.md §5) will be kept without an Account.
+// Contacts section and (003 US5, FR-027) its Opportunities section. "Delete" asks first,
+// saying how many Contacts (of those the user may see, research.md §5) will be kept without
+// an Account.
 
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api.js'
 import RecordNotFound from '../components/RecordNotFound.jsx'
 import { contactFullName } from '../contactName.js'
-import { formatDateTime } from '../dates.js'
+import { formatDate, formatDateTime } from '../dates.js'
+import { formatYen } from '../money.js'
 
 // A record id is a positive whole number: /accounts/abc is not an Account.
 const ID_PATTERN = /^[1-9][0-9]*$/
@@ -151,6 +153,10 @@ function AccountDetail({ id }) {
         }}
         onFailed={() => setContactsDone(true)}
       />
+
+      {/* Loads by itself: if it fails, only this section shows the message; the rest of the
+          page, including Delete, still works (003 research.md §14 (a)). */}
+      <AccountOpportunities accountId={account.id} />
     </section>
   )
 }
@@ -221,6 +227,90 @@ function AccountContacts({ accountId, onLoaded, onFailed }) {
             ))}
           </tbody>
         </table>
+      )}
+    </div>
+  )
+}
+
+// The Account's Opportunities section (003 US5-1, US5-2, FR-012, FR-027, FR-038): the
+// Opportunities of this Account that the user may see, open and closed, in the server's order
+// (open first, each by expected close date). Its own request, its own "Loading…" and its own
+// message: Delete does not wait for it (research.md §14 (a)). The table looks like the
+// Opportunities list (table box, data-label, cell-text, cell-nowrap), so on a phone each row is
+// a card. A name opens the Opportunity's page with { fromAccountId } in the router state, so its
+// back link and Delete return here. "New Opportunity" opens the form with this Account chosen.
+function AccountOpportunities({ accountId }) {
+  const [opportunities, setOpportunities] = useState(null)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    let cancelled = false
+    api
+      .get(`/opportunities?account_id=${accountId}`)
+      .then((list) => {
+        if (!cancelled) setOpportunities(list)
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.message)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [accountId])
+
+  return (
+    <div className="related-section">
+      <div className="page-header">
+        <h2>Opportunities</h2>
+        <Link to={`/opportunities/new?accountId=${accountId}`} className="btn btn-primary">
+          New Opportunity
+        </Link>
+      </div>
+
+      {error && <p className="alert alert-error">{error}</p>}
+      {!error && opportunities === null && <p className="muted">Loading…</p>}
+      {opportunities && opportunities.length === 0 && (
+        <p className="muted">No Opportunities yet.</p>
+      )}
+
+      {opportunities && opportunities.length > 0 && (
+        <div className="table-box">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Stage</th>
+                <th>Amount</th>
+                <th>Expected close date</th>
+                <th>Owner</th>
+              </tr>
+            </thead>
+            <tbody>
+              {opportunities.map((o) => (
+                <tr key={o.id}>
+                  <td data-label="Name" className="cell-text">
+                    <Link to={`/opportunities/${o.id}`} state={{ fromAccountId: accountId }}>
+                      {o.name}
+                    </Link>
+                  </td>
+                  <td data-label="Stage" className="cell-nowrap">
+                    {o.stage}
+                  </td>
+                  <td data-label="Amount" className="cell-nowrap">
+                    {formatYen(o.amount)}
+                  </td>
+                  <td data-label="Expected close date">
+                    <span className="cell-nowrap">{formatDate(o.expected_close_date)}</span>
+                    {o.is_overdue && <span className="overdue-mark">Overdue</span>}
+                  </td>
+                  <td data-label="Owner" className="cell-text">
+                    {o.owner.full_name}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   )
