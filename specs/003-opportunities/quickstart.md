@@ -244,6 +244,25 @@ end of this file.
   - **The "Move to…" list**: it opens inside the card (the card grows), also on a card in the
     Lost column at the right end of the board at 768 px, where it is not cut off; opening the
     list of another card closes the first one.
+  *Added 2026-12-23, before phase 5 (research §13 (a)–(f)):*
+  - **(a) Message stays visible**: make the window low so the board scrolls; scroll down and
+    drag a Won card far down the page onto Lost: "Reopen this Opportunity before marking it as
+    Lost." is visible at the top of the window without scrolling back up, and it does not cover
+    the card's "Move to…" button, which has the focus. On other pages (list, Opportunity's page)
+    the message area scrolls away with the page as before.
+  - **(b) Equal columns**: with one long column and one empty column, the empty column is as
+    tall as the long one, and a card dropped near the bottom of the empty column moves there.
+  - **(c) When dragging works**: while a card shows "Moving…" ("Slow 3G"), and while a view
+    change loads, no card can be dragged; at 375 px no card can be dragged ("Move to" only).
+  - **(d) Only our cards**: drag a file from the desktop, a piece of selected text and a link
+    onto a column: no column is marked, nothing moves, no message.
+  - **(e) The mark**: while dragging, the column under the pointer is marked; it does not
+    flicker when the pointer passes over the cards inside it; the card's own column is never
+    marked and a drop there does nothing. Press Escape during a drag, and drop a card outside
+    the board (on the menu or the header): the mark goes away and nothing moves.
+  - **(f) After a drop**: a question or dialog opened by a drop works like one opened with
+    "Move to…" (after Cancel or Escape the focus is on the card's "Move to…"), and the next
+    drag starts normally.
 - **M6 Board with the keyboard only (US2-7, US2-8, SC-002)**: with Tab reach a card's "Move
   to…", press Enter: a list of every other stage; arrow keys do not move anything by
   themselves; Escape closes it and the focus is back on "Move to…". Choose a stage with Enter:

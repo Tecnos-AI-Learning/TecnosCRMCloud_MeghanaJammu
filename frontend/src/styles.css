@@ -613,11 +613,13 @@ h1[tabindex="-1"]:focus {
   padding-bottom: 0.5rem;
 }
 
+/* align-items: stretch: all columns shown next to each other are equally tall, so an empty or
+   short column can be dropped on over its full height (research.md §13 (b)). */
 .board-columns {
   display: grid;
   grid-template-columns: repeat(6, minmax(140px, 1fr));
   gap: 0.5rem;
-  align-items: start;
+  align-items: stretch;
 }
 
 /* Phone: only the shown stage's column, over the full width. */
@@ -705,6 +707,42 @@ h1[tabindex="-1"]:focus {
 .board-card--moving {
   opacity: 0.7;
   border-style: dashed;
+}
+
+/* ---- Drag and drop on the board (003 T071, research.md §13 (a)–(e)) ---- */
+
+/* A card that can be dragged now (draggable="true" only when no move runs, no view loads and
+   the screen is not a phone). The name link and the buttons keep their own cursor. */
+.board-card[draggable="true"] {
+  cursor: grab;
+}
+
+.board-card[draggable="true"]:active {
+  cursor: grabbing;
+}
+
+/* The column under the pointer while a card is dragged over it (never the card's own column).
+   The outline sits inside the column, so the board's overflow-x: auto does not cut it off. */
+.board-column--drop-target {
+  background: var(--color-brand-soft);
+  outline: 2px dashed var(--color-brand);
+  outline-offset: -2px;
+}
+
+/* The board's message area stays visible at the top while the page scrolls, above the cards
+   (research.md §13 (a)). Only on the board. */
+.board-message-area {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+/* The message must not cover the element that gets the focus: the board's focusable elements
+   keep a top scroll margin of the message area's height (set by the board page) plus a gap. */
+.board-page a,
+.board-page button,
+.board-page [tabindex] {
+  scroll-margin-top: calc(var(--board-message-space, 0px) + 8px);
 }
 
 /* "Move to…": the list opens INSIDE the card, in the normal page flow (no position:

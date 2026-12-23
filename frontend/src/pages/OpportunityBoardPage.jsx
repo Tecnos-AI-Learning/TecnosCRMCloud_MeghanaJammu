@@ -8,10 +8,25 @@
 // - Cards: name (link), Account or "Account not available", amount or "—", expected close date,
 //   "Overdue", owner, and "Move to…" (MoveToMenu; the list opens inside the card and only one
 //   list is open at a time; its stages come from the board answer).
-// - EVERY move goes through requestMove(card, targetStage) (phase 5 calls it from a drop):
+// - EVERY move goes through requestMove(card, targetStage), from "Move to…" and from a drop:
 //   open -> open: POST …/move; open -> Won: window.confirm, then POST …/won; open -> Lost: the
 //   shared LostDialog; closed -> open: the shared ReopenDialog with that stage chosen;
 //   Won <-> Lost: "Reopen this Opportunity before marking it as …" at once, no request.
+// - Drag and drop with a mouse (T070, research.md §13 (c)–(f)), the browser's own events:
+//   a card can be dragged only when no move runs, no view loads and the screen is not a phone.
+//   dragstart keeps the card's id in dragRef (and calls setData, some browsers start no drag
+//   without it). One dragover listener for the page finds the column under the pointer: only
+//   while dragRef is set (so files, text and links from elsewhere are ignored) and not for the
+//   card's own column does it accept the drop (preventDefault) and mark that column; working
+//   from the element under the pointer, the mark does not flicker over the cards. dragend
+//   always clears the mark and dragRef (also after Escape or a drop outside the board). The
+//   drop finds the card by its id on the board now shown and calls requestMove just after the
+//   drop event has ended (a question or dialog opened during a drop can leave the browser's
+//   drag unfinished); nothing happens if the page was left meanwhile. No move rule is copied.
+// - The message area stays visible while the page scrolls (sticky, research.md §13 (a)). The
+//   board's focusable elements keep a top scroll margin of its height (--board-message-space),
+//   and the board's own focus moves scroll the element into view with it, so the message never
+//   covers the element that gets the focus.
 // - No optimistic move. One move at a time: from the start of a request until its answer, and
 //   until the end of the reload if there is one, every "Move to…" and the view buttons are
 //   disabled; only the moving card shows "Moving…". After a success the board is loaded again.
@@ -72,6 +87,25 @@ function countLabel(count) {
   return count === 1 ? '1 Opportunity' : `${count} Opportunities`
 }
 
+// The data type a dragged card carries. Our own type, so a card dropped into another program
+// or a text field gives it no text.
+const DRAG_TYPE = 'application/x-tecnos-opportunity'
+
+function findCard(board, cardId) {
+  for (const column of board?.columns ?? []) {
+    const card = column.cards.find((c) => c.id === cardId)
+    if (card) return card
+  }
+  return null
+}
+
+// Sets the focus without the browser's own scrolling, then scrolls the element into view with
+// its scroll-margin-top, so the sticky message area does not cover it (research.md §13 (a)).
+function focusWithRoom(element) {
+  element.focus({ preventScroll: true })
+  element.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+}
+
 export default function OpportunityBoardPage() {
   const isPhone = useIsPhone()
   const [board, setBoard] = useState(null)
@@ -84,12 +118,16 @@ export default function OpportunityBoardPage() {
   const [dialog, setDialog] = useState(null) // { kind: 'lost' | 'reopen', card, target, returnFocus }
   const [phoneStage, setPhoneStage] = useState('New')
   const [pendingFocus, setPendingFocus] = useState(null) // { cardId, target?, reloaded? }
+  const [dropStage, setDropStage] = useState(null) // the column marked as the drop target
 
   const viewRef = useRef('all') // the chosen view, read when a load starts
   const boardRef = useRef(null) // the board shown, for answers that arrive later
   const loadNumber = useRef(0)
   const mounted = useRef(true)
   const pageRef = useRef(null)
+  const messageAreaRef = useRef(null)
+  const dragRef = useRef(null) // { id, stage } of OUR card being dragged, else null
+  const dropTimer = useRef(null) // the requestMove that starts just after a drop
 
   function showBoard(fresh) {
     boardRef.current = fresh
@@ -118,8 +156,47 @@ export default function OpportunityBoardPage() {
     })
     return () => {
       mounted.current = false
+      clearTimeout(dropTimer.current)
     }
     // Runs once: the first load of the page.
+  }, [])
+
+  // The height of the sticky message area (0 when empty), kept in --board-message-space for
+  // the scroll-margin-top of the board's focusable elements (research.md §13 (a)).
+  function updateMessageSpace() {
+    const page = pageRef.current
+    const area = messageAreaRef.current
+    if (page && area) page.style.setProperty('--board-message-space', `${area.offsetHeight}px`)
+  }
+
+  useEffect(() => {
+    const observer = new ResizeObserver(updateMessageSpace)
+    observer.observe(messageAreaRef.current)
+    return () => observer.disconnect()
+  }, [])
+
+  // Drag and drop: one dragover listener for the page (research.md §13 (d), (e)). It accepts a
+  // drop (preventDefault) and marks the column only while one of our cards is dragged and the
+  // pointer is over another column than the card's own. The column is found from the element
+  // under the pointer at every dragover, so passing over the cards inside it does not flicker.
+  useEffect(() => {
+    function handleDragOver(event) {
+      const dragged = dragRef.current
+      if (!dragged) return // not our card: files, text and links are ignored
+      const column = event.target instanceof Element
+        ? event.target.closest('[data-drop-stage]')
+        : null
+      const stage = column && pageRef.current?.contains(column) ? column.dataset.dropStage : null
+      if (stage && stage !== dragged.stage) {
+        event.preventDefault()
+        event.dataTransfer.dropEffect = 'move'
+        setDropStage(stage)
+      } else {
+        setDropStage(null)
+      }
+    }
+    document.addEventListener('dragover', handleDragOver)
+    return () => document.removeEventListener('dragover', handleDragOver)
   }, [])
 
   // Focus after a move, a refusal or a cancel, once nothing runs and the buttons are enabled.
@@ -128,18 +205,24 @@ export default function OpportunityBoardPage() {
     setPendingFocus(null)
     const root = pageRef.current
     if (!root) return
+    updateMessageSpace() // the message may have just appeared
     const heading = (stage) => root.querySelector(`[data-stage-heading="${CSS.escape(stage)}"]`)
+    const focusHeading = (stage) => {
+      const element = heading(stage)
+      if (element) focusWithRoom(element)
+      return element
+    }
     const { cardId, target, reloaded } = pendingFocus
     if (isPhone && reloaded) {
-      heading(phoneStage)?.focus()
+      focusHeading(phoneStage)
       return
     }
     const button = root.querySelector(`[data-card-id="${cardId}"] .move-to__button`)
     if (button && !button.disabled) {
-      button.focus()
+      focusWithRoom(button)
       return
     }
-    if (target) (heading(target) ?? heading(phoneStage))?.focus()
+    if (target && !focusHeading(target)) focusHeading(phoneStage)
   }, [pendingFocus, movingId, loadingView, isPhone, phoneStage])
 
   function moveButtonOf(cardId) {
@@ -171,7 +254,7 @@ export default function OpportunityBoardPage() {
 
   // ---- Moves ------------------------------------------------------------------------------
 
-  // The one entry point for every move: "Move to…" now, a drop in phase 5.
+  // The one entry point for every move: "Move to…" and a drop.
   function requestMove(card, targetStage) {
     if (movingId !== null || loadingView || !boardRef.current) return
     if (targetStage === card.stage) return // its own column: nothing changes (US2-17)
@@ -266,9 +349,46 @@ export default function OpportunityBoardPage() {
     // Cancelled: the dialog put the focus back on the card's "Move to…" button.
   }
 
+  // ---- Drag and drop (mouse; research.md §13 (c)–(f)) ---------------------------------------
+
+  function handleDragStart(event, card) {
+    if (!canDrag) {
+      event.preventDefault()
+      return
+    }
+    dragRef.current = { id: card.id, stage: card.stage }
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData(DRAG_TYPE, String(card.id))
+  }
+
+  // Always comes at the end of a drag: after a drop, Escape, or a drop outside the board.
+  function handleDragEnd() {
+    dragRef.current = null
+    setDropStage(null)
+  }
+
+  function handleDrop(event, stage) {
+    const dragged = dragRef.current
+    if (!dragged) return
+    event.preventDefault() // the browser must not open the dropped data itself
+    dragRef.current = null
+    setDropStage(null)
+    if (stage === dragged.stage) return // its own column: nothing (not accepted anyway)
+    // Start just after the drop event has ended: a question or dialog opened during a drop
+    // can leave the browser's drag unfinished.
+    clearTimeout(dropTimer.current)
+    dropTimer.current = setTimeout(() => {
+      dropTimer.current = null
+      if (!mounted.current) return // the page was left meanwhile
+      const card = findCard(boardRef.current, dragged.id) // on the board now shown
+      if (card) requestMove(card, stage)
+    }, 0)
+  }
+
   // ---- Page -------------------------------------------------------------------------------
 
   const busy = movingId !== null
+  const canDrag = !busy && !loadingView && !isPhone
   const columns = board?.columns ?? []
   const shownColumns = isPhone ? columns.filter((c) => c.stage === phoneStage) : columns
 
@@ -276,8 +396,12 @@ export default function OpportunityBoardPage() {
     const moving = movingId === card.id
     return (
       <li key={card.id} className={`board-card${moving ? ' board-card--moving' : ''}`}
-        data-card-id={card.id} aria-busy={moving || undefined}>
-        <Link to={`/opportunities/${card.id}`} className="board-card__name">
+        data-card-id={card.id} aria-busy={moving || undefined}
+        draggable={canDrag}
+        onDragStart={(event) => handleDragStart(event, card)}
+        onDragEnd={handleDragEnd}>
+        {/* draggable={false}: browsers drag a link by themselves, instead of the card. */}
+        <Link to={`/opportunities/${card.id}`} className="board-card__name" draggable={false}>
           {card.name}
         </Link>
         <p className="board-card__line">
@@ -312,7 +436,7 @@ export default function OpportunityBoardPage() {
   }
 
   return (
-    <section ref={pageRef}>
+    <section ref={pageRef} className="board-page">
       <div className="page-header">
         <h1>Pipeline board</h1>
         <Link to="/opportunities/new" className="btn btn-primary">
@@ -320,15 +444,19 @@ export default function OpportunityBoardPage() {
         </Link>
       </div>
 
-      {messages.length > 0 && (
-        <div className="alert alert-error top-message" role="alert">
-          {messages.map((text, i) => (
-            <p key={i} className="alert-line">
-              {text}
-            </p>
-          ))}
-        </div>
-      )}
+      {/* Sticky: stays visible while the page scrolls (research.md §13 (a)). Always present,
+          so its height can be measured; empty (0 px high) when there is no message. */}
+      <div className="board-message-area" ref={messageAreaRef}>
+        {messages.length > 0 && (
+          <div className="alert alert-error top-message" role="alert">
+            {messages.map((text, i) => (
+              <p key={i} className="alert-line">
+                {text}
+              </p>
+            ))}
+          </div>
+        )}
+      </div>
 
       <div className="board-toolbar">
         {board && (
@@ -369,8 +497,11 @@ export default function OpportunityBoardPage() {
         <div className={isPhone ? 'board-box board-box--phone' : 'board-box'}>
           <div className="board-columns">
             {shownColumns.map((column) => (
-              <section key={column.stage} className="board-column"
-                aria-labelledby={`board-heading-${column.stage}`}>
+              <section key={column.stage}
+                className={`board-column${dropStage === column.stage ? ' board-column--drop-target' : ''}`}
+                aria-labelledby={`board-heading-${column.stage}`}
+                data-drop-stage={column.stage}
+                onDrop={(event) => handleDrop(event, column.stage)}>
                 <div className="board-column__header">
                   <h2 id={`board-heading-${column.stage}`} className="board-column__heading"
                     tabIndex={-1} data-stage-heading={column.stage}>

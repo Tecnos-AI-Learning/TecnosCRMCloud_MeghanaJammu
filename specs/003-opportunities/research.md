@@ -498,6 +498,35 @@ search helper, the JST time formatter and the shared field rules
   - **One function for every move**: all moves go through `requestMove(card, targetStage)`,
     so phase 5 calls it from a drop. A reload always asks for the view chosen at that moment
     (read when the reload starts), never a value kept in an older function.
+- **Added 2026-12-23, before phase 5** (developer decisions for drag and drop and two small
+  board fixes; they make the rules above more exact and do not change them):
+  - **(a) The message area stays visible**: on the board only, the message area at the top
+    stays visible while the page scrolls (`position: sticky` at the top), so a refusal is seen
+    also when the card was far down the page. It must not cover the card or button that gets
+    the focus: the focused element keeps a top scroll margin of the message area's height
+    (`scroll-margin-top`, plus a small gap), and when the board sets the focus it scrolls the
+    element into view with that margin.
+  - **(b) Equally tall columns**: all columns shown next to each other are equally tall, so an
+    empty or short column can be dropped on over its full height.
+  - **(c) When a card can be dragged**: only when no move runs, no view loads and the screen is
+    not a phone (on a phone cards are moved with "Move to", FR-023, FR-038).
+  - **(d) Only our own cards can be dropped**: `dragstart` keeps the dragged card's id in a
+    ref (and calls `dataTransfer.setData(...)`). `dragover` calls `preventDefault()` only when
+    that ref is set, so files, text and links dragged from elsewhere are ignored (no drop
+    target, no drop).
+  - **(e) The drop-target mark**: the column under the pointer is marked as the drop target,
+    but not the card's own column (a drop there is not accepted, so it does nothing, US2-17).
+    The mark must not flicker while the pointer passes over the cards inside the column: on
+    each `dragover` the column is found from the element under the pointer, instead of
+    counting `dragenter` / `dragleave`. `dragend` always clears the mark and the ref, also
+    after Escape or a drop outside the board.
+  - **(f) The drop**: it finds the card **by its id on the board now shown** and calls the
+    existing `requestMove(card, columnStage)`. It starts just after the drop event has ended
+    (`setTimeout(…, 0)`), because opening a question (`window.confirm`) or a dialog during a
+    drop can leave the browser's drag unfinished. If the page was left meanwhile, nothing
+    happens. A drop copies no move rule: `requestMove` decides everything, and "Move to…"
+    works exactly as before with the mouse, the keyboard and touch. After a question or dialog
+    opened by a drop, the focus follows the existing rules (the card's "Move to…" button, §14).
 
 ## 14. Frontend: pages, dialogs, forms
 
