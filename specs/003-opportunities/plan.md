@@ -73,6 +73,10 @@ keyboard (SC-002); create from the Account page under 1 minute (SC-001).
 columns fit without scrolling (a narrower PC window may scroll inside the board); text at
 least 14 px at every width and form fields at least 16 px on a phone; the header shows
 everything at 375 px and may grow to two rows (research §16).
+*Note (2026-12-23, 001 T063, 001 research.md §17): from now on the phone header is one row
+(menu icon, app name, Log out icon), the full name is at the top of the opened phone menu, and
+the menu button's label is its accessible name and tooltip. This also applies to the
+`styles.css` and `Header.jsx` lines in the source tree below and to build step 6.*
 
 **Scale/Scope**: up to a few thousand records, no paging; 5 new screens (board, list, page,
 form, plus the Account page section), 2 shared dialogs; 12 new API endpoints (23–34) and one
@@ -223,6 +227,8 @@ because each has its own rules. Shared frontend pieces get one file each (`money
 6. **Account page section**, and the **header menu button** with its tablet / PC and phone
    behaviour (the phone menu over the page replaces step 2's temporary layout; focus rules of
    the phone menu; the header can grow to two rows at 375 px, so nothing in it is hidden).
+   *Note (2026-12-23, 001 T063): the phone header is now one row; the full name moved to the
+   phone menu (001 research.md §17).*
 7. **Phone and tablet layout for the 001 and 002 screens** (one separate step), including the
    001 / 002 hint, field error and badge texts raised from 12–13 px to at least 14 px (research
    §16, §17).

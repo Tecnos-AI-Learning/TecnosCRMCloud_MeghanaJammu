@@ -142,6 +142,10 @@ sidebar entries and home page for each.
 
 1. **Given** a logged-in user, **When** any app page is shown, **Then** the header shows
    "Tecnos CRM Cloud", the user's full name, and a "Log out" button.
+   *Note (2026-12-23, T063, research.md §17): from now on, on a phone (up to 767 px) the full
+   name is at the top of the opened menu instead of in the header, and "Log out" is an icon
+   whose accessible name and tooltip are "Log out". On tablet and PC this scenario is
+   unchanged.*
 2. **Given** a logged-in standard user, **When** they look at the sidebar, **Then** it shows only
    "Home" and "My Password".
 3. **Given** a logged-in administrator, **When** they look at the sidebar, **Then** it shows
@@ -404,6 +408,10 @@ log in with the new password.
 
 - **FR-017**: Every page after login MUST show a header with the app name "Tecnos CRM Cloud", the
   logged-in user's full name, and a "Log out" button, and a sidebar menu.
+  *Note (2026-12-23, T063): from now on, on a phone the full name is shown at the top of the
+  opened menu, not in the header, and "Log out" is an icon with "Log out" as its accessible
+  name and tooltip. On tablet and PC the header shows the full name (after a small person
+  icon) and "Log out" (with an icon). Details: research.md §17.*
 - **FR-018**: The sidebar MUST show only sections that exist and that the user may use: "Home" and
   "My Password" for everyone, plus "Users" for administrators. Later features add their own
   entries.

@@ -646,6 +646,10 @@ search helper, the JST time formatter and the shared field rules
   `window.matchMedia('(max-width: 767.98px)')` and its `change` event (a small helper in
   `src/screen.js`); the CSS uses **the same limit** (§16). It is a real `<button>` with
   `aria-expanded` and `aria-controls`, so Enter and Space work.
+  *Note (2026-12-23, 001 T063, 001 research.md §17): the button now shows a three-lines icon
+  without visible text; the label above is its accessible name (`aria-label`) and tooltip
+  (`title`), with the same rules. The phone menu now starts with the user's full name as plain
+  text above "Home"; the focus still goes to its first entry, "Home".*
 - **A hidden menu cannot be reached with the keyboard**: when hidden it is not displayed
   (`display: none`), not just moved off screen.
 - **Added 2026-12-23, before phase 6** (developer decisions; they make the rules above more
@@ -752,6 +756,10 @@ search helper, the JST time formatter and the shared field rules
   `minmax(var(--header-height), auto)`, and the header uses `flex-wrap: wrap` with a long full
   name allowed to wrap (`overflow-wrap: anywhere`). Done in **build step 6**, together with the
   menu button, so the header fits at 375 px from the moment the button is added.
+  *Note (2026-12-23, 001 T063, 001 research.md §17): replaced. On a phone the header is now one
+  row (menu icon, app name, Log out icon); the full name is at the top of the opened phone menu
+  instead of in the header. The header row still grows (`minmax(var(--header-height), auto)`)
+  for larger text, but its items no longer wrap onto two rows.*
 - **Fits 375 px**: dialogs (`max-width: calc(100vw - 2rem)`), the header (above), and the menu
   overlay.
 - **(e) Where the phone menu opens** *(added 2026-12-23, before phase 6)*: directly below the
@@ -759,6 +767,8 @@ search helper, the JST time formatter and the shared field rules
   area, the row below the header), not with a fixed 56 px offset, so it follows the header's
   real height. It lies above the board's sticky message area (`z-index: 2`), so that message
   never covers the open menu.
+  *Note (2026-12-23, 001 T063): unchanged, except that the header on a phone is now one row; it
+  can still grow taller with larger text, and the menu still follows its real height.*
 - *Added 2026-12-23, before phase 7 (approved by the developer):*
   - **(a) Long text without spaces never widens the page**, up to the longest allowed name
     (Account name 255 characters, user full name 100, Contact first and last name 100 each,

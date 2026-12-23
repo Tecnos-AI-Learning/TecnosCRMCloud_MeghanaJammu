@@ -297,3 +297,59 @@ Each decision lists what was chosen, why, and what else was considered.
   - Adding the company logo: only if the manager allows it; until then no logo.
   - Adding a web font file for Meiryo UI: not allowed to redistribute and not needed; Windows
     has it and other devices use the fallback.
+
+## 17. Header with icons
+
+*(Added 2026-12-23, branch `001-review-fixes`, task T063; spec US3-1 and FR-017 notes; changes
+003 US8-1, US9-8, US9-9, FR-034, FR-038 as noted there.)*
+
+- **Decision**: the header gets three simple line icons, drawn by us as inline SVG in
+  `frontend/src/components/Icons.jsx` (menu: three lines; person; log out: a door with an
+  arrow). Each is 20–24 px, `stroke="currentColor"` (so it is white in the header),
+  `aria-hidden="true"` and `focusable="false"`. Only the look of the header changes: no backend
+  change, no new library, no logo, and Layout's behaviour is the same.
+  - **Menu button**: only the three-lines icon, no visible text, at every width. "Hide menu" /
+    "Show menu" stays its accessible name (`aria-label`) and tooltip (`title`), with the same
+    rules as before (003 research §15). `aria-expanded`, `aria-controls="app-sidebar"`, the
+    keyboard, the focus rules and the remembered choice do not change.
+  - **Log out**: on tablet and PC the icon plus the text "Log out"; on a phone only the icon.
+    Its accessible name and tooltip are always "Log out" (`aria-label`, `title`), so it keeps its
+    name on a phone where the text is not shown. It stays a real `<button>` and does the same as
+    before (log out, then `/login` with `replace`).
+  - **Full name**: on tablet and PC in the header, after a small person icon. On a phone not in
+    the header but at the top of the opened phone menu, above "Home", as plain text (not a
+    link). It is never cut off: a long name wraps (`overflow-wrap: anywhere`). Exactly one of
+    the two places is displayed at each width (the other has `display: none`), so a screen
+    reader never reads the name twice. When the phone menu opens, the focus still goes to its
+    first entry, "Home" (the name is not a link, so Layout's "first link" rule is unchanged).
+  - **Phone (up to 767 px, the existing limit `767.98px`)**: the header is one row: menu icon,
+    app name, Log out icon at the right edge. The app name has `margin-right: auto`, which also
+    pushes the full name and Log out to the right on tablet and PC.
+  - **Header buttons**: no border, a light hover (white at 12 %, as before) and the white 2 px
+    focus ring. Each is at least 40 × 40 px, on a phone at least 44 × 44 px. "Log out" text 15 px
+    (at least 14 px, 003 FR-038).
+  - **The row can still grow**: the header row stays `minmax(var(--header-height), auto)`. The
+    header no longer wraps its items onto a second row (`flex-wrap: nowrap`); instead a long full
+    name wraps inside itself (tablet and PC), and on a phone the app name may wrap between its
+    words, so larger browser text or zoom makes the header taller, never wider.
+  - **One row fits at 375 px**: content width 375 − 2 × 11.25 (header side padding 0.75 rem) =
+    352.5 px. Menu button 44 + gap 15 + app name about 150–170 ("Tecnos CRM Cloud", 16.5 px,
+    bold, letter spacing 0.02 em; the higher value for a wide fallback font) + gap 15 + Log out
+    44 = about 268–288 px, leaving about 65–85 px to spare. At 768 px: content about 730 px;
+    menu 40 + app name ≤ 170 + person icon and gap 26 + Log out about 96 (icon 20, gap 6,
+    "Log out" about 55, padding 15) + three gaps 45 = about 377 px, so a full name up to about
+    350 px stays on one line and a longer one wraps inside its place.
+- **Rationale**: icons are cleaner and widely known (three lines = menu, a door with an arrow =
+  log out); on a phone one row leaves more height for the page. The full name stays visible on
+  a phone, one tap away at the top of the menu, so 001 FR-017's information is not lost.
+  `aria-label` and `title` keep the same names for screen readers, voice control and mouse
+  users. 44 × 44 px is the usual minimum touch target on a phone; 40 × 40 px is enough for a
+  mouse.
+- **Alternatives rejected**:
+  - An icon package: too much for three icons (constitution IV: a new library only when it
+    clearly saves work).
+  - Tailwind or another CSS framework: against constitution IV (plain CSS).
+  - An account drop-down menu with the name and Log out: more code, and one more click to log
+    out.
+  - Keeping the header in two rows on a phone (003 research §16): works, but takes more height
+    and looks crowded.

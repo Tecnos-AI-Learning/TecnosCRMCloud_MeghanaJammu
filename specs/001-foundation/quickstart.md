@@ -93,6 +93,7 @@ US = user story; the number after it is the scenario number in spec.md.
 | FR-026 JWT_SECRET startup check | T | test_config.py |
 | FR-027 test-database guard | T | test_config.py |
 | FR-024 own look; company style *(2026-12-23)* | M | M8 |
+| US3-1, FR-017 header with icons; full name in the phone menu *(2026-12-23, T063)* | M | M9 |
 
 ## Manual browser checks
 
@@ -114,6 +115,9 @@ US = user story; the number after it is the scenario number in spec.md.
   *(2026-12-23)* Since 003 the sidebar check is 003 quickstart M1 (Home, Accounts, Contacts,
   Opportunities, [Users], My Password), and the menu button, phone and tablet checks are 003
   quickstart M12–M14.
+  *(2026-12-23, T063)* The header now uses icons: on tablet and PC it shows the menu icon,
+  "Tecnos CRM Cloud", a person icon with your full name, and an icon with "Log out"; on a phone
+  your full name is at the top of the opened menu and Log out is an icon. Checked in M9.
 - **M5 Standard user**: typing `/users` shows "You do not have permission to do this.".
 - **M6 Users**: create a standard user and check it in the list (sorted by name, shows type and
   status). **Timing (SC-002)**: from clicking "New user" to the saved user in the list takes
@@ -145,6 +149,24 @@ tab still goes to Login, and they must log in again.
      target column is marked.
   9. 375 px: the header shows the app name, full name, menu button and Log out, nothing cut
      off. The open menu and the cards look right.
+     *(2026-12-23, T063:)* from now on the full name is at the top of the opened menu, not in
+     the header, and the header is one row: see M9.
   10. 768 px: Users, Accounts, Contacts and Opportunities: no sideways page scroll, no normal
       word broken in the middle.
   11. Keyboard only: Tab through a form and the board; the focus is always visible.
+- **M9 Header** *(added 2026-12-23, T063, research.md §17)*:
+  1. 1280 px: menu icon, app name, person icon with your full name, icon with "Log out". All in
+     one line and centred vertically.
+  2. The menu icon hides and shows the menu. Its tooltip says "Hide menu" or "Show menu". The
+     choice is remembered after a refresh.
+  3. 768 px: the same as at 1280 px, nothing cut off.
+  4. 375 px: one row with the menu icon, the app name and the Log out icon at the right edge.
+     Nothing cut off.
+  5. 375 px: open the menu: your full name is at the top, then Home and the other entries. A tap
+     outside the menu closes it.
+  6. A user with a very long full name: the name wraps in the header (PC) and in the menu
+     (phone), never cut off.
+  7. Log out works on PC and on a phone. The Back button stays on the login page.
+  8. Keyboard only: Tab reaches the menu icon and Log out, each with a visible white ring. Enter
+     and Space work. Escape closes the phone menu and the focus returns to the menu icon.
+  9. The board at 375 px: the menu opens directly below the header and above the board.

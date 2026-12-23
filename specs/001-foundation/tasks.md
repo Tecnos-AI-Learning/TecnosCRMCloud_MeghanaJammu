@@ -289,6 +289,10 @@ can be left out; the app still works with the first administrator.
 
 - [x] T062 Change the app's look from green to our company's PowerPoint template in `frontend/src/styles.css` only: the colour variables and the font from research.md §16 (wine red `#A61C4B`, white page, dark grey text, Meiryo UI first, burnt orange `#B43A00` for errors, Delete and "Overdue"); every area on the page that used `--color-bg` uses `--color-subtle`; board columns `--color-column`; "Move to…" stage hover `--color-brand-soft-hover`; a 2 px wine red line under the page heading (`h1`) only; no other size, spacing or font size changes. Check the contrasts (research.md §16) and run `npm run build`; the developer runs quickstart M8
 
+## Header with icons (added 2026-12-23, branch `001-review-fixes`)
+
+- [x] T063 A cleaner header with icons, one row on a phone (research.md §17; spec US3-1 and FR-017 notes): new `frontend/src/components/Icons.jsx` with three self-drawn inline SVG line icons (menu, person, log out; 20–24 px, `stroke="currentColor"`, `aria-hidden="true"`, `focusable="false"`); `Header.jsx`: the menu button shows only the icon, "Hide menu" / "Show menu" as `aria-label` and `title`; Log out with icon and text, `aria-label` and `title` "Log out"; the full name after a person icon; `Sidebar.jsx`: the full name at the top of the menu, shown only on a phone, plain text; `styles.css`: header buttons without border, light hover, white focus ring, at least 40 × 40 px (44 × 44 px on a phone); on a phone (`767.98px`) one row (menu icon, app name, Log out icon at the right edge), the Log out text and the header's full name not displayed; exactly one full name displayed at each width; remove the old two-row header rules and comments; Layout's behaviour unchanged; no backend change, no new library. Run `npm run build`; the developer runs quickstart M9
+
 ---
 
 ## Notes
