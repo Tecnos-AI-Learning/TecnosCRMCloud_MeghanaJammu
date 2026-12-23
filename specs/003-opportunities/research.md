@@ -675,7 +675,10 @@ search helper, the JST time formatter and the shared field rules
   narrowest tablet width is then exactly the width we test. The CSS uses
   `@media (max-width: 767.98px)` and `@media (max-width: 1023.98px)`, and `src/screen.js` uses
   the same phone limit (§15); the two limits are written once in each file, with a comment
-  pointing to the other.
+  pointing to the other. *(Note 2026-12-23, `/speckit-converge`:)* `styles.css` has only the
+  phone limit (`max-width: 767.98px`). No rule needs the tablet limit `1023.98px`, because the
+  tablet behaviour (tables wrap or scroll in their own box, the board scrolls inside itself)
+  comes from rules for every width. M14 at 768 px passed.
 - **The board at 1280 px with the menu shown**: all six columns are visible **without
   scrolling**. The page column is 1280 − 220 (menu) − 64 (page padding) ≈ 996 px, minus a
   scrollbar ≈ 980 px; with six columns of `minmax(140px, 1fr)` and 0.5 rem gaps each column
