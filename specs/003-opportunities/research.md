@@ -118,6 +118,10 @@ search helper, the JST time formatter and the shared field rules
      number never reaches Python's limit on converting long text to a number (which would
      be a technical error).
   5. The number must be 0 to 999,999,999,999 (the same messages).
+
+  These are the spec's amount rules (Edge Cases, decided 2026-12-23): commas only between
+  correct groups of three, "¥" (also full-width "￥", which NFKC turns into "¥") refused, leading
+  zeros allowed ("007" → 7), spaces at the start and end ignored.
 - **Frontend**: one helper, `formatYen(amount)` in `src/money.js`, shows every amount and every
   total as "¥1,200,000" (built with `Intl.NumberFormat('en-US')`), and "—" for `null`. `0` shows
   as "¥0".
@@ -182,6 +186,14 @@ search helper, the JST time formatter and the shared field rules
 - **"Move" can never reopen or close**; only "reopen" reopens and only Won / Lost close (spec
   FR-019, Edge Cases). A move to the stage the Opportunity already has changes nothing (no
   save, `updated_at` unchanged) and answers 200.
+- **Between open stages only "open or closed" is checked** (spec Edge Cases): the move request
+  does not send the stage the board showed, and the server does not compare it. When two users
+  move the same open card to different open stages, both moves are accepted and the later one
+  wins; a board that shows a card in an older open stage can still move it to any open stage.
+- **Reopen checks only "closed"** (spec Edge Cases, accepted): the reopen request does not send
+  the closed stage the screen showed. A screen that showed Won, while the Opportunity is now
+  Lost (or the reverse), still reopens it, and the reopen clears the closed date, lost reason
+  and note, even though the warning shown mentioned only the closed date.
 - **State refusals are `409`** in the standard error format, **each with its own fixed error
   code** and the spec's exact message (codes in [contracts/api.md](./contracts/api.md#errors)).
   A missing amount for Won is also a `409` with its own code (`amount_required_for_won`) and a
@@ -208,13 +220,19 @@ search helper, the JST time formatter and the shared field rules
 
   A `stage` sent for an Opportunity that is closed at the save → `409 already_closed` (FR-003).
   `opened_stage` must be one of the six stages ("Choose a stage from the list." otherwise; it is
-  not a field the user sees). **No version counter**: the spec compares only these two stages.
+  not a field the user sees, so this message is **API only** and is not in the spec: the screen
+  always sends the stage it showed). **No version counter**: the spec compares only these two
+  stages.
 - **What the edit form sends**: `opened_stage` always; `name`, `amount`,
   `expected_close_date`, `description` always; **`stage`, `account_id` and `owner_id` only when
   the user changed them**. So:
   - editing the description never moves back a deal that a colleague moved in the meantime;
   - an Account the user may not see (shown as "Account not available") is left untouched;
   - a deactivated owner is kept (002 research §9).
+  This is the spec's field-by-field "last save wins" (Edge Cases): when the Opportunity stayed
+  open, a colleague's change to the stage, Account or owner is kept unless the user changed
+  that same field; name, amount, expected close date and description are saved as shown in the
+  form.
   For a Lost Opportunity the form also sends `lost_reason` and `lost_note`; for open and Won
   ones it has no such fields.
 - **Editing a Lost Opportunity: the reason and note rules use the values after the edit**. For
@@ -320,7 +338,8 @@ search helper, the JST time formatter and the shared field rules
   `expected_close_date, name, id`. **One** query for the visible Account names of all cards.
   The server groups the cards into the six columns in stage order and **adds up count and
   total from exactly the cards it returns**, so they can never disagree (SC-004). No query per
-  card or per column. `view` other than `all` / `mine` → `422`. "All" is the default.
+  card or per column. `view` other than `all` / `mine` → `422` field `view`: "Choose All or My
+  Opportunities." (spec FR-025). "All" is the default.
 - **List** (`GET /api/opportunities?q=&account_id=`): every visible Opportunity, **open first,
   then closed** (`CASE WHEN stage IN ('Won','Lost') THEN 1 ELSE 0 END`), then
   `expected_close_date, name, id`. `?q=` uses 002's `name_contains([Opportunity.name], q)`
@@ -357,9 +376,21 @@ search helper, the JST time formatter and the shared field rules
   where it was ("returns to its old column", FR-024).
 - **Reload after a refusal only when someone else changed the Opportunity**: `404 not_found`
   and the state codes `already_closed`, `already_won`, `already_lost`, `already_open`,
-  `reopen_before_won`, `reopen_before_lost`. The message is shown and the board reloaded. A
-  missing amount (`amount_required_for_won`), `403`, a `422` or a lost connection only show the
-  message; the card stays.
+  `reopen_before_won`, `reopen_before_lost`. The message is shown and the board reloaded.
+  **`amount_required_for_won` depends on the card**: when the card showed an amount (its
+  `amount` was not `null`), someone else emptied it, so the board is reloaded (the card then
+  shows "—"); when the card showed no amount, there is no reload. `403`, a `422` or a lost
+  connection only show the message; the card stays.
+- **What a reload keeps**: every reload (after a success or a refusal) asks for the same view
+  (`?view=all` or `?view=mine`) that was chosen, and on a phone keeps the shown stage. Only
+  opening the board again (from the menu, a link or a browser refresh) starts on "All" and, on
+  a phone, on New.
+- **Where the message appears**: a message after a refused or failed move is shown in one
+  message area at the top of the board (above "All" / "My Opportunities"), with
+  `role="alert"`. It stays visible through the reload, and is cleared when the user starts the
+  next action on the board (a move by "Move to" or drag and drop, or a change between "All" and
+  "My Opportunities") or another page opens. Choosing another stage on the phone does not clear
+  it. A message inside an open Lost or Reopen dialog is shown in the dialog instead (§14).
 - **Moves that need a question (Won, Lost, reopen)**: Won uses `window.confirm`. Lost and reopen
   use the shared dialogs (§14), which decide by the answer:
   - **`422` field errors, a lost connection and a `500`**: the dialog **stays open**, shows the
@@ -373,10 +404,11 @@ search helper, the JST time formatter and the shared field rules
   without reload, the focus returns to the card's own "Move to…" button.
 - **Phone**: one column at a time, chosen with a row of stage buttons ("New 3", "Discovery 1",
   …, `aria-pressed`), starting with New; the counts come from the same board answer. **After a
-  move on a phone the board stays on the stage that was shown** (the reload does not switch
-  stages) and the **focus goes to that stage's heading**, because the moved card is now in a
-  column that is not shown. After a cancel or a refusal without reload, the focus returns to the
-  card's "Move to…" button, as on a PC.
+  move on a phone the board stays on the stage that was shown** (no reload switches stages,
+  spec US9-5, FR-038) and the **focus goes to that stage's heading**, because the moved card is
+  now in a column that is not shown. After a cancel or a refusal without reload, the focus
+  returns to the card's "Move to…" button, as on a PC. These focus rules after a move stay as
+  they are; the dialogs' own focus rules are in §14.
 
 ## 14. Frontend: pages, dialogs, forms
 
@@ -395,8 +427,20 @@ search helper, the JST time formatter and the shared field rules
   cleared." appears **once a stage is chosen**; on the board the stage is already chosen), both
   built on the native `<dialog>` element with `showModal()`. Escape (the dialog's `cancel`
   event) counts as Cancel. Used by the board and the Opportunity's page. **Won uses
-  `window.confirm`**, like Delete in 002.
-- **What the dialogs do with each answer** (same on the board and the page):
+  `window.confirm`**, like Delete in 002. **Delete asks `window.confirm("Delete <name>?")`**
+  with the Opportunity's name (spec FR-004).
+- **Focus in the dialogs** (spec FR-023 keyboard use):
+  - when a dialog opens, the focus goes to its **first field**: the lost reason drop-down in the
+    LostDialog, the stage choice in the ReopenDialog (also on the board, where a stage is
+    already chosen);
+  - when it closes **without changing the page** (Cancel, Escape, or a `403` with no reload),
+    the focus returns to **the button that opened it**: on the page "Mark as Lost" or "Reopen";
+    on the board the card's "Move to…" button (also when the question came from a drag, §13);
+  - after a success or a reload the existing rules apply: on the board those after a move
+    (§13); on the Opportunity's page, where the opening button is gone after a success (for
+    example "Mark as Lost" is replaced by "Reopen") or a reload, the focus goes to the page's
+    heading (the Opportunity's name).
+- **What the dialogs do with each answer** (same on the board and the page; spec FR-024):
   - **`422`** (`lost_reason`, `lost_note`, `stage`), **a lost connection** (`network_error`)
     and **`500`**: the dialog stays open, the message is shown inside it (field errors next to
     their field, the others at the top of the dialog), and everything typed is kept.
@@ -405,7 +449,11 @@ search helper, the JST time formatter and the shared field rules
     message visible; for `404` it shows only the not-found page.
 - **The Opportunity's page after a refused action** (Won, Lost, Reopen): it fetches the record
   again and keeps the message visible above it. If the record is gone (`404`), it shows only
-  the not-found page (so the message is not shown twice). Delete: after success, go to the
+  the not-found page (so the message is not shown twice: the not-found page itself says "The
+  requested item was not found."). **Where the message appears** (spec FR-024, US3-19): in one
+  message area at the top of the page, above the Opportunity's name, with `role="alert"`; it
+  stays through the reload and is cleared when the user starts the next action on the page
+  (Mark as Won, Mark as Lost, Reopen, Delete, Edit) or another page opens. Delete: after success, go to the
   board, or back to the Account's page when the page was opened from the Account's section
   (router state `{ fromAccountId }`, as 002's Contacts); a delete that fails because the
   Opportunity is already gone shows the not-found page.
@@ -414,6 +462,12 @@ search helper, the JST time formatter and the shared field rules
   typed kept, a link to the board. The form never reloads by itself.
 - **Closed Opportunity's edit form**: the stage as text, no closed date field; for a Lost one
   the reason and note fields; the amount required for Won (server-checked).
+- **An Account the user may not see, in the edit form** (spec US6-7, FR-014): the answer has
+  `"account": null`, so the Account drop-down gets one extra first entry, "Account not
+  available", which is **chosen** when the form opens (no name, no id shown). The other entries
+  are the Accounts the user may see, as on create. As long as that entry is chosen, the Account
+  counts as **unchanged** and `account_id` is **not sent** (§8). Choosing another Account sends
+  it, as for any change; choosing "Account not available" again makes it unchanged again.
 
 ## 15. Hide / show menu (spec US8, FR-034, FR-035, US9-8..10)
 
@@ -426,6 +480,10 @@ search helper, the JST time formatter and the shared field rules
     is closed on every page change, with Escape, and **whenever a menu entry is chosen, also the
     entry of the page that is already open** (where the address does not change, so "on page
     change" alone would leave it open): each entry's click closes it.
+- **Focus of the phone menu** (same rule as the dialogs, §14): when it opens, the focus goes to
+  its **first entry** ("Home"); when it closes **without changing the page** ("Hide menu",
+  Escape, or the entry of the page that is already open), the focus returns to the header's menu
+  button. When an entry opens another page, the menu simply closes and that page opens.
 - **The header button's label follows the state that applies at the current width**: on a phone
   "Hide menu" when `phoneMenuOpen`, otherwise "Show menu"; on tablet / PC "Show menu" when
   `menuHidden`, otherwise "Hide menu". The width is read with
@@ -449,8 +507,8 @@ search helper, the JST time formatter and the shared field rules
 - **The board at 1280 px with the menu shown**: all six columns are visible **without
   scrolling**. The page column is 1280 − 220 (menu) − 64 (page padding) ≈ 996 px, minus a
   scrollbar ≈ 980 px; with six columns of `minmax(140px, 1fr)` and 0.5 rem gaps each column
-  gets about 156 px. On a narrower PC window or a tablet, the board may scroll sideways inside
-  itself (US9-6).
+  gets about 156 px. On a narrower PC window (1024–1279 px, or 1280 px with a wider scrollbar)
+  or a tablet, the board may scroll sideways inside itself (spec FR-038, US9-6).
 - **One shared list solution for 001, 002 and 003**: every list keeps its one `<table
   className="data-table">`, and every cell gets a `data-label` attribute ("Stage", "Amount",
   …). On a phone, CSS turns each row into a small card: the header row is hidden for the eye
@@ -460,16 +518,35 @@ search helper, the JST time formatter and the shared field rules
 - **The page column can shrink**: `grid-template-columns: var(--sidebar-width) minmax(0, 1fr)`
   (and `minmax(0, 1fr)` alone when the menu is hidden or on a phone), so a wide board scrolls
   **inside itself** (`overflow-x: auto` on the board) and never widens the page (US9-6).
-- **Long names and emails wrap** in tables on a tablet (`overflow-wrap: anywhere` on table
-  cells).
-- **Forms on a phone**: one column; `input`, `select` and `textarea` use **at least 16 px** text,
-  because iPhones zoom in on smaller fields. Record pages: the label / value grid becomes one
-  column.
-- **Fits 375 px**: dialogs (`max-width: calc(100vw - 2rem)`), the header (app name, user name,
-  menu button and Log out wrap or shorten), and the menu overlay.
+- **Tables on a tablet and PC** (spec FR-038):
+  - **long names and emails wrap** (`overflow-wrap: anywhere` on table cells);
+  - **amounts and dates never break in the middle**: their cells get the class `cell-nowrap`
+    (`white-space: nowrap`) in 003's tables (the list and the Account's Opportunities
+    section). No 001 / 002 table shows an amount or a date (their record pages use the label /
+    value grid, not a table);
+  - **a table that is still too wide scrolls inside its own box**: every `data-table` sits in a
+    `<div className="table-box">` with `overflow-x: auto`, so only that box scrolls, never the
+    page. On a phone the box has nothing to scroll, because rows are cards.
+- **Text sizes** (spec FR-038): **all text at least 14 px** at every width (the base text is
+  15 px); **form fields at least 16 px on a phone** (`input`, `select`, `textarea`), because
+  iPhones zoom in on smaller fields. Today 001 / 002 have four smaller texts: `.field-hint`,
+  `.form-hint` and `.field-error` (0.875rem = about 13 px) and `.badge` (0.8rem = 12 px). They
+  are raised to 14 px in **build step 7** (§17). New 003 text ("Overdue", "Closed in the last 30
+  days", "Moving…", card details) is 14 px or more from the start.
+- **Forms on a phone**: one column. Record pages: the label / value grid becomes one column.
+- **The header at 375 px**: nothing in it is hidden or cut: the app name, the user's full name
+  (001 FR-017), the menu button and Log out are always shown. It may wrap onto **two rows**, so
+  its height must grow: today the header row is a fixed 56 px (`--header-height`,
+  `grid-template-rows: var(--header-height) 1fr`); it becomes
+  `minmax(var(--header-height), auto)`, and the header uses `flex-wrap: wrap` with a long full
+  name allowed to wrap (`overflow-wrap: anywhere`). Done in **build step 6**, together with the
+  menu button, so the header fits at 375 px from the moment the button is added.
+- **Fits 375 px**: dialogs (`max-width: calc(100vw - 2rem)`), the header (above), and the menu
+  overlay.
 - **Order of work**: the new 003 screens are built this way from the start (build steps 2, 4,
-  6); the 001 and 002 screens (login, Home, Users and the user form, My Password, Accounts and
-  Contacts lists, pages and forms) are adjusted in **one separate step** (step 7).
+  6); the header in step 6 (with the menu button); the 001 and 002 screens (login, Home, Users
+  and the user form, My Password, Accounts and Contacts lists, pages and forms: `data-label`,
+  table box, text sizes) are adjusted in **one separate step** (step 7).
 - **Alternatives**: a CSS framework or a separate phone version of each page (new library or
   duplicate screens; constitution IV).
 
@@ -499,10 +576,11 @@ search helper, the JST time formatter and the shared field rules
   helpers themselves. (`test_login.py` has a local function called `spy` inside one test; it
   does not clash with the fixture. `test_owners.py` keeps its own `REAL_CAN`.) The small `me`
   and `headers` fixtures stay in each test file.
-- **001 and 002 tests and documents that change**:
+- **001 and 002 tests, documents and shared styles that change**:
 
   | File | Change | Why |
   |---|---|---|
+  | `frontend/src/styles.css` (001 / 002 rules) | build step 6: header row `minmax(var(--header-height), auto)` and wrapping header (no longer a fixed 56 px); build step 7: `.field-hint`, `.form-hint`, `.field-error` (about 13 px) and `.badge` (12 px) raised to at least 14 px | header at 375 px; text at least 14 px (spec FR-038) |
   | `backend/tests/test_access_rules.py` | endpoints 23–34 added to `PROTECTED_ENDPOINTS`; docstring mentions 003 | new endpoints |
   | `backend/tests/test_record_permissions.py` | `ENDPOINT_REQUESTS` gets 23–34 and a `make_opportunity` argument; `test_endpoint_list_covers_10_to_22` → `test_endpoint_list_covers_10_to_34`; `LOGIN_ONLY_ENDPOINTS` = {22, 33, 34}; `spy`, `refuse`, `hide`, `ID_COLUMNS` and the `REAL_*` references moved out to `conftest.py` (same behaviour) | new endpoints; shared helpers |
   | `backend/tests/test_accounts.py` | new tests for the Account delete rule (FR-015): refused with Contacts and Opportunities unchanged, hidden Opportunities, only our foreign key gives 409; the existing delete tests stay (their Accounts have no Opportunities) | new Account delete rule |

@@ -70,7 +70,9 @@ keyboard (SC-002); create from the Account page under 1 minute (SC-001).
 "today" in JST decided by the server; amounts whole yen; PowerShell 5.1 commands; no new
 `.env` settings; plain CSS with fixed breakpoints (phone ≤ 767 px, tablet 768–1023 px, PC ≥
 1024 px; the same phone limit in `screen.js`); at 1280 px with the menu shown, all six board
-columns fit without scrolling.
+columns fit without scrolling (a narrower PC window may scroll inside the board); text at
+least 14 px at every width and form fields at least 16 px on a phone; the header shows
+everything at 375 px and may grow to two rows (research §16).
 
 **Scale/Scope**: up to a few thousand records, no paging; 5 new screens (board, list, page,
 form, plus the Account page section), 2 shared dialogs; 12 new API endpoints (23–34) and one
@@ -90,7 +92,7 @@ screen.
 | V. Tested against the spec | Every acceptance scenario, edge case and success criterion maps to a pytest test or a numbered manual check ([quickstart.md](./quickstart.md) coverage table), including the three screen widths. | Pass |
 | VI. Original product | Our own wording ("Move to…", "Mark as Won", "Closed in the last 30 days", "Hide menu"), stage and reason names from the spec, 001's own look; no Salesforce names or design. | Pass |
 | Technical Constraints | One error format; new `409` codes listed in contracts/api.md; PowerShell commands one per line; no new `.env` settings. | Pass |
-| Workflow | `/speckit-clarify` done (2026-12-22). **`/speckit-checklist` WILL be run**: 003 is a large feature (the constitution names opportunities as an example). `/speckit-tasks` and `/speckit-analyze` follow. Independent review (`/code-review high` + `/security-review`) before `/speckit-converge`, as in 002. | Pass |
+| Workflow | `/speckit-clarify` done (2026-12-22). **`/speckit-checklist` was run**: 003 is a large feature (the constitution names opportunities as an example); `checklists/pipeline.md` (40 items) was reviewed by the developer on 2026-12-23, and its 19 gaps were fixed in the spec and plan documents. `/speckit-tasks` and `/speckit-analyze` follow. Independent review (`/code-review high` + `/security-review`) before `/speckit-converge`, as in 002. | Pass |
 
 **Post-design re-check (after Phase 1)**: still Pass. The design added:
 - **Locked reads** (`FOR UPDATE`, `populate_existing`) on the `opportunities` row only
@@ -115,7 +117,8 @@ specs/003-opportunities/
 ├── contracts/
 │   └── api.md           # Phase 1: endpoints 23–34 (+ changed 14), objects, errors, order of checks
 ├── checklists/
-│   └── requirements.md  # Spec quality checklist (from /speckit-specify)
+│   ├── requirements.md  # Spec quality checklist (from /speckit-specify)
+│   └── pipeline.md      # Requirements checklist (from /speckit-checklist), reviewed 2026-12-23
 └── tasks.md             # Phase 2 (/speckit-tasks, not created here)
 ```
 
@@ -168,10 +171,11 @@ frontend/src/
 ├── money.js                     # new: formatYen()
 ├── screen.js                    # new: phone width query (matchMedia) as a small hook
 ├── opportunityChoices.js        # new: loads stages and lost reasons from /api/choices
-├── styles.css                   # + board, cards, dialogs, menu states, breakpoints, phone lists, 16 px fields
+├── styles.css                   # + board, cards, dialogs, menu states, breakpoints, phone lists, table box, 16 px fields;
+│                                #   step 6: header row can grow (two rows at 375 px); step 7: 001 / 002 hint, field error, badge text to 14 px
 ├── components/
-│   ├── Layout.jsx               # + menu states (remembered hide/show; phone open), minmax(0, 1fr)
-│   ├── Header.jsx               # + "Hide menu" / "Show menu" button
+│   ├── Layout.jsx               # + menu states (remembered hide/show; phone open), minmax(0, 1fr); focus rules of the phone menu
+│   ├── Header.jsx               # + "Hide menu" / "Show menu" button; nothing hidden at 375 px
 │   ├── Sidebar.jsx              # + hidden / phone overlay; closes on page change
 │   ├── OwnerSelect.jsx          # new: owner drop-down with "(inactive)"
 │   ├── LostDialog.jsx           # new: shared lost reason question
@@ -183,7 +187,7 @@ frontend/src/
     ├── OpportunityDetailPage.jsx  # new: /opportunities/:id (Won, Lost, Reopen, Delete)
     ├── OpportunityFormPage.jsx  # new: /opportunities/new[?accountId=], /opportunities/:id/edit
     ├── AccountDetailPage.jsx    # + Opportunities section; delete shows the 409 message
-    ├── AccountsPage.jsx, ContactsPage.jsx, UsersPage.jsx  # step 7: data-label on table cells
+    ├── AccountsPage.jsx, ContactsPage.jsx, UsersPage.jsx  # step 7: data-label on table cells, table box, no-break date cells
     └── (other 001 / 002 pages)  # step 7: checked at three widths; CSS only where possible
 
 specs/001-foundation/quickstart.md        # M4: pointer to 003 M1, M12–M14
@@ -213,8 +217,11 @@ because each has its own rules. Shared frontend pieces get one file each (`money
    `/opportunities` now opens the board.
 5. **Drag and drop** on the board (same function as "Move to").
 6. **Account page section**, and the **header menu button** with its tablet / PC and phone
-   behaviour.
-7. **Phone and tablet layout for the 001 and 002 screens** (one separate step).
+   behaviour (focus rules of the phone menu; the header can grow to two rows at 375 px, so
+   nothing in it is hidden).
+7. **Phone and tablet layout for the 001 and 002 screens** (one separate step), including the
+   001 / 002 hint, field error and badge texts raised from 12–13 px to at least 14 px (research
+   §16, §17).
 8. **Polish, independent review** (`/code-review high` + `/security-review`), then
    `/speckit-converge`.
 

@@ -92,7 +92,9 @@ column "Permission check" lists the calls each endpoint MUST make; endpoints may
   `%`, `_` and `/` match literally (002's helper). Results keep the list order.
 - `account_id` (23): only that Account's Opportunities (the Account's section). An unknown
   Account, or one the user may not see, gives `[]`.
-- `view` (25): `all` (default) or `mine` (owner = the caller). Anything else → 422 field `view`.
+- `view` (25): `all` (default) or `mine` (owner = the caller). Anything else → 422 field `view`:
+  "Choose All or My Opportunities." The board asks for the same view again on every reload
+  (spec FR-025).
 
 ### Request bodies
 
@@ -106,11 +108,18 @@ column "Permission check" lists the calls each endpoint MUST make; endpoints may
   Only the fields sent change. `name`, `account_id`, `stage`, `expected_close_date` and
   `owner_id` cannot be `null`. `lost_reason` / `lost_note` are used only when the Opportunity
   is Lost, and ignored otherwise. `closed_date` is ignored. The screen sends `stage`,
-  `account_id` and `owner_id` only when the user changed them.
-- **29 move**: `{"stage"}` (an open stage).
+  `account_id` and `owner_id` only when the user changed them, so a colleague's change to one
+  of them is kept unless the user changed that field (spec Edge Cases); while the Account
+  shows "Account not available", `account_id` is not sent. `opened_stage` not one of the six
+  stages → 422 "Choose a stage from the list." (API only; the screen always sends a valid one).
+- **28 delete**: no body. The screen asks "Delete <name>?" first (spec FR-004).
+- **29 move**: `{"stage"}` (an open stage). The stage the board showed is not sent: between
+  open stages only open / closed is checked, and of two moves the later one wins.
 - **30 won**: no body (an empty body or `{}`).
 - **31 lost**: `{"lost_reason", "lost_note"}`; `lost_note` optional except for "Other".
-- **32 reopen**: `{"stage"}` (an open stage).
+- **32 reopen**: `{"stage"}` (an open stage). Which closed stage the screen showed is not sent
+  or checked: a now-Lost Opportunity shown as Won is reopened, and its reason and note are
+  cleared (accepted, spec Edge Cases).
 
 Amount input: a JSON whole number, or text with digits only or correct groups of three with
 commas; full-width digits and commas are converted first. Field rules and messages:
@@ -135,8 +144,11 @@ commas; full-width digits and commas are converted first. Field rules and messag
 | 422 | `validation_error` | field rules (fields and messages in data-model.md) | Some fields are not valid. |
 | 500 | `internal_error` | anything unexpected, including the database being down | Something went wrong, please try again. |
 
-All 409s have **no `fields`**: the message is shown at the top of the page, form, dialog or
-board.
+All 409s have **no `fields`**: the message is shown at the top of the board, the Opportunity's
+page or the edit form. A Lost or Reopen dialog closes on a 403, 404 or 409 and the board or page
+shows the message; it stays open only for a 422, a lost connection or a 500 (spec FR-024). On
+the board, `amount_required_for_won` reloads the board only when the card showed an amount
+(research §13).
 
 ### Order of checks
 

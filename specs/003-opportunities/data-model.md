@@ -86,7 +86,7 @@ Both are served by `GET /api/choices/stages` and `GET /api/choices/lost-reasons`
 | stage (create, edit, move, reopen) | `null`, not text, Won, Lost, unknown; missing in move / reopen | "Choose an open stage." |
 | opened_stage (edit) | missing | "This field is required." (001's message) |
 | opened_stage (edit) | not one of the six stages | "Choose a stage from the list." |
-| amount | negative, decimal, not a number, `true` / `false`, wrong comma groups ("1,5") | "Amount must be a whole number of yen, 0 or more." |
+| amount | negative, decimal, not a number, `true` / `false`, wrong comma groups ("1,5", "12,00"), a "¥" sign (leading zeros are allowed) | "Amount must be a whole number of yen, 0 or more." |
 | amount | above 999,999,999,999 (also a very long number) | "Amount must be at most 999,999,999,999 yen." |
 | amount | emptied on a Won Opportunity (edit) | "A Won Opportunity must have an amount." |
 | amount | `currency_code` other than `"JPY"` | "JPY is the only currency available." |
@@ -96,12 +96,16 @@ Both are served by `GET /api/choices/stages` and `GET /api/choices/lost-reasons`
 | lost_reason | missing, `null`, not in the list | "Choose a lost reason." |
 | lost_note | over 1,000 | "Note must be at most 1,000 characters." |
 | lost_note | empty while the reason is "Other" | "Write a note to explain the reason." |
+| owner_id (edit) | inactive, unknown, not visible | "Choose an active user as owner." |
+| owner_id (edit) | `null` | "This field cannot be empty." (as in 002) |
+| view (board query) | not `all` or `mine` | "Choose All or My Opportunities." |
 
 **Editing a Lost Opportunity**: the reason and note rules are checked against the values
 **after the edit**: for each field, the value sent, or the saved one when it was not sent. So
 sending only `lost_reason: "Other"` while the saved note is empty is refused on `lost_note`.
-| owner_id (edit) | inactive, unknown, not visible | "Choose an active user as owner." |
-| owner_id (edit) | `null` | "This field cannot be empty." (as in 002) |
+
+"Choose a stage from the list." (`opened_stage`) is API only: the screen always sends the stage
+it showed, so the spec does not list it.
 
 Where each rule is checked (request model or service) and in which order:
 [research.md](./research.md) §2 and [contracts/api.md](./contracts/api.md#order-of-checks).
@@ -127,11 +131,11 @@ Where each rule is checked (request model or service) and in which order:
 | Event | Effect |
 |---|---|
 | Create | stage = the open stage sent, or New; owner = caller; currency JPY; closed date, reason, note empty |
-| Edit (open or closed) | the fields sent change (stage only when open, reason / note only when Lost); closed date never changes; FR-019 rules below |
-| Move | open only: stage = another open stage; nothing else changes |
+| Edit (open or closed) | the fields sent change (stage only when open, reason / note only when Lost); closed date never changes; FR-019 rules below. The screen sends stage, Account and owner only when changed, so a colleague's change to them is kept |
+| Move | open only: stage = another open stage; nothing else changes. The stage the board showed is not checked: of two moves between open stages the later one wins |
 | Mark as Won | open with an amount: stage Won, closed date = today; expected close date unchanged |
 | Mark as Lost | open: stage Lost, closed date = today, reason and note saved; expected close date unchanged |
-| Reopen | closed only: stage = the chosen open stage; closed date, lost reason and note cleared; amount and expected close date unchanged (may now be overdue) |
+| Reopen | closed only: stage = the chosen open stage; closed date, lost reason and note cleared; amount and expected close date unchanged (may now be overdue). Which closed stage the screen showed is not checked (accepted: a screen showing Won reopens a now-Lost one and clears its reason and note) |
 | Delete | row removed; its Account unchanged |
 | Delete its Account | refused while any Opportunity uses the Account, visible or not: the foreign key (RESTRICT) refuses the delete, which becomes `409 account_has_opportunities`; the Account, its Contacts (still linked) and its Opportunities are unchanged |
 | Owner deactivated (001) | the Opportunity keeps the owner; the name is still shown |

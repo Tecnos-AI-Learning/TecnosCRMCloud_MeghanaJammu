@@ -106,6 +106,31 @@ filled in before marking as Won; the largest allowed amount."
   001 and 002 pages (User Story 9, FR-038, SC-011). On a phone the menu is hidden when a page
   opens; the remembered hide / show choice (User Story 8, FR-035) applies to tablet and PC only.
   On touch screens cards are moved with "Move to"; drag and drop is promised only for a mouse.
+- Decisions (developer review of `checklists/pipeline.md`, 2026-12-23): (1) an edit form saved
+  while the Opportunity stayed open keeps a colleague's change to stage, Account or owner unless
+  the user changed that field; the other fields are saved as shown in the form. (2) Between open
+  stages only "open or closed" is checked; of two moves, the later one wins. (3) Accepted:
+  reopening from a screen that shows Won while the Opportunity is now Lost (or the reverse) is
+  allowed and clears the closed date, lost reason and note, even if the warning did not mention
+  them. (4) A move to Won refused for a missing amount reloads the board when the card showed an
+  amount (someone else emptied it), and does not reload when the card showed none. (5) The edit
+  form shows an Account the user may not see as "Account not available", chosen; leaving it
+  counts as unchanged. (6) A board reload keeps the chosen "All" / "My Opportunities" view and,
+  on a phone, the shown stage (also after a move); opening the board starts on "All". (7)
+  Amounts: commas only between correct groups of three; "¥" refused; leading zeros allowed. (8)
+  "Overdue" is also shown in the Account's Opportunities section. (9) At 1280 px with the menu
+  shown all six board columns are visible; a narrower PC window may scroll inside the board.
+  (10) On a tablet, long names and emails in tables wrap, amounts and dates never break, and a
+  table that is still too wide scrolls inside its own box; the page never scrolls sideways. (11)
+  Text is at least 14 px at every width; form fields at least 16 px on a phone. (12) The
+  Opportunity delete question is "Delete <name>?"; an unknown board view gives "Choose All or My
+  Opportunities.". (13) The Lost and Reopen questions stay open, keeping what was typed, after a
+  field error, a lost connection or a server error, and close after a permission, not-found or
+  state refusal. (14) A message after a refusal is shown at the top of the board or page, stays
+  through the reload and goes away at the user's next action or page change. (15) "005
+  Profiles" and "006 Roles" in this spec mean 005 Roles and access. Plan documents only: the
+  header at 375 px, focus in dialogs and the phone menu, the start and end of each timing, and
+  "Choose a stage from the list." (API only).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -264,15 +289,18 @@ browser, change Opportunities behind the first browser's back and move them on i
     its stage.", "This Opportunity is already Won.", "This Opportunity is already Lost.", "This
     Opportunity is already open.", or a "Reopen this Opportunity before marking it as …" message
     for a card the board showed in an open column), **Then** the reason is shown and the board is
-    reloaded, so every column, count and total shows the current state.
+    reloaded, so every column, count and total shows the current state. The same happens when a
+    move to Won is refused with "Enter an amount before marking this Opportunity as Won." for a
+    card that showed an amount (someone else emptied it in the meantime).
 14. **Given** a move refused for any other reason (for example "You do not have permission to do
-    this.", a missing amount, or a missing lost reason) or one that fails (for example the
-    connection is lost: "Something went wrong, please try again."), **When** it is answered,
-    **Then** the card returns to its old column, counts and totals are as before, and the reason is
-    shown.
+    this.", a missing amount on a card that showed no amount, or a missing lost reason) or one
+    that fails (for example the connection is lost: "Something went wrong, please try again."),
+    **When** it is answered, **Then** the card returns to its old column, counts and totals are
+    as before, and the reason is shown.
 15. **Given** the board, **When** the user chooses "My Opportunities", **Then** only Opportunities
     they own are shown, and every count and total covers only those; **When** they choose "All",
-    **Then** every Opportunity they may see is shown again. "All" is chosen when the board opens.
+    **Then** every Opportunity they may see is shown again. "All" is chosen when the board opens;
+    a reload of the board after a move or a refusal keeps the chosen view.
 16. **Given** the board, **When** the user chooses the link to the list, **Then** the Opportunities
     list opens; the list has a link back to the board.
 17. **Given** a card dropped back on its own column, **When** it is dropped, **Then** nothing
@@ -375,7 +403,9 @@ an Opportunity that the other browser has just closed or reopened.
     it as open), **Then** the message is shown and the page is reloaded to show the current state;
     **When** an action there (Mark as Won, Mark as Lost, Reopen or Delete) fails because someone
     else deleted the Opportunity, **Then** "The requested item was not found." is shown and the
-    page is reloaded, which shows the not-found page with a link to the board.
+    page is reloaded, which shows the not-found page with a link to the board. The message is
+    shown at the top of the page, stays through the reload, and goes away at the user's next
+    action on the page or when another page opens.
 20. **Given** an edit form whose save is refused because someone else closed or reopened the
     Opportunity (scenarios 13 and 17), **When** the refusal is shown, **Then** the form keeps
     everything the user typed, shows the message, and gives a link to the Opportunity's page; the
@@ -445,8 +475,8 @@ Opportunities section; add an Opportunity from there and check where the user la
 1. **Given** an Account with Opportunities, **When** a user opens the Account's page, **Then** an
    Opportunities section below the Contacts section lists the Account's Opportunities they may
    see, open and closed (whatever their closed date), with name (linking to the Opportunity's
-   page), stage, amount, expected close date and owner; open ones are listed first, each group
-   sorted by expected close date, earliest first.
+   page), stage, amount, expected close date, owner and "Overdue" when overdue; open ones are
+   listed first, each group sorted by expected close date, earliest first.
 2. **Given** an Account with no Opportunities, **When** a user opens its page, **Then** the
    Opportunities section says there are no Opportunities yet and offers "New Opportunity".
 3. **Given** an Account's page, **When** a user chooses "New Opportunity" there and saves, **Then**
@@ -497,8 +527,10 @@ column, count, total and action respects it; check that a logged-out visitor is 
    they get "The requested item was not found."
 7. **Given** an Opportunity whose Account the user may not see (as it may be under 006), **When**
    the user sees that Opportunity anywhere (page, list, board card), **Then** the Account is shown
-   as "Account not available", with no name and no link; **When** they edit other fields and save
-   without touching the Account, **Then** the Account stays the same.
+   as "Account not available", with no name and no link; the edit form's Account choice shows
+   "Account not available" as the chosen entry; **When** they edit other fields and save while
+   that entry is still chosen, **Then** it counts as unchanged, no Account is sent, and the
+   Account stays the same.
 8. **Given** an Opportunity whose owner has since been deactivated, **When** a user views it,
    **Then** it still shows that owner's full name, and the Opportunity can be used as normal.
 9. **Given** a visitor who is not logged in, or a deactivated user, **When** they try any
@@ -594,7 +626,9 @@ menu on a phone, and "Move to" by touch.
    rules as the columns on a PC ("All" or "My Opportunities", the 30-day limit for Won and Lost).
 5. **Given** the board on a phone, **When** the user moves a card with "Move to", **Then** the
    move follows exactly the same rules, questions and messages as on a PC (User Stories 2 and 3),
-   and the counts in the stage chooser and the shown column's count and total are updated.
+   and the counts in the stage chooser and the shown column's count and total are updated;
+   after the move (and after any reload) the board stays on the stage that was shown, even when
+   the moved card has left it.
 6. **Given** a tablet, **When** the user opens the board, **Then** its columns may scroll sideways
    inside the board, but the page as a whole (header, menu button, "All" / "My Opportunities",
    link to the list) does not.
@@ -621,6 +655,10 @@ menu on a phone, and "Move to" by touch.
 - Amount typed with full-width digits (for example "１２０００００") or with thousands separators
   ("1,200,000" or "１，２００，０００") is converted to "1200000" before it is checked and saved.
   An amount of 0 is allowed and shown as "¥0" (not "—").
+- Amount input in detail: commas are accepted only between correct groups of three digits
+  ("1,200,000"); "1,5", "12,00" and "1,,000" are refused. A "¥" sign (also full-width "￥") is
+  refused. Leading zeros are allowed ("007" is saved as 7). Spaces at the start and end are
+  ignored. Each refusal gives "Amount must be a whole number of yen, 0 or more."
 - Amounts are always shown as "¥" followed by the whole number with thousands separators (for
   example "¥1,200,000"); totals likewise. A column total may be larger than the largest allowed
   amount of a single Opportunity (999,999,999,999); it is still shown in full.
@@ -657,6 +695,19 @@ menu on a phone, and "Move to" by touch.
   already Lost." or the "Reopen … first" message); reopening is refused once it is open ("This
   Opportunity is already open."). An Opportunity is only ever reopened by an explicit reopen, and
   only ever closed by an explicit Won or Lost.
+- "Last save wins" for an edit form saved while the Opportunity stayed open, field by field: the
+  form sends the stage, the Account and the owner only when the user changed them, so a change
+  that someone else made to one of these in the meantime is kept unless the user changed that
+  same field; the other fields (name, amount, expected close date, description) are saved as
+  shown in the form.
+- Between open stages only "open or closed" is checked, never the stage the screen showed: when
+  two users move the same open card to different open stages, or a board shows a card in an
+  older open stage than it now has, each move is accepted and the later move wins. A move to
+  the stage the Opportunity already has changes nothing (as a drop on its own column).
+- Accepted: a reopen is checked only for "closed", not for which closed stage the screen
+  showed. Reopening from a screen that shows Won while the Opportunity is now Lost (or the
+  reverse) is allowed and clears the closed date, lost reason and note, even if the warning shown
+  did not mention the lost reason and note.
 - After such a refusal, the board and the Opportunity's page reload to show the current state; the
   edit form keeps what the user typed, shows the message and links to the Opportunity's page,
   without reloading by itself (User Story 2, scenario 13; User Story 3, scenarios 19 and 20).
@@ -669,11 +720,13 @@ menu on a phone, and "Move to" by touch.
   without reloading by itself (User Story 3, scenario 21).
 - Marking as Won checks the amount as it is when the action is saved: if someone else emptied the
   amount in the meantime, it is refused with "Enter an amount before marking this Opportunity as
-  Won."
+  Won." On the board this refusal reloads the board when the card showed an amount (so the
+  emptied amount is shown), and does not reload it when the card showed none (FR-024).
 - A user's board was opened before someone else changed an Opportunity: the board is not updated
   by itself; it shows the change when it is opened again, after the user's own next successful
   move, or when a move is refused because the Opportunity was deleted, closed or reopened by
-  someone else (the board is then reloaded, User Story 2, scenario 13).
+  someone else, or because its amount was emptied by someone else while the card still showed
+  one (the board is then reloaded, User Story 2, scenario 13).
 - A user moves an Opportunity to another Account while someone deletes the new Account: saving is
   refused with "Choose an Account from the list." next to the Account field (as in 002).
 - Someone creates an Opportunity on an Account at the same moment another user deletes that
@@ -710,8 +763,8 @@ menu on a phone, and "Move to" by touch.
   stage change by editing MUST be refused with "This Opportunity is already closed. Reopen it to
   change its stage." The closed date MUST NOT be editable, and editing MUST NOT change it. The
   amount of a Won Opportunity MUST NOT be emptied: "A Won Opportunity must have an amount."
-- **FR-004**: Users MUST be able to delete an Opportunity after confirming. Deletion is permanent
-  and does not affect its Account.
+- **FR-004**: Users MUST be able to delete an Opportunity after confirming the question "Delete
+  <name>?" (with the Opportunity's name). Deletion is permanent and does not affect its Account.
 - **FR-005**: The Opportunities list MUST show every Opportunity the user may see, open and closed:
   open Opportunities first, then closed ones, each group sorted by expected close date (earliest
   first; ties per Edge Cases), with at least name, Account, stage, amount, expected close date and
@@ -749,8 +802,9 @@ menu on a phone, and "Move to" by touch.
   or one that does not exist MUST be refused with "Enter a valid date."; an empty one with
   "Expected close date is required." Marking as Won or Lost, or reopening, MUST NOT change it.
 - **FR-012**: An Opportunity is overdue when it is open and its expected close date is before
-  today in JST. Overdue Opportunities MUST be marked "Overdue" on their board card, on their page
-  and in the list. Closed Opportunities are never overdue.
+  today in JST. Overdue Opportunities MUST be marked "Overdue" on their board card, on their page,
+  in the list and in their Account's Opportunities section. Closed Opportunities are never
+  overdue.
 - **FR-013**: The closed date MUST be set by the app to today in JST when an Opportunity is marked
   Won or Lost, MUST be empty while it is open, and MUST NOT be settable or changeable by any user
   on any screen or request.
@@ -808,7 +862,8 @@ menu on a phone, and "Move to" by touch.
     stage MUST NOT change;
   - after a refusal because someone else closed, reopened or deleted the Opportunity, the
     Opportunity's page MUST show the message and reload to the current state (for a deleted one,
-    the not-found page with a link to the board; the board: FR-024); after a refusal because
+    the not-found page with a link to the board; the board, and where the message is shown and
+    for how long: FR-024); after a refusal because
     someone else closed or reopened it, the edit form MUST show the message, keep what the user
     typed and give a link to the Opportunity's page, and MUST NOT reload by itself;
   - a save of an edit form whose Opportunity was deleted MUST be refused with "The requested item
@@ -839,19 +894,35 @@ menu on a phone, and "Move to" by touch.
   (FR-016, FR-017); FR-019 applies. Every board action MUST be possible with the keyboard
   alone, without drag and drop.
 - **FR-024**: If a move is refused because the Opportunity was deleted, closed or reopened by
-  someone else since the board was shown (User Story 2, scenario 13), the reason MUST be shown and
-  the board MUST be reloaded so that it shows the current state. If a move is refused for any other
-  reason, fails or is cancelled, the card MUST return to its old column, counts and totals MUST be
-  as before, and the reason (if any) MUST be shown.
+  someone else since the board was shown (User Story 2, scenario 13), or a move to Won is refused
+  for a missing amount while the card showed an amount (someone else emptied it), the reason MUST
+  be shown and the board MUST be reloaded so that it shows the current state. If a move is
+  refused for any other reason (including a missing amount on a card that showed none), fails or
+  is cancelled, the card MUST return to its old column, counts and totals MUST be as before, and
+  the reason (if any) MUST be shown. Also:
+  - a reload MUST keep the chosen "All" / "My Opportunities" view and, on a phone, the shown
+    stage (FR-025, FR-038);
+  - the Lost and Reopen questions, on the board and on the Opportunity's page, MUST stay open
+    and keep everything typed after a field error, a lost connection or a server error ("Something
+    went wrong, please try again."), and MUST close after "You do not have permission to do
+    this.", "The requested item was not found." or a refusal of FR-019; the board or page then
+    follows the rules above and FR-019;
+  - a message after a refused or failed action on the board or the Opportunity's page (outside
+    an open Lost or Reopen question) MUST be shown at the top of the board or page, MUST stay
+    visible through the reload, and MUST go away at the user's next action there or when another
+    page opens.
 - **FR-025**: The board MUST offer "All" (every Opportunity the user may see; chosen when the board
-  opens) and "My Opportunities" (only those the user owns).
+  opens) and "My Opportunities" (only those the user owns). A reload of the board after a move or
+  a refusal MUST keep the chosen view. A request for any other view MUST be refused with "Choose
+  All or My Opportunities."
 - **FR-026**: The board MUST link to the Opportunities list.
 
 **Account page**
 
 - **FR-027**: An Account's page MUST show an Opportunities section below the Contacts section,
   listing the Account's Opportunities the user may see (open and closed) with name, stage, amount,
-  expected close date and owner, open ones first, each group sorted by expected close date. It MUST
+  expected close date, owner and "Overdue" when overdue (FR-012), open ones first, each group
+  sorted by expected close date. It MUST
   offer "New Opportunity", which opens the Opportunity form with that Account already chosen and
   returns to the Account's page after saving or cancelling.
 
@@ -904,12 +975,20 @@ menu on a phone, and "Move to" by touch.
   work on a phone, a tablet and a PC, tested at 375 px, 768 px and 1280 px wide:
   - no page MUST scroll sideways as a whole at any of these widths, and all text, buttons, links
     and fields MUST stay readable and usable;
+  - all text MUST be at least 14 px at every width, and the text in form fields at least 16 px
+    on a phone;
   - on a phone, every list (including an Account's Contacts and Opportunities sections) MUST show
     each row as a small card with labelled values instead of a wide table;
+  - on a tablet, long names and emails in tables MUST wrap, while amounts and dates MUST never
+    break in the middle; a table that is still too wide MAY scroll sideways inside its own box,
+    never the page;
   - on a phone, forms and record pages MUST use one column;
   - on a phone, the board MUST show one stage at a time, starting with New, with a stage chooser
     that shows each stage's count, and the shown column's total (FR-020 for counts and totals);
-    on a tablet, the board's columns MAY scroll sideways inside the board only;
+    after a move or a reload it MUST stay on the stage that was shown;
+  - on a PC at 1280 px wide with the menu shown, all six board columns MUST be visible without
+    scrolling; in a narrower PC window and on a tablet, the board's columns MAY scroll sideways
+    inside the board only;
   - on touch screens, cards MUST be movable with "Move to"; drag and drop is required only with a
     mouse (FR-023);
   - on a phone, the menu MUST be hidden when a page opens; "Show menu" MUST open it over the page,
@@ -981,13 +1060,16 @@ menu on a phone, and "Move to" by touch.
   (allowed for open and closed Opportunities); there is no bulk move.
 - The stage of a closed Opportunity is changed only by reopening (or by moving its card to an open
   column and confirming, which is the same thing).
-- "Overdue" is shown on the board card, the Opportunity's page and the list (the description named
-  only the card; the page and list were added so the mark is consistent).
+- "Overdue" is shown on the board card, the Opportunity's page, the list and the Account's
+  Opportunities section (the description named only the card; the others were added so the mark
+  is consistent; the Account's section was added on 2026-12-23).
 - The board starts on "All" every time it is opened; the "All" / "My Opportunities" choice is not
-  remembered.
+  remembered when the board is opened again. Within one visit, a reload of the board after a move
+  or a refusal keeps the chosen view and, on a phone, the shown stage (FR-024, FR-025).
 - The board is not updated live while open; it reflects other users' changes when it is opened
   again, after the user's own next successful move, or when it is reloaded after a move refused
-  because someone else deleted, closed or reopened the Opportunity (FR-024).
+  because someone else deleted, closed or reopened the Opportunity, or emptied the amount of a
+  card moved to Won (FR-024).
 - The board shows all cards in a column on one page (no paging); the data is small enough
   (hundreds to a few thousand Opportunities).
 - The list and the Account's section show the closed date only on the Opportunity's page, not as a
@@ -1016,3 +1098,6 @@ menu on a phone, and "Move to" by touch.
   changed only by FR-015, noted at 002 User Story 5 and FR-004.
 - Dependencies: 001 Foundation (login, users, layout, central permission check, error format, owner
   column) and 002 Accounts and Contacts (Accounts, the Account page, the owner choice).
+- *Note (2026-12-23): "005 Profiles" and "006 Roles" in this spec (for example "once 006 hides
+  some", User Story 6, SC-006) mean 005 Roles and access, which replaces both; number 006 is not
+  used (PROJECT_CONTEXT.md, section 4).*

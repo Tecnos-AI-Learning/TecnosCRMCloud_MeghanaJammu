@@ -78,9 +78,9 @@ number in [spec.md](./spec.md).
 | US2-10 Won without amount from the board | T + M | test_opportunity_stages.py; M5 |
 | US2-11 closed card to open column: warning; cancel | T (API) + M | test_opportunity_stages.py; M5 |
 | US2-12 Won → Lost / Lost → Won refused | T + M | test_opportunity_stages.py; M5 |
-| US2-13 changed by someone else: message and reload | T (API) + M | test_opportunity_stages.py, test_opportunity_concurrency.py; M8 |
-| US2-14 other refusal / failure: card returns | M | M5, M8 |
-| US2-15 All / My Opportunities | T + M | test_board.py; M4 |
+| US2-13 changed by someone else: message and reload (also Won refused for a missing amount on a card that showed one) | T (API) + M | test_opportunity_stages.py, test_opportunity_concurrency.py; M8 |
+| US2-14 other refusal / failure: card returns (missing amount on a card that showed none: no reload) | M | M5, M8 |
+| US2-15 All / My Opportunities; a reload keeps the view | T + M | test_board.py; M4, M5 |
 | US2-16 link to list and back | M | M4 |
 | US2-17 drop on own column: nothing | M | M5 |
 | US3-1 Mark as Won (confirm, cancel), closed date today, expected date unchanged | T + M | test_opportunity_stages.py; M7 |
@@ -101,7 +101,7 @@ number in [spec.md](./spec.md).
 | US3-16 closed never overdue | T | test_opportunities.py, test_board.py |
 | US3-17 edit opened closed, reopened / other closed stage | T + M | test_opportunity_stages.py; M8 |
 | US3-18 same stage at both moments: accepted, last save wins | T | test_opportunity_stages.py |
-| US3-19 page reloads after refusal; deleted → not-found page | M | M8, M9 |
+| US3-19 page reloads after refusal, message at the top until the next action; deleted → not-found page | M | M7, M8, M9 |
 | US3-20 edit form keeps typing, link to page | M | M8 |
 | US3-21 edit form of a deleted Opportunity, link to board | T (API) + M | test_opportunities.py; M8 |
 | US4-1 delete; to board or back to the Account | T + M | test_opportunities.py; M9 |
@@ -113,7 +113,7 @@ number in [spec.md](./spec.md).
 | US4-6 Account without Opportunities deleted as in 002 | T + M | test_accounts.py; M10 |
 | US4-7 deleted Opportunity: read, edit, move, Won, Lost, reopen → 404 | T | test_opportunities.py, test_opportunity_stages.py |
 | US4-8 Account after its Opportunities are gone or moved | T | test_accounts.py |
-| US5-1 Account's Opportunities section, open first | T (API) + M | test_opportunities.py (`account_id`); M10 |
+| US5-1 Account's Opportunities section, open first, "Overdue" | T (API) + M | test_opportunities.py (`account_id`, `is_overdue`); M10 |
 | US5-2 empty section with "New Opportunity" | M | M10 |
 | US5-3 New Opportunity from the Account page, back there | M | M10 |
 | US6-1 owner = creator, owner sent ignored | T | test_opportunities.py |
@@ -122,20 +122,26 @@ number in [spec.md](./spec.md).
 | US6-4 every action asks the check | T | test_opportunity_permissions.py, test_record_permissions.py |
 | US6-5 refused → 403, nothing changed (also move, Won, Lost, reopen) | T | test_opportunity_permissions.py |
 | US6-6 hidden: not listed, not counted, 404 | T | test_opportunity_permissions.py |
-| US6-7 hidden Account: `null`, "Account not available", kept on edit | T + M | test_opportunity_permissions.py; M11 |
+| US6-7 hidden Account: `null`, "Account not available" (chosen in the edit form, not sent), kept on edit | T + M | test_opportunity_permissions.py (an edit without `account_id` keeps the hidden Account); M11 |
 | US6-8 deactivated owner still shown | T + M | test_opportunities.py; M11 |
 | US6-9 not logged in / deactivated | T + M | test_access_rules.py; M1 |
 | US7-1..US7-4 sidebar entries, opens board, current section | M | M1 |
 | US8-1..US8-5 hide / show menu, keyboard, remembered | M | M12 |
-| US9-1 every page at 375 / 768 / 1280 without sideways page scroll | M | M13, M14 |
+| US9-1 every page at 375 / 768 / 1280 without sideways page scroll; text at least 14 px, fields 16 px on a phone; header shows everything at 375 px | M | M13, M14 |
 | US9-2 lists as cards on a phone | M | M13 |
 | US9-3 forms and pages in one column on a phone | M | M13 |
 | US9-4 board one stage at a time on a phone | M | M13 |
-| US9-5 "Move to" on a phone (stays on the shown stage, focus on its heading) | M | M13 |
-| US9-6 board scrolls inside itself on a tablet | M | M14 |
+| US9-5 "Move to" on a phone (stays on the shown stage after a move or any reload, focus on its heading) | M | M13 |
+| US9-6 board scrolls inside itself on a tablet; all six columns at 1280 px with the menu shown | M | M14 |
+| FR-038 tables on a tablet: names and emails wrap, amounts and dates never break, a too-wide table scrolls in its own box | M | M14 |
+| Focus: dialogs and phone menu (first field or entry; back to the opening button) | M | M6, M7, M13 |
 | US9-7 touch screen "Move to" | M | M15 (touch emulation; a real device optional) |
 | US9-8..US9-10 menu on a phone; remembered choice unchanged | M | M13 |
 | Edge: trim, same names, full-width amount, ¥0, totals over the max | T + M | test_opportunity_fields.py, test_board.py; M3 |
+| Edge: amount input in detail (comma groups of three only, "¥" refused, leading zeros allowed, spaces at the ends ignored) | T + M | test_opportunity_fields.py; M3 |
+| Edge: edit form saved while open keeps a colleague's stage / Account / owner change unless the user changed that field; other fields as shown | T | test_opportunity_stages.py (edit without `stage` / `account_id` / `owner_id` after a colleague changed them) |
+| Edge: two moves between open stages, later one wins; board showing an older open stage | T + M | test_opportunity_stages.py; M8 |
+| Edge: reopen from a screen showing the other closed stage clears date, reason and note (accepted) | T | test_opportunity_stages.py |
 | Edge: overdue yesterday / today; closed date at 00:30 JST; 30-day limits | T | test_board.py, test_opportunity_stages.py, test_clock.py |
 | Edge: move changes only the stage | T | test_opportunity_stages.py |
 | Edge: Won checks the amount at the save | T | test_opportunity_stages.py |
@@ -143,6 +149,8 @@ number in [spec.md](./spec.md).
 | Edge: create and Account delete at the same time (never both) | T | test_accounts.py and test_opportunities.py (the foreign key decides: delete → 409, or create → 422 `account_id`) |
 | Edge: unknown address → not-found with link to board | M | M9 |
 | Edge: lengths (name, description, note); currency other than JPY | T | test_opportunity_fields.py |
+| FR-025 unknown board view: "Choose All or My Opportunities." | T | test_board.py |
+| FR-004 delete question "Delete <name>?" | M | M9 |
 | Edge: database down | T | 001 test_errors.py (unchanged) |
 | SC-001 create from the Account page under 1 min | M | M10 |
 | SC-002 move under 5 s (mouse) / 10 s (keyboard) | M | M5, M6 |
@@ -174,8 +182,9 @@ end of this file.
   board; owner unchanged. Start an edit and Cancel: nothing changes. The list shows open ones
   first, then closed, each by date; search "kobe", search for nothing (message and a way to
   clear), search " kobe " (spaces ignored). Leave the amount empty on an open one: "—".
-- **M3 Field input**: amount "１２０００００" and "1,200,000" are saved as ¥1,200,000; "1,5",
-  "-5", "1.5" give "Amount must be a whole number of yen, 0 or more."; "1000000000000" gives the
+- **M3 Field input**: amount "１２０００００" and "1,200,000" are saved as ¥1,200,000; "007" is
+  saved as ¥7; " 500 " (spaces at both ends) as ¥500; "1,5", "12,00", "¥100", "-5", "1.5" give
+  "Amount must be a whole number of yen, 0 or more."; "1000000000000" gives the
   "at most" message; "999,999,999,999" is saved. Empty name: "Opportunity name is required." Type
   an impossible or half date (e.g. only the month): "Enter a valid date." (not "… is required.");
   a cleared date: "Expected close date is required."; year 0026: "Enter a valid date."
@@ -191,8 +200,9 @@ end of this file.
   another open column: it appears there after the reload, counts and totals change. Drop a card
   on its own column: nothing. Drag to Won: "Mark this Opportunity as Won?"; Cancel: the card
   stays. Drag one without an amount to Won and confirm: "Enter an amount before marking this
-  Opportunity as Won.", the card stays, no reload. Drag to Lost: the lost reason dialog; Escape:
-  the card stays; confirm without a reason: "Choose a lost reason." in the dialog; "Other"
+  Opportunity as Won.", the card stays, no reload. Drag to Lost: the lost reason dialog opens
+  with the focus on the reason; Escape: the card stays and the focus is on the card's "Move
+  to…"; confirm without a reason: "Choose a lost reason." in the dialog; "Other"
   without a note: "Write a note to explain the reason." Open the Lost dialog again, choose a
   reason and type a note, **stop the backend**, then confirm: the dialog stays open with
   "Something went wrong, please try again." inside it, and the reason and note are still there;
@@ -201,13 +211,21 @@ end of this file.
   reason and note will be cleared."; Cancel keeps the card. Drag a Won card to Lost: "Reopen this
   Opportunity before marking it as Lost." at once, without a question. While a move is running
   the card shows "Moving…" and cannot be moved again. Stop the backend and move a card:
-  "Something went wrong, please try again.", the card stays. Time a drag to the next stage:
-  under 5 seconds.
+  "Something went wrong, please try again." at the top of the board, the card stays; start the
+  backend again and move another card: the message goes away. Choose "My Opportunities" and
+  move one of your cards: after the reload "My Opportunities" is still chosen. **Timing
+  (SC-002, mouse)**: start the stopwatch when you press the mouse button on a card on the fully
+  shown board; stop it when the card is shown in the next column with both columns' counts
+  updated. Under 5 seconds.
 - **M6 Board with the keyboard only (US2-7, US2-8, SC-002)**: with Tab reach a card's "Move
   to…", press Enter: a list of every other stage; arrow keys do not move anything by
   themselves; Escape closes it and the focus is back on "Move to…". Choose a stage with Enter:
   the card moves and the focus is on its "Move to…" in the new column. Do a Won, a Lost (dialog
-  with the keyboard) and a reopen the same way. Time a keyboard move: under 10 seconds.
+  with the keyboard) and a reopen the same way: when the Lost dialog opens the focus is on the
+  reason, when the Reopen dialog opens it is on the stage choice; Escape closes the dialog and
+  the focus is back on the card's "Move to…". **Timing (SC-002, keyboard)**: start the stopwatch
+  when the focus is on the card's name link (reached with Tab); stop it when the card is shown
+  in the next column with both columns' counts updated. Under 10 seconds.
 - **M7 Opportunity's page (US3-1..11)**: Mark as Won with an amount: confirm → Won, 100%, closed
   date today (JST), expected date unchanged; Cancel → nothing. With no amount: refused; with 0:
   works. Mark as Lost: reason list in order, none chosen; with a reason → Lost, 0%, reason and
@@ -215,7 +233,12 @@ end of this file.
   and the warning appears once a stage is chosen; confirm → the stage, closed date / reason /
   note cleared, amount and date unchanged (may show "Overdue"). Edit a Won one: stage shown as
   text, no closed date field, no lost fields; emptying the amount: "A Won Opportunity must have
-  an amount." Edit a Lost one: reason and note fields with the same rules.
+  an amount." Edit a Lost one: reason and note fields with the same rules. Focus: "Mark as Lost"
+  opens the dialog with the focus on the reason, "Reopen" with the focus on the stage choice;
+  Cancel or Escape puts the focus back on the button that opened it; after a successful Lost or
+  Reopen the focus is on the page's heading. With no amount, Mark as Won: the message is at the
+  top of the page, still there after the page has reloaded, and gone after the next action
+  (for example Mark as Lost, then Cancel).
 - **M8 Two browsers (US2-13, US2-14, US3-13..21, SC-010)**: browser A and browser B (another
   user or a private window) on the same Opportunity:
   1. A's board shows it open; B marks it Won; A drags it to another open column: "This
@@ -238,27 +261,42 @@ end of this file.
   9. A's board shows an open card; A drags it to Lost and the dialog opens; B marks it Won; A
      confirms the dialog: the dialog closes, "Reopen this Opportunity before marking it as
      Lost." is shown and the board reloads (the card is now in Won).
-- **M9 Delete (US4-1, US4-2, US4-7)**: delete from the page (confirm): you land on the board, and
+  10. A's board shows an open card with an amount; B empties the amount; A drags it to Won and
+      confirms: "Enter an amount before marking this Opportunity as Won." at the top of the
+      board, and the board reloads (the card now shows "—"). A moves another card: the message
+      goes away.
+  11. A's and B's boards show the same card in New; B moves it to Proposal; A (whose board
+      still shows it in New) moves it to Discovery: accepted, it is now in Discovery (the later
+      move wins).
+  12. A chooses "My Opportunities", then repeats step 1 with one of A's own cards: after the
+      reload A's board still shows "My Opportunities".
+- **M9 Delete (US4-1, US4-2, US4-7, FR-004)**: Delete asks "Delete <name>?" with the
+  Opportunity's name. Delete from the page (confirm): you land on the board, and
   it is gone from the list, the board, the totals and the Account's section. Open one from an
   Account's section and delete it: you are back on that Account's page. Delete and Cancel:
   nothing. Open `/opportunities/999999`: "The requested item was not found." with a link to the
   board. Open an Opportunity's page in two tabs, delete it in one, then press Delete in the
   other: the not-found page.
 - **M10 Account page (US4-3, US4-6, US5, SC-001)**: an Account with Opportunities shows them
-  below Contacts (open first, each by date) with name, stage, amount, date, owner; one with none
+  below Contacts (open first, each by date) with name, stage, amount, date, owner, and
+  "Overdue" on an open one with a past expected close date; one with none
   says so and offers "New Opportunity". From there create one (the Account is already chosen):
   you are back on the Account's page and it is listed; Cancel also comes back. Delete an Account
   with a Contact and only a closed Opportunity: "This Account has Opportunities. Delete them or
   move them to another Account first.", and the Account, its Contacts (still linked to it) and
   its Opportunities are unchanged. Move
   that Opportunity to another Account and delete the first Account: deleted as in 002 (its
-  Contacts kept). Time it: from the Account's page create an Opportunity (name, amount, date) in
-  under 1 minute.
+  Contacts kept). **Timing (SC-001)**: start the stopwatch when you press "New Opportunity" on
+  the fully shown Account's page; fill in name, amount and expected close date and save; stop it
+  when the Account's page is shown again with the new Opportunity in its section. Under 1
+  minute.
 - **M11 Owner (US6-2, US6-3, US6-7, US6-8)**: change an Opportunity's owner to another active
   user: shown. The owner list shows only active users, no emails. Deactivate a user who owns an
   Opportunity: their name is still shown; the edit form shows them as "(inactive)"; changing only
-  the description keeps them as owner. ("Account not available" is checked by the automated
-  tests, because 003 hides no Accounts.)
+  the description keeps them as owner. ("Account not available", also as the chosen entry of
+  the edit form, cannot be seen by hand in 003, because 003 hides no Accounts: the automated
+  tests check that the answer gives `"account": null` and that an edit without `account_id`
+  keeps the Account. It can be seen by hand once 005 hides Accounts.)
 - **M12 Hide / show menu on tablet and PC (US8)**: at 1280 px and 768 px: the header button
   says "Hide menu"; click it: the menu is hidden, the page uses the full width, the button says
   "Show menu"; the hidden menu cannot be reached with Tab. Use it with Tab + Enter and Tab +
@@ -273,19 +311,30 @@ end of this file.
   field usable. Lists (Users, Accounts, Contacts, Opportunities, an Account's Contacts and
   Opportunities sections) show each row as a card with labels ("Stage: Proposal"), same values,
   order, links and "Overdue". Forms and record pages use one column; fields do not make the page
-  zoom in (16 px text). The board shows one stage at a time, starting with New, with stage
-  buttons showing counts; the shown column has name, probability, count, total (and "Closed in
-  the last 30 days" for Won / Lost); "Move to" works with the same questions and messages, and the
-  counts update; after a move the board **stays on the stage that was shown** and the focus is
-  on that stage's heading. The menu is hidden on every page opening (also right after login and
-  after a refresh), "Show menu" opens it over the page, choosing an entry closes it and opens
-  that page; choosing the entry of **the page already open** also closes it; "Hide menu" closes
-  it. Then widen to 1280 px: the remembered choice is unchanged. The lost reason, reopen and Won
-  questions fit the screen.
-- **M14 Tablet 768 px and PC 1280 px (US9-1, US9-6, SC-011)**: open the same pages at 768 px and
-  1280 px: no sideways page scroll; long names and emails in tables wrap. At 1280 px with the
+  zoom in (16 px text). **Text sizes**: in DevTools (Elements → Computed → font-size), the
+  smallest texts (a field hint, a field error, the Active / Inactive badge on Users, "Overdue",
+  "Closed in the last 30 days") are at least 14 px, and form fields are 16 px. **Header**: the
+  app name, your full name, the menu button and Log out are all shown, none cut off (the header
+  may use two rows); log in as a user with a long full name to check. The board shows one stage
+  at a time, starting with New, with stage buttons showing counts; the shown column has name,
+  probability, count, total (and "Closed in the last 30 days" for Won / Lost); "Move to" works
+  with the same questions and messages, and the counts update; after a move the board **stays
+  on the stage that was shown** and the focus is on that stage's heading; after a refused move
+  that reloads the board (M8 step 1 at 375 px) it also stays on that stage. The menu is hidden
+  on every page opening (also right after login and after a refresh), "Show menu" opens it over
+  the page with the focus on its first entry, choosing an entry closes it and opens that page;
+  choosing the entry of **the page already open** also closes it, and the focus is back on the
+  menu button; "Hide menu" and Escape close it, focus back on the menu button. Then widen to
+  1280 px: the remembered choice is unchanged. The lost reason, reopen and Won questions fit the
+  screen.
+- **M14 Tablet 768 px and PC 1280 px (US9-1, US9-6, FR-038, SC-011)**: open the same pages at
+  768 px and 1280 px: no sideways page scroll; long names and emails in tables wrap (use an
+  Account and a Contact with long names and a long email); amounts and dates in the
+  Opportunities list and the Account's Opportunities section never break in the middle; at
+  768 px with the menu shown, a table that is still too wide scrolls sideways inside its own
+  box, never the page. At 1280 px with the
   menu shown, **all six board columns are visible without scrolling**. At 768 px (and in a PC
-  window narrower than 1280 px) the board's columns may scroll sideways inside the board, while
+  window narrower than 1280 px, for example 1100 px) the board's columns may scroll sideways inside the board, while
   the header, the menu button, "All" / "My Opportunities" and the link to the list stay in
   place. 768 px is the narrowest tablet width: the menu is shown (not the phone overlay).
 - **M15 Touch screen (US9-7)**: the normal check uses **touch emulation** in the browser's device
