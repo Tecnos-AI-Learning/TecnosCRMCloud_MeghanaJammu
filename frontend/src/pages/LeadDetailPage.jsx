@@ -5,13 +5,15 @@
 //   A Not a fit Lead also shows its reason and note. A converted Lead also shows who converted
 //   it and when (JST), and its three links: "—" (null: never created or deleted later), "Not
 //   available" (the user may not see it; no name, no link) or the record's name as a link.
-// - Actions: an open Lead offers Edit, "Mark as Not a fit" (NotAFitDialog) and Delete; a Not a
-//   fit Lead offers Edit, "Reopen" (LeadReopenDialog) and Delete ("Delete <name>?"); a converted
-//   Lead offers none (FR-021). Convert comes in phase 4.
+// - Actions: an open Lead offers Edit, "Mark as Not a fit" (NotAFitDialog), "Convert" and
+//   Delete; a Not a fit Lead offers Edit, "Reopen" (LeadReopenDialog) and Delete ("Delete
+//   <name>?"); a converted Lead offers none (FR-021). "Convert" (phase 4c, T055: US2-1, US2-17)
+//   only opens the Convert page (/leads/:id/convert, LeadConvertPage.jsx), which shows any
+//   refusal itself; like Edit it clears the message and cannot be used while an action runs.
 // - Focus and message rules of OpportunityDetailPage.jsx (FR-035): the message area at the top
 //   (role="alert", above the name) shows a refused or failed action; it stays through the new
-//   fetch and is cleared when the next action starts (Edit, Mark as Not a fit, Reopen, Delete)
-//   or another page opens. While an action runs (and while the Lead is fetched again) the
+//   fetch and is cleared when the next action starts (Edit, Mark as Not a fit, Convert, Reopen,
+//   Delete) or another page opens. While an action runs (and while the Lead is fetched again) the
 //   buttons cannot be used.
 // - Focus: Cancel / Escape in a dialog -> back on the button that opened it (ActionDialog);
 //   after a success -> the page heading, because that button is gone (the stage changed).
@@ -234,10 +236,25 @@ function LeadDetail({ id }) {
                 Reopen
               </button>
             ) : (
-              <button type="button" className="btn" ref={notAFitButtonRef}
-                onClick={() => openDialog('not-a-fit')} disabled={busy}>
-                Mark as Not a fit
-              </button>
+              <>
+                <button type="button" className="btn" ref={notAFitButtonRef}
+                  onClick={() => openDialog('not-a-fit')} disabled={busy}>
+                  Mark as Not a fit
+                </button>
+                {/* Only an open Lead can be converted (FR-011); here every Lead that is not
+                    converted or Not a fit is open. */}
+                <Link
+                  to={`/leads/${lead.id}/convert`}
+                  className="btn"
+                  aria-disabled={busy || undefined}
+                  onClick={(event) => {
+                    if (busy) event.preventDefault()
+                    else startAction()
+                  }}
+                >
+                  Convert
+                </Link>
+              </>
             )}
             <button type="button" className="btn btn-danger" onClick={handleDelete}
               disabled={busy}>

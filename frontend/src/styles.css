@@ -901,6 +901,99 @@ h1[tabindex="-1"]:focus {
   outline-offset: 1px;
 }
 
+/* ---- Lead Convert page (004 T056, research.md §11, §12) ---- */
+
+/* A group of choices (fieldset) without the browser's frame. min-width: 0, because a
+   fieldset is at least as wide as its content by default, and a very long name would then
+   widen the page. One column at every width; the matches are cards at every width. */
+.choice-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice-group > legend {
+  max-width: 100%;
+  padding: 0;
+}
+
+/* minmax(0, 1fr): a drop-down with a very long Account name never widens the column. */
+.choice-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+/* One radio or check box with its text; the whole row can be clicked. */
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  cursor: pointer;
+}
+
+.choice input {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0.2rem 0 0;
+  accent-color: var(--color-brand);
+}
+
+.choice input:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+.choice__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.choice__title {
+  display: block;
+  font-weight: 600;
+}
+
+.choice__detail {
+  display: block;
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.choice--card {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.choice--card:has(input:checked) {
+  border-color: var(--color-brand);
+  background: var(--color-brand-soft);
+}
+
+.choice-checkbox {
+  margin-bottom: 1rem;
+}
+
+/* The list of an "Use existing" choice, under its radio. */
+.choice-indent {
+  margin: 0 0 0 1.7rem;
+}
+
+/* The Lead's company and email under the heading: a long email has no spaces. */
+.convert-lead {
+  overflow-wrap: anywhere;
+}
+
+.convert-elsewhere {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
 /* Phone: up to 767 px. frontend/src/screen.js uses the same limit: change both together. */
 @media (max-width: 767.98px) {
   /* Phone: header above, the page over the full width (003 US9-8, US9-9, research.md §15,

@@ -10,6 +10,7 @@ import ContactDetailPage from './pages/ContactDetailPage.jsx'
 import ContactFormPage from './pages/ContactFormPage.jsx'
 import ContactsPage from './pages/ContactsPage.jsx'
 import HomePage from './pages/HomePage.jsx'
+import LeadConvertPage from './pages/LeadConvertPage.jsx'
 import LeadDetailPage from './pages/LeadDetailPage.jsx'
 import LeadFormPage from './pages/LeadFormPage.jsx'
 import LeadsPage from './pages/LeadsPage.jsx'
@@ -38,12 +39,13 @@ export default function App() {
             }
           >
             <Route index element={<HomePage />} />
-            {/* 004: Leads, every logged-in user (the API asks the permission check). The
-                Convert page (/leads/:id/convert) comes in phase 4. */}
+            {/* 004: Leads, every logged-in user (the API asks the permission check), with the
+                Convert page (phase 4c). "Leads" is marked in the sidebar on all of them. */}
             <Route path="leads" element={<LeadsPage />} />
             <Route path="leads/new" element={<LeadFormPage />} />
             <Route path="leads/:id" element={<LeadDetailPage />} />
             <Route path="leads/:id/edit" element={<LeadFormPage />} />
+            <Route path="leads/:id/convert" element={<LeadConvertPage />} />
             {/* 002: Accounts, every logged-in user (the API asks the permission check) */}
             <Route path="accounts" element={<AccountsPage />} />
             <Route path="accounts/new" element={<AccountFormPage />} />

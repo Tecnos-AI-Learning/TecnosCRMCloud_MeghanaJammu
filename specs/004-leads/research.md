@@ -417,6 +417,11 @@ Endpoint numbers are those of [contracts/api.md](./contracts/api.md).
   "Choose an Account from the list." ("Use existing" without an Account) next to the Account
   choice, with the focus there. "Convert" is disabled only while the Contact part is loading,
   after its loading failed, or while the conversion runs (spec FR-013).
+- *(2026-12-24, developer.)* **Loading the Contact part (43) refused because the Lead changed
+  meanwhile** (403, 404 or 409): everything chosen and typed is kept, the message is shown at
+  the top and the focus goes to the page heading. 403 and 409: with a link to the Lead's page.
+  404: with a link to the Leads list. "Convert" stays disabled, because the Contact part has not
+  loaded. "Try again" is only for a lost connection or a status of 500 or above.
 
 ## 13. Undo (User Story 8, phase 6)
 
