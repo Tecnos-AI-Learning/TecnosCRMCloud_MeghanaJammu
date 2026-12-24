@@ -24,7 +24,7 @@ from app.models.contact import Contact
 from app.models.user import User
 from app.schemas.choices import AccountChoice, OwnerChoice
 from app.schemas.contact import ContactCreate, ContactOut, ContactUpdate
-from app.services import owners
+from app.services import duplicates, owners
 from app.services.search import name_contains
 
 ACCOUNT_MESSAGE = "Choose an Account from the list."
@@ -167,13 +167,25 @@ def get_contact(db: Session, user: User, contact_id: int, action: str) -> Contac
 
 def create_contact(db: Session, user: User, data: ContactCreate) -> Contact:
     """A new Contact owned by the caller (US2-1, US6-1). The fields are already checked; a
-    chosen Account must be visible (US2-6)."""
+    chosen Account must be visible (US2-6).
+    004 (T059): after require(create) and the Account check, the duplicate check (409
+    possible_duplicate), skipped with save_anyway. save_anyway never reaches the model
+    (correction C)."""
     permissions.require(user, "create", "contact")
     if data.account_id is not None:
         _check_account(db, user, data.account_id)
+    if not data.save_anyway:
+        duplicates.check_contact(
+            db,
+            user,
+            first_name=data.first_name,
+            last_name=data.last_name,
+            email=data.email,
+            account_id=data.account_id,
+        )
     account_id_sent = data.account_id is not None
     try:
-        contact = add_contact(db, data.model_dump(), user.id)
+        contact = add_contact(db, data.model_dump(exclude={"save_anyway"}), user.id)
         db.commit()
     except IntegrityError as exc:
         _account_gone_or_raise(db, exc, account_id_sent)

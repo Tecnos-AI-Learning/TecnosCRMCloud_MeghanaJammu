@@ -422,6 +422,23 @@ Endpoint numbers are those of [contracts/api.md](./contracts/api.md).
   the top and the focus goes to the page heading. 403 and 409: with a link to the Lead's page.
   404: with a link to the Leads list. "Convert" stays disabled, because the Contact part has not
   loaded. "Try again" is only for a lost connection or a status of 500 or above.
+- *(2026-12-24, developer, before phase 5.)* **Duplicate warning and Convert page links**:
+  - (a) **New tab**: the links in the duplicate warning, and the links in the Convert page's
+    line about a Contact with the same email, open in a new tab (`target="_blank"`,
+    `rel="noopener noreferrer"`), so nothing typed is lost. Each link says so in its text, so
+    a screen reader reads it too: "(opens in a new tab)".
+  - (b) **The warning belongs to the values that were checked**: the screen remembers the
+    compared values it sent. If a compared field (Account: name; Contact: first name, last
+    name, email, Account; Lead: first name, last name, company, email) was changed while the
+    request was running, the answer's warning is not shown, so "Save anyway" is never offered
+    for values that were not checked; the next save checks again. Changing a compared field
+    while the warning is shown removes it; changing another field keeps it.
+  - (c) **"Save anyway" fails**: `422` → the warning goes away, the field errors are shown and
+    the focus goes to the first field with an error. `403`, a lost connection or a status of
+    500 or above (and any other refusal) → the message is shown at the top, the warning and
+    everything typed stay, and the focus goes back to the warning, so it is never lost. While
+    any save runs, "Save anyway" and the form's save button are both disabled; the form's save
+    button always checks again.
 
 ## 13. Undo (User Story 8, phase 6)
 
@@ -487,6 +504,13 @@ Endpoint numbers are those of [contracts/api.md](./contracts/api.md).
 
   *(2026-12-23, plan review:)* the added entries in these endpoint lists are accepted by the
   developer.
+
+  *(2026-12-24, phase 5, T061:)* the 002 tests of `test_accounts.py` and `test_contacts.py`
+  pass unchanged: none fails because of a real match. One test of 004 phase 4a changed:
+  `test_contacts.py::test_create_answers_an_error_from_the_flush_as_one_from_the_commit` calls
+  `create_contact` with a fake session that cannot run queries, so its `ContactCreate` now has
+  `save_anyway=True` (the duplicate check is skipped; the test is about the flush / commit
+  error only, its asserts are unchanged).
 
   No 001–003 test changes for the sidebar (it is checked by hand) or for the undo (frontend only,
   checked by hand).

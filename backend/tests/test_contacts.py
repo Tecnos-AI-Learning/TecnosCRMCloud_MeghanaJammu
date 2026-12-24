@@ -299,7 +299,11 @@ def test_create_answers_an_error_from_the_flush_as_one_from_the_commit(
     monkeypatch.setattr(contact_service, "_check_account", lambda db_, user, account_id: None)
     session = FakeSession()
     user = SimpleNamespace(id=1, is_active=True)
-    data = ContactCreate(last_name="Tanaka", account_id=7 if account_sent else None)
+    # 004 phase 5 (T061, research.md §14): save_anyway, because the fake session cannot run
+    # the duplicate check's query; this test is about the flush / commit error only.
+    data = ContactCreate(
+        last_name="Tanaka", account_id=7 if account_sent else None, save_anyway=True
+    )
 
     if account_sent:
         with pytest.raises(AppError) as exc:

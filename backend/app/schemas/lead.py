@@ -18,7 +18,7 @@ the service after the state rules, as 003's lost reason.
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, ValidationInfo, field_validator
+from pydantic import BaseModel, Field, StrictBool, ValidationInfo, field_validator
 
 from app.schemas import fields
 from app.schemas.choices import AccountChoice, OwnerChoice
@@ -44,6 +44,10 @@ class LeadCreate(BaseModel):
     phone: str | None = None
     source: Any = None
     description: str | None = None
+    # Phase 5 (T057, research.md §8): skip the duplicate check. A real JSON true / false only
+    # ("yes", "true", 1 and null give 422). Never stored: create_lead builds the row field by
+    # field. Only on this create body, never on the edit or Convert bodies.
+    save_anyway: StrictBool = False
 
     _first_name = field_validator("first_name")(fields.first_name)
     _last_name = field_validator("last_name")(fields.last_name)
@@ -234,6 +238,16 @@ class ContactMatch(BaseModel):
     last_name: str
     email: str | None
     account: AccountChoice | None
+
+
+class LeadMatch(BaseModel):
+    """A visible open Lead that matches (possible_duplicate on 36; phase 5, T058)."""
+
+    id: int
+    first_name: str | None
+    last_name: str
+    company: str
+    email: str | None
 
 
 class ContactOfAccount(BaseModel):

@@ -24,10 +24,23 @@
 //   lead_reopened_by_someone_else adds a link to the Lead's page, 404 (deleted by someone else)
 //   a link to the Leads list (US3-8, FR-019).
 // - After a save: the Lead's page. Cancel goes back without saving (US1-12).
+// - Phase 5 (T065; US5, FR-026, FR-027; research.md §8, §12): on create only, a 409
+//   possible_duplicate shows the duplicate warning (DuplicateWarning.jsx) above the buttons
+//   instead of a message at the top. Changing the first name, last name, company or email
+//   removes it; "Save anyway" sends the form as it is now with save_anyway true (after the same
+//   checks before sending). "Save anyway" refused: 422 (or a problem found before sending) ->
+//   the warning goes, field errors shown, focus on the first one; anything else -> the
+//   message at the top, the warning stays and gets the focus back. Both buttons disabled while
+//   a save runs.
 
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api.js'
+import DuplicateWarning, {
+  comparedKey,
+  focusFirstError,
+  useDuplicateWarning,
+} from '../components/DuplicateWarning.jsx'
 import FieldError from '../components/FieldError.jsx'
 import OwnerSelect from '../components/OwnerSelect.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
@@ -46,6 +59,10 @@ const STATE_CONFLICTS = new Set(['lead_converted', 'lead_not_a_fit', 'lead_reope
 // The text fields, in the order of the form.
 const TEXT_FIELDS = ['first_name', 'last_name', 'company', 'job_title', 'email', 'phone',
   'description']
+// The order of the create form's fields (each field's id is its name), for the focus after
+// a refused "Save anyway".
+const FIELD_ORDER = ['first_name', 'last_name', 'company', 'job_title', 'email', 'phone',
+  'source', 'description']
 
 function NotFound() {
   return <RecordNotFound backTo="/leads" backLabel="Leads" />
@@ -97,6 +114,15 @@ function LeadForm({ id }) {
   const [linkAfterError, setLinkAfterError] = useState(null) // { to, label } or null
   const [fields, setFields] = useState({})
   const [saving, setSaving] = useState(false)
+  // Phase 5 duplicate warning (create only): first name, last name, company and email are
+  // compared.
+  const currentKey = comparedKey([
+    form?.first_name ?? '',
+    form?.last_name ?? '',
+    form?.company ?? '',
+    form?.email ?? '',
+  ])
+  const duplicate = useDuplicateWarning(currentKey)
 
   useEffect(() => {
     let cancelled = false
@@ -180,23 +206,37 @@ function LeadForm({ id }) {
     return body
   }
 
-  async function handleSubmit(event) {
-    event.preventDefault()
+  // saveAnyway: the warning's "Save anyway" (create only): what the form shows now, with
+  // save_anyway true, after the same checks before sending. The form's own save button
+  // always checks again.
+  async function save(saveAnyway) {
     setError(null)
     setLinkAfterError(null)
     const problems = checkBeforeSending(form)
     setFields(problems)
     if (Object.keys(problems).length > 0) {
       setError(FIELDS_NOT_VALID)
+      duplicate.clear()
+      if (saveAnyway) focusFirstError(FIELD_ORDER, problems)
       return
     }
     setSaving(true)
+    const sentKey = currentKey
+    const body = buildBody()
+    if (saveAnyway) body.save_anyway = true
     try {
       const saved = isEdit
-        ? await api.patch(`/leads/${id}`, buildBody())
-        : await api.post('/leads', buildBody())
+        ? await api.patch(`/leads/${id}`, body)
+        : await api.post('/leads', body)
       navigate(`/leads/${saved.id}`)
     } catch (err) {
+      setSaving(false)
+      // The warning only, never a second time as a message at the top.
+      if (!isEdit && err.code === 'possible_duplicate') {
+        setFields({})
+        duplicate.show(err, sentKey)
+        return
+      }
       // Everything typed is kept; the form does not reload.
       setError(err.message)
       setFields(err.fields ?? {})
@@ -205,8 +245,20 @@ function LeadForm({ id }) {
       } else if (isEdit && err.status === 404) {
         setLinkAfterError({ to: '/leads', label: 'Go to Leads' })
       }
-      setSaving(false)
+      if (!saveAnyway) {
+        duplicate.clear()
+      } else if (err.status === 422) {
+        duplicate.clear()
+        focusFirstError(FIELD_ORDER, err.fields)
+      } else {
+        duplicate.focusBox() // the warning and the typing stay (research.md §12 (c))
+      }
     }
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault()
+    save(false)
   }
 
   function textField(name, label, { type = 'text', ...rest } = {}) {
@@ -326,6 +378,11 @@ function LeadForm({ id }) {
             }}
             error={fields.owner_id}
           />
+        )}
+
+        {!isEdit && duplicate.warning && (
+          <DuplicateWarning kind="lead" warning={duplicate.warning} boxRef={duplicate.boxRef}
+            onSaveAnyway={() => save(true)} disabled={saving} />
         )}
 
         <div className="form-actions">

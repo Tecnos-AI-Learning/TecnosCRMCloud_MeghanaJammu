@@ -3,7 +3,7 @@
 The field rules come from app/schemas/fields.py (spec FR-022, data-model.md "Messages").
 """
 
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, StrictBool, field_validator
 
 from app.schemas import fields
 from app.schemas.choices import AccountChoice, OwnerChoice
@@ -38,6 +38,9 @@ class ContactCreate(_ContactFields):
     the caller (FR-014, US6-1)."""
 
     last_name: str | None  # no default: required, but null reaches the rule above
+    # 004 (T057, research.md §8): skip the duplicate check. A real JSON true / false only
+    # ("yes", "true", 1 and null give 422). Never stored: create_contact leaves it out.
+    save_anyway: StrictBool = False
 
 
 class ContactUpdate(_ContactFields):

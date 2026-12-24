@@ -994,6 +994,59 @@ h1[tabindex="-1"]:focus {
   overflow-wrap: anywhere;
 }
 
+/* ---- Duplicate warning on the create forms (004 T066, research.md §11, §12) ----
+   One column at every width; long names and emails wrap anywhere (min-width: 0 and
+   overflow-wrap), so the page never scrolls sideways at 375 / 768 / 1280 px. Amber is used
+   only for the line at the left, never for text (company style). */
+.duplicate-warning {
+  min-width: 0;
+  margin: 0 0 1rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: var(--color-subtle);
+  overflow-wrap: anywhere;
+}
+
+.duplicate-warning:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+.duplicate-warning__heading {
+  margin: 0 0 0.4rem;
+  font-weight: 600;
+}
+
+.duplicate-warning__list {
+  margin: 0 0 0.5rem;
+  padding-left: 1.25rem;
+}
+
+.duplicate-warning__list li + li {
+  margin-top: 0.4rem;
+}
+
+.duplicate-warning__detail {
+  display: block;
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.duplicate-warning__hidden {
+  margin: 0 0 0.5rem;
+}
+
+.duplicate-warning__actions {
+  margin: 0.25rem 0 0;
+}
+
+/* "(opens in a new tab)" after a link (NewTabLink.jsx): 14 px, never smaller. */
+.new-tab-note {
+  font-size: 14px;
+}
+
 /* Phone: up to 767 px. frontend/src/screen.js uses the same limit: change both together. */
 @media (max-width: 767.98px) {
   /* Phone: header above, the page over the full width (003 US9-8, US9-9, research.md §15,

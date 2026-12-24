@@ -216,16 +216,16 @@ marked on the Convert page) and M8 (a converted Lead offers no Delete).
 
 **Goal**: the warning with "Save anyway" on the Account, Contact and Lead create forms.
 
-- [ ] T057 [US5] `save_anyway` (boolean, default false; wrong types → 422) on `AccountCreate` (`backend/app/schemas/account.py`), `ContactCreate` (`backend/app/schemas/contact.py`) and `LeadCreate` (`backend/app/schemas/lead.py`); `create_account` and `create_contact` pass `data.model_dump(exclude={"save_anyway"})` to `add_account` / `add_contact` (correction C)
-- [ ] T058 [US5] `backend/app/services/duplicates.py`: the **Lead comparison** (open Leads only) and one function that builds `409 possible_duplicate` with `matches` (research §8)
-- [ ] T059 [US5] The duplicate check after `require(create)` and the 422 rules, skipped with `save_anyway: true`, in `backend/app/services/account_service.py` (with `permissions.hidden_account_named`), `backend/app/services/contact_service.py` and `backend/app/services/lead_service.py` (contracts "Order of checks" step 7)
-- [ ] T060 [P] [US5] `backend/tests/test_duplicates.py`: US5-1..5-9 on 11, 16, 36; Edge Cases (case, spaces, full-width, empty first name, no email); creates with `save_anyway` true and false (correction C); every hidden case of FR-033; a refused create reveals nothing (`spy`: no duplicate function called); edits never warn
-- [ ] T061 [US5] Run `tests/test_accounts.py` and `tests/test_contacts.py` unchanged; if one fails because of a match, add `save_anyway: true` and write the reason in research §14
-- [ ] T062 [P] [US5] Create `backend/tests/test_lead_timing.py` (SC-003): `bulk_insert` of 500 Accounts, 1,000 Contacts, 1,000 Leads; each group, a search, 42, 43 and a create with the duplicate check under 2 seconds
-- [ ] T063 [P] [US5] `frontend/src/api.js`: `ApiError` keeps `matches`
-- [ ] T064 [P] [US5] Create `frontend/src/components/DuplicateWarning.jsx`: heading, match links (Account: name, city, owner; Contact: name, email, visible Account only; Lead: name, company, email), the fixed hidden-Account sentence, "Save anyway"; `role="alert"`, focus on the box (research §12)
-- [ ] T065 [US5] `frontend/src/pages/AccountFormPage.jsx`, `ContactFormPage.jsx`, `LeadFormPage.jsx`: the warning on create only; "Save anyway" resends with `save_anyway: true`; changing a compared field removes it; field errors first; the form's own Cancel is the Cancel of FR-027 (US5-1..5-8)
-- [ ] T066 [US7] `frontend/src/styles.css`: the warning at 375 / 768 / 1280 px
+- [X] T057 [US5] `save_anyway` (boolean, default false; wrong types → 422) on `AccountCreate` (`backend/app/schemas/account.py`), `ContactCreate` (`backend/app/schemas/contact.py`) and `LeadCreate` (`backend/app/schemas/lead.py`); `create_account` and `create_contact` pass `data.model_dump(exclude={"save_anyway"})` to `add_account` / `add_contact` (correction C)
+- [X] T058 [US5] `backend/app/services/duplicates.py`: the **Lead comparison** (open Leads only) and one function that builds `409 possible_duplicate` with `matches` (research §8)
+- [X] T059 [US5] The duplicate check after `require(create)` and the 422 rules, skipped with `save_anyway: true`, in `backend/app/services/account_service.py` (with `permissions.hidden_account_named`), `backend/app/services/contact_service.py` and `backend/app/services/lead_service.py` (contracts "Order of checks" step 7)
+- [X] T060 [P] [US5] `backend/tests/test_duplicates.py`: US5-1..5-9 on 11, 16, 36; Edge Cases (case, spaces, full-width, empty first name, no email); creates with `save_anyway` true and false (correction C); every hidden case of FR-033; a refused create reveals nothing (`spy`: no duplicate function called); edits never warn
+- [X] T061 [US5] Run `tests/test_accounts.py` and `tests/test_contacts.py` unchanged; if one fails because of a match, add `save_anyway: true` and write the reason in research §14
+- [X] T062 [P] [US5] Create `backend/tests/test_lead_timing.py` (SC-003): `bulk_insert` of 500 Accounts, 1,000 Contacts, 1,000 Leads; each group, a search, 42, 43 and a create with the duplicate check under 2 seconds
+- [X] T063 [P] [US5] `frontend/src/api.js`: `ApiError` keeps `matches`
+- [X] T064 [P] [US5] Create `frontend/src/components/DuplicateWarning.jsx`: heading, match links (Account: name, city, owner; Contact: name, email, visible Account only; Lead: name, company, email), the fixed hidden-Account sentence, "Save anyway"; `role="alert"`, focus on the box (research §12)
+- [X] T065 [US5] `frontend/src/pages/AccountFormPage.jsx`, `ContactFormPage.jsx`, `LeadFormPage.jsx`: the warning on create only; "Save anyway" resends with `save_anyway: true`; changing a compared field removes it; field errors first; the form's own Cancel is the Cancel of FR-027 (US5-1..5-8)
+- [X] T066 [US7] `frontend/src/styles.css`: the warning at 375 / 768 / 1280 px
 
 **End of phase 5**: closing steps. **Browser checks (developer)**: 1. M9; 2. M10 and M11 for the
 warning on the three forms; 3. a short M2 (Lead create without a match still saves at once).

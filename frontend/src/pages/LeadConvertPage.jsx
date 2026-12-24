@@ -30,6 +30,8 @@
 //   with a link (403, 409: the Lead's page; 404: the Leads list), the focus on the page heading;
 // - "Convert" is disabled while the part loads, after its load failed, or was refused.
 // - Changing the Account keeps the focus on the Account choice (nothing is focused by code).
+// - The links of the line about a Contact with the same email open in a new tab and say so
+//   (NewTabLink; 2026-12-24, research.md §12 (a)), so nothing chosen or typed is lost.
 //
 // Opportunity part (FR-014): "Create an Opportunity" ticked at first, the name filled with the
 // Lead's company, the stage New shown as text, the expected close date empty (required), the
@@ -52,14 +54,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api.js'
+import { HIDDEN_ACCOUNT_SENTENCE } from '../components/DuplicateWarning.jsx'
 import FieldError from '../components/FieldError.jsx'
+import NewTabLink from '../components/NewTabLink.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
 import { contactFullName } from '../contactName.js'
 
 const ID_PATTERN = /^[1-9][0-9]*$/
-
-const HIDDEN_ACCOUNT_SENTENCE =
-  'An Account with this name already exists, but you do not have access to it. Ask your manager.'
 const CHOOSE_ACCOUNT = 'Choose an Account.'
 const CHOOSE_ACCOUNT_FROM_LIST = 'Choose an Account from the list.'
 const CHOOSE_ACCOUNT_FIRST = 'Choose an Account first.'
@@ -594,13 +595,15 @@ function LeadConvert({ id }) {
                       <ul className="convert-elsewhere">
                         {contactPart.emailElsewhere.map((c) => (
                           <li key={c.id}>
-                            <Link to={`/contacts/${c.id}`}>{contactFullName(c)}</Link>
+                            {/* New tab: nothing chosen or typed here is lost (research §12 (a)). */}
+                            <NewTabLink to={`/contacts/${c.id}`}>{contactFullName(c)}</NewTabLink>
                             {/* The Contact's Account only when the user may see it (FR-013). */}
                             {c.account && (
                               <>
-                                {' ('}
-                                <Link to={`/accounts/${c.account.id}`}>{c.account.name}</Link>
-                                {')'}
+                                {', Account: '}
+                                <NewTabLink to={`/accounts/${c.account.id}`}>
+                                  {c.account.name}
+                                </NewTabLink>
                               </>
                             )}
                           </li>

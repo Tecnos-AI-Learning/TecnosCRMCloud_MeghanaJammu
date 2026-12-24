@@ -3,7 +3,7 @@
 The field rules come from app/schemas/fields.py (spec FR-022, data-model.md "Messages").
 """
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, StrictBool, field_validator
 
 from app.schemas import fields
 from app.schemas.choices import OwnerChoice
@@ -46,6 +46,9 @@ class AccountCreate(_AccountFields):
     the caller (FR-014, US6-1)."""
 
     name: str | None  # no default: required, but null reaches the rule above
+    # 004 (T057, research.md §8): skip the duplicate check. A real JSON true / false only
+    # ("yes", "true", 1 and null give 422). Never stored: create_account leaves it out.
+    save_anyway: StrictBool = False
 
 
 class AccountUpdate(_AccountFields):

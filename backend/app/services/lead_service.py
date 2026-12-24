@@ -44,7 +44,7 @@ from app.schemas.lead import (
     LinkHidden,
     LinkShown,
 )
-from app.services import owners
+from app.services import duplicates, owners
 from app.services.search import name_contains
 
 # The fields of a Lead that an edit copies as they were sent (the stage, owner, reason and
@@ -257,11 +257,22 @@ def get_locked(db: Session, user: User, lead_id: int, action: str) -> Lead:
 def create_lead(db: Session, user: User, data: LeadCreate) -> Lead:
     """A new Lead in stage New, owned by the caller (US1-1, US1-2, US6-1, FR-001). The simple
     field rules are already checked by the request model; here, after require(create): an
-    email or a phone number (contracts/api.md "Order of checks" step 6)."""
+    email or a phone number (contracts/api.md "Order of checks" step 6); then, phase 5 (T059),
+    the duplicate check (step 7, 409 possible_duplicate), skipped with save_anyway. The row is
+    built field by field, so save_anyway is never stored."""
     permissions.require(user, "create", "lead")
     errors = _email_or_phone_errors(data.email, data.phone)
     if errors:
         raise _field_error(errors)
+    if not data.save_anyway:
+        duplicates.check_lead(
+            db,
+            user,
+            first_name=data.first_name,
+            last_name=data.last_name,
+            company=data.company,
+            email=data.email,
+        )
 
     lead = Lead(
         first_name=data.first_name,

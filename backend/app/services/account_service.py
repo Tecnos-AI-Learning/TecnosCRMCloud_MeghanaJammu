@@ -18,7 +18,7 @@ from app.models.account import Account
 from app.models.opportunity import ACCOUNT_FK_NAME
 from app.models.user import User
 from app.schemas.account import AccountCreate, AccountUpdate
-from app.services import owners
+from app.services import duplicates, owners
 from app.services.search import name_contains
 
 
@@ -59,9 +59,13 @@ def add_account(db: Session, values: dict, owner_id: int) -> Account:
 
 
 def create_account(db: Session, user: User, data: AccountCreate) -> Account:
-    """A new Account owned by the caller (US1-1, US6-1). The fields are already checked."""
+    """A new Account owned by the caller (US1-1, US6-1). The fields are already checked.
+    004 (T059): after require(create), the duplicate check (409 possible_duplicate), skipped
+    with save_anyway. save_anyway never reaches the model (correction C)."""
     permissions.require(user, "create", "account")
-    account = add_account(db, data.model_dump(), user.id)
+    if not data.save_anyway:
+        duplicates.check_account(db, user, data.name)
+    account = add_account(db, data.model_dump(exclude={"save_anyway"}), user.id)
     db.commit()
     db.refresh(account)
     return account

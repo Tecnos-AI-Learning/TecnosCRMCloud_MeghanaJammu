@@ -134,6 +134,9 @@ scrolls sideways, text is at least 14 px, phone fields 16 px, company style.
   the list → the same with "Choose an Account from the list.". A message at the top of the
   Convert page (for example the server stopped while converting) puts the focus on the page
   heading; a field error puts it on the first field with an error.
+  *(Added 2026-12-24, developer, research §12 (a):)* the links in the information line about a
+  Contact with the same email say "(opens in a new tab)" and open in a new tab; the Convert page
+  keeps every choice and typed value.
 - **M7 Two browsers** (1280 px is enough): convert the same Lead in both → the second gets "This
   Lead has already been converted." and nothing is created. Edit form open in A, Not a fit in B,
   save in A → message, typing kept, link to the Lead. Mark as Not a fit in A after B converted →
@@ -153,6 +156,13 @@ scrolls sideways, text is at least 14 px, phone fields 16 px, company style.
   of a Not a fit Lead (none). A field error and a match → only the field error first. Change a
   compared field after the warning → "Save anyway" goes away. Edit to a matching value → no
   warning.
+  *(Added 2026-12-24, developer, research §12 (a)–(c):)* each link in the warning says "(opens
+  in a new tab)" and opens in a new tab; the form keeps everything typed. Changing a field that
+  is not compared (for example the Account's city) keeps the warning. "Save anyway" with a field
+  made invalid meanwhile (for example a Contact's phone of 41 characters) → the warning goes
+  away, the field error is shown, the focus is on that field. "Save anyway" with the backend
+  stopped → the message at the top, the warning and the typing stay, the focus is on the
+  warning. While a save runs, both buttons are disabled.
 - **M10 Screen sizes**: list, page, form, Convert page (match lists as cards on a phone, one
   column), Not a fit and Reopen dialogs, duplicate warning: no sideways scrolling at 375 / 768 /
   1280 px.

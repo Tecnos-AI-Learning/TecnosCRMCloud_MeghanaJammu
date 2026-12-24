@@ -1,0 +1,135 @@
+// The duplicate warning of the Account, Contact and Lead create forms (004 US5, FR-026,
+// FR-027; research.md §8, §11, §12; T064). Shown only on create, never on edit.
+//
+// - The heading (the server's message, "This Account may already exist:" ...) and the list
+//   only when there are visible matches; the fixed hidden-Account sentence when
+//   hidden_account is true; both when both apply.
+// - Each match is a link that opens in a new tab (NewTabLink), so nothing typed is lost:
+//   Account: name, city, owner. Contact: name, email, and its Account only when the server
+//   sent one (the user may see it). Lead: name, company, email.
+// - role="alert" and the focus on the box when it appears (useDuplicateWarning).
+// - "Save anyway" is type="button"; the form's own Cancel is the only Cancel.
+//
+// useDuplicateWarning(comparedKey) keeps the warning together with the compared values that
+// were checked (research.md §12 (b)): a warning whose values are no longer in the form is
+// never shown, so "Save anyway" is never offered for values that were not checked.
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { contactFullName } from '../contactName.js'
+import NewTabLink from './NewTabLink.jsx'
+
+export const HIDDEN_ACCOUNT_SENTENCE =
+  'An Account with this name already exists, but you do not have access to it. Ask your manager.'
+
+// The compared fields of each form, as one text (spec Edge Cases): changing any of them
+// removes the warning; changing another field keeps it.
+export function comparedKey(values) {
+  return JSON.stringify(values)
+}
+
+export function useDuplicateWarning(currentKey) {
+  const [warning, setWarning] = useState(null) // { message, records, hiddenAccount, key }
+  const [focusRequest, setFocusRequest] = useState(0)
+  const boxRef = useRef(null)
+  const keyRef = useRef(currentKey)
+  keyRef.current = currentKey
+
+  // A compared field was changed: the warning goes away; the next save checks again.
+  useEffect(() => {
+    if (warning && warning.key !== currentKey) setWarning(null)
+  }, [warning, currentKey])
+
+  // The focus goes to the box when it appears, and back to it when asked.
+  useEffect(() => {
+    if (focusRequest > 0 && boxRef.current) boxRef.current.focus()
+  }, [focusRequest])
+
+  // Show the warning of a 409 possible_duplicate answer for the values sent (`sentKey`).
+  // Nothing is shown when a compared field changed while the request was running.
+  const show = useCallback((err, sentKey) => {
+    if (sentKey !== keyRef.current) {
+      setWarning(null)
+      return
+    }
+    setWarning({
+      message: err.message,
+      records: err.matches?.records ?? [],
+      hiddenAccount: Boolean(err.matches?.hidden_account),
+      key: sentKey,
+    })
+    setFocusRequest((n) => n + 1)
+  }, [])
+
+  const clear = useCallback(() => setWarning(null), [])
+  const focusBox = useCallback(() => setFocusRequest((n) => n + 1), [])
+
+  // Never shown for other values than the checked ones, also before the effect above ran.
+  const shown = warning && warning.key === currentKey ? warning : null
+  return { warning: shown, boxRef, show, clear, focusBox }
+}
+
+// After a refused "Save anyway" with field errors: the focus on the first field with an
+// error, in the order of the form (each field's id is its name).
+export function focusFirstError(order, fields) {
+  const name = order.find((n) => fields?.[n]) ?? order[0]
+  document.getElementById(name)?.focus()
+}
+
+function MatchLine({ kind, record }) {
+  if (kind === 'account') {
+    return (
+      <>
+        <NewTabLink to={`/accounts/${record.id}`}>{record.name}</NewTabLink>
+        <span className="duplicate-warning__detail">City: {record.city || '—'}</span>
+        <span className="duplicate-warning__detail">Owner: {record.owner.full_name}</span>
+      </>
+    )
+  }
+  if (kind === 'contact') {
+    return (
+      <>
+        <NewTabLink to={`/contacts/${record.id}`}>{contactFullName(record)}</NewTabLink>
+        <span className="duplicate-warning__detail">{record.email || 'No email'}</span>
+        {/* The Contact's Account only when the user may see it (FR-027). */}
+        {record.account && (
+          <span className="duplicate-warning__detail">
+            Account:{' '}
+            <NewTabLink to={`/accounts/${record.account.id}`}>{record.account.name}</NewTabLink>
+          </span>
+        )}
+      </>
+    )
+  }
+  return (
+    <>
+      <NewTabLink to={`/leads/${record.id}`}>{contactFullName(record)}</NewTabLink>
+      <span className="duplicate-warning__detail">{record.company}</span>
+      <span className="duplicate-warning__detail">{record.email || 'No email'}</span>
+    </>
+  )
+}
+
+export default function DuplicateWarning({ kind, warning, boxRef, onSaveAnyway, disabled }) {
+  return (
+    <div className="duplicate-warning" role="alert" tabIndex={-1} ref={boxRef}>
+      {warning.records.length > 0 && (
+        <>
+          <p className="duplicate-warning__heading">{warning.message}</p>
+          <ul className="duplicate-warning__list">
+            {warning.records.map((record) => (
+              <li key={record.id}>
+                <MatchLine kind={kind} record={record} />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {warning.hiddenAccount && <p className="duplicate-warning__hidden">{HIDDEN_ACCOUNT_SENTENCE}</p>}
+      <p className="duplicate-warning__actions">
+        <button type="button" className="btn" onClick={onSaveAnyway} disabled={disabled}>
+          Save anyway
+        </button>
+      </p>
+    </div>
+  )
+}
