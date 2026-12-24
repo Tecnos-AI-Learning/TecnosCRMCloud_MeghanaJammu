@@ -28,6 +28,12 @@
 //     that fetch shows the not-found page);
 //   - a lost connection or a status of 500 or above: the message at the top, the focus on the
 //     page heading, no new fetch.
+// - Delete (phase 6, T069: US8-1..US8-3, US8-6, FR-037, FR-038): after "Delete <name>?" is
+//   confirmed, the delete waits 5 seconds with "Deleting <name>… Undo" (useDelayedDelete,
+//   UndoBar) and only then is sent; during the wait and until the answer is handled, Edit, Mark
+//   as Not a fit, Convert, Reopen and Delete cannot be used. A failure after the wait goes to
+//   handleFailure above. Leaving the page during the wait deletes nothing; leaving after the
+//   delete was sent does not move the user to the Leads list.
 
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -35,8 +41,10 @@ import { api } from '../api.js'
 import LeadReopenDialog from '../components/LeadReopenDialog.jsx'
 import NotAFitDialog from '../components/NotAFitDialog.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
+import UndoBar from '../components/UndoBar.jsx'
 import { contactFullName } from '../contactName.js'
 import { formatDateTime } from '../dates.js'
+import { useDelayedDelete } from '../useDelayedDelete.js'
 
 // A record id is a positive whole number: /leads/abc is not a Lead.
 const ID_PATTERN = /^[1-9][0-9]*$/
@@ -67,6 +75,9 @@ function LeadDetail({ id }) {
   const headingRef = useRef(null)
   const notAFitButtonRef = useRef(null)
   const reopenButtonRef = useRef(null)
+  const delayedDelete = useDelayedDelete({ headingRef })
+  // The page's actions cannot be used while an action runs or during the delete's wait.
+  const locked = busy || delayedDelete.active
 
   useEffect(() => {
     mounted.current = true
@@ -165,16 +176,23 @@ function LeadDetail({ id }) {
     // Cancelled: the dialog put the focus back on the button that opened it.
   }
 
-  async function handleDelete() {
+  function handleDelete() {
     startAction()
-    if (!window.confirm(`Delete ${contactFullName(lead)}?`)) return // FR-024; Cancel: nothing
-    setBusy(true)
-    try {
-      await api.del(`/leads/${lead.id}`)
-      navigate('/leads')
-    } catch (err) {
-      await handleFailure(err)
-    }
+    const name = contactFullName(lead)
+    if (!window.confirm(`Delete ${name}?`)) return // FR-024; Cancel: nothing
+    const leadId = lead.id // the Lead whose question was confirmed
+    delayedDelete.start({
+      name,
+      // Sent by the timer after the wait (US8-1). stillHere(): the page is still shown.
+      send: async (stillHere) => {
+        try {
+          await api.del(`/leads/${leadId}`)
+          if (stillHere()) navigate('/leads')
+        } catch (err) {
+          if (stillHere()) await handleFailure(err) // US8-6, FR-025
+        }
+      },
+    })
   }
 
   if (notFound) return <NotFound />
@@ -222,9 +240,9 @@ function LeadDetail({ id }) {
             <Link
               to={`/leads/${lead.id}/edit`}
               className="btn btn-primary"
-              aria-disabled={busy || undefined}
+              aria-disabled={locked || undefined}
               onClick={(event) => {
-                if (busy) event.preventDefault()
+                if (locked) event.preventDefault()
                 else startAction()
               }}
             >
@@ -232,13 +250,13 @@ function LeadDetail({ id }) {
             </Link>
             {isNotAFit ? (
               <button type="button" className="btn" ref={reopenButtonRef}
-                onClick={() => openDialog('reopen')} disabled={busy}>
+                onClick={() => openDialog('reopen')} disabled={locked}>
                 Reopen
               </button>
             ) : (
               <>
                 <button type="button" className="btn" ref={notAFitButtonRef}
-                  onClick={() => openDialog('not-a-fit')} disabled={busy}>
+                  onClick={() => openDialog('not-a-fit')} disabled={locked}>
                   Mark as Not a fit
                 </button>
                 {/* Only an open Lead can be converted (FR-011); here every Lead that is not
@@ -246,9 +264,9 @@ function LeadDetail({ id }) {
                 <Link
                   to={`/leads/${lead.id}/convert`}
                   className="btn"
-                  aria-disabled={busy || undefined}
+                  aria-disabled={locked || undefined}
                   onClick={(event) => {
-                    if (busy) event.preventDefault()
+                    if (locked) event.preventDefault()
                     else startAction()
                   }}
                 >
@@ -256,13 +274,21 @@ function LeadDetail({ id }) {
                 </Link>
               </>
             )}
-            <button type="button" className="btn btn-danger" onClick={handleDelete}
-              disabled={busy}>
+            <button type="button" className="btn btn-danger" ref={delayedDelete.deleteButtonRef}
+              onClick={handleDelete} disabled={locked}>
               Delete
             </button>
           </div>
         )}
       </div>
+
+      {delayedDelete.phase === 'waiting' && (
+        <UndoBar
+          name={delayedDelete.name}
+          onUndo={delayedDelete.undo}
+          buttonRef={delayedDelete.undoButtonRef}
+        />
+      )}
 
       <div className="card">
         <dl className="detail-grid">

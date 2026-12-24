@@ -7,13 +7,22 @@
 // connection, server error) shows the message at the top of the page, above the name
 // (role="alert"), and puts the focus on the page heading. The message goes away when Delete is
 // chosen again or another page opens.
+// Delete (004 phase 6, T069: 004 US8-1..US8-3, US8-5, US8-6, FR-037, FR-038, FR-040): the
+// question is "Delete <name>?"; after it is confirmed, the delete waits 5 seconds with
+// "Deleting <name>… Undo" (useDelayedDelete, UndoBar) and only then is sent. During the wait and
+// until the answer is handled, Edit and Delete cannot be used; the back link and the Account link
+// stay usable (leaving the page deletes nothing). A failure after the wait goes to
+// handleDeleteFailure (the rules above). Leaving after the delete was sent does not move the user
+// to another page.
 
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api.js'
 import RecordNotFound from '../components/RecordNotFound.jsx'
+import UndoBar from '../components/UndoBar.jsx'
 import { contactFullName } from '../contactName.js'
 import { formatDateTime } from '../dates.js'
+import { useDelayedDelete } from '../useDelayedDelete.js'
 
 // A record id is a positive whole number: /contacts/abc is not a Contact.
 const ID_PATTERN = /^[1-9][0-9]*$/
@@ -36,29 +45,42 @@ function ContactDetail({ id }) {
   const [contact, setContact] = useState(null)
   const [error, setError] = useState(null)
   const [notFound, setNotFound] = useState(false)
-  const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState(null)
   const headingRef = useRef(null)
+  // The wait and the running delete: Edit and Delete cannot be used meanwhile.
+  const delayedDelete = useDelayedDelete({ headingRef })
+  const locked = delayedDelete.active
 
-  async function handleDelete() {
-    setDeleteError(null) // a new action clears the last message
-    if (!window.confirm(`Delete ${contactFullName(contact)}? This cannot be undone.`)) return // US5-2
-    setDeleting(true)
-    try {
-      await api.del(`/contacts/${contact.id}`)
-      // Back to the Account's page when opened from its Contacts section (US5-1).
-      navigate(fromAccountId ? `/accounts/${fromAccountId}` : '/contacts')
-    } catch (err) {
-      if (err.status === 404) {
-        setNotFound(true) // deleted by someone else in the meantime (US5-5, 004 FR-025)
-        return
-      }
-      // e.g. 403 from the central permission check, a lost connection or a server error:
-      // the message at the top, the focus on the heading.
-      setDeleteError(err.message)
-      setDeleting(false)
-      headingRef.current?.focus()
+  // A failed delete (004 FR-025).
+  function handleDeleteFailure(err) {
+    if (err.status === 404) {
+      setNotFound(true) // deleted by someone else in the meantime (US5-5, 004 FR-025)
+      return
     }
+    // e.g. 403 from the central permission check, a lost connection or a server error:
+    // the message at the top, the focus on the heading.
+    setDeleteError(err.message)
+    headingRef.current?.focus()
+  }
+
+  function handleDelete() {
+    setDeleteError(null) // a new action clears the last message
+    const name = contactFullName(contact)
+    if (!window.confirm(`Delete ${name}?`)) return // US5-2, 004 FR-040; Cancel: nothing
+    const contactId = contact.id // the Contact whose question was confirmed
+    delayedDelete.start({
+      name,
+      // Sent by the timer after the wait (004 US8-1). stillHere(): the page is still shown.
+      send: async (stillHere) => {
+        try {
+          await api.del(`/contacts/${contactId}`)
+          // Back to the Account's page when opened from its Contacts section (US5-1).
+          if (stillHere()) navigate(fromAccountId ? `/accounts/${fromAccountId}` : '/contacts')
+        } catch (err) {
+          if (stillHere()) handleDeleteFailure(err) // 004 US8-6
+        }
+      },
+    })
   }
 
   useEffect(() => {
@@ -108,19 +130,35 @@ function ContactDetail({ id }) {
           {contactFullName(contact)}
         </h1>
         <div className="header-actions">
-          <Link to={`/contacts/${contact.id}/edit`} className="btn btn-primary">
+          <Link
+            to={`/contacts/${contact.id}/edit`}
+            className="btn btn-primary"
+            aria-disabled={locked || undefined}
+            onClick={(event) => {
+              if (locked) event.preventDefault()
+            }}
+          >
             Edit
           </Link>
           <button
             type="button"
             className="btn btn-danger"
+            ref={delayedDelete.deleteButtonRef}
             onClick={handleDelete}
-            disabled={deleting}
+            disabled={locked}
           >
             Delete
           </button>
         </div>
       </div>
+
+      {delayedDelete.phase === 'waiting' && (
+        <UndoBar
+          name={delayedDelete.name}
+          onUndo={delayedDelete.undo}
+          buttonRef={delayedDelete.undoButtonRef}
+        />
+      )}
 
       <div className="card">
         <dl className="detail-grid">

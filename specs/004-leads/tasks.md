@@ -232,20 +232,19 @@ warning on the three forms; 3. a short M2 (Lead create without a match still sav
 
 ---
 
-## Phase 6: Undo (build step 6) [U] — cut first
+## Phase 6: Undo (build step 6) [U] — built *(2026-12-24, developer)*
 
 **Goal**: five seconds to undo a delete on the four record pages. Frontend only.
 
-**To cut this phase**: write one dated note "Phase 6 (undo) cut" in the 004 row of
-`PROJECT_CONTEXT.md` and here under this heading; T067–T071, M12 and the **U** rows of the
-coverage tables are then left out. Nothing else changes (FR-041: the 002 / 003 notes are then
-never written).
+*(2026-12-24, developer:)* the developer decided on 2026-12-24 that phase 6 is built, not cut.
+The cut rule that stood here ("To cut this phase": a dated note "Phase 6 (undo) cut", leaving
+out T067–T071, M12 and the **U** rows) no longer applies.
 
-- [ ] T067 [U] [US8] **First**: the dated notes of FR-041 in `specs/002-accounts-contacts/spec.md` (US5, FR-004, FR-009, the "no recycle bin or undo" assumption) and `specs/003-opportunities/spec.md` (US4, US4-3, FR-004, FR-015)
-- [ ] T068 [U] [US8] Create `frontend/src/useDelayedDelete.js` and `frontend/src/components/UndoBar.jsx` (research §13): 5-second timer, exactly one delete, focus on Undo then back on Delete; the timer is cleared on unmount **and on `pagehide`** (correction I)
-- [ ] T069 [U] [US8] Use them in `frontend/src/pages/LeadDetailPage.jsx`, `ContactDetailPage.jsx` (question "Delete <name>?", FR-040) and `OpportunityDetailPage.jsx`; failures after the wait follow FR-025 (US8-1..8-3, 8-5, 8-6)
-- [ ] T070 [U] [US8] `frontend/src/pages/AccountDetailPage.jsx`: FR-039 (Delete only after both sections loaded or failed; refusal at once with a shown Opportunity) (US8-4)
-- [ ] T071 [U] [US8] `frontend/src/styles.css`: the undo bar at 375 / 768 / 1280 px
+- [X] T067 [U] [US8] **First**: the dated notes of FR-041 in `specs/002-accounts-contacts/spec.md` (US5, FR-004, FR-009, the "no recycle bin or undo" assumption) and `specs/003-opportunities/spec.md` (US4, US4-3, FR-004, FR-015)
+- [X] T068 [U] [US8] Create `frontend/src/useDelayedDelete.js` and `frontend/src/components/UndoBar.jsx` (research §13): 5-second timer, exactly one delete, focus on Undo then back on Delete; the timer is cleared on unmount **and on `pagehide`** (correction I)
+- [X] T069 [U] [US8] Use them in `frontend/src/pages/LeadDetailPage.jsx`, `ContactDetailPage.jsx` (question "Delete <name>?", FR-040) and `OpportunityDetailPage.jsx`; failures after the wait follow FR-025 (US8-1..8-3, 8-5, 8-6)
+- [X] T070 [U] [US8] `frontend/src/pages/AccountDetailPage.jsx`: FR-039 (Delete only after both sections loaded or failed; refusal at once with a shown Opportunity) (US8-4)
+- [X] T071 [U] [US8] `frontend/src/styles.css`: the undo bar at 375 / 768 / 1280 px
 
 **End of phase 6**: closing steps. **Browser checks (developer)**: 1. M12 in full, including the
 address bar and Back check; 2. M8 again on the four record pages.

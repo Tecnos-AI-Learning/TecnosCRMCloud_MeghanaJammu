@@ -8,14 +8,34 @@
 // 409 account_has_opportunities or 403; lost connection; server error) shows the message at
 // the top of the page, above the name (role="alert"), and puts the focus on the page heading.
 // The message goes away when Delete is chosen again or another page opens.
+// Delete (004 phase 6, T070: 004 US8-1..US8-4, US8-6, FR-037..FR-039; research.md §13):
+// - "Delete" can be used only when both the Contacts and the Opportunities sections have loaded
+//   or failed to load, so the refusal below is never missed.
+// - With at least one Opportunity shown in its section: the server's refusal text is shown at
+//   once at the top, the focus goes to the page heading; no question, no wait, no request.
+// - Otherwise (no Opportunity shown: none, hidden ones, or the section failed): the question
+//   (with the sentence about the Contacts that are kept), then 5 seconds with "Deleting <name>…
+//   Undo" (useDelayedDelete, UndoBar), then the delete; the server's answer, also its refusal
+//   because of Opportunities, goes to handleDeleteFailure (the rules above).
+// - During the wait and until the answer is handled, Edit, "New Contact", "New Opportunity" and
+//   Delete cannot be used; the back link, the sidebar and the names in the two sections stay
+//   usable (leaving the page deletes nothing). Leaving after the delete was sent does not move
+//   the user to another page.
 
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api.js'
 import RecordNotFound from '../components/RecordNotFound.jsx'
+import UndoBar from '../components/UndoBar.jsx'
 import { contactFullName } from '../contactName.js'
 import { formatDate, formatDateTime } from '../dates.js'
 import { formatYen } from '../money.js'
+import { useDelayedDelete } from '../useDelayedDelete.js'
+
+// The server's text for 409 account_has_opportunities (backend/app/errors.py, 003 FR-015),
+// shown at once when the page shows at least one Opportunity (004 FR-039).
+const HAS_OPPORTUNITIES =
+  'This Account has Opportunities. Delete them or move them to another Account first.'
 
 // A record id is a positive whole number: /accounts/abc is not an Account.
 const ID_PATTERN = /^[1-9][0-9]*$/
@@ -47,28 +67,53 @@ function AccountDetail({ id }) {
   const [contactCount, setContactCount] = useState(null)
   // True once the Contacts section has either loaded or failed: Delete waits for that.
   const [contactsDone, setContactsDone] = useState(false)
-  const [deleting, setDeleting] = useState(false)
+  // Number of Opportunities shown in the Opportunities section; null until that section has
+  // loaded, and still null if it failed to load (004 FR-039).
+  const [opportunityCount, setOpportunityCount] = useState(null)
+  // True once the Opportunities section has either loaded or failed: Delete waits for that too.
+  const [opportunitiesDone, setOpportunitiesDone] = useState(false)
   const [deleteError, setDeleteError] = useState(null)
   const headingRef = useRef(null)
+  // The wait and the running delete: the page's actions cannot be used meanwhile.
+  const delayedDelete = useDelayedDelete({ headingRef })
+  const locked = delayedDelete.active
 
-  async function handleDelete() {
-    setDeleteError(null) // a new action clears the last message
-    if (!window.confirm(deleteQuestion(account.name, contactCount))) return // US5-2
-    setDeleting(true)
-    try {
-      await api.del(`/accounts/${account.id}`)
-      navigate('/accounts')
-    } catch (err) {
-      if (err.status === 404) {
-        setNotFound(true) // deleted by someone else in the meantime (004 FR-025)
-        return
-      }
-      // e.g. 409 account_has_opportunities, 403 from the central permission check, a lost
-      // connection or a server error: the message at the top, the focus on the heading.
-      setDeleteError(err.message)
-      setDeleting(false)
-      headingRef.current?.focus()
+  // A failed delete (004 FR-025).
+  function handleDeleteFailure(err) {
+    if (err.status === 404) {
+      setNotFound(true) // deleted by someone else in the meantime (004 FR-025)
+      return
     }
+    // e.g. 409 account_has_opportunities, 403 from the central permission check, a lost
+    // connection or a server error: the message at the top, the focus on the heading.
+    setDeleteError(err.message)
+    headingRef.current?.focus()
+  }
+
+  function handleDelete() {
+    setDeleteError(null) // a new action clears the last message
+    if (opportunityCount > 0) {
+      // At least one Opportunity is shown: the refusal at once, no question, no wait, no
+      // request (004 US8-4, FR-039).
+      setDeleteError(HAS_OPPORTUNITIES)
+      headingRef.current?.focus()
+      return
+    }
+    const name = account.name
+    if (!window.confirm(deleteQuestion(name, contactCount))) return // US5-2; Cancel: nothing
+    const accountId = account.id // the Account whose question was confirmed
+    delayedDelete.start({
+      name,
+      // Sent by the timer after the wait (004 US8-1). stillHere(): the page is still shown.
+      send: async (stillHere) => {
+        try {
+          await api.del(`/accounts/${accountId}`)
+          if (stillHere()) navigate('/accounts')
+        } catch (err) {
+          if (stillHere()) handleDeleteFailure(err) // 004 US8-4, US8-6
+        }
+      },
+    })
   }
 
   useEffect(() => {
@@ -118,21 +163,38 @@ function AccountDetail({ id }) {
           {account.name}
         </h1>
         <div className="header-actions">
-          <Link to={`/accounts/${account.id}/edit`} className="btn btn-primary">
+          <Link
+            to={`/accounts/${account.id}/edit`}
+            className="btn btn-primary"
+            aria-disabled={locked || undefined}
+            onClick={(event) => {
+              if (locked) event.preventDefault()
+            }}
+          >
             Edit
           </Link>
           <button
             type="button"
             className="btn btn-danger"
+            ref={delayedDelete.deleteButtonRef}
             onClick={handleDelete}
-            // The count in the question needs the Contacts section first; if that section
-            // failed, Delete still works and the question gives no number.
-            disabled={!contactsDone || deleting}
+            // Both sections first: the count in the question needs the Contacts, the refusal at
+            // once needs the Opportunities (004 FR-039). If a section failed, Delete still works
+            // (the question then gives no number; the server answers after the wait).
+            disabled={!contactsDone || !opportunitiesDone || locked}
           >
             Delete
           </button>
         </div>
       </div>
+
+      {delayedDelete.phase === 'waiting' && (
+        <UndoBar
+          name={delayedDelete.name}
+          onUndo={delayedDelete.undo}
+          buttonRef={delayedDelete.undoButtonRef}
+        />
+      )}
 
       <div className="card">
         <dl className="detail-grid">
@@ -166,6 +228,7 @@ function AccountDetail({ id }) {
 
       <AccountContacts
         accountId={account.id}
+        locked={locked}
         onLoaded={(list) => {
           setContactCount(list.length)
           setContactsDone(true)
@@ -175,8 +238,33 @@ function AccountDetail({ id }) {
 
       {/* Loads by itself: if it fails, only this section shows the message; the rest of the
           page, including Delete, still works (003 research.md §14 (a)). */}
-      <AccountOpportunities accountId={account.id} />
+      <AccountOpportunities
+        accountId={account.id}
+        locked={locked}
+        onLoaded={(list) => {
+          setOpportunityCount(list.length)
+          setOpportunitiesDone(true)
+        }}
+        onFailed={() => setOpportunitiesDone(true)}
+      />
     </section>
+  )
+}
+
+// "New Contact" / "New Opportunity" of a section: like Edit, it cannot be used during the
+// delete's wait (aria-disabled, a click does nothing; 004 research.md §13 (c)).
+function SectionNewLink({ to, locked, children }) {
+  return (
+    <Link
+      to={to}
+      className="btn btn-primary"
+      aria-disabled={locked || undefined}
+      onClick={(event) => {
+        if (locked) event.preventDefault()
+      }}
+    >
+      {children}
+    </Link>
   )
 }
 
@@ -185,7 +273,7 @@ function AccountDetail({ id }) {
 // state, so its back link returns here. "New Contact" opens the form with this Account chosen.
 // onLoaded(list) passes the loaded list up to the page (for the count in the delete question),
 // so the list is loaded only once. onFailed() tells the page the section could not be loaded.
-function AccountContacts({ accountId, onLoaded, onFailed }) {
+function AccountContacts({ accountId, locked, onLoaded, onFailed }) {
   const [contacts, setContacts] = useState(null)
   const [error, setError] = useState(null)
 
@@ -212,9 +300,9 @@ function AccountContacts({ accountId, onLoaded, onFailed }) {
     <div className="related-section">
       <div className="page-header">
         <h2>Contacts</h2>
-        <Link to={`/contacts/new?accountId=${accountId}`} className="btn btn-primary">
+        <SectionNewLink to={`/contacts/new?accountId=${accountId}`} locked={locked}>
           New Contact
-        </Link>
+        </SectionNewLink>
       </div>
 
       {error && <p className="alert alert-error">{error}</p>}
@@ -263,11 +351,13 @@ function AccountContacts({ accountId, onLoaded, onFailed }) {
 // The Account's Opportunities section (003 US5-1, US5-2, FR-012, FR-027, FR-038): the
 // Opportunities of this Account that the user may see, open and closed, in the server's order
 // (open first, each by expected close date). Its own request, its own "Loading…" and its own
-// message: Delete does not wait for it (research.md §14 (a)). The table looks like the
-// Opportunities list (table box, data-label, cell-text, cell-nowrap), so on a phone each row is
-// a card. A name opens the Opportunity's page with { fromAccountId } in the router state, so its
-// back link and Delete return here. "New Opportunity" opens the form with this Account chosen.
-function AccountOpportunities({ accountId }) {
+// message, shown only here (003 research.md §14 (a)). Since 004 phase 6 (FR-039) Delete waits
+// until this section has loaded or failed: onLoaded(list) passes the list up (an Opportunity
+// shown means the refusal at once), onFailed() says it could not be loaded. The table looks like
+// the Opportunities list (table box, data-label, cell-text, cell-nowrap), so on a phone each row
+// is a card. A name opens the Opportunity's page with { fromAccountId } in the router state, so
+// its back link and Delete return here. "New Opportunity" opens the form with this Account chosen.
+function AccountOpportunities({ accountId, locked, onLoaded, onFailed }) {
   const [opportunities, setOpportunities] = useState(null)
   const [error, setError] = useState(null)
 
@@ -276,10 +366,14 @@ function AccountOpportunities({ accountId }) {
     api
       .get(`/opportunities?account_id=${accountId}`)
       .then((list) => {
-        if (!cancelled) setOpportunities(list)
+        if (cancelled) return
+        setOpportunities(list)
+        onLoaded?.(list)
       })
       .catch((err) => {
-        if (!cancelled) setError(err.message)
+        if (cancelled) return
+        setError(err.message)
+        onFailed?.()
       })
     return () => {
       cancelled = true
@@ -290,9 +384,9 @@ function AccountOpportunities({ accountId }) {
     <div className="related-section">
       <div className="page-header">
         <h2>Opportunities</h2>
-        <Link to={`/opportunities/new?accountId=${accountId}`} className="btn btn-primary">
+        <SectionNewLink to={`/opportunities/new?accountId=${accountId}`} locked={locked}>
           New Opportunity
-        </Link>
+        </SectionNewLink>
       </div>
 
       {error && <p className="alert alert-error">{error}</p>}

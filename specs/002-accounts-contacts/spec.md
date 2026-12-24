@@ -172,6 +172,12 @@ A salesperson removes an Account or a Contact that was entered by mistake or is 
 > **Note (2026-12-22, 003)**: from 003 on, deleting an Account that has any Opportunity is refused
 > and nothing changes. See `specs/003-opportunities/spec.md` (User Story 4, FR-015).
 
+> **Note (2026-12-24, 004)**: from 004 on, after the delete question is confirmed on an
+> Account's or a Contact's page, the page shows "Deleting <name>… Undo" for 5 seconds and only
+> then sends the delete; "Undo", or leaving the page during the wait, deletes nothing. The
+> Contact's question is "Delete <name>?". See `specs/004-leads/spec.md` (User Story 8, FR-037 to
+> FR-040).
+
 **Independent Test**: delete a Contact, then delete an Account (with and without linked
 Contacts), and check the lists and the Account's page.
 
@@ -323,6 +329,10 @@ Every logged-in user finds Accounts and Contacts in the sidebar.
   MUST say how many of the linked Contacts that the user may see will lose their Account.
   *Note (2026-12-22, 003): from 003 on, the delete is refused when the Account has Opportunities;
   see `specs/003-opportunities/spec.md` FR-015.*
+  *Note (2026-12-24, 004): after the confirmation, the delete is sent only after a 5-second wait
+  with "Undo" (`specs/004-leads/spec.md` FR-037, FR-038); the confirmation still says how many
+  Contacts will lose their Account. On an Account's page that shows an Opportunity, the refusal
+  of 003 FR-015 comes at once, without the confirmation (004 FR-039).*
 - **FR-005**: The Accounts list MUST show the Accounts the user may see, sorted by name (ignoring
   upper/lower case), with at least name, industry, phone, city and owner, each row linking to the
   Account's page.
@@ -340,6 +350,8 @@ Every logged-in user finds Accounts and Contacts in the sidebar.
   or removing its Account. An empty last name MUST be refused with "Last name is required."
 - **FR-009**: Users MUST be able to delete a Contact after confirming. Deletion is permanent and
   does not affect its Account.
+  *Note (2026-12-24, 004): the confirmation is "Delete <name>?", and the delete is sent only after
+  a 5-second wait with "Undo" (`specs/004-leads/spec.md` FR-037, FR-038, FR-040).*
 - **FR-010**: The Contacts list MUST show the Contacts the user may see, sorted by last name and
   then first name (ignoring upper/lower case), with at least full name, Account, job title, email,
   phone and owner, each row linking to the Contact's page.
@@ -461,6 +473,9 @@ Every logged-in user finds Accounts and Contacts in the sidebar.
 - Country and prefecture/state are free text (no fixed list), so foreign customers can be entered.
 - Deletion is permanent: there is no recycle bin or undo. Audit history is out of scope (as in
   001).
+  *Note (2026-12-24, 004): there is still no recycle bin, but a delete can now be undone during
+  the 5 seconds before it is sent (`specs/004-leads/spec.md` User Story 8, FR-037); nothing about
+  the wait is stored, and once sent the delete is permanent.*
 - Lists show all matching records on one page; the data is small enough (hundreds to a few
   thousand records) that paging is not needed in this feature.
 - Search is by name only; searching other fields (email, phone, city) and filters are out of

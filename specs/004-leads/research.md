@@ -467,6 +467,17 @@ Endpoint numbers are those of [contracts/api.md](./contracts/api.md).
   the heading.
 - The phase starts with the dated notes of FR-041; it can be cut without touching phases 1–5
   and 7 (they never use the hook).
+- *(2026-12-24, developer, before the code of phase 6.)*
+  - (a) **When the wait ends**: when the delete is sent, "Undo" is removed. Before it is removed,
+    the focus moves to the page heading, so it is never lost. The page's buttons stay disabled
+    until the answer comes.
+  - (b) **Leaving after the delete was sent**: the record is deleted, but the answer must not
+    move the user to another page (no navigation and no page change after the page was left).
+  - (c) **"The page's other action buttons"** (FR-038) also means "New Contact" and "New
+    Opportunity" on the Account's page. Normal links (the back link, the sidebar, the names in
+    the lists) stay usable; using one means leaving the page, so nothing is deleted.
+  - (d) **The Account's question** keeps its sentence about the Contacts that are kept. Only the
+    Contact's question changes (FR-040).
 
 ## 14. Tests
 

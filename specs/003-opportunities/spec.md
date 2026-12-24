@@ -430,6 +430,11 @@ cannot be deleted, so that no Opportunity is ever left without an Account.
 **Why this priority**: an Opportunity always has an Account; without this rule, deleting an
 Account (possible since 002) would break Opportunities.
 
+> **Note (2026-12-24, 004)**: from 004 on, after the delete question is confirmed on an
+> Opportunity's or an Account's page, the page shows "Deleting <name>… Undo" for 5 seconds and
+> only then sends the delete; "Undo", or leaving the page during the wait, deletes nothing. See
+> `specs/004-leads/spec.md` (User Story 8, FR-037 to FR-039).
+
 **Independent Test**: delete an Opportunity from its page; try to delete an Account with an open
 Opportunity, one with only a closed Opportunity, and one with none; with automated tests that
 make the central check refuse, check the order of the delete checks.
@@ -446,6 +451,12 @@ make the central check refuse, check the order of the delete checks.
    delete the Account tries to delete it and confirms, **Then** it is refused with "This Account has
    Opportunities. Delete them or move them to another Account first.", and nothing changes: the
    Account, its Contacts and its Opportunities all stay as they were.
+   *Note (2026-12-24, 004): when the Account's page shows at least one Opportunity, this refusal
+   is shown at once, without the question and without the 5-second wait, and the focus goes to
+   the page heading; when its Opportunities are hidden or the section could not be loaded, the
+   question and the wait come first and the refusal after the wait. "Delete" can be used only
+   after both the Contacts and the Opportunities sections have loaded or failed to load
+   (`specs/004-leads/spec.md` User Story 8 scenario 4, FR-039).*
 4. **Given** an Account whose only Opportunities are ones the user may not see (once 006 hides
    some), **When** the user tries to delete the Account, **Then** it is refused with the same
    message, which never says how many Opportunities there are.
@@ -792,6 +803,8 @@ menu on a phone, and "Move to" by touch.
   amount of a Won Opportunity MUST NOT be emptied: "A Won Opportunity must have an amount."
 - **FR-004**: Users MUST be able to delete an Opportunity after confirming the question "Delete
   <name>?" (with the Opportunity's name). Deletion is permanent and does not affect its Account.
+  *Note (2026-12-24, 004): after the question is confirmed, the delete is sent only after a
+  5-second wait with "Undo" (`specs/004-leads/spec.md` FR-037, FR-038).*
 - **FR-005**: The Opportunities list MUST show every Opportunity the user may see, open and closed:
   open Opportunities first, then closed ones, each group sorted by expected close date (earliest
   first; ties per Edge Cases), with at least name, Account, stage, amount, expected close date and
@@ -851,6 +864,9 @@ menu on a phone, and "Move to" by touch.
   This refusal MUST also apply when the user may not see those Opportunities, and MUST NOT say how
   many there are. An Account without Opportunities MUST be deleted as in 002 (FR-004 there),
   keeping its Contacts.
+  *Note (2026-12-24, 004): this server rule does not change. On the Account's page, when the page
+  shows at least one Opportunity, the refusal is shown at once, without the question and without
+  the wait; otherwise it comes after the 5-second wait (`specs/004-leads/spec.md` FR-039).*
 
 **Won, Lost, reopen**
 
