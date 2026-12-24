@@ -8,9 +8,9 @@ through `permissions.<function>`, never decided here:
 - one record: visible_records (no row -> 404), then require(action, record) -> 403;
 - create: require(create); the owner is always the caller.
 
-Every change of an existing Lead (edit and delete here; Not a fit, Reopen and Convert in later
-phases) reads the row with the LOCKED, FRESH read of get_locked(), a copy of
-opportunity_service.get_locked (research.md §3).
+Every change of an existing Lead (edit and delete here; Not a fit and Reopen in
+services/lead_stages.py; Convert in phase 4) reads the row with the LOCKED, FRESH read of
+get_locked(), a copy of opportunity_service.get_locked (research.md §3).
 
 The three links of a converted Lead come from visible_records, ONE query per kind, and only
 for a converted Lead (research.md §10): null ("—"), {"available": false} ("Not available") or

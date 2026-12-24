@@ -3,7 +3,9 @@ FR-005, FR-019, FR-024; research.md §3; contracts/api.md "38 edit", "Errors").
 
 Phase 2 (T021): the edit part (every edit row of the research.md §3 table, in the order of the
 2026-12-24 note), the reason and note rules of a Not a fit Lead on the values after the edit,
-and the delete rule "converted or not". Phase 3 (T034) adds Mark as Not a fit and Reopen.
+and the delete rule "converted or not". Phase 3 (T034): Mark as Not a fit (40) and Reopen
+(41): US3-1, US3-2, US3-3, Not a fit of a Not a fit Lead, Reopen of an open Lead, both on a
+converted Lead and on a deleted Lead (US4-4), the order of checks and wrong value types.
 Every time comes from the `clock` fixture.
 """
 
@@ -346,3 +348,359 @@ def test_delete_does_not_care_about_open_or_not_a_fit(client, db, headers, make_
     lead_id = make_lead(**fields).id
     assert client.delete(f"/api/leads/{lead_id}", headers=headers).status_code == 204
     assert _saved(db, lead_id) is None
+
+
+# ===========================================================================
+# Phase 3 (T034): Mark as Not a fit (40) and Reopen (41)
+
+LEAD_ALREADY_NOT_A_FIT = {
+    "error": {"code": "lead_already_not_a_fit", "message": "This Lead is already Not a fit."}
+}
+LEAD_ALREADY_OPEN = {
+    "error": {"code": "lead_already_open", "message": "This Lead is already open."}
+}
+NOT_FOUND = {"error": {"code": "not_found", "message": "The requested item was not found."}}
+REASONS = ["No need", "No budget", "No reply", "Wrong contact", "Duplicate", "Other"]
+WRONG_TYPES = [5, 1.5, True, False, [], ["No need"], {}, {"reason": "No need"}]
+
+# The fields that neither action may change (US3-3, FR-009: "changes nothing else").
+_KEPT = (
+    "first_name",
+    "last_name",
+    "company",
+    "job_title",
+    "email",
+    "phone",
+    "source",
+    "description",
+    "owner_id",
+    "created_at",
+    "converted_at",
+    "converted_by_id",
+    "converted_account_id",
+    "converted_contact_id",
+    "converted_opportunity_id",
+)
+
+
+def _not_a_fit(client, headers, lead_id, body):
+    return client.post(f"/api/leads/{lead_id}/not-a-fit", json=body, headers=headers)
+
+
+def _reopen(client, headers, lead_id, body):
+    return client.post(f"/api/leads/{lead_id}/reopen", json=body, headers=headers)
+
+
+def _kept_values(lead):
+    return {name: getattr(lead, name) for name in _KEPT}
+
+
+def _full_lead(make_lead, **fields):
+    """A Lead with every field filled in, so "nothing else changed" is really checked."""
+    values = {
+        "first_name": "Aiko",
+        "last_name": "Tanaka",
+        "company": "Kobe Steel Works",
+        "job_title": "Buyer",
+        "email": "aiko@example.com",
+        "phone": "078-123-4567",
+        "source": "Exhibition",
+        "description": "Met at the Osaka fair.",
+    }
+    values.update(fields)
+    return make_lead(**values)
+
+
+# ---------------------------------------------------------------------------
+# Mark as Not a fit: US3-1, US3-2, FR-008
+
+
+@pytest.mark.parametrize("stage", ["New", "Contacted", "Qualified"])
+def test_mark_not_a_fit_saves_stage_reason_and_note(client, db, headers, make_lead, stage):
+    lead = _full_lead(make_lead, stage=stage)
+    before = _kept_values(lead)
+    response = _not_a_fit(
+        client, headers, lead.id, {"not_a_fit_reason": "No budget", "not_a_fit_note": " Later. "}
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert (body["stage"], body["is_open"]) == ("Not a fit", False)
+    assert (body["not_a_fit_reason"], body["not_a_fit_note"]) == ("No budget", "Later.")
+    saved = _saved(db, lead.id)
+    assert (saved.stage, saved.not_a_fit_reason, saved.not_a_fit_note) == (
+        "Not a fit",
+        "No budget",
+        "Later.",
+    )
+    assert _kept_values(saved) == before
+
+
+@pytest.mark.parametrize("reason", REASONS[:-1])
+@pytest.mark.parametrize("note", [None, "", "   "], ids=["null", "empty", "spaces"])
+def test_note_may_be_empty_for_every_reason_except_other(
+    client, db, headers, make_lead, reason, note
+):
+    lead = make_lead(stage="New")
+    response = _not_a_fit(
+        client, headers, lead.id, {"not_a_fit_reason": reason, "not_a_fit_note": note}
+    )
+    assert response.status_code == 200, response.text
+    saved = _saved(db, lead.id)
+    assert (saved.stage, saved.not_a_fit_reason, saved.not_a_fit_note) == (
+        "Not a fit",
+        reason,
+        None,
+    )
+
+
+def test_note_may_be_left_out(client, db, headers, make_lead):
+    lead = make_lead(stage="New")
+    response = _not_a_fit(client, headers, lead.id, {"not_a_fit_reason": "No reply"})
+    assert response.status_code == 200, response.text
+    assert _saved(db, lead.id).not_a_fit_note is None
+
+
+def test_other_with_a_note_is_saved(client, db, headers, make_lead):
+    lead = make_lead(stage="Qualified")
+    response = _not_a_fit(
+        client, headers, lead.id, {"not_a_fit_reason": "Other", "not_a_fit_note": "Moved away."}
+    )
+    assert response.status_code == 200, response.text
+    saved = _saved(db, lead.id)
+    assert (saved.not_a_fit_reason, saved.not_a_fit_note) == ("Other", "Moved away.")
+
+
+def test_note_of_1000_characters_is_saved(client, db, headers, make_lead):
+    lead = make_lead(stage="New")
+    response = _not_a_fit(
+        client, headers, lead.id, {"not_a_fit_reason": "Other", "not_a_fit_note": "n" * 1000}
+    )
+    assert response.status_code == 200, response.text
+    assert _saved(db, lead.id).not_a_fit_note == "n" * 1000
+
+
+@pytest.mark.parametrize("reason", [None, "", "  ", "Price", "no need", "Not a fit", *WRONG_TYPES])
+def test_a_missing_or_unknown_reason_is_refused_by_mark_not_a_fit(
+    client, db, headers, make_lead, reason
+):
+    lead = make_lead(stage="Contacted")
+    response = _not_a_fit(client, headers, lead.id, {"not_a_fit_reason": reason})
+    assert _fields_of(response) == {"not_a_fit_reason": REASON_MESSAGE}
+    saved = _saved(db, lead.id)
+    assert (saved.stage, saved.not_a_fit_reason) == ("Contacted", None)
+
+
+def test_an_empty_body_is_refused_with_choose_a_reason(client, db, headers, make_lead):
+    lead = make_lead(stage="New")
+    response = _not_a_fit(client, headers, lead.id, {})
+    assert _fields_of(response) == {"not_a_fit_reason": REASON_MESSAGE}
+    assert _saved(db, lead.id).stage == "New"
+
+
+@pytest.mark.parametrize("note", [None, "", "   "], ids=["null", "empty", "spaces"])
+def test_other_without_a_note_is_refused_by_mark_not_a_fit(client, db, headers, make_lead, note):
+    lead = make_lead(stage="New")
+    response = _not_a_fit(
+        client, headers, lead.id, {"not_a_fit_reason": "Other", "not_a_fit_note": note}
+    )
+    assert _fields_of(response) == {"not_a_fit_note": NOTE_MESSAGE}
+    assert _saved(db, lead.id).stage == "New"
+
+
+def test_note_too_long_is_refused_by_mark_not_a_fit(client, db, headers, make_lead):
+    lead = make_lead(stage="New")
+    response = _not_a_fit(
+        client, headers, lead.id, {"not_a_fit_reason": "No need", "not_a_fit_note": "n" * 1001}
+    )
+    assert _fields_of(response) == {"not_a_fit_note": "Note must be at most 1,000 characters."}
+    assert _saved(db, lead.id).stage == "New"
+
+
+@pytest.mark.parametrize("note", WRONG_TYPES)
+def test_a_note_of_the_wrong_type_is_422_never_500(client, db, headers, make_lead, note):
+    lead = make_lead(stage="New")
+    response = _not_a_fit(
+        client, headers, lead.id, {"not_a_fit_reason": "No need", "not_a_fit_note": note}
+    )
+    assert response.status_code == 422, response.text
+    assert list(response.json()["error"]["fields"]) == ["not_a_fit_note"]
+    assert _saved(db, lead.id).stage == "New"
+
+
+@pytest.mark.parametrize("body", [[], ["No need"], "No need", 5, True])
+def test_a_body_that_is_not_an_object_is_422_never_500(client, headers, make_lead, body):
+    lead = make_lead(stage="New")
+    for path in ("not-a-fit", "reopen"):
+        response = client.post(f"/api/leads/{lead.id}/{path}", json=body, headers=headers)
+        assert response.status_code == 422, response.text
+        assert response.json()["error"]["code"] == "validation_error"
+
+
+def test_stage_and_other_fields_in_the_body_are_ignored(client, db, headers, make_lead):
+    """Only the reason and note are read; a stage or a name sent with them changes nothing."""
+    lead = make_lead(stage="New", last_name="Kept")
+    response = _not_a_fit(
+        client,
+        headers,
+        lead.id,
+        {"not_a_fit_reason": "No need", "stage": "Qualified", "last_name": "Changed"},
+    )
+    assert response.status_code == 200, response.text
+    saved = _saved(db, lead.id)
+    assert (saved.stage, saved.last_name) == ("Not a fit", "Kept")
+
+
+# ---------------------------------------------------------------------------
+# Mark as Not a fit: the state rules (FR-019) come before the reason and note
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"not_a_fit_reason": "No budget"},
+        {},  # no reason: the state message still comes first
+        {"not_a_fit_reason": "Price"},
+        {"not_a_fit_reason": "Other", "not_a_fit_note": ""},
+    ],
+)
+def test_not_a_fit_of_a_not_a_fit_lead_is_refused(client, db, headers, not_a_fit, body):
+    lead = not_a_fit(not_a_fit_reason="No reply", not_a_fit_note="Old note")
+    response = _not_a_fit(client, headers, lead.id, body)
+    assert response.status_code == 409
+    assert response.json() == LEAD_ALREADY_NOT_A_FIT
+    saved = _saved(db, lead.id)
+    assert (saved.stage, saved.not_a_fit_reason, saved.not_a_fit_note) == (
+        "Not a fit",
+        "No reply",
+        "Old note",
+    )
+
+
+@pytest.mark.parametrize("body", [{"not_a_fit_reason": "No budget"}, {}])
+def test_not_a_fit_of_a_converted_lead_is_refused(client, db, headers, make_lead, body):
+    lead = make_lead(stage="Converted")
+    response = _not_a_fit(client, headers, lead.id, body)
+    assert response.status_code == 409
+    assert response.json() == LEAD_CONVERTED
+    saved = _saved(db, lead.id)
+    assert (saved.stage, saved.not_a_fit_reason) == ("Converted", None)
+
+
+# ---------------------------------------------------------------------------
+# Reopen: US3-3, FR-009
+
+
+@pytest.mark.parametrize("stage", ["New", "Contacted", "Qualified"])
+def test_reopen_sets_the_stage_and_clears_reason_and_note(client, db, headers, make_lead, stage):
+    lead = _full_lead(
+        make_lead, stage="Not a fit", not_a_fit_reason="Other", not_a_fit_note="Moved away."
+    )
+    before = _kept_values(lead)
+    response = _reopen(client, headers, lead.id, {"stage": stage})
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert (body["stage"], body["is_open"]) == (stage, True)
+    assert (body["not_a_fit_reason"], body["not_a_fit_note"]) == (None, None)
+    saved = _saved(db, lead.id)
+    assert (saved.stage, saved.not_a_fit_reason, saved.not_a_fit_note) == (stage, None, None)
+    assert _kept_values(saved) == before
+
+
+@pytest.mark.parametrize(
+    "stage", [None, "", "Not a fit", "Converted", "Won", "new", " New", *WRONG_TYPES]
+)
+def test_reopen_without_an_open_stage_is_refused(client, db, headers, not_a_fit, stage):
+    lead = not_a_fit(not_a_fit_reason="No reply", not_a_fit_note="Old note")
+    response = _reopen(client, headers, lead.id, {"stage": stage})
+    assert _fields_of(response) == {"stage": OPEN_STAGE_MESSAGE}
+    saved = _saved(db, lead.id)
+    assert (saved.stage, saved.not_a_fit_reason, saved.not_a_fit_note) == (
+        "Not a fit",
+        "No reply",
+        "Old note",
+    )
+
+
+def test_reopen_with_no_stage_sent_is_refused(client, db, headers, not_a_fit):
+    lead = not_a_fit()
+    response = _reopen(client, headers, lead.id, {})
+    assert _fields_of(response) == {"stage": OPEN_STAGE_MESSAGE}
+    assert _saved(db, lead.id).stage == "Not a fit"
+
+
+def test_reopen_ignores_a_reason_or_other_fields_in_the_body(client, db, headers, not_a_fit):
+    lead = not_a_fit(last_name="Kept")
+    response = _reopen(
+        client,
+        headers,
+        lead.id,
+        {"stage": "Contacted", "not_a_fit_reason": "No need", "last_name": "Changed"},
+    )
+    assert response.status_code == 200, response.text
+    saved = _saved(db, lead.id)
+    assert (saved.stage, saved.not_a_fit_reason, saved.last_name) == ("Contacted", None, "Kept")
+
+
+@pytest.mark.parametrize("now", ["New", "Contacted", "Qualified"])
+def test_reopen_of_an_open_lead_is_refused(client, db, headers, make_lead, now):
+    lead = make_lead(stage=now)
+    response = _reopen(client, headers, lead.id, {"stage": "New" if now != "New" else "Qualified"})
+    assert response.status_code == 409
+    assert response.json() == LEAD_ALREADY_OPEN
+    assert _saved(db, lead.id).stage == now
+
+
+def test_reopen_of_a_converted_lead_is_refused(client, db, headers, make_lead):
+    lead = make_lead(stage="Converted")
+    response = _reopen(client, headers, lead.id, {"stage": "New"})
+    assert response.status_code == 409
+    assert response.json() == LEAD_CONVERTED
+    assert _saved(db, lead.id).stage == "Converted"
+
+
+# ---------------------------------------------------------------------------
+# A deleted or unknown Lead (US4-4): 404 before everything else of the service
+
+
+@pytest.mark.parametrize(
+    ("path", "body"),
+    [
+        ("not-a-fit", {"not_a_fit_reason": "No need"}),
+        ("not-a-fit", {}),  # 404 before "Choose a reason."
+        ("reopen", {"stage": "New"}),
+    ],
+)
+def test_both_actions_on_a_deleted_lead_are_not_found(client, db, headers, make_lead, path, body):
+    lead_id = make_lead(stage="New" if path == "not-a-fit" else "Not a fit").id
+    assert client.delete(f"/api/leads/{lead_id}", headers=headers).status_code == 204
+    response = client.post(f"/api/leads/{lead_id}/{path}", json=body, headers=headers)
+    assert response.status_code == 404
+    assert response.json() == NOT_FOUND
+    assert _saved(db, lead_id) is None
+
+
+@pytest.mark.parametrize(
+    ("path", "body"),
+    [("not-a-fit", {"not_a_fit_reason": "No need"}), ("reopen", {"stage": "New"})],
+)
+def test_both_actions_on_an_unknown_lead_are_not_found(client, headers, path, body):
+    response = client.post(f"/api/leads/999999/{path}", json=body, headers=headers)
+    assert response.status_code == 404
+    assert response.json() == NOT_FOUND
+
+
+def test_mark_then_reopen_then_mark_again(client, db, headers, make_lead):
+    """The whole cycle on one Lead: each step sees the state the last one left."""
+    lead = make_lead(stage="Contacted")
+    assert _not_a_fit(client, headers, lead.id, {"not_a_fit_reason": "No reply"}).status_code == 200
+    assert _reopen(client, headers, lead.id, {"stage": "Qualified"}).status_code == 200
+    response = _not_a_fit(
+        client, headers, lead.id, {"not_a_fit_reason": "Other", "not_a_fit_note": "Gone."}
+    )
+    assert response.status_code == 200, response.text
+    saved = _saved(db, lead.id)
+    assert (saved.stage, saved.not_a_fit_reason, saved.not_a_fit_note) == (
+        "Not a fit",
+        "Other",
+        "Gone.",
+    )

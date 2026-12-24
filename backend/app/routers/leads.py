@@ -1,8 +1,9 @@
-"""Leads (specs/004-leads/contracts/api.md endpoints 35-39; phase 2, T017). Every route needs
-a login; the permission checks are made in lead_service through app/permissions.py.
+"""Leads (specs/004-leads/contracts/api.md endpoints 35-39, phase 2, T017; 40 Not a fit and
+41 Reopen, phase 3, T033). Every route needs a login; the permission checks are made in
+lead_service and lead_stages through app/permissions.py.
 
-Phases 3 and 4 add Not a fit, Reopen and Convert (40-44), all below /{lead_id}, so no route
-order matters (contracts/api.md).
+Phase 4 adds Convert (42-44). All of 40-44 are below /{lead_id}, so no route order matters
+(contracts/api.md).
 """
 
 from fastapi import APIRouter, Depends, Response, status
@@ -11,8 +12,15 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.deps import get_current_user
 from app.models.user import User
-from app.schemas.lead import LeadCreate, LeadOut, LeadSummary, LeadUpdate
-from app.services import lead_service
+from app.schemas.lead import (
+    LeadCreate,
+    LeadNotAFit,
+    LeadOut,
+    LeadReopen,
+    LeadSummary,
+    LeadUpdate,
+)
+from app.services import lead_service, lead_stages
 
 router = APIRouter(prefix="/leads", dependencies=[Depends(get_current_user)])
 
@@ -70,3 +78,27 @@ def delete_lead(
     """39: delete an open or Not a fit Lead. Empty answer."""
     lead_service.delete_lead(db, user, lead_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/{lead_id}/not-a-fit", response_model=LeadOut)
+def mark_not_a_fit(
+    lead_id: int,
+    body: LeadNotAFit,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> LeadOut:
+    """40: Mark as Not a fit with {not_a_fit_reason, not_a_fit_note}."""
+    lead = lead_stages.mark_not_a_fit(db, user, lead_id, body)
+    return lead_service.to_out(db, user, lead)
+
+
+@router.post("/{lead_id}/reopen", response_model=LeadOut)
+def reopen(
+    lead_id: int,
+    body: LeadReopen,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> LeadOut:
+    """41: Reopen in the open stage {stage}; the reason and note are cleared."""
+    lead = lead_stages.reopen(db, user, lead_id, body)
+    return lead_service.to_out(db, user, lead)

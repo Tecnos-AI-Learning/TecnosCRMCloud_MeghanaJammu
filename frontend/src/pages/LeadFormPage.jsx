@@ -1,5 +1,6 @@
 // Create a Lead (/leads/new) or edit one (/leads/:id/edit) (004 US1-1..US1-8, US1-12, US3-8,
-// US6-2; FR-001..FR-005, FR-019, FR-029; research.md §2, §3, §11). Phase 2 (T027).
+// US6-2; FR-001..FR-005, FR-019, FR-029; research.md §2, §3, §11). Phase 2 (T027); the Not a
+// fit variant in phase 3 (T039: US3-4, US3-6, US3-8).
 // - Create: no stage choice (a new Lead always starts in New, FR-001). Source: a drop-down of
 //   the fixed sources (GET /api/choices/lead-lists) or nothing.
 // - Before sending, the form checks last name, company and "email or phone" together and shows
@@ -10,8 +11,12 @@
 //   (OwnerSelect, an inactive owner shown as "(inactive)"). The request always sends
 //   opened_stage (the stage shown when the form was opened) and the text fields; stage and
 //   owner_id ONLY when the user changed them (field by field "last save wins", research.md §3).
-// - Edit of a Not a fit Lead: the stage as text. Until phase 3 (T039) there are no reason or
-//   note fields (2026-12-24, research.md §11): the other fields and the owner only.
+// - Edit of a Not a fit Lead (US3-4): the stage as text (it changes only by reopening, FR-005),
+//   plus a reason drop-down (the Not a fit reasons from GET /api/choices/lead-lists) and a
+//   note, as the lost reason and note of OpportunityFormPage.jsx. Both are always sent for a
+//   Not a fit Lead (never for an open one) and checked by the server with the Mark as Not a
+//   fit rules on the values after the edit ("Choose a reason.", "Write a note to explain the
+//   reason."), shown next to their fields.
 // - A converted Lead's edit address: "This Lead has been converted and can no longer be
 //   changed." with a link to the Lead's page, and no form (spec Edge Cases).
 // - After a refused save the message is shown at the top and everything typed is kept; the
@@ -81,6 +86,9 @@ function LeadForm({ id }) {
   const [form, setForm] = useState(null)
   const [sources, setSources] = useState([])
   const [openStages, setOpenStages] = useState([])
+  const [reasons, setReasons] = useState([]) // the Not a fit reasons
+  const [reason, setReason] = useState('') // a Not a fit Lead only
+  const [note, setNote] = useState('')
   const [stage, setStage] = useState('')
   const [ownerId, setOwnerId] = useState('')
   const [ownerChanged, setOwnerChanged] = useState(false)
@@ -99,10 +107,13 @@ function LeadForm({ id }) {
         if (cancelled) return
         setSources(lists.sources)
         setOpenStages(lists.stages.filter((s) => s.is_open).map((s) => s.name))
+        setReasons(lists.not_a_fit_reasons)
         if (isEdit) {
           setLead(loaded)
           setStage(loaded.stage)
           setOwnerId(String(loaded.owner.id))
+          setReason(loaded.not_a_fit_reason ?? '')
+          setNote(loaded.not_a_fit_note ?? '')
         }
         setForm(formFrom(loaded))
       })
@@ -149,15 +160,23 @@ function LeadForm({ id }) {
 
   const set = (name) => (value) => setForm((f) => ({ ...f, [name]: value }))
   const isOpen = !isEdit || lead.is_open
+  const isNotAFit = isEdit && lead.stage === 'Not a fit'
   // The saved source stays a choice even if the list lacks it.
   const sourceOptions =
     form.source && !sources.includes(form.source) ? [form.source, ...sources] : sources
+  // The saved reason stays a choice even if the list lacks it.
+  const reasonOptions = reason && !reasons.includes(reason) ? [reason, ...reasons] : reasons
 
   function buildBody() {
     if (!isEdit) return { ...form }
     const body = { opened_stage: lead.stage, ...form }
     if (isOpen && stage !== lead.stage) body.stage = stage
     if (ownerChanged) body.owner_id = Number(ownerId)
+    if (isNotAFit) {
+      // Both always sent for a Not a fit Lead (never for an open one).
+      body.not_a_fit_reason = reason || null
+      body.not_a_fit_note = note
+    }
     return body
   }
 
@@ -262,6 +281,32 @@ function LeadForm({ id }) {
             <p className="form-static">{lead.stage}</p>
           </div>
         ))}
+
+        {isNotAFit && (
+          <>
+            <div className="form-field">
+              <label htmlFor="not_a_fit_reason">Reason</label>
+              <select id="not_a_fit_reason" value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                aria-invalid={Boolean(fields.not_a_fit_reason)}>
+                {!reason && <option value="">Choose a reason</option>}
+                {reasonOptions.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+              </select>
+              <FieldError message={fields.not_a_fit_reason} />
+            </div>
+            <div className="form-field">
+              <label htmlFor="not_a_fit_note">Note</label>
+              <textarea id="not_a_fit_note" rows={3} value={note}
+                onChange={(e) => setNote(e.target.value)}
+                aria-invalid={Boolean(fields.not_a_fit_note)} />
+              <FieldError message={fields.not_a_fit_note} />
+            </div>
+          </>
+        )}
 
         <div className="form-field">
           <label htmlFor="description">Description</label>

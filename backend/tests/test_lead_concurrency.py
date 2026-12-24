@@ -15,7 +15,9 @@ The setup and the cleanup are those of 003 research.md §9 (test_opportunity_con
 4. finally, also when the test fails: the first session is rolled back and closed (it may hold
    the row lock), and the get_db override that was there before (the client fixture's) is put
    back, not just removed.
-Phase 3 (T035) adds Not a fit and Reopen; phase 4 (T051) adds Convert.
+Phase 3 (T035) added Not a fit and Reopen (without the locked fresh read, Not a fit would
+mark a converted or already Not a fit Lead, and Reopen would reopen a converted or already
+reopened one); phase 4 (T051) adds Convert.
 """
 
 from datetime import datetime, timezone
@@ -147,3 +149,87 @@ def test_delete_sees_a_conversion_committed_after_its_snapshot(
     assert response.json() == LEAD_CONVERTED
     saved = _saved(db, lead_id)
     assert saved is not None and saved.stage == "Converted"
+
+
+# ---------------------------------------------------------------------------
+# Phase 3 (T035): Mark as Not a fit (40) and Reopen (41)
+
+LEAD_ALREADY_NOT_A_FIT = {
+    "error": {"code": "lead_already_not_a_fit", "message": "This Lead is already Not a fit."}
+}
+LEAD_ALREADY_OPEN = {
+    "error": {"code": "lead_already_open", "message": "This Lead is already open."}
+}
+
+
+def _colleague_reopens(row):
+    row.stage = "Contacted"
+    row.not_a_fit_reason = None
+    row.not_a_fit_note = None
+
+
+def test_not_a_fit_sees_a_conversion_committed_after_its_snapshot(
+    client, db, headers, make_lead, TestSession, web_app
+):
+    lead_id = make_lead(stage="Qualified").id
+    held, response = _request_on_an_older_session(
+        web_app, client, TestSession, lead_id, _colleague_converts,
+        "POST", f"/api/leads/{lead_id}/not-a-fit", {"not_a_fit_reason": "No budget"}, headers,
+    )
+    assert held == "Qualified"
+    assert response.status_code == 409, response.text
+    assert response.json() == LEAD_CONVERTED
+    saved = _saved(db, lead_id)
+    assert (saved.stage, saved.not_a_fit_reason) == ("Converted", None)
+
+
+def test_not_a_fit_sees_a_not_a_fit_committed_after_its_snapshot(
+    client, db, headers, make_lead, TestSession, web_app
+):
+    """The colleague's reason and note stay as they were (FR-019)."""
+    lead_id = make_lead(stage="New").id
+    held, response = _request_on_an_older_session(
+        web_app, client, TestSession, lead_id, _colleague_marks_not_a_fit,
+        "POST", f"/api/leads/{lead_id}/not-a-fit",
+        {"not_a_fit_reason": "Other", "not_a_fit_note": "Mine"}, headers,
+    )
+    assert held == "New"
+    assert response.status_code == 409, response.text
+    assert response.json() == LEAD_ALREADY_NOT_A_FIT
+    saved = _saved(db, lead_id)
+    assert (saved.stage, saved.not_a_fit_reason, saved.not_a_fit_note) == (
+        "Not a fit",
+        "No need",
+        None,
+    )
+
+
+def test_reopen_sees_a_reopen_committed_after_its_snapshot(
+    client, db, headers, make_lead, TestSession, web_app
+):
+    """The colleague's stage is kept: an old page never moves the Lead again."""
+    lead_id = make_lead(stage="Not a fit", not_a_fit_reason="No reply").id
+    held, response = _request_on_an_older_session(
+        web_app, client, TestSession, lead_id, _colleague_reopens,
+        "POST", f"/api/leads/{lead_id}/reopen", {"stage": "Qualified"}, headers,
+    )
+    assert held == "Not a fit"
+    assert response.status_code == 409, response.text
+    assert response.json() == LEAD_ALREADY_OPEN
+    assert _saved(db, lead_id).stage == "Contacted"
+
+
+def test_reopen_sees_a_conversion_committed_after_its_snapshot(
+    client, db, headers, make_lead, TestSession, web_app
+):
+    """A Not a fit Lead cannot be converted directly, but a page showing it as Not a fit can
+    be older than a reopen AND a conversion by others; the reopen must see "Converted"."""
+    lead_id = make_lead(stage="Not a fit", not_a_fit_reason="No reply").id
+    held, response = _request_on_an_older_session(
+        web_app, client, TestSession, lead_id, _colleague_converts,
+        "POST", f"/api/leads/{lead_id}/reopen", {"stage": "New"}, headers,
+    )
+    assert held == "Not a fit"
+    assert response.status_code == 409, response.text
+    assert response.json() == LEAD_CONVERTED
+    assert _saved(db, lead_id).stage == "Converted"

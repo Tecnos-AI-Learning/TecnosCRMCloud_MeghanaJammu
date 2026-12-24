@@ -1,16 +1,24 @@
 // A Lead's page (/leads/:id; 004 US1-9, US2-13, US2-14, US3-7, US4-1, US4-3, US4-4, FR-004,
-// FR-019..FR-022, FR-024, FR-025, FR-035; research.md §10, §11). Phase 2 (T026).
+// FR-019..FR-022, FR-024, FR-025, FR-035; research.md §10, §11). Phase 2 (T026); Mark as Not a
+// fit and Reopen in phase 3 (T038: US3-1..US3-3, US3-6, US3-7, FR-008, FR-009, FR-020).
 // - Every field, the stage, the owner's full name, when it was created and last changed (JST).
 //   A Not a fit Lead also shows its reason and note. A converted Lead also shows who converted
 //   it and when (JST), and its three links: "—" (null: never created or deleted later), "Not
 //   available" (the user may not see it; no name, no link) or the record's name as a link.
-// - Actions: an open or Not a fit Lead offers Edit and Delete ("Delete <name>?"); a converted
-//   Lead offers none (FR-021). Mark as Not a fit, Reopen and Convert come in phases 3 and 4.
+// - Actions: an open Lead offers Edit, "Mark as Not a fit" (NotAFitDialog) and Delete; a Not a
+//   fit Lead offers Edit, "Reopen" (LeadReopenDialog) and Delete ("Delete <name>?"); a converted
+//   Lead offers none (FR-021). Convert comes in phase 4.
 // - Focus and message rules of OpportunityDetailPage.jsx (FR-035): the message area at the top
 //   (role="alert", above the name) shows a refused or failed action; it stays through the new
-//   fetch and is cleared when the next action starts (Edit, Delete) or another page opens.
-//   While an action runs (and while the Lead is fetched again) the buttons cannot be used.
-// - A failed Delete (US3-7, US4-3, FR-025), as handleFailure of OpportunityDetailPage.jsx:
+//   fetch and is cleared when the next action starts (Edit, Mark as Not a fit, Reopen, Delete)
+//   or another page opens. While an action runs (and while the Lead is fetched again) the
+//   buttons cannot be used.
+// - Focus: Cancel / Escape in a dialog -> back on the button that opened it (ActionDialog);
+//   after a success -> the page heading, because that button is gone (the stage changed).
+// - The dialogs stay open with everything typed after a field error, a lost connection or a
+//   status of 500 or above (ActionDialog); after 403, 404 or 409 they close and the answer goes
+//   to handleFailure below (FR-020).
+// - A failed action (US3-7, US4-3, FR-025), as handleFailure of OpportunityDetailPage.jsx:
 //   - 404 (deleted by someone else): only the not-found page with a link to the Leads list;
 //   - 403 or 409 (refused; e.g. converted by someone else): the message at the top, the Lead is
 //     fetched again while the old page stays visible, the message stays, the focus goes to the
@@ -22,6 +30,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api.js'
+import LeadReopenDialog from '../components/LeadReopenDialog.jsx'
+import NotAFitDialog from '../components/NotAFitDialog.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
 import { contactFullName } from '../contactName.js'
 import { formatDateTime } from '../dates.js'
@@ -50,8 +60,11 @@ function LeadDetail({ id }) {
   const [notFound, setNotFound] = useState(false)
   const [messages, setMessages] = useState([]) // the top message area
   const [busy, setBusy] = useState(false)
+  const [dialog, setDialog] = useState(null) // null, 'not-a-fit' or 'reopen'
   const mounted = useRef(true)
   const headingRef = useRef(null)
+  const notAFitButtonRef = useRef(null)
+  const reopenButtonRef = useRef(null)
 
   useEffect(() => {
     mounted.current = true
@@ -112,6 +125,42 @@ function LeadDetail({ id }) {
     // so nothing new to fetch.
     setBusy(false)
     focusHeading()
+  }
+
+  function openDialog(name) {
+    startAction()
+    setDialog(name)
+  }
+
+  // The request of a dialog (`not-a-fit` or `reopen`). The page is busy while it runs; when
+  // the dialog stays open after a failure (422, lost connection, 500 or above) the page is
+  // usable again behind it.
+  function dialogRequest(action) {
+    return async (body) => {
+      setBusy(true)
+      try {
+        return await api.post(`/leads/${lead.id}/${action}`, body)
+      } catch (err) {
+        setBusy(false)
+        throw err
+      }
+    }
+  }
+
+  // The dialog closed: saved, refused (403, 404, 409) or cancelled.
+  function handleDialogClose({ result, error }) {
+    setDialog(null)
+    if (result) {
+      // The saved Lead from the answer. The button that opened the dialog is gone now (the
+      // stage changed), so the focus goes to the page heading.
+      setLead(result)
+      setBusy(false)
+      focusHeading()
+    } else if (error) {
+      setBusy(true)
+      handleFailure(error)
+    }
+    // Cancelled: the dialog put the focus back on the button that opened it.
   }
 
   async function handleDelete() {
@@ -179,6 +228,17 @@ function LeadDetail({ id }) {
             >
               Edit
             </Link>
+            {isNotAFit ? (
+              <button type="button" className="btn" ref={reopenButtonRef}
+                onClick={() => openDialog('reopen')} disabled={busy}>
+                Reopen
+              </button>
+            ) : (
+              <button type="button" className="btn" ref={notAFitButtonRef}
+                onClick={() => openDialog('not-a-fit')} disabled={busy}>
+                Mark as Not a fit
+              </button>
+            )}
             <button type="button" className="btn btn-danger" onClick={handleDelete}
               disabled={busy}>
               Delete
@@ -236,6 +296,21 @@ function LeadDetail({ id }) {
           )}
         </dl>
       </div>
+
+      {dialog === 'not-a-fit' && (
+        <NotAFitDialog
+          onConfirm={dialogRequest('not-a-fit')}
+          onClose={handleDialogClose}
+          returnFocus={notAFitButtonRef.current}
+        />
+      )}
+      {dialog === 'reopen' && (
+        <LeadReopenDialog
+          onConfirm={dialogRequest('reopen')}
+          onClose={handleDialogClose}
+          returnFocus={reopenButtonRef.current}
+        />
+      )}
     </section>
   )
 }

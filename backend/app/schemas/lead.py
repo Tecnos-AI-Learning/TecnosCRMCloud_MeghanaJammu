@@ -1,5 +1,6 @@
 """Lead shapes for the API (specs/004-leads/contracts/api.md "Objects", request bodies 36 and
-38; data-model.md leads.*, "Messages"; research.md §2, §3, §10). Phase 2 (T015).
+38; data-model.md leads.*, "Messages"; research.md §2, §3, §10). Phase 2 (T015); the bodies
+of 40 and 41 in phase 3 (T031).
 
 Two kinds of fields, as in 002 and 003:
 - the text fields with 002 rules (first_name, last_name, job_title, email, phone,
@@ -96,6 +97,32 @@ class LeadUpdate(BaseModel):
         return value
 
 
+class LeadNotAFit(BaseModel):
+    """POST /api/leads/{id}/not-a-fit (40; phase 3, T031). not_a_fit_reason is Any and checked
+    in the service, AFTER the state rules, so a Lead that is already Not a fit or converted
+    gets its state message even without a reason (as 003's OpportunityLost; research.md §2).
+    not_a_fit_note is `str | None` with the normal note check (trim, empty -> None, at most
+    1,000): a number, true, a list or an object is a 422 from Pydantic, never a 500; its
+    length is a simple field rule (contracts "Order of checks" step 2). Whether a note is
+    needed ("Other") is checked in the service."""
+
+    not_a_fit_reason: Any = None
+    not_a_fit_note: str | None = None
+
+    _not_a_fit_note = field_validator("not_a_fit_note")(fields.lost_note)
+
+
+class LeadReopen(BaseModel):
+    """POST /api/leads/{id}/reopen (41; phase 3, T031). stage must be an open stage (New,
+    Contacted, Qualified); missing, null, Converted, Not a fit, unknown or not text -> 422 field
+    `stage` "Choose an open stage." (validate_default, so "missing" reaches the check; FR-009,
+    as 003's OpportunityReopen)."""
+
+    stage: Any = Field(default=None, validate_default=True)
+
+    _stage = _before("stage", fields.lead_open_stage)
+
+
 class LeadSummary(BaseModel):
     """One row of the Leads list (35)."""
 
@@ -128,7 +155,7 @@ class LinkHidden(BaseModel):
 
 
 class LeadOut(BaseModel):
-    """The Lead object (36, 37, 38; later 40, 41, 44). Each converted_* is null ("—"),
+    """The Lead object (36, 37, 38, 40, 41; later 44). Each converted_* is null ("—"),
     LinkHidden ("Not available") or LinkShown (a link). For a Lead that is not converted,
     converted_at, converted_by and the three links are null (contracts/api.md "Objects")."""
 

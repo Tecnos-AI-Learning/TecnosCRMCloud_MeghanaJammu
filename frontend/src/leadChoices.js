@@ -21,12 +21,12 @@ export function loadLeadLists() {
   return kept
 }
 
-// The open stages only (the choices of the edit form's stage drop-down): ["New", ...].
+// The open stages only, in the spec's order (the Reopen question): ["New", ...].
 export async function loadOpenLeadStages() {
   return (await loadLeadLists()).stages.filter((stage) => stage.is_open).map((s) => s.name)
 }
 
-// The sources in the spec's order: ["Website", ...].
-export async function loadLeadSources() {
-  return (await loadLeadLists()).sources
+// The Not a fit reasons in the spec's order (the Not a fit question): ["No need", ...].
+export async function loadNotAFitReasons() {
+  return (await loadLeadLists()).not_a_fit_reasons
 }

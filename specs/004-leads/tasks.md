@@ -150,15 +150,15 @@ be made only from phases 3 and 4; their parts of M1 and M8 are checked there.)*
 
 **Goal**: mark a Lead as Not a fit and reopen it; the Not a fit edit form.
 
-- [ ] T031 [US3] `LeadNotAFit` and `LeadReopen` in `backend/app/schemas/lead.py` (contracts "40", "41"; the reason checked in the service after the state rules)
-- [ ] T032 [US3] Create `backend/app/services/lead_stages.py`: `mark_not_a_fit`, `reopen` through `get_locked(..., "edit")`, the state rows of research §3, reason / note rules (FR-008), reopen clears both (FR-009)
-- [ ] T033 [US3] Endpoints 40, 41 in `backend/app/routers/leads.py`; add them to `PROTECTED_ENDPOINTS`, `ENDPOINT_REQUESTS` and `BUILT_ENDPOINTS` (*corrected 2026-12-23, analyze*, as T018)
-- [ ] T034 [P] [US3] `backend/tests/test_lead_stages.py`: US3-1, 3-2, 3-3, Not a fit of a Not a fit Lead, Reopen of an open Lead, both on a converted Lead, a deleted Lead (US4-4)
-- [ ] T035 [P] [US3] `backend/tests/test_lead_concurrency.py`: older-snapshot tests for Not a fit and Reopen
-- [ ] T036 [P] [US6] `backend/tests/test_lead_permissions.py`: 40, 41 with `spy`, `refuse("lead", "edit")`, `hide`
-- [ ] T037 [P] [US3] Create `frontend/src/components/NotAFitDialog.jsx` and `frontend/src/components/LeadReopenDialog.jsx` on the unchanged `ActionDialog` (research §11; FR-020 stay open / close rules)
-- [ ] T038 [US3] `frontend/src/pages/LeadDetailPage.jsx`: "Mark as Not a fit" (open), "Reopen" (Not a fit), the reason and note shown, buttons disabled while an action runs, refusals reload the page (US3-1..3-3, 3-6, 3-7, FR-020)
-- [ ] T039 [US3] `frontend/src/pages/LeadFormPage.jsx`: Not a fit variant (stage as text, reason and note), `lead_not_a_fit` / `lead_reopened_by_someone_else` keep the typing (US3-4, 3-6, 3-8)
+- [X] T031 [US3] `LeadNotAFit` and `LeadReopen` in `backend/app/schemas/lead.py` (contracts "40", "41"; the reason checked in the service after the state rules)
+- [X] T032 [US3] Create `backend/app/services/lead_stages.py`: `mark_not_a_fit`, `reopen` through `get_locked(..., "edit")`, the state rows of research §3, reason / note rules (FR-008), reopen clears both (FR-009)
+- [X] T033 [US3] Endpoints 40, 41 in `backend/app/routers/leads.py`; add them to `PROTECTED_ENDPOINTS`, `ENDPOINT_REQUESTS` and `BUILT_ENDPOINTS` (*corrected 2026-12-23, analyze*, as T018)
+- [X] T034 [P] [US3] `backend/tests/test_lead_stages.py`: US3-1, 3-2, 3-3, Not a fit of a Not a fit Lead, Reopen of an open Lead, both on a converted Lead, a deleted Lead (US4-4)
+- [X] T035 [P] [US3] `backend/tests/test_lead_concurrency.py`: older-snapshot tests for Not a fit and Reopen
+- [X] T036 [P] [US6] `backend/tests/test_lead_permissions.py`: 40, 41 with `spy`, `refuse("lead", "edit")`, `hide`
+- [X] T037 [P] [US3] Create `frontend/src/components/NotAFitDialog.jsx` and `frontend/src/components/LeadReopenDialog.jsx` on the unchanged `ActionDialog` (research §11; FR-020 stay open / close rules)
+- [X] T038 [US3] `frontend/src/pages/LeadDetailPage.jsx`: "Mark as Not a fit" (open), "Reopen" (Not a fit), the reason and note shown, buttons disabled while an action runs, refusals reload the page (US3-1..3-3, 3-6, 3-7, FR-020)
+- [X] T039 [US3] `frontend/src/pages/LeadFormPage.jsx`: Not a fit variant (stage as text, reason and note), `lead_not_a_fit` / `lead_reopened_by_someone_else` keep the typing (US3-4, 3-6, 3-8)
 
 **End of phase 3**: closing steps. **Browser checks (developer)**: 1. M4; 2. M7 without the
 Convert parts; 3. M10 and M11 for both dialogs and the Not a fit edit form; 4. *(added 2026-12-23,

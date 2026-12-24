@@ -8,8 +8,8 @@ PUT /api/me/password, and later features add theirs.
 a path that does not exist yet would answer 404, not 401, so it cannot be listed early.
 003 added its endpoints (23 to 34) the same way, phase by phase (phase 1: 33 and 34; phase 2:
 23, 24, 26-28; phase 3: 30-32; phase 4: 25 and 29), so all of 23-34 are listed now.
-004 adds its endpoints (35 to 45) the same way: phase 1 added 45, phase 2 added 35-39;
-phases 3 and 4 add 40-44.
+004 adds its endpoints (35 to 45) the same way: phase 1 added 45, phase 2 added 35-39,
+phase 3 added 40 and 41; phase 4 adds 42-44.
 test_every_api_route_is_listed fails as soon as an endpoint exists without being listed
 here (SC-003 "checked against the full list").
 """
@@ -97,6 +97,9 @@ PROTECTED_ENDPOINTS = [
     ("GET", "/api/leads/1", None),
     ("PATCH", "/api/leads/1", {"opened_stage": "New", "last_name": "Changed"}),
     ("DELETE", "/api/leads/1", None),
+    # 004 phase 3 (T033): Not a fit and Reopen, endpoints 40 and 41.
+    ("POST", "/api/leads/1/not-a-fit", {"not_a_fit_reason": "No need"}),
+    ("POST", "/api/leads/1/reopen", {"stage": "New"}),
 ]
 
 

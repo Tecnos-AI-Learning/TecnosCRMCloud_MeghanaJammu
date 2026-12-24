@@ -2,7 +2,7 @@
 FR-029..FR-031, FR-033, SC-007; contracts/api.md endpoints 35-39, "Order of checks").
 
 Phase 2 (T023): endpoints 35-39 with spy, refuse and hide, and the owner change (US6-2).
-Phases 3 and 4 add 40-44 (T036, T052). The fixtures spy, refuse and hide (conftest.py) replace
+Phase 3 (T036) added 40 and 41 (both count as "edit", FR-010); phase 4 adds 42-44 (T052). The fixtures spy, refuse and hide (conftest.py) replace
 permissions.can / require / visible_records to record the calls, refuse an action or hide
 records. This works because the app calls them through the module (`permissions.require`).
 Every time comes from the `clock` fixture.
@@ -299,6 +299,124 @@ def test_editing_other_fields_keeps_an_inactive_owner(client, db, headers, make_
     response = client.patch(
         f"/api/leads/{lead.id}", json={"opened_stage": "New", "job_title": "Buyer"}, headers=headers
     )
+    assert response.status_code == 200, response.text
+    assert response.json()["owner"] == {"id": inactive.id, "full_name": "Old Owner"}
+    assert _saved(db, lead.id).owner_id == inactive.id
+
+
+# ===========================================================================
+# Phase 3 (T036): Mark as Not a fit (40) and Reopen (41), action "edit" (FR-010)
+
+# (stage of the Lead, path, body) of a request that succeeds.
+ACTIONS = {
+    40: ("New", "not-a-fit", {"not_a_fit_reason": "No need"}),
+    41: ("Not a fit", "reopen", {"stage": "Contacted"}),
+}
+
+
+def _lead_for(make_lead, number, **fields):
+    stage = ACTIONS[number][0]
+    if stage == "Not a fit":
+        fields.setdefault("not_a_fit_reason", "No reply")
+    return make_lead(stage=stage, **fields)
+
+
+def _act(client, headers, number, lead_id, body=None):
+    _, path, default_body = ACTIONS[number]
+    return client.post(
+        f"/api/leads/{lead_id}/{path}",
+        json=default_body if body is None else body,
+        headers=headers,
+    )
+
+
+@pytest.mark.parametrize("number", [40, 41])
+def test_40_41_call_visible_records_then_require_edit(client, headers, make_lead, spy, number):
+    lead = _lead_for(make_lead, number)
+    spy.clear()
+    response = _act(client, headers, number, lead.id)
+    assert response.status_code == 200, response.text
+    required = ("require", "edit", "lead")
+    _assert_calls_include(spy, [VISIBLE_LEAD, required])
+    assert spy.index(VISIBLE_LEAD) < spy.index(required)  # 404 is decided before 403
+
+
+@pytest.mark.parametrize("number", [40, 41])
+def test_40_41_refused_edit_changes_nothing(client, db, headers, make_lead, refuse, number):
+    lead = _lead_for(make_lead, number)
+    stage = lead.stage
+    refuse("lead", "edit")
+    response = _act(client, headers, number, lead.id)
+    assert response.status_code == 403
+    assert response.json() == FORBIDDEN
+    saved = _saved(db, lead.id)
+    assert (saved.stage, saved.not_a_fit_reason) == (
+        stage,
+        "No reply" if stage == "Not a fit" else None,
+    )
+    # Reading still works.
+    assert client.get(f"/api/leads/{lead.id}", headers=headers).status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("number", "stage", "body"),
+    [
+        (40, "Not a fit", {"not_a_fit_reason": "No need"}),  # before lead_already_not_a_fit
+        (40, "Converted", {"not_a_fit_reason": "No need"}),  # before lead_converted
+        (40, "New", {}),  # before "Choose a reason."
+        (40, "New", {"not_a_fit_reason": "Other"}),  # before the note rule
+        (41, "New", {"stage": "Qualified"}),  # before lead_already_open
+        (41, "Converted", {"stage": "New"}),  # before lead_converted
+    ],
+)
+def test_40_41_refused_edit_comes_before_the_state_and_the_reason(
+    client, headers, make_lead, refuse, number, stage, body
+):
+    extra = {"not_a_fit_reason": "No reply"} if stage == "Not a fit" else {}
+    lead = make_lead(stage=stage, **extra)
+    refuse("lead", "edit")
+    response = _act(client, headers, number, lead.id, body)
+    assert response.status_code == 403
+    assert response.json() == FORBIDDEN
+
+
+@pytest.mark.parametrize("number", [40, 41])
+def test_40_41_hidden_lead_is_not_found(client, db, headers, make_lead, hide, number):
+    lead = _lead_for(make_lead, number)
+    stage = lead.stage
+    hide("lead", ids=[lead.id])
+    response = _act(client, headers, number, lead.id)
+    assert response.status_code == 404
+    assert response.json() == NOT_FOUND
+    assert _saved(db, lead.id).stage == stage
+
+
+@pytest.mark.parametrize("number", [40, 41])
+def test_40_41_hidden_lead_is_not_found_before_the_permission_check(
+    client, headers, make_lead, hide, refuse, number
+):
+    lead = _lead_for(make_lead, number)
+    hide("lead", ids=[lead.id])
+    refuse("lead", "edit")
+    response = _act(client, headers, number, lead.id)
+    assert response.json() == NOT_FOUND
+
+
+def test_40_hidden_lead_without_a_reason_is_not_found(client, headers, make_lead, hide):
+    """404 before "Choose a reason.": a hidden Lead reveals nothing (contracts "Order of
+    checks": 404, 403, 409, then the reason)."""
+    lead = make_lead(stage="New")
+    hide("lead", ids=[lead.id])
+    response = _act(client, headers, 40, lead.id, {})
+    assert response.json() == NOT_FOUND
+
+
+@pytest.mark.parametrize("number", [40, 41])
+def test_40_41_keep_the_owner(client, db, headers, make_lead, make_user, number):
+    """Neither action changes the owner, also when the owner is inactive."""
+    inactive = make_user(full_name="Old Owner", is_active=False)
+    lead = _lead_for(make_lead, number, owner=inactive)
+    response = _act(client, headers, number, lead.id)
     assert response.status_code == 200, response.text
     assert response.json()["owner"] == {"id": inactive.id, "full_name": "Old Owner"}
     assert _saved(db, lead.id).owner_id == inactive.id
