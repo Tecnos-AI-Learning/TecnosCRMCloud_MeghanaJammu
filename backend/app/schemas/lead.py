@@ -18,10 +18,10 @@ the service after the state rules, as 003's lost reason.
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, ValidationInfo, field_validator
 
 from app.schemas import fields
-from app.schemas.choices import OwnerChoice
+from app.schemas.choices import AccountChoice, OwnerChoice
 from app.schemas.user import NOT_EMPTY_MESSAGE, ApiDateTime
 
 
@@ -123,6 +123,136 @@ class LeadReopen(BaseModel):
     _stage = _before("stage", fields.lead_open_stage)
 
 
+# ---------------------------------------------------------------------------
+# Convert (42-44; phase 4, T047)
+
+ACCOUNT_CHOICE_REQUIRED_MESSAGE = "Choose an Account."
+CONTACT_CHOICE_REQUIRED_MESSAGE = "Choose a Contact."
+CONTACT_FROM_LIST_MESSAGE = "Choose a Contact from the list."
+_CHOICES = ("new", "existing")
+
+
+def _chosen_id(value: Any, message: str) -> int:
+    """A record id from the list: the same rule as 003's account_id (a JSON whole number from
+    1 to MySQL's INT maximum; true, "5", 5.0, null, a list or an object refused), with the
+    given message."""
+    try:
+        return fields.account_id(value)
+    except ValueError:
+        raise ValueError(message) from None
+
+
+class ConvertOpportunity(BaseModel):
+    """The Opportunity part of the Convert body (44). Only sent when the box is ticked
+    (`opportunity: null` = not ticked, nothing of it checked, FR-014). The same field rules
+    and messages as 003's OpportunityCreate, so they are not written twice (research.md §4).
+    The errors come back as opportunity.name, opportunity.expected_close_date and
+    opportunity.amount (nested location, 001's handler)."""
+
+    name: Any = Field(default=None, validate_default=True)
+    expected_close_date: Any = Field(default=None, validate_default=True)
+    amount: Any = None
+
+    _name = _before("name", fields.opportunity_name)
+    _expected_close_date = _before("expected_close_date", fields.expected_close_date)
+    _amount = _before("amount", fields.amount)
+
+
+class LeadConvert(BaseModel):
+    """POST /api/leads/{id}/convert (44; contracts/api.md "44 convert"; data-model.md
+    "Messages"; 2026-12-24, analyze A10).
+
+    Every rule here is a field rule, so each error keeps its field name (a check on the whole
+    model would only give "body"). The fields are declared in this order on purpose: a
+    field's validator sees the fields above it in `info.data` (only those that passed).
+    - account_choice: "new" or "existing", else "Choose an Account.";
+    - account_id: used only with "existing"; then a missing or wrong id -> "Choose an Account
+      from the list."; with "new" (or no valid choice) it is ignored completely, whatever its
+      type;
+    - contact_choice: "new" or "existing", else "Choose a Contact.";
+    - contact_id: used only with "existing"; then, with a new Account, or a missing or wrong
+      id -> "Choose a Contact from the list."; otherwise ignored completely;
+    - opportunity: null / missing = no Opportunity; an object -> ConvertOpportunity.
+    Whether the chosen Account and Contact exist and may be seen is checked in the service,
+    under the lock (lead_convert.py)."""
+
+    account_choice: Any = Field(default=None, validate_default=True)
+    account_id: Any = Field(default=None, validate_default=True)
+    contact_choice: Any = Field(default=None, validate_default=True)
+    contact_id: Any = Field(default=None, validate_default=True)
+    opportunity: ConvertOpportunity | None = None
+
+    @field_validator("account_choice", mode="before")
+    @classmethod
+    def _account_choice(cls, value):
+        if isinstance(value, str) and value in _CHOICES:
+            return value
+        raise ValueError(ACCOUNT_CHOICE_REQUIRED_MESSAGE)
+
+    @field_validator("account_id", mode="before")
+    @classmethod
+    def _account_id(cls, value, info: ValidationInfo):
+        if info.data.get("account_choice") != "existing":
+            return None  # ignored with "new"
+        return _chosen_id(value, fields.ACCOUNT_CHOICE_MESSAGE)
+
+    @field_validator("contact_choice", mode="before")
+    @classmethod
+    def _contact_choice(cls, value):
+        if isinstance(value, str) and value in _CHOICES:
+            return value
+        raise ValueError(CONTACT_CHOICE_REQUIRED_MESSAGE)
+
+    @field_validator("contact_id", mode="before")
+    @classmethod
+    def _contact_id(cls, value, info: ValidationInfo):
+        if info.data.get("contact_choice") != "existing":
+            return None  # ignored with "new"
+        account_choice = info.data.get("account_choice")
+        if account_choice is None:
+            return None  # the Account choice has its own error already
+        if account_choice != "existing":
+            raise ValueError(CONTACT_FROM_LIST_MESSAGE)  # an existing Contact, a new Account
+        return _chosen_id(value, CONTACT_FROM_LIST_MESSAGE)
+
+
+class AccountMatch(BaseModel):
+    """A visible Account whose name matches (42; later possible_duplicate on 11)."""
+
+    id: int
+    name: str
+    city: str | None
+    owner: OwnerChoice
+
+
+class ContactMatch(BaseModel):
+    """A visible Contact (43 email_elsewhere; later possible_duplicate on 16). `account` only
+    when the user may see that Account, else null (FR-013, FR-027)."""
+
+    id: int
+    first_name: str | None
+    last_name: str
+    email: str | None
+    account: AccountChoice | None
+
+
+class ContactOfAccount(BaseModel):
+    """One Contact of the chosen Account (43 `contacts`), with is_match instead of account."""
+
+    id: int
+    first_name: str | None
+    last_name: str
+    email: str | None
+    is_match: bool
+
+
+class ContactPart(BaseModel):
+    """GET /api/leads/{id}/convert/contacts (43)."""
+
+    contacts: list[ContactOfAccount]
+    email_elsewhere: list[ContactMatch]
+
+
 class LeadSummary(BaseModel):
     """One row of the Leads list (35)."""
 
@@ -180,3 +310,14 @@ class LeadOut(BaseModel):
     converted_account: LinkShown | LinkHidden | None
     converted_contact: LinkShown | LinkHidden | None
     converted_opportunity: LinkShown | LinkHidden | None
+
+
+class ConvertData(BaseModel):
+    """GET /api/leads/{id}/convert (42): the Lead, the visible Accounts whose name matches its
+    company, every visible Account (for "Use existing"), and whether a same-name Account
+    exists that the user may not see (yes / no only, FR-028)."""
+
+    lead: LeadOut
+    account_matches: list[AccountMatch]
+    accounts: list[AccountChoice]
+    hidden_account: bool

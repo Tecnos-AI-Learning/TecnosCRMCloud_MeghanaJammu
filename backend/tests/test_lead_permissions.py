@@ -2,7 +2,9 @@
 FR-029..FR-031, FR-033, SC-007; contracts/api.md endpoints 35-39, "Order of checks").
 
 Phase 2 (T023): endpoints 35-39 with spy, refuse and hide, and the owner change (US6-2).
-Phase 3 (T036) added 40 and 41 (both count as "edit", FR-010); phase 4 adds 42-44 (T052). The fixtures spy, refuse and hide (conftest.py) replace
+Phase 3 (T036) added 40 and 41 (both count as "edit", FR-010); phase 4 (T052) added Convert,
+42-44 (US2-16, US2-18, US6-5, US6-7, FR-023, FR-028). The fixtures spy, refuse and hide
+(conftest.py) replace
 permissions.can / require / visible_records to record the calls, refuse an action or hide
 records. This works because the app calls them through the module (`permissions.require`).
 Every time comes from the `clock` fixture.
@@ -11,7 +13,8 @@ Every time comes from the `clock` fixture.
 import pytest
 from sqlalchemy import func, select
 
-from app.models import Lead
+from app import permissions
+from app.models import Account, Contact, Lead, Opportunity
 
 FORBIDDEN = {"error": {"code": "forbidden", "message": "You do not have permission to do this."}}
 NOT_FOUND = {"error": {"code": "not_found", "message": "The requested item was not found."}}
@@ -420,3 +423,299 @@ def test_40_41_keep_the_owner(client, db, headers, make_lead, make_user, number)
     assert response.status_code == 200, response.text
     assert response.json()["owner"] == {"id": inactive.id, "full_name": "Old Owner"}
     assert _saved(db, lead.id).owner_id == inactive.id
+
+
+# ===========================================================================
+# Phase 4 (T052): Convert, endpoints 42-44 (US2-16, US2-18, US6-5, US6-7, FR-023, FR-028;
+# research.md §6, §9; corrections D and E)
+
+VISIBLE_ACCOUNT = ("visible_records", None, "account")
+VISIBLE_CONTACT = ("visible_records", None, "contact")
+ACCOUNT_FROM_LIST = "Choose an Account from the list."
+CONTACT_FROM_LIST = "Choose a Contact from the list."
+OPPORTUNITY = {"name": "Kobe renewal", "expected_close_date": "2027-02-15"}
+NEW_NEW = {"account_choice": "new", "contact_choice": "new", "opportunity": OPPORTUNITY}
+
+
+@pytest.fixture
+def hidden_account_calls(monkeypatch):
+    """Record every call of permissions.hidden_account_named (it still answers for real)."""
+    calls = []
+    real = permissions.hidden_account_named
+
+    def recording(db, user, name):
+        calls.append(name)
+        return real(db, user, name)
+
+    monkeypatch.setattr(permissions, "hidden_account_named", recording)
+    return calls
+
+
+def _counts(db):
+    db.rollback()  # new snapshot: MySQL REPEATABLE READ
+    return tuple(
+        db.scalar(select(func.count()).select_from(model))
+        for model in (Account, Contact, Opportunity)
+    )
+
+
+def _page(client, headers, number, lead_id, account_id=None):
+    path = f"/api/leads/{lead_id}/convert"
+    if number == 43:
+        path += "/contacts" + (f"?account_id={account_id}" if account_id is not None else "")
+    return client.get(path, headers=headers)
+
+
+def _convert(client, headers, lead_id, body=None):
+    return client.post(
+        f"/api/leads/{lead_id}/convert", json=NEW_NEW if body is None else body, headers=headers
+    )
+
+
+# 42 and 43
+
+
+@pytest.mark.parametrize("number", [42, 43])
+def test_42_43_calls_lead_then_edit_then_accounts(
+    client, headers, make_lead, make_account, spy, hidden_account_calls, number
+):
+    lead = make_lead(company="Kobe")
+    account = make_account(name="Kobe")
+    spy.clear()
+    response = _page(client, headers, number, lead.id, account.id)
+    assert response.status_code == 200, response.text
+    required = ("require", "edit", "lead")
+    _assert_calls_include(spy, [VISIBLE_LEAD, required, VISIBLE_ACCOUNT])
+    assert spy.index(VISIBLE_LEAD) < spy.index(required) < spy.index(VISIBLE_ACCOUNT)
+    if number == 43:
+        assert spy.index(required) < spy.index(VISIBLE_CONTACT)
+        assert hidden_account_calls == []
+    else:
+        assert hidden_account_calls == ["Kobe"]
+
+
+@pytest.mark.parametrize("number", [42, 43])
+def test_42_43_without_edit_are_refused_and_read_nothing_else(
+    client, headers, make_lead, make_account, make_contact, spy, refuse,
+    hidden_account_calls, number,
+):
+    """US2-18, correction D: 403 with the message the Convert page shows, and no Account or
+    Contact is read, and no hidden-Account question is asked, before the refusal."""
+    lead = make_lead(company="Kobe")
+    account = make_account(name="Kobe")
+    make_contact(account=account, email=lead.email)
+    refuse("lead", "edit")
+    spy.clear()
+    response = _page(client, headers, number, lead.id, account.id)
+    assert response.status_code == 403
+    assert response.json() == FORBIDDEN
+    assert VISIBLE_ACCOUNT not in spy
+    assert VISIBLE_CONTACT not in spy
+    assert hidden_account_calls == []
+
+
+@pytest.mark.parametrize("number", [42, 43])
+def test_42_43_refused_edit_comes_before_the_state(client, headers, make_lead, refuse, number):
+    lead = make_lead(stage="Converted")
+    refuse("lead", "edit")
+    assert _page(client, headers, number, lead.id).json() == FORBIDDEN
+
+
+@pytest.mark.parametrize("number", [42, 43, 44])
+def test_42_43_44_hidden_lead_is_not_found(client, db, headers, make_lead, hide, number):
+    lead = make_lead()
+    hide("lead", ids=[lead.id])
+    if number == 44:
+        response = _convert(client, headers, lead.id)
+    else:
+        response = _page(client, headers, number, lead.id)
+    assert response.status_code == 404
+    assert response.json() == NOT_FOUND
+    assert _counts(db) == (0, 0, 0)
+    assert _saved(db, lead.id).stage == "New"
+
+
+@pytest.mark.parametrize(
+    ("hidden", "visible", "expected"),
+    [
+        (["Kobe Steel Works"], [], True),
+        ([], ["Kobe Steel Works"], False),
+        (["ｋｏｂｅ  STEEL works"], ["Kobe Steel Works"], True),  # both: True, visible listed
+        (["Kobe Steel"], [], False),  # another name
+        ([], [], False),
+    ],
+)
+def test_42_hidden_account_is_yes_or_no(
+    client, headers, make_lead, make_account, hide, hidden, visible, expected
+):
+    """US2-16, FR-028: only yes / no; the hidden Account is never listed."""
+    lead = make_lead(company="Kobe Steel Works")
+    hidden_ids = [make_account(name=name).id for name in hidden]
+    visible_ids = [make_account(name=name).id for name in visible]
+    hide("account", ids=hidden_ids)
+    body = _page(client, headers, 42, lead.id).json()
+    assert body["hidden_account"] is expected
+    assert [m["id"] for m in body["account_matches"]] == visible_ids
+    assert [a["id"] for a in body["accounts"]] == visible_ids
+
+
+def test_43_hidden_and_unknown_account_answer_as_without_account_id(
+    client, headers, make_lead, make_account, make_contact, hide
+):
+    """Correction E: the answer for a hidden or an unknown account_id equals the one without
+    account_id, and a visible Contact of the hidden Account with the Lead's email is in
+    email_elsewhere with account null."""
+    lead = make_lead(email="aiko@example.com")
+    hidden = make_account(name="Hidden")
+    in_hidden = make_contact(account=hidden, last_name="Tanaka", email="aiko@example.com")
+    make_contact(account=hidden, last_name="Abe")
+    hide("account", ids=[hidden.id])
+
+    without = _page(client, headers, 43, lead.id).json()
+    assert _page(client, headers, 43, lead.id, hidden.id).json() == without
+    assert _page(client, headers, 43, lead.id, 999999).json() == without
+    assert without == {
+        "contacts": [],
+        "email_elsewhere": [
+            {"id": in_hidden.id, "first_name": None, "last_name": "Tanaka",
+             "email": "aiko@example.com", "account": None}
+        ],
+    }
+
+
+def test_43_hidden_contacts_are_left_out(client, headers, make_lead, make_account, make_contact, hide):
+    lead = make_lead(first_name="Aiko", last_name="Tanaka", email="aiko@example.com")
+    account = make_account()
+    shown = make_contact(account=account, first_name="Aiko", last_name="Tanaka")
+    hidden_match = make_contact(account=account, email="aiko@example.com")
+    hidden_elsewhere = make_contact(email="aiko@example.com")
+    hide("contact", ids=[hidden_match.id, hidden_elsewhere.id])
+    body = _page(client, headers, 43, lead.id, account.id).json()
+    assert [c["id"] for c in body["contacts"]] == [shown.id]
+    assert body["email_elsewhere"] == []
+
+
+# 44
+
+
+@pytest.mark.parametrize(
+    ("body", "expected_creates"),
+    [
+        (NEW_NEW, ["account", "contact", "opportunity"]),
+        ({"account_choice": "new", "contact_choice": "new", "opportunity": None},
+         ["account", "contact"]),
+    ],
+)
+def test_44_calls_edit_then_create_for_each_new_kind(
+    client, headers, make_lead, spy, body, expected_creates
+):
+    lead = make_lead()
+    spy.clear()
+    assert _convert(client, headers, lead.id, body).status_code == 200
+    edit = ("require", "edit", "lead")
+    creates = [("require", "create", kind) for kind in expected_creates]
+    _assert_calls_include(spy, [VISIBLE_LEAD, edit, *creates])
+    assert spy.index(VISIBLE_LEAD) < spy.index(edit) < min(spy.index(c) for c in creates)
+    if body["opportunity"] is None:
+        assert ("require", "create", "opportunity") not in spy
+
+
+def test_44_existing_records_are_read_through_visible_records(
+    client, headers, make_lead, make_account, make_contact, spy
+):
+    lead = make_lead()
+    account = make_account()
+    contact = make_contact(account=account)
+    spy.clear()
+    response = _convert(client, headers, lead.id, {
+        "account_choice": "existing", "account_id": account.id,
+        "contact_choice": "existing", "contact_id": contact.id, "opportunity": None,
+    })
+    assert response.status_code == 200, response.text
+    _assert_calls_include(spy, [VISIBLE_ACCOUNT, VISIBLE_CONTACT])
+    # No create is asked for kinds that are not created.
+    assert not [call for call in spy if call[:2] == ("require", "create")]
+
+
+def test_44_refused_edit_saves_nothing(client, db, headers, make_lead, refuse):
+    lead = make_lead()
+    refuse("lead", "edit")
+    response = _convert(client, headers, lead.id)
+    assert response.status_code == 403
+    assert response.json() == FORBIDDEN
+    assert _counts(db) == (0, 0, 0)
+    assert _saved(db, lead.id).stage == "New"
+
+
+@pytest.mark.parametrize("kind", ["account", "contact", "opportunity"])
+def test_44_refused_create_of_any_kind_saves_nothing(client, db, headers, make_lead, refuse, kind):
+    """US6-5, FR-023: a refusal of any right refuses the whole conversion."""
+    lead = make_lead()
+    refuse(kind, "create")
+    response = _convert(client, headers, lead.id)
+    assert response.status_code == 403
+    assert response.json() == FORBIDDEN
+    assert _counts(db) == (0, 0, 0)
+    assert _saved(db, lead.id).stage == "New"
+
+
+def test_44_refused_create_comes_before_the_state(client, headers, make_lead, refuse):
+    lead = make_lead(stage="Converted")
+    refuse("contact", "create")
+    assert _convert(client, headers, lead.id).json() == FORBIDDEN
+
+
+@pytest.mark.parametrize("kind", ["account", "contact"])
+def test_44_create_of_an_existing_kind_is_not_needed(
+    client, db, headers, make_lead, make_account, make_contact, refuse, kind
+):
+    lead = make_lead()
+    account = make_account()
+    contact = make_contact(account=account)
+    refuse(kind, "create")
+    response = _convert(client, headers, lead.id, {
+        "account_choice": "existing", "account_id": account.id,
+        "contact_choice": "existing", "contact_id": contact.id, "opportunity": OPPORTUNITY,
+    })
+    assert response.status_code == 200, response.text
+    assert _counts(db) == (1, 1, 1)
+
+
+def test_44_hidden_account_and_contact_are_refused(
+    client, db, headers, make_lead, make_account, make_contact, hide
+):
+    """US6-7, FR-023: an existing Account or Contact the user may not see gives the same
+    answer as one that does not exist."""
+    lead = make_lead()
+    account = make_account()
+    contact = make_contact(account=account)
+
+    hide("account", ids=[account.id])
+    response = _convert(client, headers, lead.id, {
+        "account_choice": "existing", "account_id": account.id,
+        "contact_choice": "new", "opportunity": OPPORTUNITY,
+    })
+    assert response.status_code == 422
+    assert response.json()["error"]["fields"] == {"account_id": ACCOUNT_FROM_LIST}
+
+    hide("contact", ids=[contact.id])  # the Account is visible again
+    response = _convert(client, headers, lead.id, {
+        "account_choice": "existing", "account_id": account.id,
+        "contact_choice": "existing", "contact_id": contact.id, "opportunity": None,
+    })
+    assert response.status_code == 422
+    assert response.json()["error"]["fields"] == {"contact_id": CONTACT_FROM_LIST}
+    assert _counts(db) == (1, 1, 0)
+    assert _saved(db, lead.id).stage == "New"
+
+
+def test_44_answer_hides_records_the_user_may_not_see(client, headers, make_lead, hide):
+    """The answer's links follow visible_records (FR-022): a new record the user may not
+    see (for example given to the Lead's owner, 005) is "Not available", without id or name."""
+    lead = make_lead()
+    hide("opportunity")
+    response = _convert(client, headers, lead.id)
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["converted_opportunity"] == {"available": False}
+    assert body["converted_account"]["available"] is True

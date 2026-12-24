@@ -48,11 +48,20 @@ def get_account(db: Session, user: User, account_id: int, action: str) -> Accoun
     return account
 
 
+def add_account(db: Session, values: dict, owner_id: int) -> Account:
+    """Build a new Account, add it and flush it; never commits and never checks permissions
+    (004 research.md §4). Used by create_account and by Lead Convert (lead_convert.py),
+    which check permissions and commit themselves."""
+    account = Account(**values, owner_id=owner_id)
+    db.add(account)
+    db.flush()
+    return account
+
+
 def create_account(db: Session, user: User, data: AccountCreate) -> Account:
     """A new Account owned by the caller (US1-1, US6-1). The fields are already checked."""
     permissions.require(user, "create", "account")
-    account = Account(**data.model_dump(), owner_id=user.id)
-    db.add(account)
+    account = add_account(db, data.model_dump(), user.id)
     db.commit()
     db.refresh(account)
     return account

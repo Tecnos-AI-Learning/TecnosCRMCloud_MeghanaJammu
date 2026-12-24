@@ -79,17 +79,34 @@ def _check_account(db: Session, user: User, account_id: int) -> None:
         raise _account_error()
 
 
+def _account_gone_or_raise(db: Session, exc: IntegrityError, account_id_sent: bool):
+    """Roll back; then 422 account_id when an Account was sent (it was deleted between
+    _check_account and the save, US2-6, research.md §9), otherwise raise `exc` unchanged.
+    Shared by _commit and create_contact, whose INSERT runs at the flush (004 research.md §4,
+    correction B)."""
+    db.rollback()
+    if account_id_sent:
+        raise _account_error() from None
+    raise exc
+
+
 def _commit(db: Session, account_id_sent: bool) -> None:
     """Commit. If a chosen Account was deleted between _check_account and this commit, the
     foreign key fails: answer 422 account_id as for any gone Account (US2-6, research.md §9).
     Any other IntegrityError is raised unchanged."""
     try:
         db.commit()
-    except IntegrityError:
-        db.rollback()
-        if account_id_sent:
-            raise _account_error() from None
-        raise
+    except IntegrityError as exc:
+        _account_gone_or_raise(db, exc, account_id_sent)
+
+
+def add_contact(db: Session, values: dict, owner_id: int) -> Contact:
+    """Build a new Contact, add it and flush it; never commits and never checks permissions
+    (004 research.md §4). Used by create_contact and by Lead Convert (lead_convert.py)."""
+    contact = Contact(**values, owner_id=owner_id)
+    db.add(contact)
+    db.flush()
+    return contact
 
 
 # ---------------------------------------------------------------------------
@@ -154,9 +171,12 @@ def create_contact(db: Session, user: User, data: ContactCreate) -> Contact:
     permissions.require(user, "create", "contact")
     if data.account_id is not None:
         _check_account(db, user, data.account_id)
-    contact = Contact(**data.model_dump(), owner_id=user.id)
-    db.add(contact)
-    _commit(db, account_id_sent=data.account_id is not None)
+    account_id_sent = data.account_id is not None
+    try:
+        contact = add_contact(db, data.model_dump(), user.id)
+        db.commit()
+    except IntegrityError as exc:
+        _account_gone_or_raise(db, exc, account_id_sent)
     db.refresh(contact)
     return contact
 

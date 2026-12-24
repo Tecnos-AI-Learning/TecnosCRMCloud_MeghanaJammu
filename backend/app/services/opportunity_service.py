@@ -158,6 +158,17 @@ def is_account_missing_error(exc: IntegrityError) -> bool:
     return code == MYSQL_CHILD_ROW_ERROR and ACCOUNT_FK_NAME in message
 
 
+def _account_gone_or_raise(db: Session, exc: IntegrityError, account_id_sent: bool):
+    """Roll back; then 422 account_id when the chosen Account was deleted in between (1452
+    naming ACCOUNT_FK_NAME while account_id was sent), otherwise raise `exc` unchanged.
+    Shared by _commit and create_opportunity, whose INSERT runs at the flush (004
+    research.md §4, correction B)."""
+    db.rollback()
+    if account_id_sent and is_account_missing_error(exc):
+        raise _account_error() from None
+    raise exc
+
+
 def _commit(db: Session, account_id_sent: bool) -> None:
     """Commit. If the chosen Account was deleted between _check_account and this commit, the
     foreign key refuses the save (1452): answer 422 account_id, as for any gone Account.
@@ -165,10 +176,7 @@ def _commit(db: Session, account_id_sent: bool) -> None:
     try:
         db.commit()
     except IntegrityError as exc:
-        db.rollback()
-        if account_id_sent and is_account_missing_error(exc):
-            raise _account_error() from None
-        raise
+        _account_gone_or_raise(db, exc, account_id_sent)
 
 
 # ---------------------------------------------------------------------------
@@ -263,19 +271,50 @@ def create_opportunity(db: Session, user: User, data: OpportunityCreate) -> Oppo
     if errors:
         raise _field_error(errors)
 
+    try:
+        opportunity = add_opportunity(
+            db,
+            name=data.name,
+            account_id=data.account_id,
+            stage=data.stage,
+            amount=data.amount,
+            expected_close_date=data.expected_close_date,
+            description=data.description,
+            owner_id=user.id,
+        )
+        db.commit()
+    except IntegrityError as exc:
+        _account_gone_or_raise(db, exc, account_id_sent=True)
+    db.refresh(opportunity)
+    return opportunity
+
+
+def add_opportunity(
+    db: Session,
+    *,
+    name: str,
+    account_id: int,
+    stage: str,
+    amount,
+    expected_close_date: date,
+    description: str | None,
+    owner_id: int,
+) -> Opportunity:
+    """Build a new Opportunity (currency JPY), add it and flush it; never commits and never
+    checks permissions (004 research.md §4). The stage is an argument: create_opportunity
+    passes the stage sent (any open stage, correction A), Lead Convert passes "New"."""
     opportunity = Opportunity(
-        name=data.name,
-        account_id=data.account_id,
-        stage=data.stage,
-        amount=data.amount,
+        name=name,
+        account_id=account_id,
+        stage=stage,
+        amount=amount,
         currency_code=DEFAULT_CURRENCY,
-        expected_close_date=data.expected_close_date,
-        description=data.description,
-        owner_id=user.id,
+        expected_close_date=expected_close_date,
+        description=description,
+        owner_id=owner_id,
     )
     db.add(opportunity)
-    _commit(db, account_id_sent=True)
-    db.refresh(opportunity)
+    db.flush()
     return opportunity
 
 

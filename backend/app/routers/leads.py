@@ -1,9 +1,9 @@
 """Leads (specs/004-leads/contracts/api.md endpoints 35-39, phase 2, T017; 40 Not a fit and
-41 Reopen, phase 3, T033). Every route needs a login; the permission checks are made in
-lead_service and lead_stages through app/permissions.py.
+41 Reopen, phase 3, T033; 42-44 Convert, phase 4, T049). Every route needs a login; the
+permission checks are made in lead_service, lead_stages and lead_convert through
+app/permissions.py.
 
-Phase 4 adds Convert (42-44). All of 40-44 are below /{lead_id}, so no route order matters
-(contracts/api.md).
+All of 40-44 are below /{lead_id}, so no route order matters (contracts/api.md).
 """
 
 from fastapi import APIRouter, Depends, Response, status
@@ -13,6 +13,9 @@ from app.database import get_db
 from app.deps import get_current_user
 from app.models.user import User
 from app.schemas.lead import (
+    ContactPart,
+    ConvertData,
+    LeadConvert,
     LeadCreate,
     LeadNotAFit,
     LeadOut,
@@ -20,7 +23,7 @@ from app.schemas.lead import (
     LeadSummary,
     LeadUpdate,
 )
-from app.services import lead_service, lead_stages
+from app.services import lead_convert, lead_service, lead_stages
 
 router = APIRouter(prefix="/leads", dependencies=[Depends(get_current_user)])
 
@@ -101,4 +104,36 @@ def reopen(
 ) -> LeadOut:
     """41: Reopen in the open stage {stage}; the reason and note are cleared."""
     lead = lead_stages.reopen(db, user, lead_id, body)
+    return lead_service.to_out(db, user, lead)
+
+
+@router.get("/{lead_id}/convert", response_model=ConvertData)
+def convert_data(
+    lead_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> ConvertData:
+    """42: the Convert page's data (needs the right to edit the Lead)."""
+    return lead_convert.convert_data(db, user, lead_id)
+
+
+@router.get("/{lead_id}/convert/contacts", response_model=ContactPart)
+def contact_part(
+    lead_id: int,
+    account_id: int | None = None,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ContactPart:
+    """43: the Contact part for the chosen existing Account (?account_id=), or for a new
+    Account (without it). An unknown or hidden Account answers as without it."""
+    return lead_convert.contact_part(db, user, lead_id, account_id)
+
+
+@router.post("/{lead_id}/convert", response_model=LeadOut)
+def convert(
+    lead_id: int,
+    body: LeadConvert,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> LeadOut:
+    """44: convert the Lead, all or nothing; the answer is the converted Lead."""
+    lead = lead_convert.convert(db, user, lead_id, body)
     return lead_service.to_out(db, user, lead)
