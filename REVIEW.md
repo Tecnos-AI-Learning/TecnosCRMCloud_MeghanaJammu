@@ -11,7 +11,9 @@ For every code review of this project. The constitution (.specify/memory/constit
 
 - **Permissions**: every read and write of a business record goes through backend/app/permissions.py: visible_records for reading, require for actions. No endpoint or service has its own permission rule.
 - **Hidden records**: no answer, message, count or error reveals that a record the user may not see exists, or who owns it. An exception must be written in the feature's spec.
-- **Changes at the same moment**: every change of an existing Opportunity uses the locked, fresh read (opportunity_service.get_locked). Counting wrong passwords goes through services/attempt_limits.py.
+  - The hidden-Account sentence (permissions.hidden_account_named, 004 FR-028) is the one written exception. It answers only yes or no.
+  - "Not available" on a converted Lead is allowed by 004 FR-022. It shows only that a link exists, as "Account not available" in 003.
+- **Changes at the same moment**: every change of an existing Opportunity uses the locked, fresh read (opportunity_service.get_locked). Every change of an existing Lead uses its locked, fresh read (lead_service.get_locked). Counting wrong passwords goes through services/attempt_limits.py.
 - **Login**: every endpoint needs a logged-in user, except login and health.
 - **Secrets**: no password, token or key in code, logs, error messages or documents.
 - **Errors**: every API error uses the one standard format from 001. Wrong input never gives a 500.

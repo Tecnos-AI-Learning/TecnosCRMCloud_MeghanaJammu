@@ -97,6 +97,8 @@ the scenario number in [spec.md](./spec.md).
   Contacts list with an empty Account.
   *(2026-12-23, from 003)* An Account with Opportunities cannot be deleted: see 003 quickstart
   M10.
+  *(2026-12-24, developer, from 004)* The delete is sent 5 seconds after the confirmation, with
+  "Undo" (004 quickstart M12).
 - **M6 Owner**: on an Account you created, change the owner to another active user: the new
   owner's name is shown. The owner drop-down lists only active users and shows no emails.
   Then, as an administrator, deactivate a user who owns an Account. Open that Account's edit

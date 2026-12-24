@@ -178,6 +178,8 @@ end of this file.
   marked current on every `/accounts/...` page (list, an Account's page, its form) and "Contacts"
   on every `/contacts/...` page (moved here from 002 quickstart M1, 2026-12-23). Log out and
   open `/opportunities`: you are sent to Login.
+  *Note (2026-12-23, 004): "Leads" now comes between "Home" and "Accounts"
+  (`specs/004-leads/spec.md` FR-034); the sidebar check is now 004 quickstart M1.*
 - **M2 Create, list, edit (US1)**: create one with only name, Account and an expected close date:
   stage New, 10%, amount "—", closed date empty, owner = you. Create one with every field (stage
   Proposal, amount 1200000): 50%, "¥1,200,000". The stage choice offers only the four open
@@ -300,6 +302,8 @@ end of this file.
     Escape does not close the dialog, and on the page Edit, Mark as Won, Mark as Lost and
     Delete cannot be used. Likewise Mark as Won (after OK in the question), Reopen and Delete:
     the page's buttons cannot be used until the answer. Set throttling back to "No throttling".
+    *(2026-12-24, developer, from 004)* For Delete, the request is sent 5 seconds after the
+    confirmation, with "Undo" (004 quickstart M12).
   - **The page stays while it is fetched again**: on an open one with no amount choose Mark as
     Won: the page does not turn into "Loading…"; the message appears and the page is shown
     again. Then in DevTools → Network → right-click → "Block request URL", block
@@ -319,6 +323,8 @@ end of this file.
     page, choose Mark as Won with the keyboard (Tab to it, Enter, then Enter on OK): the
     message is at the top; press Tab: the focus goes to "Edit", not to the start of the page.
     The same with Delete (Tab to it, Enter, then Enter on OK). Start the backend again.
+    *(2026-12-24, developer, from 004)* For Delete, the request is sent 5 seconds after the
+    confirmation, with "Undo", so the message comes after that wait (004 quickstart M12).
     Use the keyboard also for Cancel in the dialogs (Tab and Enter, or Escape) to see the focus
     border: after a mouse click on Cancel the button has the focus, but the browser may show no
     border.
@@ -360,6 +366,8 @@ end of this file.
   nothing. Open `/opportunities/999999` and `/opportunities/abc`: "The requested item was not
   found." with a link to the board. Open an Opportunity's page in two tabs, delete it in one, then press Delete in the
   other: the not-found page.
+  *(2026-12-24, developer, from 004)* The delete is sent 5 seconds after the confirmation, with
+  "Undo" (004 quickstart M12).
 - **M10 Account page (US4-3, US4-6, US5, SC-001)**: an Account with Opportunities shows them
   below Contacts (open first, each by date) with name, stage, amount, date, owner, and
   "Overdue" on an open one with a past expected close date; one with none
@@ -367,7 +375,9 @@ end of this file.
   you are back on the Account's page and it is listed; Cancel also comes back. Delete an Account
   with a Contact and only a closed Opportunity: "This Account has Opportunities. Delete them or
   move them to another Account first.", and the Account, its Contacts (still linked to it) and
-  its Opportunities are unchanged. Move
+  its Opportunities are unchanged. *(2026-12-24, developer, from 004:)* when the page shows an
+  Opportunity, this refusal comes at once, without the question and without the wait (004
+  FR-039). Move
   that Opportunity to another Account and delete the first Account: deleted as in 002 (its
   Contacts kept). **Timing (SC-001)**: start the stopwatch when you press "New Opportunity" on
   the fully shown Account's page; fill in name, amount and expected close date and save; stop it

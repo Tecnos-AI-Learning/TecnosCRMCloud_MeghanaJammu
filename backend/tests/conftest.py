@@ -17,7 +17,7 @@ from app import clock as app_clock
 from app import permissions, security
 from app.config import ConfigError, get_settings
 from app.database import get_db
-from app.models import USER_TYPE_STANDARD, Account, Base, Contact, Opportunity, User
+from app.models import USER_TYPE_STANDARD, Account, Base, Contact, Lead, Opportunity, User
 from tests.db_guard import check_test_database
 
 
@@ -198,6 +198,34 @@ def make_opportunity(db, make_user, make_account):
 
 
 @pytest.fixture
+def make_lead(db, make_user):
+    """Create and save a Lead: make_lead(owner=None, last_name=..., ...).
+
+    The owner defaults to a new user. Defaults: last name "Test Lead <n>", company "Test
+    Company <n>", email "lead<n>@example.com", stage "New". Every value is saved exactly as
+    given, without the field rules, so tests can create Not a fit and converted Leads
+    directly, with their reason, note, converted_at and links (004 T008, research.md §14).
+    Times such as converted_at are given by the test (from the `clock` fixture), never from
+    the PC's real date.
+    """
+    counter = itertools.count(1)
+
+    def _make_lead(owner: User | None = None, **fields) -> Lead:
+        n = next(counter)
+        fields.setdefault("last_name", f"Test Lead {n}")
+        fields.setdefault("company", f"Test Company {n}")
+        fields.setdefault("email", f"lead{n}@example.com")
+        fields.setdefault("stage", "New")
+        lead = Lead(owner_id=(owner or make_user()).id, **fields)
+        db.add(lead)
+        db.commit()
+        db.refresh(lead)
+        return lead
+
+    return _make_lead
+
+
+@pytest.fixture
 def bulk_insert(db):
     """bulk_insert(Model, rows): insert many rows with ONE insert statement, then commit
     (used by the SC-002 timing test). Each row is a dict of column values."""
@@ -319,6 +347,7 @@ ID_COLUMNS = {
     "contact": Contact.id,
     "user": User.id,
     "opportunity": Opportunity.id,
+    "lead": Lead.id,  # 004 T008
 }
 
 

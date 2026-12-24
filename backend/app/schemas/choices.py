@@ -27,3 +27,19 @@ class StageChoice(BaseModel):
     name: str
     probability: int
     is_closed: bool
+
+
+class LeadStageChoice(BaseModel):
+    """One Lead stage of GET /api/choices/lead-lists (004 contracts/api.md endpoint 45)."""
+
+    name: str
+    is_open: bool
+
+
+class LeadLists(BaseModel):
+    """GET /api/choices/lead-lists (004 endpoint 45): the three fixed Lead lists in the
+    spec's order, in one answer (004 research.md §2)."""
+
+    stages: list[LeadStageChoice]
+    sources: list[str]
+    not_a_fit_reasons: list[str]

@@ -35,12 +35,14 @@ export function takeLoginMessage() {
 }
 
 export class ApiError extends Error {
-  constructor({ status, code, message, fields }) {
+  constructor({ status, code, message, fields, matches = null }) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
     this.fields = fields
+    // 004 (T063): only 409 possible_duplicate has it ({records, hidden_account}); else null.
+    this.matches = matches
   }
 }
 
@@ -94,6 +96,7 @@ export async function apiFetch(path, { method = 'GET', body } = {}) {
     code: error.code ?? 'internal_error',
     message: error.message ?? GENERAL_ERROR_MESSAGE,
     fields: error.fields ?? {},
+    matches: error.matches ?? null,
   })
 
   const isLoginAttempt = method === 'POST' && path === LOGIN_PATH

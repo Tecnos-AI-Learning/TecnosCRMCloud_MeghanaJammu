@@ -14,7 +14,7 @@ node_modules/
 dist/
 
 # Claude Code: personal settings
-.claude/settings.local.json
+.claude/settings.local.json*
 
 # Editors and OS
 .vscode/

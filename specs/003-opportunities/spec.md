@@ -430,6 +430,11 @@ cannot be deleted, so that no Opportunity is ever left without an Account.
 **Why this priority**: an Opportunity always has an Account; without this rule, deleting an
 Account (possible since 002) would break Opportunities.
 
+> **Note (2026-12-24, 004)**: from 004 on, after the delete question is confirmed on an
+> Opportunity's or an Account's page, the page shows "Deleting <name>… Undo" for 5 seconds and
+> only then sends the delete; "Undo", or leaving the page during the wait, deletes nothing. See
+> `specs/004-leads/spec.md` (User Story 8, FR-037 to FR-039).
+
 **Independent Test**: delete an Opportunity from its page; try to delete an Account with an open
 Opportunity, one with only a closed Opportunity, and one with none; with automated tests that
 make the central check refuse, check the order of the delete checks.
@@ -446,6 +451,12 @@ make the central check refuse, check the order of the delete checks.
    delete the Account tries to delete it and confirms, **Then** it is refused with "This Account has
    Opportunities. Delete them or move them to another Account first.", and nothing changes: the
    Account, its Contacts and its Opportunities all stay as they were.
+   *Note (2026-12-24, 004): when the Account's page shows at least one Opportunity, this refusal
+   is shown at once, without the question and without the 5-second wait, and the focus goes to
+   the page heading; when its Opportunities are hidden or the section could not be loaded, the
+   question and the wait come first and the refusal after the wait. "Delete" can be used only
+   after both the Contacts and the Opportunities sections have loaded or failed to load
+   (`specs/004-leads/spec.md` User Story 8 scenario 4, FR-039).*
 4. **Given** an Account whose only Opportunities are ones the user may not see (once 006 hides
    some), **When** the user tries to delete the Account, **Then** it is refused with the same
    message, which never says how many Opportunities there are.
@@ -510,6 +521,9 @@ column, count, total and action respects it; check that a logged-out visitor is 
 
 1. **Given** a user who creates an Opportunity, **When** it is saved, **Then** its owner is that
    user, whatever the request asked for.
+   *Note (2026-12-23, 004): an Opportunity created by converting a Lead is owned by the Lead's
+   owner (by the converting user if that owner is inactive); see `specs/004-leads/spec.md`
+   FR-017.*
 2. **Given** an existing Opportunity, open or closed, **When** a user who may edit it chooses
    another **active** user as owner and saves, **Then** the new owner is saved and shown; **When**
    they edit other fields without touching the owner, **Then** the owner stays the same.
@@ -558,8 +572,12 @@ where "Opportunities" leads.
 
 1. **Given** a logged-in standard user, **When** they look at the sidebar, **Then** it shows
    "Home", "Accounts", "Contacts", "Opportunities" and "My Password".
+   *Note (2026-12-23, 004): "Leads" now comes between "Home" and "Accounts"
+   (`specs/004-leads/spec.md` FR-034); the sidebar check is now 004 quickstart M1.*
 2. **Given** a logged-in administrator, **When** they look at the sidebar, **Then** it shows
    "Home", "Accounts", "Contacts", "Opportunities", "Users" and "My Password".
+   *Note (2026-12-23, 004): "Leads" now comes between "Home" and "Accounts"
+   (`specs/004-leads/spec.md` FR-034); the sidebar check is now 004 quickstart M1.*
 3. **Given** a logged-in user, **When** they choose "Opportunities", **Then** the board opens.
 4. **Given** a user on the board, the list, an Opportunity's page or its form, **When** they look
    at the sidebar, **Then** "Opportunities" is marked as the current section.
@@ -770,6 +788,8 @@ menu on a phone, and "Move to" by touch.
 - **FR-001**: Users MUST be able to create an Opportunity with a name (required), an Account
   (required), a stage (one of the open stages; New if not chosen), an amount (optional), an
   expected close date (required) and a description (optional).
+  *Note (2026-12-23, 004): Opportunities can also be created on the Convert page of a Lead
+  (always in stage New, with the field rules here); see `specs/004-leads/spec.md` FR-014.*
 - **FR-002**: Users MUST be able to view an Opportunity's page, showing all its fields, its stage
   and probability, its closed date, its lost reason and note (when Lost), its owner's full name,
   and when it was created and last changed, in JST.
@@ -783,6 +803,8 @@ menu on a phone, and "Move to" by touch.
   amount of a Won Opportunity MUST NOT be emptied: "A Won Opportunity must have an amount."
 - **FR-004**: Users MUST be able to delete an Opportunity after confirming the question "Delete
   <name>?" (with the Opportunity's name). Deletion is permanent and does not affect its Account.
+  *Note (2026-12-24, 004): after the question is confirmed, the delete is sent only after a
+  5-second wait with "Undo" (`specs/004-leads/spec.md` FR-037, FR-038).*
 - **FR-005**: The Opportunities list MUST show every Opportunity the user may see, open and closed:
   open Opportunities first, then closed ones, each group sorted by expected close date (earliest
   first; ties per Edge Cases), with at least name, Account, stage, amount, expected close date and
@@ -842,6 +864,9 @@ menu on a phone, and "Move to" by touch.
   This refusal MUST also apply when the user may not see those Opportunities, and MUST NOT say how
   many there are. An Account without Opportunities MUST be deleted as in 002 (FR-004 there),
   keeping its Contacts.
+  *Note (2026-12-24, 004): this server rule does not change. On the Account's page, when the page
+  shows at least one Opportunity, the refusal is shown at once, without the question and without
+  the wait; otherwise it comes after the 5-second wait (`specs/004-leads/spec.md` FR-039).*
 
 **Won, Lost, reopen**
 
@@ -956,6 +981,9 @@ menu on a phone, and "Move to" by touch.
   refused with "Choose an active user as owner."; editing other fields MUST NOT change the owner;
   an inactive current owner MUST be shown as their full name followed by "(inactive)" in the owner
   choice.
+  *Note (2026-12-23, 004): one exception, only for Convert: an Opportunity created by converting a
+  Lead is owned by the Lead's owner, or by the converting user if that owner is inactive
+  (`specs/004-leads/spec.md` FR-017).*
 - **FR-029**: Every read, create, edit, delete, move, Won, Lost and reopen of an Opportunity MUST be
   decided by the central permission check from 001 before anything is shown or changed (moves,
   Won, Lost and reopen count as edits). A refusal MUST return "You do not have permission to do

@@ -19,6 +19,11 @@ request models and checked "before" Pydantic, so each check below accepts ANY JS
 (text, a number, true / false, a list, an object, null) and either returns the value to
 save or raises ValueError with the spec's message; it never raises anything else, so a
 wrong value type can never become a 500.
+
+004 adds the Lead rules at the very end (specs/004-leads/data-model.md leads.*, "Messages";
+research.md §2), in the same way: each Any check accepts any JSON value. The Lead lists are
+imported under LEAD_* names, so they never replace the Opportunity's OPEN_STAGES and
+STAGE_NAMES used above.
 """
 
 import re
@@ -31,6 +36,10 @@ from email_validator import EmailNotValidError, validate_email
 
 from app.errors import INVALID_EMAIL_MESSAGE
 from app.models.account import INDUSTRIES
+from app.models.lead import NOT_A_FIT_REASONS
+from app.models.lead import OPEN_STAGES as LEAD_OPEN_STAGES
+from app.models.lead import SOURCES as LEAD_SOURCES
+from app.models.lead import STAGE_NAMES as LEAD_STAGE_NAMES
 from app.models.opportunity import DEFAULT_CURRENCY, LOST_REASONS, OPEN_STAGES, STAGE_NAMES
 
 # Maximum lengths in characters (data-model.md accounts.*, contacts.*).
@@ -395,3 +404,71 @@ def check_currency(value: Any) -> bool:
     currency_code was sent (a missing currency_code means JPY); null and every other value,
     of any type, give False."""
     return isinstance(value, str) and value == DEFAULT_CURRENCY
+
+
+# ===========================================================================
+# 004 Leads (data-model.md leads.*, "Messages"; research.md §2)
+#
+# The Lead's names, job title, email, phone and description use the 002 rules above
+# (first_name, last_name, job_title, email, phone, description); the Not a fit note uses
+# lost_note (data-model.md leads.not_a_fit_note: at most 1,000, "Note").
+
+COMPANY_MAX = 255  # the same as an Account name (data-model.md leads.company)
+
+COMPANY_REQUIRED_MESSAGE = "Company is required."
+LEAD_SOURCE_MESSAGE = "Choose a source from the list."
+# Used by the services (phases 2 and 3), as 003's messages above.
+EMAIL_OR_PHONE_MESSAGE = "Enter an email or a phone number."
+NOT_A_FIT_REASON_MESSAGE = "Choose a reason."
+# "Write a note to explain the reason." (the same text as the lost note's).
+NOT_A_FIT_NOTE_REQUIRED_MESSAGE = LOST_NOTE_REQUIRED_MESSAGE
+LEAD_GROUP_MESSAGE = "Choose a group from the list."
+
+
+def company(value: Any) -> str:
+    """data-model.md leads.company: trimmed; required; at most 255. Anything that is not
+    text (null, a number, true / false, a list, an object) -> "Company is required."."""
+    if not isinstance(value, str):
+        raise ValueError(COMPANY_REQUIRED_MESSAGE)
+    return _required(value, COMPANY_REQUIRED_MESSAGE, "Company", COMPANY_MAX)
+
+
+def lead_source(value: Any) -> str | None:
+    """data-model.md leads.source: one of the sources (trimmed), or None for null, empty
+    text or only spaces. Anything else (other text, a number, true / false, a list, an
+    object) -> "Choose a source from the list." (FR-002)."""
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValueError(LEAD_SOURCE_MESSAGE)
+    text = value.strip()
+    if not text:
+        return None
+    if text not in LEAD_SOURCES:
+        raise ValueError(LEAD_SOURCE_MESSAGE)
+    return text
+
+
+def lead_open_stage(value: Any) -> str:
+    """data-model.md leads.stage, for edit and reopen: New, Contacted or Qualified.
+    Converted, Not a fit, an unknown stage, null or a value that is not text -> "Choose an
+    open stage." (FR-005, FR-009)."""
+    if isinstance(value, str) and value in LEAD_OPEN_STAGES:
+        return value
+    raise ValueError(OPEN_STAGE_MESSAGE)
+
+
+def lead_any_stage(value: Any) -> str:
+    """data-model.md leads.stage, for the edit's opened_stage: one of the five stages.
+    Anything else, also a value that is not text -> "Choose a stage from the list." (API
+    only, research.md §3)."""
+    if isinstance(value, str) and value in LEAD_STAGE_NAMES:
+        return value
+    raise ValueError(ANY_STAGE_MESSAGE)
+
+
+def is_not_a_fit_reason(value: Any) -> bool:
+    """data-model.md leads.not_a_fit_reason: True only for text that is one of the Not a fit
+    reasons; False for anything else, also for a number, true / false, a list, an object or
+    null (used by the services after the state rules, research.md §2)."""
+    return isinstance(value, str) and value in NOT_A_FIT_REASONS

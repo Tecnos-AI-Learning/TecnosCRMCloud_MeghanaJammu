@@ -24,6 +24,12 @@
 // - Delete goes to /opportunities, or back to the Account's page when the router state has
 //   { fromAccountId } (set by the Account's section, T072). The "board" links go to
 //   /opportunities, the board.
+// - Delete (004 phase 6, T069: 004 US8-1..US8-3, US8-6, FR-037, FR-038): after "Delete <name>?"
+//   is confirmed, the delete waits 5 seconds with "Deleting <name>… Undo" (useDelayedDelete,
+//   UndoBar) and only then is sent; during the wait and until the answer is handled, Edit, Mark
+//   as Won, Mark as Lost, Reopen and Delete cannot be used. A failure after the wait goes to
+//   handleDeleteFailure (as before the wait). Leaving the page during the wait deletes nothing;
+//   leaving after the delete was sent does not move the user to another page.
 
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -31,8 +37,10 @@ import { api } from '../api.js'
 import LostDialog from '../components/LostDialog.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
 import ReopenDialog from '../components/ReopenDialog.jsx'
+import UndoBar from '../components/UndoBar.jsx'
 import { formatDate, formatDateTime } from '../dates.js'
 import { formatYen } from '../money.js'
+import { useDelayedDelete } from '../useDelayedDelete.js'
 
 // A record id is a positive whole number: /opportunities/abc is not an Opportunity.
 const ID_PATTERN = /^[1-9][0-9]*$/
@@ -69,6 +77,9 @@ function OpportunityDetail({ id }) {
   const headingRef = useRef(null)
   const lostButtonRef = useRef(null)
   const reopenButtonRef = useRef(null)
+  const delayedDelete = useDelayedDelete({ headingRef })
+  // The page's actions cannot be used while an action runs or during the delete's wait.
+  const locked = busy || delayedDelete.active
 
   useEffect(() => {
     mounted.current = true
@@ -180,22 +191,35 @@ function OpportunityDetail({ id }) {
     // Cancelled: the dialog put the focus back on the button that opened it.
   }
 
-  async function handleDelete() {
-    startAction()
-    if (!window.confirm(`Delete ${opportunity.name}?`)) return // FR-004
-    setBusy(true)
-    try {
-      await api.del(`/opportunities/${opportunity.id}`)
-      navigate(fromAccountId ? `/accounts/${fromAccountId}` : '/opportunities')
-    } catch (err) {
-      if (err.status === 404) {
-        setNotFound(true) // deleted by someone else in the meantime (US4-7)
-      } else {
-        setMessages([err.message]) // e.g. 403 from the central permission check
-        setBusy(false)
-        focusHeading()
-      }
+  // A failed delete (004 FR-025): 404 -> only the not-found page; anything else -> the message
+  // at the top and the focus on the page heading (no new fetch).
+  function handleDeleteFailure(err) {
+    if (err.status === 404) {
+      setNotFound(true) // deleted by someone else in the meantime (US4-7)
+    } else {
+      setMessages([err.message]) // e.g. 403 from the central permission check
+      setBusy(false)
+      focusHeading()
     }
+  }
+
+  function handleDelete() {
+    startAction()
+    const name = opportunity.name
+    if (!window.confirm(`Delete ${name}?`)) return // FR-004; Cancel: nothing
+    const opportunityId = opportunity.id // the Opportunity whose question was confirmed
+    delayedDelete.start({
+      name,
+      // Sent by the timer after the wait (004 US8-1). stillHere(): the page is still shown.
+      send: async (stillHere) => {
+        try {
+          await api.del(`/opportunities/${opportunityId}`)
+          if (stillHere()) navigate(fromAccountId ? `/accounts/${fromAccountId}` : '/opportunities')
+        } catch (err) {
+          if (stillHere()) handleDeleteFailure(err) // 004 US8-6
+        }
+      },
+    })
   }
 
   if (notFound) return <NotFound />
@@ -240,9 +264,9 @@ function OpportunityDetail({ id }) {
           <Link
             to={`/opportunities/${o.id}/edit`}
             className="btn btn-primary"
-            aria-disabled={busy || undefined}
+            aria-disabled={locked || undefined}
             onClick={(event) => {
-              if (busy) event.preventDefault()
+              if (locked) event.preventDefault()
               else startAction()
             }}
           >
@@ -250,25 +274,34 @@ function OpportunityDetail({ id }) {
           </Link>
           {o.is_closed ? (
             <button type="button" className="btn" ref={reopenButtonRef}
-              onClick={() => openDialog('reopen')} disabled={busy}>
+              onClick={() => openDialog('reopen')} disabled={locked}>
               Reopen
             </button>
           ) : (
             <>
-              <button type="button" className="btn" onClick={handleWon} disabled={busy}>
+              <button type="button" className="btn" onClick={handleWon} disabled={locked}>
                 Mark as Won
               </button>
               <button type="button" className="btn" ref={lostButtonRef}
-                onClick={() => openDialog('lost')} disabled={busy}>
+                onClick={() => openDialog('lost')} disabled={locked}>
                 Mark as Lost
               </button>
             </>
           )}
-          <button type="button" className="btn btn-danger" onClick={handleDelete} disabled={busy}>
+          <button type="button" className="btn btn-danger" ref={delayedDelete.deleteButtonRef}
+            onClick={handleDelete} disabled={locked}>
             Delete
           </button>
         </div>
       </div>
+
+      {delayedDelete.phase === 'waiting' && (
+        <UndoBar
+          name={delayedDelete.name}
+          onUndo={delayedDelete.undo}
+          buttonRef={delayedDelete.undoButtonRef}
+        />
+      )}
 
       <div className="card">
         <dl className="detail-grid">

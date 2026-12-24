@@ -117,6 +117,14 @@ returns `404 not_found`, the same as an unknown path.
 error format, without `fields`. They are listed with their messages in
 [specs/003-opportunities/contracts/api.md](../../003-opportunities/contracts/api.md#errors).*
 
+*Note (2026-12-23, 004 Leads, from its build phase 5): one small extension of this format. Only
+the code `409 possible_duplicate` (a create that may duplicate an existing record) carries one
+more optional part next to `code` and `message`: `"matches": {"records": [...],
+"hidden_account": true | false}`. `fields` stays only for `validation_error`, and every other
+error keeps exactly the shape above. 004 also adds eight `409` codes without `fields` (seven
+Lead states and `convert_try_again`), so nine new codes in all.
+Details in [specs/004-leads/contracts/api.md](../../004-leads/contracts/api.md#errors).*
+
 ## Setup command (not HTTP)
 
 ```powershell

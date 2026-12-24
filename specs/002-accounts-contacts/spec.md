@@ -172,6 +172,12 @@ A salesperson removes an Account or a Contact that was entered by mistake or is 
 > **Note (2026-12-22, 003)**: from 003 on, deleting an Account that has any Opportunity is refused
 > and nothing changes. See `specs/003-opportunities/spec.md` (User Story 4, FR-015).
 
+> **Note (2026-12-24, 004)**: from 004 on, after the delete question is confirmed on an
+> Account's or a Contact's page, the page shows "Deleting <name>… Undo" for 5 seconds and only
+> then sends the delete; "Undo", or leaving the page during the wait, deletes nothing. The
+> Contact's question is "Delete <name>?". See `specs/004-leads/spec.md` (User Story 8, FR-037 to
+> FR-040).
+
 **Independent Test**: delete a Contact, then delete an Account (with and without linked
 Contacts), and check the lists and the Account's page.
 
@@ -190,6 +196,10 @@ Contacts), and check the lists and the Account's page.
    user how many of the Account's Contacts (that the user may see) will lose their Account.
 5. **Given** a record deleted by someone else, **When** a user opens it, edits it or saves it,
    **Then** they see "The requested item was not found." and nothing is created or changed.
+   *Note (2026-12-23, 004): a delete on the Account's or Contact's page of a record someone else
+   already deleted shows the not-found page with a link back to the list; any other failed delete
+   shows the message at the top of the page with the focus on the page heading
+   (`specs/004-leads/spec.md` User Story 4 scenario 3, FR-025).*
 
 ---
 
@@ -211,6 +221,9 @@ that a logged-out visitor is refused.
 
 1. **Given** a user who creates an Account or a Contact, **When** it is saved, **Then** its owner
    is that user, whatever the request asked for.
+   *Note (2026-12-23, 004): an Account or Contact created by converting a Lead is owned by the
+   Lead's owner (by the converting user if that owner is inactive); see `specs/004-leads/spec.md`
+   FR-017.*
 2. **Given** an existing record, **When** a user who may edit it chooses another **active** user
    as owner and saves, **Then** the new owner is saved and shown; **When** they edit other fields
    without touching the owner, **Then** the owner stays the same.
@@ -263,6 +276,9 @@ Every logged-in user finds Accounts and Contacts in the sidebar.
   after trimming is stored as empty (no value), and for a required field this is refused.
 - Two Accounts may have the same name (different companies can share a name, and branches are
   entered separately); no duplicate check is made. The same applies to Contacts.
+  *Note (2026-12-23, 004): from 004 on, creating an Account or Contact shows a duplicate warning
+  with "Save anyway" (still allowed); edits are not checked. See `specs/004-leads/spec.md` User
+  Story 5, FR-026 to FR-028.*
 - Name search ignores upper/lower case and matches any part of the name ("contains"). For
   Contacts it matches the first name, the last name, or the full name "First Last".
 - Sorting ignores upper/lower case. Records with the same sort name are shown in the order they
@@ -302,6 +318,8 @@ Every logged-in user finds Accounts and Contacts in the sidebar.
 
 - **FR-001**: Users MUST be able to create an Account with a name (required) and, optionally,
   industry, phone, website, street, city, prefecture/state, postal code, country and description.
+  *Note (2026-12-23, 004): before a new Account is saved, the duplicate warning of
+  `specs/004-leads/spec.md` FR-026 to FR-028 is shown when one with the same name exists.*
 - **FR-002**: Users MUST be able to view an Account's page, showing all its fields, its owner's
   full name, when it was created and last changed, and its Contacts section (FR-011).
 - **FR-003**: Users MUST be able to edit every Account field listed in FR-001. An empty name MUST
@@ -311,6 +329,10 @@ Every logged-in user finds Accounts and Contacts in the sidebar.
   MUST say how many of the linked Contacts that the user may see will lose their Account.
   *Note (2026-12-22, 003): from 003 on, the delete is refused when the Account has Opportunities;
   see `specs/003-opportunities/spec.md` FR-015.*
+  *Note (2026-12-24, 004): after the confirmation, the delete is sent only after a 5-second wait
+  with "Undo" (`specs/004-leads/spec.md` FR-037, FR-038); the confirmation still says how many
+  Contacts will lose their Account. On an Account's page that shows an Opportunity, the refusal
+  of 003 FR-015 comes at once, without the confirmation (004 FR-039).*
 - **FR-005**: The Accounts list MUST show the Accounts the user may see, sorted by name (ignoring
   upper/lower case), with at least name, industry, phone, city and owner, each row linking to the
   Account's page.
@@ -319,12 +341,17 @@ Every logged-in user finds Accounts and Contacts in the sidebar.
 
 - **FR-006**: Users MUST be able to create a Contact with a last name (required) and, optionally,
   first name, email, phone, job title and one Account.
+  *Note (2026-12-23, 004): before a new Contact is saved, the duplicate warning of
+  `specs/004-leads/spec.md` FR-026 to FR-028 is shown (same email, or same full name in the same
+  Account).*
 - **FR-007**: Users MUST be able to view a Contact's page, showing all its fields, its Account (as
   a link), its owner's full name, and when it was created and last changed.
 - **FR-008**: Users MUST be able to edit every Contact field listed in FR-006, including changing
   or removing its Account. An empty last name MUST be refused with "Last name is required."
 - **FR-009**: Users MUST be able to delete a Contact after confirming. Deletion is permanent and
   does not affect its Account.
+  *Note (2026-12-24, 004): the confirmation is "Delete <name>?", and the delete is sent only after
+  a 5-second wait with "Undo" (`specs/004-leads/spec.md` FR-037, FR-038, FR-040).*
 - **FR-010**: The Contacts list MUST show the Contacts the user may see, sorted by last name and
   then first name (ignoring upper/lower case), with at least full name, Account, job title, email,
   phone and owner, each row linking to the Contact's page.
@@ -375,6 +402,9 @@ Every logged-in user finds Accounts and Contacts in the sidebar.
   owner to any active user; an inactive or unknown user MUST be refused with "Choose an active
   user as owner." Editing other fields MUST NOT change the owner. Changing an Account's owner
   MUST NOT change the owners of its Contacts.
+  *Note (2026-12-23, 004): one exception, only for Convert: an Account or Contact created by
+  converting a Lead is owned by the Lead's owner, or by the converting user if that owner is
+  inactive (`specs/004-leads/spec.md` FR-017).*
 - **FR-015**: Every read, create, edit and delete of an Account or Contact MUST be decided by the
   central permission check from 001 (FR-022 there) before anything is shown or changed. A refusal
   MUST return "You do not have permission to do this." and change nothing.
@@ -382,6 +412,10 @@ Every logged-in user finds Accounts and Contacts in the sidebar.
   section, and the Account choice on a Contact) MUST be limited to the records the central
   permission check says the user may see. A record the user may not see MUST be answered with
   "The requested item was not found." when opened directly, so its existence is not revealed.
+  *Note (2026-12-23, 004): one written exception: when an Account is created or a Lead is
+  converted, the app may say "An Account with this name already exists, but you do not have
+  access to it. Ask your manager." (a yes / no answer of the central permission check, no
+  details); see `specs/004-leads/spec.md` FR-027, FR-028.*
 - **FR-017**: In this feature the central permission check MUST keep its 001 behaviour: allow
   everything and show all records to every active logged-in user; refuse everyone else. No
   permission rule for Accounts or Contacts may live outside that one check.
@@ -394,6 +428,8 @@ Every logged-in user finds Accounts and Contacts in the sidebar.
   shown next to their fields, and MUST NOT contain technical details.
 - **FR-020**: The sidebar MUST show "Accounts" and "Contacts" to every logged-in user, after
   "Home", and mark the current section.
+  *Note (2026-12-23, 004): "Leads" now comes between "Home" and "Accounts"
+  (`specs/004-leads/spec.md` FR-034).*
 - **FR-021**: All names, wording and look MUST be the app's own; no Salesforce names, logos or
   design may be used.
 
@@ -424,6 +460,8 @@ Every logged-in user finds Accounts and Contacts in the sidebar.
   check: when the check is made to refuse or to hide records in automated tests, every action is
   refused and every list hides those records, with no change to any screen or request.
 - **SC-005**: 100% of created Accounts and Contacts have the creating user as owner.
+  *Note (2026-12-23, 004): except Accounts and Contacts created by converting a Lead, which are
+  owned by the Lead's owner (`specs/004-leads/spec.md` FR-017).*
 - **SC-006**: A first-time user, given only their login details, can create an Account, add a
   Contact to it, and find both again with the search, without help.
 - **SC-007**: All tests from 001 still pass after this feature (with the 001 sidebar checks
@@ -435,6 +473,9 @@ Every logged-in user finds Accounts and Contacts in the sidebar.
 - Country and prefecture/state are free text (no fixed list), so foreign customers can be entered.
 - Deletion is permanent: there is no recycle bin or undo. Audit history is out of scope (as in
   001).
+  *Note (2026-12-24, 004): there is still no recycle bin, but a delete can now be undone during
+  the 5 seconds before it is sent (`specs/004-leads/spec.md` User Story 8, FR-037); nothing about
+  the wait is stored, and once sent the delete is permanent.*
 - Lists show all matching records on one page; the data is small enough (hundreds to a few
   thousand records) that paging is not needed in this feature.
 - Search is by name only; searching other fields (email, phone, city) and filters are out of

@@ -264,6 +264,59 @@ def test_other_integrity_error_is_raised_unchanged():
     assert session.rolled_back
 
 
+@pytest.mark.parametrize("failing_step", ["flush", "commit"])
+@pytest.mark.parametrize("account_sent", [True, False])
+def test_create_answers_an_error_from_the_flush_as_one_from_the_commit(
+    monkeypatch, failing_step, account_sent
+):
+    """004 research.md §4, correction B: after the create split the INSERT runs at the
+    flush inside add_contact. An IntegrityError there is answered exactly as one from the
+    commit: 422 account_id when an Account was sent, otherwise raised unchanged."""
+    from types import SimpleNamespace
+
+    from app.errors import AppError
+    from app.schemas.contact import ContactCreate
+
+    error = IntegrityError("INSERT INTO contacts ...", {}, Exception("fk fails"))
+
+    class FakeSession:
+        rolled_back = False
+
+        def add(self, row):
+            pass
+
+        def flush(self):
+            if failing_step == "flush":
+                raise error
+
+        def commit(self):
+            if failing_step == "commit":
+                raise error
+
+        def rollback(self):
+            self.rolled_back = True
+
+    monkeypatch.setattr(contact_service, "_check_account", lambda db_, user, account_id: None)
+    session = FakeSession()
+    user = SimpleNamespace(id=1, is_active=True)
+    # 004 phase 5 (T061, research.md §14): save_anyway, because the fake session cannot run
+    # the duplicate check's query; this test is about the flush / commit error only.
+    data = ContactCreate(
+        last_name="Tanaka", account_id=7 if account_sent else None, save_anyway=True
+    )
+
+    if account_sent:
+        with pytest.raises(AppError) as exc:
+            contact_service.create_contact(session, user, data)
+        assert exc.value.status == 422
+        assert exc.value.fields == {"account_id": ACCOUNT_MESSAGE}
+    else:
+        with pytest.raises(IntegrityError) as exc:
+            contact_service.create_contact(session, user, data)
+        assert exc.value is error
+    assert session.rolled_back
+
+
 # ---------------------------------------------------------------------------
 # List (US2-4)
 

@@ -14,10 +14,22 @@
 //   at the top.
 // - After saving: back to the Account's page when opened with ?accountId= (US3-3), otherwise
 //   to the Contact's page. Cancel goes back without saving.
+// - 004 (T065; US5, FR-026, FR-027; research.md §8, §12): on create only, a 409
+//   possible_duplicate shows the duplicate warning (DuplicateWarning.jsx) above the buttons
+//   instead of a message at the top. Changing the first name, last name, email or Account
+//   removes it; "Save anyway" sends the form as it is now with save_anyway true and then goes
+//   to the same page as a normal save. "Save anyway" refused: 422 -> the warning goes, field
+//   errors shown, focus on the first one; anything else -> the message at the top, the
+//   warning stays and gets the focus back. Both buttons disabled while a save runs.
 
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api.js'
+import DuplicateWarning, {
+  comparedKey,
+  focusFirstError,
+  useDuplicateWarning,
+} from '../components/DuplicateWarning.jsx'
 import FieldError from '../components/FieldError.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
 import { contactFullName } from '../contactName.js'
@@ -32,6 +44,9 @@ const TEXT_FIELDS = [
   { name: 'email', label: 'Email', type: 'email' },
   { name: 'phone', label: 'Phone', type: 'tel' },
 ]
+
+// The order of the form's fields (each field's id is its name), for the focus after errors.
+const FIELD_ORDER = [...TEXT_FIELDS.map((f) => f.name), 'account_id', 'owner_id']
 
 function emptyForm() {
   return Object.fromEntries(TEXT_FIELDS.map((f) => [f.name, '']))
@@ -69,6 +84,14 @@ function ContactForm({ id, fromAccountId }) {
   const [error, setError] = useState(null)
   const [fields, setFields] = useState({})
   const [saving, setSaving] = useState(false)
+  // 004 duplicate warning (create only): first name, last name, email and Account are compared.
+  const currentKey = comparedKey([
+    form?.first_name ?? '',
+    form?.last_name ?? '',
+    form?.email ?? '',
+    accountId,
+  ])
+  const duplicate = useDuplicateWarning(currentKey)
 
   useEffect(() => {
     let cancelled = false
@@ -147,11 +170,13 @@ function ContactForm({ id, fromAccountId }) {
     ]
   }
 
-  async function handleSubmit(event) {
-    event.preventDefault()
+  // saveAnyway: the warning's "Save anyway" (create only): what the form shows now, with
+  // save_anyway true. The form's own save button always checks again.
+  async function save(saveAnyway) {
     setError(null)
     setFields({})
     setSaving(true)
+    const sentKey = currentKey
     const body = { ...form }
     if (isEdit) {
       // Left out only for "No Account" before and after (keeps a hidden link).
@@ -160,16 +185,36 @@ function ContactForm({ id, fromAccountId }) {
     } else if (accountId) {
       body.account_id = Number(accountId)
     }
+    if (saveAnyway) body.save_anyway = true
     try {
       const saved = isEdit
         ? await api.patch(`/contacts/${id}`, body)
         : await api.post('/contacts', body)
+      // The same next page after "Save anyway" as after a normal save.
       navigate(returnAccountId ? `/accounts/${returnAccountId}` : `/contacts/${saved.id}`)
     } catch (err) {
+      setSaving(false)
+      // The warning only, never a second time as a message at the top.
+      if (!isEdit && err.code === 'possible_duplicate') {
+        duplicate.show(err, sentKey)
+        return
+      }
       setError(err.message)
       setFields(err.fields ?? {})
-      setSaving(false)
+      if (!saveAnyway) {
+        duplicate.clear()
+      } else if (err.status === 422) {
+        duplicate.clear()
+        focusFirstError(FIELD_ORDER, err.fields)
+      } else {
+        duplicate.focusBox() // the warning and the typing stay (research.md §12 (c))
+      }
     }
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault()
+    save(false)
   }
 
   return (
@@ -213,6 +258,11 @@ function ContactForm({ id, fromAccountId }) {
             </select>
             <FieldError message={fields.owner_id} />
           </div>
+        )}
+
+        {!isEdit && duplicate.warning && (
+          <DuplicateWarning kind="contact" warning={duplicate.warning} boxRef={duplicate.boxRef}
+            onSaveAnyway={() => save(true)} disabled={saving} />
         )}
 
         <div className="form-actions">

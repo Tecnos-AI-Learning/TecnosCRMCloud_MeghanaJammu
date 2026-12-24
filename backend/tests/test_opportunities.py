@@ -692,3 +692,59 @@ def test_other_integrity_errors_are_raised_unchanged(code, constraint):
     with pytest.raises(IntegrityError):
         opportunity_service._commit(session, account_id_sent=True)
     assert session.rolled_back
+
+
+@pytest.mark.parametrize("failing_step", ["flush", "commit"])
+@pytest.mark.parametrize(
+    ("code", "constraint", "ours"),
+    [(1452, ACCOUNT_FK_NAME, True), (1452, "fk_other_account_id_accounts", False)],
+)
+def test_create_answers_an_error_from_the_flush_as_one_from_the_commit(
+    monkeypatch, failing_step, code, constraint, ours
+):
+    """004 research.md §4, correction B: after the create split the INSERT runs at the
+    flush inside add_opportunity. An IntegrityError there is answered exactly as one from
+    the commit: 422 account_id when it is ours (1452 naming ACCOUNT_FK_NAME), otherwise
+    raised unchanged."""
+    from types import SimpleNamespace
+
+    from app.schemas.opportunity import OpportunityCreate
+
+    error = _integrity_error(code, constraint)
+
+    class FakeSession:
+        rolled_back = False
+
+        def add(self, row):
+            pass
+
+        def flush(self):
+            if failing_step == "flush":
+                raise error
+
+        def commit(self):
+            if failing_step == "commit":
+                raise error
+
+        def rollback(self):
+            self.rolled_back = True
+
+    monkeypatch.setattr(
+        opportunity_service, "_check_account", lambda db_, user, account_id: None
+    )
+    session = FakeSession()
+    user = SimpleNamespace(id=1, is_active=True)
+    data = OpportunityCreate(
+        name="Kobe Steel renewal", account_id=7, expected_close_date="2027-01-20"
+    )
+
+    if ours:
+        with pytest.raises(AppError) as exc:
+            opportunity_service.create_opportunity(session, user, data)
+        assert exc.value.status == 422
+        assert exc.value.fields == {"account_id": ACCOUNT_MESSAGE}
+    else:
+        with pytest.raises(IntegrityError) as exc:
+            opportunity_service.create_opportunity(session, user, data)
+        assert exc.value is error
+    assert session.rolled_back

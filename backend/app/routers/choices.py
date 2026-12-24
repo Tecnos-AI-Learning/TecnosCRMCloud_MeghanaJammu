@@ -1,9 +1,11 @@
 """Small lists for the drop-downs (contracts/api.md endpoints 20, 21, 22; research.md §2-§4;
-003 endpoints 33 and 34).
+003 endpoints 33 and 34; 004 endpoint 45).
 
 Every route needs a login (router-level get_current_user). Every list of records goes
 through permissions.visible_records before it is sorted. The fixed lists (industries,
-stages, lost reasons) are not records: login only, no permission function.
+stages, lost reasons, the Lead lists) are not records: login only, no permission function.
+The Lead lists come from app.models.lead under LEAD_* names, so they never replace the
+Opportunity's STAGES here.
 """
 
 from fastapi import APIRouter, Depends
@@ -14,9 +16,18 @@ from app import permissions
 from app.database import get_db
 from app.deps import get_current_user
 from app.models.account import INDUSTRIES, Account
+from app.models.lead import NOT_A_FIT_REASONS
+from app.models.lead import SOURCES as LEAD_SOURCES
+from app.models.lead import STAGES as LEAD_STAGES
 from app.models.opportunity import LOST_REASONS, STAGES
 from app.models.user import User
-from app.schemas.choices import AccountChoice, OwnerChoice, StageChoice
+from app.schemas.choices import (
+    AccountChoice,
+    LeadLists,
+    LeadStageChoice,
+    OwnerChoice,
+    StageChoice,
+)
 
 router = APIRouter(prefix="/choices", dependencies=[Depends(get_current_user)])
 
@@ -68,3 +79,14 @@ def stage_choices() -> list[StageChoice]:
 def lost_reason_choices() -> list[str]:
     """34: the six lost reasons in the spec's order (003 FR-017). Login only, like 22."""
     return list(LOST_REASONS)
+
+
+@router.get("/lead-lists", response_model=LeadLists)
+def lead_lists() -> LeadLists:
+    """45: the Lead stages (with open / closed), sources and Not a fit reasons, each in the
+    spec's order (004 FR-002, FR-008). Login only, no permission function, like 33."""
+    return LeadLists(
+        stages=[LeadStageChoice(name=stage.name, is_open=stage.is_open) for stage in LEAD_STAGES],
+        sources=list(LEAD_SOURCES),
+        not_a_fit_reasons=list(NOT_A_FIT_REASONS),
+    )
