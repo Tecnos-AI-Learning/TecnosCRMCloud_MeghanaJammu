@@ -6,8 +6,9 @@ functions permissions.can / require / visible_records to record the calls, to re
 action, or to hide records. This works because the app calls them through the module
 (`permissions.require(...)`).
 Phase 3 adds Contacts (15-18), phase 4 adds search and delete (14, 19). The last section
-checks, one endpoint per case, that none of the endpoints 10-34 (BUILT_ENDPOINTS; 003 added
-23-34 phase by phase, the last ones, 25 and 29, in its phase 4) is left out.
+checks, one endpoint per case, that none of the built endpoints (BUILT_ENDPOINTS: 10-34 and
+45; 003 added 23-34 phase by phase, the last ones, 25 and 29, in its phase 4; 004 phase 1
+added 45, and 004 phases 2-4 add 35-44) is left out.
 The Opportunity permission checks in detail are in test_opportunity_permissions.py.
 """
 
@@ -622,62 +623,63 @@ def test_account_delete_clears_hidden_contacts_too(
 
 
 # ===========================================================================
-# Every endpoint 10-34 asks the central permission check (SC-004, T046; 003 SC-006, T013,
-# T024, T045, T059)
+# Every built endpoint (10-34 and 45) asks the central permission check (SC-004, T046;
+# 003 SC-006, T013, T024, T045, T059; 004 T009)
 #
 # One case per endpoint; each case makes its own records and its own request, so it passes
 # when run alone. The detailed spy tests above check WHICH calls each endpoint makes; this
 # one makes sure none of the endpoints in BUILT_ENDPOINTS is left out.
 
-# number -> function(make_account, make_contact, make_opportunity) giving
-# (method, path, json body, status)
+# number -> function(make_account, make_contact, make_opportunity, make_lead) giving
+# (method, path, json body, status). make_lead (004 T009) is used by the Lead endpoints
+# 35-44, which 004 phases 2-4 add.
 ENDPOINT_REQUESTS = {
-    10: lambda a, c, o: ("GET", "/api/accounts", None, 200),
-    11: lambda a, c, o: ("POST", "/api/accounts", {"name": "Kobe"}, 201),
-    12: lambda a, c, o: ("GET", f"/api/accounts/{a().id}", None, 200),
-    13: lambda a, c, o: ("PATCH", f"/api/accounts/{a().id}", {"city": "Kobe"}, 200),
-    14: lambda a, c, o: ("DELETE", f"/api/accounts/{a().id}", None, 204),
-    15: lambda a, c, o: ("GET", "/api/contacts", None, 200),
-    16: lambda a, c, o: ("POST", "/api/contacts", {"last_name": "Tanaka"}, 201),
-    17: lambda a, c, o: ("GET", f"/api/contacts/{c().id}", None, 200),
-    18: lambda a, c, o: ("PATCH", f"/api/contacts/{c().id}", {"job_title": "Buyer"}, 200),
-    19: lambda a, c, o: ("DELETE", f"/api/contacts/{c().id}", None, 204),
-    20: lambda a, c, o: ("GET", "/api/choices/accounts", None, 200),
-    21: lambda a, c, o: ("GET", "/api/choices/owners", None, 200),
-    22: lambda a, c, o: ("GET", "/api/choices/industries", None, 200),
+    10: lambda a, c, o, ld: ("GET", "/api/accounts", None, 200),
+    11: lambda a, c, o, ld: ("POST", "/api/accounts", {"name": "Kobe"}, 201),
+    12: lambda a, c, o, ld: ("GET", f"/api/accounts/{a().id}", None, 200),
+    13: lambda a, c, o, ld: ("PATCH", f"/api/accounts/{a().id}", {"city": "Kobe"}, 200),
+    14: lambda a, c, o, ld: ("DELETE", f"/api/accounts/{a().id}", None, 204),
+    15: lambda a, c, o, ld: ("GET", "/api/contacts", None, 200),
+    16: lambda a, c, o, ld: ("POST", "/api/contacts", {"last_name": "Tanaka"}, 201),
+    17: lambda a, c, o, ld: ("GET", f"/api/contacts/{c().id}", None, 200),
+    18: lambda a, c, o, ld: ("PATCH", f"/api/contacts/{c().id}", {"job_title": "Buyer"}, 200),
+    19: lambda a, c, o, ld: ("DELETE", f"/api/contacts/{c().id}", None, 204),
+    20: lambda a, c, o, ld: ("GET", "/api/choices/accounts", None, 200),
+    21: lambda a, c, o, ld: ("GET", "/api/choices/owners", None, 200),
+    22: lambda a, c, o, ld: ("GET", "/api/choices/industries", None, 200),
     # 003 phase 2 (T024): Opportunities list, create, read, edit, delete.
-    23: lambda a, c, o: ("GET", "/api/opportunities", None, 200),
-    24: lambda a, c, o: (
+    23: lambda a, c, o, ld: ("GET", "/api/opportunities", None, 200),
+    24: lambda a, c, o, ld: (
         "POST",
         "/api/opportunities",
         {"name": "Kobe renewal", "account_id": a().id, "expected_close_date": "2027-01-20"},
         201,
     ),
-    26: lambda a, c, o: ("GET", f"/api/opportunities/{o().id}", None, 200),
-    27: lambda a, c, o: (
+    26: lambda a, c, o, ld: ("GET", f"/api/opportunities/{o().id}", None, 200),
+    27: lambda a, c, o, ld: (
         "PATCH",
         f"/api/opportunities/{o().id}",
         {"opened_stage": "New", "description": "Changed"},
         200,
     ),
-    28: lambda a, c, o: ("DELETE", f"/api/opportunities/{o().id}", None, 204),
+    28: lambda a, c, o, ld: ("DELETE", f"/api/opportunities/{o().id}", None, 204),
     # 003 phase 4 (T059): the board and move.
-    25: lambda a, c, o: ("GET", "/api/opportunities/board", None, 200),
-    29: lambda a, c, o: (
+    25: lambda a, c, o, ld: ("GET", "/api/opportunities/board", None, 200),
+    29: lambda a, c, o, ld: (
         "POST",
         f"/api/opportunities/{o().id}/move",
         {"stage": "Discovery"},
         200,
     ),
     # 003 phase 3 (T045): Won, Lost, reopen.
-    30: lambda a, c, o: ("POST", f"/api/opportunities/{o(amount=1000).id}/won", None, 200),
-    31: lambda a, c, o: (
+    30: lambda a, c, o, ld: ("POST", f"/api/opportunities/{o(amount=1000).id}/won", None, 200),
+    31: lambda a, c, o, ld: (
         "POST",
         f"/api/opportunities/{o().id}/lost",
         {"lost_reason": "Price"},
         200,
     ),
-    32: lambda a, c, o: (
+    32: lambda a, c, o, ld: (
         "POST",
         f"/api/opportunities/{o(stage='Won', amount=1000, closed_date=date(2026, 12, 1)).id}"
         "/reopen",
@@ -685,28 +687,31 @@ ENDPOINT_REQUESTS = {
         200,
     ),
     # 003 phase 1 (T013): the stage and lost reason lists.
-    33: lambda a, c, o: ("GET", "/api/choices/stages", None, 200),
-    34: lambda a, c, o: ("GET", "/api/choices/lost-reasons", None, 200),
+    33: lambda a, c, o, ld: ("GET", "/api/choices/stages", None, 200),
+    34: lambda a, c, o, ld: ("GET", "/api/choices/lost-reasons", None, 200),
+    # 004 phase 1 (T009): the Lead lists.
+    45: lambda a, c, o, ld: ("GET", "/api/choices/lead-lists", None, 200),
 }
 
-# contracts/api.md: endpoints 22, 33 and 34 need a login only, no permission function.
-LOGIN_ONLY_ENDPOINTS = {22, 33, 34}
+# contracts/api.md: endpoints 22, 33, 34 and 45 need a login only, no permission function.
+LOGIN_ONLY_ENDPOINTS = {22, 33, 34, 45}
 
-# Every endpoint 10-34 now exists (003 phase 4 added the last two, 25 and 29; T059), so the
-# test below checks that ENDPOINT_REQUESTS has a case for each of them.
-BUILT_ENDPOINTS = range(10, 35)
+# The endpoints that exist now: 10-34 (002 and 003) and 45 (004 phase 1). 004 phases 2-4 add
+# 35-44 here, phase by phase. The test below checks that ENDPOINT_REQUESTS has a case for
+# each of them, and for no other.
+BUILT_ENDPOINTS = [*range(10, 35), 45]
 
 
-def test_endpoint_list_covers_10_to_34():
+def test_endpoint_list_covers_10_to_34_and_45():
     assert sorted(ENDPOINT_REQUESTS) == sorted(BUILT_ENDPOINTS)
 
 
 @pytest.mark.parametrize("number", sorted(ENDPOINT_REQUESTS), ids=str)
 def test_every_endpoint_asks_the_permission_check(
-    client, headers, make_account, make_contact, make_opportunity, spy, number
+    client, headers, make_account, make_contact, make_opportunity, make_lead, spy, number
 ):
     method, path, body, status = ENDPOINT_REQUESTS[number](
-        make_account, make_contact, make_opportunity
+        make_account, make_contact, make_opportunity, make_lead
     )
     spy.clear()  # count only the calls made by the request itself
     response = client.request(method, path, json=body, headers=headers)

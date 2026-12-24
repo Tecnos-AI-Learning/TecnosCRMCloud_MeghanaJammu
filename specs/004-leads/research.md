@@ -390,7 +390,22 @@ Endpoint numbers are those of [contracts/api.md](./contracts/api.md).
   answers are ignored as above). **Focus**: "Try again" is removed while the Contact part loads,
   so before it is removed the focus moves to the Contact part's heading (`tabIndex={-1}`); it is
   not moved again when the answer comes (and stays there if the part fails again and shows
-  "Try again" anew). The focus is never left on a removed element.
+  "Try again" anew). The focus is never left on a removed element. *(2026-12-24, developer:
+  confirmed, analyze review.)*
+- *(2026-12-24, developer, analyze A12.)* **Focus after a message at the top of the Convert
+  page**: after a message at the top (403, 404, 409, lost connection, status 500 or above) the
+  focus goes to the page heading (`tabIndex={-1}`). Field errors still put the focus on the
+  first field with an error.
+- *(2026-12-24, developer, analyze A11, accepted.)* After `422 account_id` (the chosen Account
+  was deleted or became hidden), the Account list on the page may still show that Account; the
+  page is not reloaded. The user chooses another Account or "Create new".
+- *(2026-12-24, developer.)* **No Account chosen yet**: while no Account is chosen (a match
+  exists and nothing is chosen, or "Use existing" is chosen without an Account from the list),
+  the Contact part shows "Choose an Account first.", endpoint 43 is not called, and "Convert"
+  can be used. "Convert" then sends nothing and shows "Choose an Account." (nothing chosen) or
+  "Choose an Account from the list." ("Use existing" without an Account) next to the Account
+  choice, with the focus there. "Convert" is disabled only while the Contact part is loading,
+  after its loading failed, or while the conversion runs (spec FR-013).
 
 ## 13. Undo (User Story 8, phase 6)
 

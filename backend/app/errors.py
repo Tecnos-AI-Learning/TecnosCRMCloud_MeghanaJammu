@@ -4,6 +4,12 @@ Every error response has the shape
     {"error": {"code": "...", "message": "...", "fields": {...}}}
 where "fields" is present only for validation_error. Responses never contain technical
 details or the values that were sent (so a password can never be echoed back).
+
+004 adds one optional part, "matches", used only by 409 possible_duplicate
+(specs/004-leads/contracts/api.md "Errors", research.md §8):
+    {"error": {"code": "possible_duplicate", "message": "...", "matches": {...}}}
+It goes from AppError(..., matches=...) through the AppError handler, error_response and
+error_body, and appears only when it is given. Every other error body is unchanged.
 """
 
 import logging
@@ -55,6 +61,37 @@ ACCOUNT_HAS_OPPORTUNITIES = (
     "This Account has Opportunities. Delete them or move them to another Account first.",
 )
 
+# 004: Lead state refusals, the Convert safety net and the duplicate warning, all 409 without
+# "fields" (specs/004-leads/contracts/api.md "Errors"; FR-018, FR-019, FR-026).
+LEAD_CONVERTED = (
+    "lead_converted",
+    "This Lead has been converted and can no longer be changed.",
+)
+LEAD_ALREADY_CONVERTED = ("lead_already_converted", "This Lead has already been converted.")
+LEAD_NOT_A_FIT = (
+    "lead_not_a_fit",
+    "This Lead is already Not a fit. Reopen it to change its stage.",
+)
+LEAD_REOPENED_BY_SOMEONE_ELSE = (
+    "lead_reopened_by_someone_else",
+    "This Lead was reopened by someone else. Open it again to edit it.",
+)
+LEAD_ALREADY_NOT_A_FIT = ("lead_already_not_a_fit", "This Lead is already Not a fit.")
+LEAD_ALREADY_OPEN = ("lead_already_open", "This Lead is already open.")
+LEAD_REOPEN_BEFORE_CONVERT = (
+    "lead_reopen_before_convert",
+    "Reopen this Lead before converting it.",
+)
+CONVERT_TRY_AGAIN = (
+    "convert_try_again",
+    "Someone else changed these records at the same moment. Please try again.",
+)
+# possible_duplicate has one message per kind of record, and the only "matches" part.
+POSSIBLE_DUPLICATE_CODE = "possible_duplicate"
+POSSIBLE_DUPLICATE_ACCOUNT_MESSAGE = "This Account may already exist:"
+POSSIBLE_DUPLICATE_CONTACT_MESSAGE = "This Contact may already exist:"
+POSSIBLE_DUPLICATE_LEAD_MESSAGE = "This Lead may already exist:"
+
 FIELD_REQUIRED_MESSAGE = "This field is required."
 INVALID_EMAIL_MESSAGE = "Enter a valid email address."
 CURRENT_PASSWORD_INCORRECT_MESSAGE = "Current password is incorrect."
@@ -63,18 +100,34 @@ CURRENT_PASSWORD_INCORRECT_MESSAGE = "Current password is incorrect."
 class AppError(Exception):
     """An error the app raises on purpose; turned into the standard error JSON."""
 
-    def __init__(self, status: int, code: str, message: str, fields: dict[str, str] | None = None):
+    def __init__(
+        self,
+        status: int,
+        code: str,
+        message: str,
+        fields: dict[str, str] | None = None,
+        matches: dict | None = None,
+    ):
         super().__init__(message)
         self.status = status
         self.code = code
         self.message = message
         self.fields = fields
+        # 004: only for 409 possible_duplicate (research.md §8); None everywhere else.
+        self.matches = matches
 
 
-def error_body(code: str, message: str, fields: dict[str, str] | None = None) -> dict:
+def error_body(
+    code: str,
+    message: str,
+    fields: dict[str, str] | None = None,
+    matches: dict | None = None,
+) -> dict:
     error: dict = {"code": code, "message": message}
     if fields is not None:
         error["fields"] = fields
+    if matches is not None:
+        error["matches"] = matches
     return {"error": error}
 
 
@@ -84,8 +137,11 @@ def error_response(
     message: str,
     fields: dict[str, str] | None = None,
     headers: dict[str, str] | None = None,
+    matches: dict | None = None,
 ) -> JSONResponse:
-    return JSONResponse(status_code=status, content=error_body(code, message, fields), headers=headers)
+    return JSONResponse(
+        status_code=status, content=error_body(code, message, fields, matches), headers=headers
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -93,7 +149,7 @@ def error_response(
 
 
 async def _app_error_handler(request: Request, exc: AppError) -> JSONResponse:
-    return error_response(exc.status, exc.code, exc.message, exc.fields)
+    return error_response(exc.status, exc.code, exc.message, exc.fields, matches=exc.matches)
 
 
 # HTTP errors raised by FastAPI/Starlette themselves (e.g. an unknown path), mapped to our codes.

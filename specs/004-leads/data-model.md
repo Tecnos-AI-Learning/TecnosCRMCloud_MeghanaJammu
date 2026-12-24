@@ -101,6 +101,7 @@ the Lead was saved (`leads.company` 255 = an Account name; the person fields as 
 | `account_id` (44) | Choose an Account from the list. |
 | `contact_choice` (44) | Choose a Contact. |
 | `contact_id` (44) | Choose a Contact from the list. |
+| *(2026-12-24, developer, analyze A10)* `account_id` (44, `existing` without `account_id`) / `contact_id` (44, `existing` without `contact_id`, or with a new Account) | Choose an Account from the list. / Choose a Contact from the list. (an id sent with `new` is ignored) |
 | `opportunity.name`, `opportunity.expected_close_date`, `opportunity.amount` (44) | 003's Opportunity messages |
 | `owner_id` | Choose an active user as owner. |
 | — (44, `409 convert_try_again`, no `fields`) | Someone else changed these records at the same moment. Please try again. *(decided 2026-12-23)* |

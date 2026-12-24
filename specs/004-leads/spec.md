@@ -83,6 +83,16 @@ given by the developer on 2026-12-23.)
   match is missed; the Account choice and the Opportunity fields keep what was chosen and typed;
   after "Try again" the focus is never lost (User Story 2 scenario 19, FR-013, FR-023).
 
+### Session 2026-12-24
+
+- Decision (2026-12-24, developer): while no Account is chosen on the Convert page (a match
+  exists and nothing is chosen, or "Use existing" is chosen without an Account from the list),
+  the Contact part shows "Choose an Account first.", its Contacts are not loaded, and "Convert"
+  can be used. "Convert" then sends nothing and shows "Choose an Account." (nothing chosen) or
+  "Choose an Account from the list." ("Use existing" without an Account) next to the Account
+  choice, with the focus there. "Convert" is disabled only while the Contact part is loading,
+  after its loading failed, or while the conversion runs (FR-013).
+
 ## User Scenarios & Testing *(mandatory)*
 
 The users are the same sales staff and administrators as in 001 to 003. In this feature, every
@@ -298,11 +308,14 @@ on a Lead the other browser has just marked, reopened or converted.
    someone else changed the Lead's state, **Then** it is refused with the messages of FR-019 and
    nothing is saved: the Lead is never silently reopened, closed or converted by an old screen,
    and a converted Lead is never changed.
-7. **Given** an action on the Lead's page (Mark as Not a fit, Reopen, Convert button, Delete)
+7. **Given** an action on the Lead's page (Mark as Not a fit, Reopen, Delete)
    refused because someone else changed or deleted the Lead, **When** the refusal is shown,
    **Then** the message is shown at the top of the page and the page reloads to the current state
    (for a deleted Lead, the not-found page with a link to the Leads list); the message stays
    through the reload and goes away at the user's next action or page change.
+   *(2026-12-24, developer: "Convert button" removed from this list. "Convert" on the Lead's
+   page only opens the Convert page, and the Convert page shows the refusal, as in Edge Cases
+   and FR-019.)*
 8. **Given** an edit form or the Convert page whose save is refused because someone else changed
    the Lead's state, **When** the refusal is shown, **Then** the form keeps everything the user
    typed, shows the message and gives a link to the Lead's page (to the Leads list when the Lead
@@ -661,7 +674,13 @@ hidden, and one whose Opportunities section failed to load.
   connection or server error), the Contact part MUST show the message and a "Try again" button;
   "Convert" MUST stay disabled until the Contact part has loaded, so that no match is missed; the
   Account choice and the Opportunity fields MUST keep what was chosen and typed; after "Try
-  again" the focus MUST never be lost.
+  again" the focus MUST never be lost. *(2026-12-24, developer:)* while no Account is chosen (a
+  match exists and nothing is chosen, or "Use existing" without an Account from the list), the
+  Contact part MUST show "Choose an Account first." and MUST NOT load its Contacts, and
+  "Convert" MUST stay usable: it then sends nothing and shows "Choose an Account." (nothing
+  chosen) or "Choose an Account from the list." ("Use existing" without an Account) next to the
+  Account choice, with the focus there. "Convert" MUST be disabled only while the Contact part
+  is loading, after its loading failed, or while the conversion runs.
 - **FR-014**: Opportunity part: a box "Create an Opportunity", ticked when the page opens. When it
   is ticked, the conversion MUST create an Opportunity on the conversion's Account in stage New,
   with a name (prefilled with the Lead's company, editable), an expected close date (typed,

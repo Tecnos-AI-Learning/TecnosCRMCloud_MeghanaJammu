@@ -123,3 +123,37 @@ def test_lost_reasons_in_the_spec_order(client, make_user, auth_header):
         "Not a good fit",
         "Other",
     ]
+
+
+# ---------------------------------------------------------------------------
+# 004 endpoint 45 (T012)
+
+
+def test_lead_lists_in_the_spec_order(client, make_user, auth_header):
+    response = client.get("/api/choices/lead-lists", headers=auth_header(make_user()))
+    assert response.status_code == 200
+    assert response.json() == {
+        "stages": [
+            {"name": "New", "is_open": True},
+            {"name": "Contacted", "is_open": True},
+            {"name": "Qualified", "is_open": True},
+            {"name": "Converted", "is_open": False},
+            {"name": "Not a fit", "is_open": False},
+        ],
+        "sources": ["Website", "Referral", "Exhibition", "Phone call", "Email", "Other"],
+        "not_a_fit_reasons": [
+            "No need",
+            "No budget",
+            "No reply",
+            "Wrong contact",
+            "Duplicate",
+            "Other",
+        ],
+    }
+
+
+def test_lead_lists_leave_the_opportunity_stages_unchanged(client, make_user, auth_header):
+    headers = auth_header(make_user())
+    client.get("/api/choices/lead-lists", headers=headers)
+    names = [item["name"] for item in client.get("/api/choices/stages", headers=headers).json()]
+    assert names == ["New", "Discovery", "Proposal", "Negotiation", "Won", "Lost"]

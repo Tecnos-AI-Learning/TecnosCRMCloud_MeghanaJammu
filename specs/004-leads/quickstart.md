@@ -128,6 +128,12 @@ scrolls sideways, text is at least 14 px, phone fields 16 px, company style.
   the backend; choose "Try again" (also with the keyboard) → the Contact part loads for the
   Account chosen now, "Convert" works again, and the focus is never lost (it is on the Contact
   part's heading, not on the page's start).
+  *(Added 2026-12-24, developer:)* with a matching Account and nothing chosen, the Contact part
+  shows "Choose an Account first." and "Convert" can be used: Convert → "Choose an Account." next
+  to the Account choice, focus there, nothing sent. Choose "Use existing" without an Account from
+  the list → the same with "Choose an Account from the list.". A message at the top of the
+  Convert page (for example the server stopped while converting) puts the focus on the page
+  heading; a field error puts it on the first field with an error.
 - **M7 Two browsers** (1280 px is enough): convert the same Lead in both → the second gets "This
   Lead has already been converted." and nothing is created. Edit form open in A, Not a fit in B,
   save in A → message, typing kept, link to the Lead. Mark as Not a fit in A after B converted →

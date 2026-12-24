@@ -103,6 +103,12 @@ and `/convert/contacts` are below `/{lead_id}`, so no route order matters.
   ```
   `account_id` only with `existing`; `contact_choice` `existing` only with an existing Account.
   `opportunity: null` = box not ticked: no Opportunity, its fields not checked.
+  *(2026-12-24, developer, analyze A10:)* the combinations without a message so far:
+  `account_choice` `existing` without `account_id` → `422` field `account_id` "Choose an Account
+  from the list."; `contact_choice` `existing` without `contact_id`, or together with
+  `account_choice` `new`, → `422` field `contact_id` "Choose a Contact from the list.". An
+  `account_id` sent with `account_choice` `new`, or a `contact_id` sent with `contact_choice`
+  `new`, is ignored.
 
 **Convert data** (42):
 
