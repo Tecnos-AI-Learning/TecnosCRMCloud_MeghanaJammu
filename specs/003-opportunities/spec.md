@@ -561,8 +561,12 @@ where "Opportunities" leads.
 
 1. **Given** a logged-in standard user, **When** they look at the sidebar, **Then** it shows
    "Home", "Accounts", "Contacts", "Opportunities" and "My Password".
+   *Note (2026-12-23, 004): "Leads" now comes between "Home" and "Accounts"
+   (`specs/004-leads/spec.md` FR-034); the sidebar check is now 004 quickstart M1.*
 2. **Given** a logged-in administrator, **When** they look at the sidebar, **Then** it shows
    "Home", "Accounts", "Contacts", "Opportunities", "Users" and "My Password".
+   *Note (2026-12-23, 004): "Leads" now comes between "Home" and "Accounts"
+   (`specs/004-leads/spec.md` FR-034); the sidebar check is now 004 quickstart M1.*
 3. **Given** a logged-in user, **When** they choose "Opportunities", **Then** the board opens.
 4. **Given** a user on the board, the list, an Opportunity's page or its form, **When** they look
    at the sidebar, **Then** "Opportunities" is marked as the current section.

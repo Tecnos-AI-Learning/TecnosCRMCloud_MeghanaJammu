@@ -944,6 +944,8 @@ hidden, and one whose Opportunities section failed to load.
   only at the start of the undo phase. *(Added 2026-12-23, analyze:)* "Leads" in the sidebar also
   changes 003 User Story 8 scenarios 1 and 2 and 003 quickstart M1 (today's sidebar check); their
   dated notes are written with the sidebar entry in build phase 2 (tasks.md T028).
+  *(2026-12-24, developer:)* the 003 sidebar list is in User Story **7** scenarios 1 and 2, not
+  8; the notes are written there.
 - Dependencies: 001 Foundation (login, users, layout, central permission check, error format),
   002 Accounts and Contacts (field rules, owner rules, Account and Contact create forms), 003
   Opportunities (Opportunity field rules, locked fresh read, page focus and message rules, phone

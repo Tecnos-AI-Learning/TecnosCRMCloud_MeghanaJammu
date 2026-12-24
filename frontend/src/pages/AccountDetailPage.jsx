@@ -3,8 +3,13 @@
 // Contacts section and (003 US5, FR-027) its Opportunities section. "Delete" asks first,
 // saying how many Contacts (of those the user may see, research.md §5) will be kept without
 // an Account.
+// A failed Delete (004 US4-3, FR-025, research.md §11): 404 (deleted by someone else) shows
+// the not-found page with the link to the Accounts list; every other failure (refused, e.g.
+// 409 account_has_opportunities or 403; lost connection; server error) shows the message at
+// the top of the page, above the name (role="alert"), and puts the focus on the page heading.
+// The message goes away when Delete is chosen again or another page opens.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api.js'
 import RecordNotFound from '../components/RecordNotFound.jsx'
@@ -44,18 +49,25 @@ function AccountDetail({ id }) {
   const [contactsDone, setContactsDone] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState(null)
+  const headingRef = useRef(null)
 
   async function handleDelete() {
+    setDeleteError(null) // a new action clears the last message
     if (!window.confirm(deleteQuestion(account.name, contactCount))) return // US5-2
     setDeleting(true)
-    setDeleteError(null)
     try {
       await api.del(`/accounts/${account.id}`)
       navigate('/accounts')
     } catch (err) {
-      // e.g. 403 from the central permission check, or 404 if already deleted.
+      if (err.status === 404) {
+        setNotFound(true) // deleted by someone else in the meantime (004 FR-025)
+        return
+      }
+      // e.g. 409 account_has_opportunities, 403 from the central permission check, a lost
+      // connection or a server error: the message at the top, the focus on the heading.
       setDeleteError(err.message)
       setDeleting(false)
+      headingRef.current?.focus()
     }
   }
 
@@ -94,8 +106,17 @@ function AccountDetail({ id }) {
       <p>
         <Link to="/accounts">← Back to Accounts</Link>
       </p>
+
+      {deleteError && (
+        <div className="alert alert-error top-message" role="alert">
+          {deleteError}
+        </div>
+      )}
+
       <div className="page-header">
-        <h1>{account.name}</h1>
+        <h1 ref={headingRef} tabIndex={-1}>
+          {account.name}
+        </h1>
         <div className="header-actions">
           <Link to={`/accounts/${account.id}/edit`} className="btn btn-primary">
             Edit
@@ -112,8 +133,6 @@ function AccountDetail({ id }) {
           </button>
         </div>
       </div>
-
-      {deleteError && <p className="alert alert-error">{deleteError}</p>}
 
       <div className="card">
         <dl className="detail-grid">

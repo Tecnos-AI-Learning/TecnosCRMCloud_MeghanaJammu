@@ -1,0 +1,258 @@
+// A Lead's page (/leads/:id; 004 US1-9, US2-13, US2-14, US3-7, US4-1, US4-3, US4-4, FR-004,
+// FR-019..FR-022, FR-024, FR-025, FR-035; research.md §10, §11). Phase 2 (T026).
+// - Every field, the stage, the owner's full name, when it was created and last changed (JST).
+//   A Not a fit Lead also shows its reason and note. A converted Lead also shows who converted
+//   it and when (JST), and its three links: "—" (null: never created or deleted later), "Not
+//   available" (the user may not see it; no name, no link) or the record's name as a link.
+// - Actions: an open or Not a fit Lead offers Edit and Delete ("Delete <name>?"); a converted
+//   Lead offers none (FR-021). Mark as Not a fit, Reopen and Convert come in phases 3 and 4.
+// - Focus and message rules of OpportunityDetailPage.jsx (FR-035): the message area at the top
+//   (role="alert", above the name) shows a refused or failed action; it stays through the new
+//   fetch and is cleared when the next action starts (Edit, Delete) or another page opens.
+//   While an action runs (and while the Lead is fetched again) the buttons cannot be used.
+// - A failed Delete (US3-7, US4-3, FR-025), as handleFailure of OpportunityDetailPage.jsx:
+//   - 404 (deleted by someone else): only the not-found page with a link to the Leads list;
+//   - 403 or 409 (refused; e.g. converted by someone else): the message at the top, the Lead is
+//     fetched again while the old page stays visible, the message stays, the focus goes to the
+//     page heading; if that fetch fails the old page stays and its message is added (a 404 of
+//     that fetch shows the not-found page);
+//   - a lost connection or a status of 500 or above: the message at the top, the focus on the
+//     page heading, no new fetch.
+
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { api } from '../api.js'
+import RecordNotFound from '../components/RecordNotFound.jsx'
+import { contactFullName } from '../contactName.js'
+import { formatDateTime } from '../dates.js'
+
+// A record id is a positive whole number: /leads/abc is not a Lead.
+const ID_PATTERN = /^[1-9][0-9]*$/
+
+// A refusal after which the Lead is fetched again (someone else may have changed it).
+const REFUSALS_THAT_RELOAD = new Set([403, 409])
+
+function NotFound() {
+  return <RecordNotFound backTo="/leads" backLabel="Leads" />
+}
+
+export default function LeadDetailPage() {
+  const { id } = useParams()
+  if (!ID_PATTERN.test(id)) return <NotFound />
+  // key: a different id gives a fresh page.
+  return <LeadDetail key={id} id={id} />
+}
+
+function LeadDetail({ id }) {
+  const navigate = useNavigate()
+  const [lead, setLead] = useState(null)
+  const [loadError, setLoadError] = useState(null)
+  const [notFound, setNotFound] = useState(false)
+  const [messages, setMessages] = useState([]) // the top message area
+  const [busy, setBusy] = useState(false)
+  const mounted = useRef(true)
+  const headingRef = useRef(null)
+
+  useEffect(() => {
+    mounted.current = true
+    let cancelled = false
+    api
+      .get(`/leads/${id}`)
+      .then((l) => {
+        if (!cancelled) setLead(l)
+      })
+      .catch((err) => {
+        if (cancelled) return
+        if (err.status === 404) setNotFound(true)
+        else setLoadError(err.message)
+      })
+    return () => {
+      cancelled = true
+      mounted.current = false
+    }
+  }, [id])
+
+  function focusHeading() {
+    headingRef.current?.focus()
+  }
+
+  // A new action on the page clears the last message.
+  function startAction() {
+    setMessages([])
+  }
+
+  // After an action failed. The page stays busy until the end, so nothing can be started on
+  // an old state (as OpportunityDetailPage.jsx).
+  async function handleFailure(err) {
+    if (err.status === 404) {
+      setNotFound(true) // deleted by someone else: only the not-found page (US4-3, US4-4)
+      return
+    }
+    setMessages([err.message])
+    if (REFUSALS_THAT_RELOAD.has(err.status)) {
+      // The old page stays visible while the Lead is fetched again (US3-7).
+      try {
+        const fresh = await api.get(`/leads/${id}`)
+        if (mounted.current) setLead(fresh)
+      } catch (fetchErr) {
+        if (!mounted.current) return
+        if (fetchErr.status === 404) {
+          setNotFound(true)
+          return
+        }
+        // The old page and the refusal message stay; the fetch's message is added.
+        setMessages((current) => [...current, fetchErr.message])
+      }
+      if (!mounted.current) return
+      setBusy(false)
+      focusHeading()
+      return
+    }
+    // A lost connection, a status of 500 or above, or anything else: nothing was refused,
+    // so nothing new to fetch.
+    setBusy(false)
+    focusHeading()
+  }
+
+  async function handleDelete() {
+    startAction()
+    if (!window.confirm(`Delete ${contactFullName(lead)}?`)) return // FR-024; Cancel: nothing
+    setBusy(true)
+    try {
+      await api.del(`/leads/${lead.id}`)
+      navigate('/leads')
+    } catch (err) {
+      await handleFailure(err)
+    }
+  }
+
+  if (notFound) return <NotFound />
+
+  if (!lead) {
+    return (
+      <section>
+        <p>
+          <Link to="/leads">← Back to Leads</Link>
+        </p>
+        {loadError ? (
+          <p className="alert alert-error">{loadError}</p>
+        ) : (
+          <p className="muted">Loading…</p>
+        )}
+      </section>
+    )
+  }
+
+  const isConverted = lead.stage === 'Converted'
+  const isNotAFit = lead.stage === 'Not a fit'
+  return (
+    <section>
+      <p>
+        <Link to="/leads">← Back to Leads</Link>
+      </p>
+
+      {messages.length > 0 && (
+        <div className="alert alert-error top-message" role="alert">
+          {messages.map((text, i) => (
+            <p key={i} className="alert-line">
+              {text}
+            </p>
+          ))}
+        </div>
+      )}
+
+      <div className="page-header">
+        <h1 ref={headingRef} tabIndex={-1}>
+          {contactFullName(lead)}
+        </h1>
+        {/* A converted Lead is read-only: no action at all (FR-021). */}
+        {!isConverted && (
+          <div className="header-actions">
+            <Link
+              to={`/leads/${lead.id}/edit`}
+              className="btn btn-primary"
+              aria-disabled={busy || undefined}
+              onClick={(event) => {
+                if (busy) event.preventDefault()
+                else startAction()
+              }}
+            >
+              Edit
+            </Link>
+            <button type="button" className="btn btn-danger" onClick={handleDelete}
+              disabled={busy}>
+              Delete
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="card">
+        <dl className="detail-grid">
+          <Detail label="Company" value={lead.company} />
+          <Detail label="Job title" value={lead.job_title} />
+          <Detail
+            label="Email"
+            value={lead.email && <a href={`mailto:${lead.email}`}>{lead.email}</a>}
+          />
+          <Detail label="Phone" value={lead.phone} />
+          <Detail label="Stage" value={lead.stage} />
+          {isNotAFit && (
+            <>
+              <Detail label="Reason" value={lead.not_a_fit_reason} />
+              <Detail
+                label="Note"
+                value={lead.not_a_fit_note && (
+                  <span className="pre-wrap">{lead.not_a_fit_note}</span>
+                )}
+              />
+            </>
+          )}
+          <Detail label="Source" value={lead.source} />
+          <Detail
+            label="Description"
+            value={lead.description && <span className="pre-wrap">{lead.description}</span>}
+          />
+          <Detail label="Owner" value={lead.owner.full_name} />
+          <Detail label="Created" value={formatDateTime(lead.created_at)} />
+          <Detail label="Last changed" value={formatDateTime(lead.updated_at)} />
+          {isConverted && (
+            <>
+              <Detail label="Converted by" value={lead.converted_by?.full_name} />
+              <Detail label="Converted" value={formatDateTime(lead.converted_at)} />
+              <Detail
+                label="Account"
+                value={<LinkedRecord link={lead.converted_account} path="/accounts" />}
+              />
+              <Detail
+                label="Contact"
+                value={<LinkedRecord link={lead.converted_contact} path="/contacts" />}
+              />
+              <Detail
+                label="Opportunity"
+                value={<LinkedRecord link={lead.converted_opportunity} path="/opportunities" />}
+              />
+            </>
+          )}
+        </dl>
+      </div>
+    </section>
+  )
+}
+
+// One link of a converted Lead (FR-022): null -> "—", { available: false } -> "Not available"
+// (no name, no link), else the record's name as a link.
+function LinkedRecord({ link, path }) {
+  if (!link) return <span className="muted">—</span>
+  if (!link.available) return <span className="muted">Not available</span>
+  return <Link to={`${path}/${link.id}`}>{link.name}</Link>
+}
+
+function Detail({ label, value }) {
+  return (
+    <>
+      <dt>{label}</dt>
+      <dd>{value || <span className="muted">—</span>}</dd>
+    </>
+  )
+}

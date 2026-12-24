@@ -6,9 +6,9 @@ functions permissions.can / require / visible_records to record the calls, to re
 action, or to hide records. This works because the app calls them through the module
 (`permissions.require(...)`).
 Phase 3 adds Contacts (15-18), phase 4 adds search and delete (14, 19). The last section
-checks, one endpoint per case, that none of the built endpoints (BUILT_ENDPOINTS: 10-34 and
+checks, one endpoint per case, that none of the built endpoints (BUILT_ENDPOINTS: 10-39 and
 45; 003 added 23-34 phase by phase, the last ones, 25 and 29, in its phase 4; 004 phase 1
-added 45, and 004 phases 2-4 add 35-44) is left out.
+added 45, 004 phase 2 added 35-39, and 004 phases 3 and 4 add 40-44) is left out.
 The Opportunity permission checks in detail are in test_opportunity_permissions.py.
 """
 
@@ -623,8 +623,8 @@ def test_account_delete_clears_hidden_contacts_too(
 
 
 # ===========================================================================
-# Every built endpoint (10-34 and 45) asks the central permission check (SC-004, T046;
-# 003 SC-006, T013, T024, T045, T059; 004 T009)
+# Every built endpoint (10-39 and 45) asks the central permission check (SC-004, T046;
+# 003 SC-006, T013, T024, T045, T059; 004 T009, T018)
 #
 # One case per endpoint; each case makes its own records and its own request, so it passes
 # when run alone. The detailed spy tests above check WHICH calls each endpoint makes; this
@@ -632,7 +632,7 @@ def test_account_delete_clears_hidden_contacts_too(
 
 # number -> function(make_account, make_contact, make_opportunity, make_lead) giving
 # (method, path, json body, status). make_lead (004 T009) is used by the Lead endpoints
-# 35-44, which 004 phases 2-4 add.
+# 35-44: phase 2 added 35-39; phases 3 and 4 add 40-44.
 ENDPOINT_REQUESTS = {
     10: lambda a, c, o, ld: ("GET", "/api/accounts", None, 200),
     11: lambda a, c, o, ld: ("POST", "/api/accounts", {"name": "Kobe"}, 201),
@@ -691,18 +691,34 @@ ENDPOINT_REQUESTS = {
     34: lambda a, c, o, ld: ("GET", "/api/choices/lost-reasons", None, 200),
     # 004 phase 1 (T009): the Lead lists.
     45: lambda a, c, o, ld: ("GET", "/api/choices/lead-lists", None, 200),
+    # 004 phase 2 (T018): Leads list, create, read, edit, delete.
+    35: lambda a, c, o, ld: ("GET", "/api/leads", None, 200),
+    36: lambda a, c, o, ld: (
+        "POST",
+        "/api/leads",
+        {"last_name": "Tanaka", "company": "Kobe Steel Works", "email": "aiko@example.com"},
+        201,
+    ),
+    37: lambda a, c, o, ld: ("GET", f"/api/leads/{ld().id}", None, 200),
+    38: lambda a, c, o, ld: (
+        "PATCH",
+        f"/api/leads/{ld().id}",
+        {"opened_stage": "New", "job_title": "Buyer"},
+        200,
+    ),
+    39: lambda a, c, o, ld: ("DELETE", f"/api/leads/{ld().id}", None, 204),
 }
 
 # contracts/api.md: endpoints 22, 33, 34 and 45 need a login only, no permission function.
 LOGIN_ONLY_ENDPOINTS = {22, 33, 34, 45}
 
-# The endpoints that exist now: 10-34 (002 and 003) and 45 (004 phase 1). 004 phases 2-4 add
-# 35-44 here, phase by phase. The test below checks that ENDPOINT_REQUESTS has a case for
-# each of them, and for no other.
-BUILT_ENDPOINTS = [*range(10, 35), 45]
+# The endpoints that exist now: 10-34 (002 and 003), 45 (004 phase 1) and 35-39 (004 phase
+# 2). 004 phases 3 and 4 add 40-44 here, phase by phase. The test below checks that
+# ENDPOINT_REQUESTS has a case for each of them, and for no other.
+BUILT_ENDPOINTS = [*range(10, 40), 45]
 
 
-def test_endpoint_list_covers_10_to_34_and_45():
+def test_endpoint_list_covers_10_to_39_and_45():
     assert sorted(ENDPOINT_REQUESTS) == sorted(BUILT_ENDPOINTS)
 
 

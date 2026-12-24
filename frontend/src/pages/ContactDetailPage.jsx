@@ -2,11 +2,16 @@
 // page), the owner's full name and when it was created and last changed, in Japan time.
 // When opened from an Account's Contacts section, the router state { fromAccountId } makes
 // the back link, and the page shown after "Delete", that Account's page.
+// A failed Delete (004 US4-3, FR-025, research.md §11): 404 (deleted by someone else) shows
+// the not-found page with the link to the Contacts list; every other failure (refused, lost
+// connection, server error) shows the message at the top of the page, above the name
+// (role="alert"), and puts the focus on the page heading. The message goes away when Delete is
+// chosen again or another page opens.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api.js'
-import RecordNotFound, { NOT_FOUND_MESSAGE } from '../components/RecordNotFound.jsx'
+import RecordNotFound from '../components/RecordNotFound.jsx'
 import { contactFullName } from '../contactName.js'
 import { formatDateTime } from '../dates.js'
 
@@ -33,20 +38,26 @@ function ContactDetail({ id }) {
   const [notFound, setNotFound] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState(null)
+  const headingRef = useRef(null)
 
   async function handleDelete() {
+    setDeleteError(null) // a new action clears the last message
     if (!window.confirm(`Delete ${contactFullName(contact)}? This cannot be undone.`)) return // US5-2
     setDeleting(true)
-    setDeleteError(null)
     try {
       await api.del(`/contacts/${contact.id}`)
       // Back to the Account's page when opened from its Contacts section (US5-1).
       navigate(fromAccountId ? `/accounts/${fromAccountId}` : '/contacts')
     } catch (err) {
-      // 404: deleted by someone else in the meantime (US5-5); 403: refused by the
-      // central permission check.
-      setDeleteError(err.status === 404 ? NOT_FOUND_MESSAGE : err.message)
+      if (err.status === 404) {
+        setNotFound(true) // deleted by someone else in the meantime (US5-5, 004 FR-025)
+        return
+      }
+      // e.g. 403 from the central permission check, a lost connection or a server error:
+      // the message at the top, the focus on the heading.
+      setDeleteError(err.message)
       setDeleting(false)
+      headingRef.current?.focus()
     }
   }
 
@@ -85,8 +96,17 @@ function ContactDetail({ id }) {
       <p>
         <Link to={back.to}>{back.label}</Link>
       </p>
+
+      {deleteError && (
+        <div className="alert alert-error top-message" role="alert">
+          {deleteError}
+        </div>
+      )}
+
       <div className="page-header">
-        <h1>{contactFullName(contact)}</h1>
+        <h1 ref={headingRef} tabIndex={-1}>
+          {contactFullName(contact)}
+        </h1>
         <div className="header-actions">
           <Link to={`/contacts/${contact.id}/edit`} className="btn btn-primary">
             Edit
@@ -101,8 +121,6 @@ function ContactDetail({ id }) {
           </button>
         </div>
       </div>
-
-      {deleteError && <p className="alert alert-error">{deleteError}</p>}
 
       <div className="card">
         <dl className="detail-grid">

@@ -4,6 +4,9 @@
 
 const nav = [
   { label: 'Home', path: '/', adminOnly: false },
+  // 004 (FR-034): between Home and Accounts, at the start of the sales cycle; marked as current
+  // on every /leads/... page (the list, a Lead's page, its form).
+  { label: 'Leads', path: '/leads', adminOnly: false },
   // 002: marked as current on every /accounts/... and /contacts/... page (Sidebar: only
   // Home uses `end`).
   { label: 'Accounts', path: '/accounts', adminOnly: false },

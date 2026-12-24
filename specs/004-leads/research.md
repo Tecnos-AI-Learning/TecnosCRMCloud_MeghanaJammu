@@ -77,6 +77,12 @@ Endpoint numbers are those of [contracts/api.md](./contracts/api.md).
 
   Delete checks only "converted or not" (spec Edge Cases). `opened_stage` must be one of the five
   stages ("Choose a stage from the list.", API only).
+  *(2026-12-24, developer:)* for an edit, `opened_stage` is compared with the Lead now in this
+  order: (1) the Lead now Converted → `lead_converted`; (2) the Lead now Not a fit and
+  `opened_stage` is anything except "Not a fit", or `stage` was sent → `lead_not_a_fit`; (3) the
+  Lead now open and `opened_stage` is not an open stage → `lead_reopened_by_someone_else`. This
+  also covers `opened_stage` "Converted" (API only): on a Not a fit Lead it gives
+  `lead_not_a_fit`, on an open Lead `lead_reopened_by_someone_else`.
 - **Tests**: the older-snapshot test of 003 research §9 (same setup and the same cleanup: first
   session rolled back and closed, the `client` fixture's `get_db` override put back, also when
   the test fails) for edit, Not a fit, Reopen, Convert and Delete. Without `FOR UPDATE` or
@@ -250,7 +256,9 @@ Endpoint numbers are those of [contracts/api.md](./contracts/api.md).
   `match_key(text) -> str`: NFKC (full-width → half-width), `casefold()` (upper / lower case),
   every run of white space → one space, trimmed. Two values match when their keys are equal and
   not empty. It is used by the three create forms, the Convert page and the hidden-Account
-  function (§9), so there is exactly one comparison. Not in `services/`, because
+  function (§9), so there is exactly one comparison. *(2026-12-24, developer:)* `matching.py`
+  also has `same(a, b)` (the keys are equal and not empty), so the rule "empty never matches" is
+  written once. Not in `services/`, because
   `permissions.py` imports it and services import `permissions`.
 - **Not the database collation**: `utf8mb4_0900_ai_ci` also ignores accents and treats some kana
   as equal (ハ, バ and パ; は and ハ), which the spec does not allow, and it does not merge repeated
@@ -361,6 +369,9 @@ Endpoint numbers are those of [contracts/api.md](./contracts/api.md).
 - **FR-025 (phase 2)**: the Account and Contact pages get the Opportunity page's delete handling:
   404 → the not-found page; anything else → the message at the top and the focus on the page
   heading (`tabIndex={-1}` heading ref).
+- *(2026-12-24, developer.)* **Not a fit edit form before phase 3**: until phase 3 (T039), the
+  edit form of a Not a fit Lead shows the stage as text and has no reason or note fields (it
+  edits the other fields and the owner only). Phase 3 adds the reason and note.
 
 ## 12. Focus and late answers
 
