@@ -1065,6 +1065,9 @@ menu on a phone, and "Move to" by touch.
   menu button's accessible name and tooltip (it shows an icon). On a phone the header is one row
   (menu icon, app name, Log out icon); the user's full name is at the top of the opened phone
   menu instead of in the header.*
+  *Note (2026-12-24, 009): the lists of My Day, the Activities section and the "Quiet deals" panel are
+  plain lists, not tables. On a phone each entry is one block in one column, without table labels
+  (`specs/009-activities/research.md` §9). All other rules above apply to them.*
 
 ### Key Entities
 

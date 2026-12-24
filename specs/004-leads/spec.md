@@ -73,6 +73,9 @@ given by the developer on 2026-12-23.)
   moment. Please try again." The Convert page shows it at the top and keeps everything chosen and
   typed. There is no automatic retry. Every other server failure stays "Something went wrong,
   please try again.", and other actions keep their behaviour (FR-018, Edge Cases).
+  *Note (2026-12-24, 009): from 009 on, deleting an Account or an Opportunity also gives this message
+  after a deadlock or a lock wait timeout, because its Activities are deleted with it
+  (`specs/009-activities/spec.md` FR-040). Convert does not change.*
 - Correction (2026-12-23, developer, `/speckit-analyze` review): opening the Convert page without
   the right to edit the Lead shows "You do not have permission to do this." with a link to the
   Lead's page, and no form (User Story 2 scenario 18, FR-023).

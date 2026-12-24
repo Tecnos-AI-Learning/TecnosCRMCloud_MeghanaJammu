@@ -717,6 +717,9 @@ tablet and a PC width; refresh and log in again; check a phone width.
   come directly after the record's own details, on the Account's page above Contacts and
   Opportunities. The focus MUST go to the text field. After saving, the Activity MUST be shown in the
   section at its right place (FR-046).
+  *Note (2026-12-24, developer, plan review Q3): when the Activity was saved but the section cannot be
+  loaded again afterwards, the form closes and the section says "The Activity was saved, but the list
+  could not be loaded. Please open this page again."*
 - **FR-009**: The section MUST show the Activities by Activity date, newest first, then by the time
   they were logged, newest first, each with type, date, text, "Logged by" and, when given, next
   action, due date and whether it is done. It MUST load by itself: while it loads or after it failed,
@@ -730,6 +733,12 @@ tablet and a PC width; refresh and log in again; check a phone width.
   the record was deleted in the meantime, "The requested item was not found." MUST be shown with a
   link to the Accounts list or the board. A reload of the rest of the page MUST NOT empty an open
   form.
+  *Note (2026-12-24, developer, analyze review Q1): when a save fails and no field is wrong (403, 404,
+  409, lost connection, 500 or above), the message is shown inside the form, directly above "Save" and
+  "Cancel", and is announced to screen readers; for a deleted record the link is part of the message. The
+  focus goes back to "Save" when it can be used again. With field errors the focus goes to the first wrong
+  field, as before (User Story 5 scenario 4). While the section is disabled (FR-013), the focus is not
+  moved. The same is true for the edit form (FR-015).*
 
 **Deleting the record**
 
@@ -853,6 +862,11 @@ tablet and a PC width; refresh and log in again; check a phone width.
   the Activity as it is at the moment of saving (locked, fresh read, as in 003 and 004). Logging on a
   record deleted at the same moment MUST be answered with "The requested item was not found.", never
   with a server error.
+  *Note (2026-12-24, developer, plan review Q2): when the database stops a request because another one
+  changed the same records at the same moment (a deadlock or a lock wait timeout), nothing is saved and
+  the message is "Someone else changed these records at the same moment. Please try again." This is so
+  for logging, editing, deleting, Done and Not done, and also for deleting an Account or an Opportunity,
+  because their Activities are deleted with them.*
 - **FR-041**: Every page and request of this feature MUST require a logged-in active user, with the
   refusals of 001.
 - **FR-042**: Automated tests MUST cover refused and hidden records for every Activity action, both
@@ -982,7 +996,8 @@ tablet and a PC width; refresh and log in again; check a phone width.
 - Changes to earlier features, with dated notes written now: 001 FR-019 (Home); 002 User Story 5, FR-004
   and the "activity history" line of its Assumptions; 003 User Story 4, FR-004 and FR-015, and User
   Story 9, scenario 1 (the panel over a part of the page); 004 User Story 8, scenario 1 (the question's
-  text).
+  text). *(Added 2026-12-24, analyze:)* 003 FR-038 (plain lists on a phone) and 004 Clarifications (the
+  message after a deadlock).
 - Dependencies: 001 Foundation (login, users, layout, central permission check, error format), 002
   Accounts and Contacts (Account's page), 003 Opportunities (overdue rule, "today" in Japan, locked
   fresh read, hidden menu, phone and tablet rules), 004 Leads (delete with 5-second undo) and the
