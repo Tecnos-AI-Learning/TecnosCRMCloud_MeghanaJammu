@@ -831,7 +831,9 @@ hidden, and one whose Opportunities section failed to load.
   question is confirmed, the page MUST show "Deleting <name>… Undo" for 5 seconds and only then
   send the delete. "Undo" MUST stop it, and nothing is deleted. Leaving the page during the wait
   (another page, refresh, closing the tab, logging out) MUST mean nothing is deleted. There is no
-  recycle bin and nothing about the wait is stored.
+  recycle bin and nothing about the wait is stored. *(2026-12-24, developer, T076, security
+  review S2:)* a login that changed during the wait (logging out, or another login in a second
+  tab) MUST also mean nothing is deleted.
 - **FR-038**: During the wait the focus MUST be on "Undo" and the page's other action buttons MUST
   be disabled; after "Undo" the focus MUST go back to "Delete".
 - **FR-039**: On an Account's page that shows at least one Opportunity, "Delete" MUST give the

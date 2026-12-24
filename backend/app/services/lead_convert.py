@@ -14,7 +14,8 @@ without it (correction E).
 44 (research.md §4, §5): ONE transaction and ONE commit at the end.
 - Order of checks: the simple field rules of the body (422, LeadConvert, before this code
   runs), the Lead (404), edit on the Lead (403), create for each new kind (403), the state
-  (409), the chosen Account and Contact (422, both reported together), then the writes. All
+  (409), the chosen Account and Contact (422, both reported together; a chosen Contact is always
+  refused when the Account is not found, research.md §4), then the writes. All
   permissions are checked before anything is written.
 - Lock order: the Lead (lead_service.get_locked, FOR UPDATE), the existing Account, the
   existing Contact, the Lead's owner. Those three reads are locked, fresh and shared:
@@ -231,7 +232,9 @@ def _convert(db: Session, user: User, lead_id: int, data: LeadConvert) -> Lead:
             errors["account_id"] = fields.ACCOUNT_CHOICE_MESSAGE
     if not new_contact:  # only with an existing Account (LeadConvert)
         contact = _locked_shared(db, user, "contact", Contact, data.contact_id)
-        if contact is None or contact.account_id != data.account_id:
+        # Also refused when the Account was not found: the answer for a hidden Account is then
+        # the same as for an unknown one, and never shows which Contacts belong to it (S1).
+        if account is None or contact is None or contact.account_id != data.account_id:
             errors["contact_id"] = CONTACT_FROM_LIST_MESSAGE
     if errors:
         raise AppError(422, *VALIDATION_ERROR, fields=errors)

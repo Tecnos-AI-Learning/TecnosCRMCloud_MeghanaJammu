@@ -21,7 +21,8 @@ the cross-cutting tasks of phase 7.
 ## Format: `[ID] [P?] [U?] [Story] Description`
 
 - **[P]**: can run in parallel (different files, no dependency on an unfinished task)
-- **[U]**: undo phase (phase 6) only; can be cut (see phase 6)
+- **[U]**: undo phase (phase 6) only; can be cut (see phase 6). *(2026-12-24, developer: phase 6
+  is built, so it can no longer be cut.)*
 - **[Story]**: US1–US8 of spec.md
 - Paths from the repository root: `backend/app/`, `backend/tests/`, `frontend/src/`, `specs/`
 
@@ -253,13 +254,13 @@ address bar and Back check; 2. M8 again on the four record pages.
 
 ## Phase 7: Polish, independent review, final checks (build step 7)
 
-- [ ] T072 Add to `REVIEW.md` "Always check" the lines of research §15 (Lead locked read; the hidden-Account sentence as the one written exception; "Not available" on a converted Lead allowed by FR-022)
-- [ ] T073 Own check of the 004 backend files: `git diff main -- backend/app/permissions.py` shows only `hidden_account_named`; no permission rule elsewhere; no SQL from strings; every list through `visible_records`; every Lead change through `get_locked`; our wording
-- [ ] T074 `/code-review high` on `004-leads` in a **new chat, report only** (no fixes)
-- [ ] T075 `/security-review` on `004-leads` in **another new chat, report only**
-- [ ] T076 The developer sorts the findings (fix / accept); then **one** fix prompt: documents first (spec / research if a rule changes), then code and tests; full suite and build again
-- [ ] T077 Developer: final pass of quickstart **M1–M11** (and **M12** if phase 6 was kept); **M13** (SC-011, first-time user) stays open for later, **before Jan 5**
-- [ ] T078 `PROJECT_CONTEXT.md` 004 row: tasks done, commits, test count, checks done / open (M13), next step `/speckit-converge`, then merge when the developer says so
+- [X] T072 Add to `REVIEW.md` "Always check" the lines of research §15 (Lead locked read; the hidden-Account sentence as the one written exception; "Not available" on a converted Lead allowed by FR-022)
+- [X] T073 Own check of the 004 backend files: `git diff main -- backend/app/permissions.py` shows only `hidden_account_named`; no permission rule elsewhere; no SQL from strings; every list through `visible_records`; every Lead change through `get_locked`; our wording
+- [X] T074 `/code-review high` on `004-leads` in a **new chat, report only** (no fixes). *(2026-12-24: no findings.)*
+- [X] T075 `/security-review` on `004-leads` in **another new chat, report only**. *(2026-12-24: two low findings, S1 (Convert with a hidden Account showed which visible Contacts belong to it) and S2 (a delete sent after the wait used the login of whoever was logged in then); the developer chose to fix both.)*
+- [X] T076 The developer sorts the findings (fix / accept); then **one** fix prompt: documents first (spec / research if a rule changes), then code and tests; full suite and build again. *(2026-12-24: documents first (spec FR-037, research §4 and §13 (e), contracts endpoint 44, quickstart M12); S1 fixed in `lead_convert.py` with a new test in `test_lead_permissions.py` (fails with the old code, passes with the fix); S2 fixed in `useDelayedDelete.js`; full suite **1987 passed**, `alembic current` = `0005 (head)`, frontend builds; no existing test changed.)*
+- [X] T077 Developer: final pass of quickstart **M1–M11** (and **M12** if phase 6 was kept); **M13** (SC-011, first-time user) stays open for later, **before Jan 5**. *(2026-12-24, developer: phase 6 is built, so M12 is part of T077.)* *(2026-12-24: T076 reviewed by the guide; the developer's browser checks passed: the two second-tab checks of S2, delete and Undo on the four record pages, one Convert with an existing Account and Contact, and the final pass of M1–M12. M13 still open, before Jan 5.)*
+- [X] T078 `PROJECT_CONTEXT.md` 004 row: tasks done, commits, test count, checks done / open (M13), next step `/speckit-converge`, then merge when the developer says so
 
 **End of phase 7**: closing steps; then `/speckit-converge`. 004 is merged into `main` only after
 a Converged result (phase 6 included or cut).
@@ -271,6 +272,7 @@ a Converged result (phase 6 included or cut).
 - Phase 1 blocks everything. Phase 2 needs 1. Phase 3 needs 2. Phase 4 needs 2 (and 3 for the
   Not a fit refusals of 42–44). Phase 5 needs 4 (`duplicates.py`, `add_*`). Phase 6 needs only
   phase 2 (FR-025 on the pages) and may be cut. Phase 7 needs 1–5 (and 6 if kept).
+  *(2026-12-24, developer: phase 6 is built and can no longer be cut, so phase 7 needs 1–6.)*
 - Inside a phase: schemas → services → routers → endpoint lists → tests → frontend helpers →
   pages → routes → styles. 4a before 4b before 4c.
 - **Parallel**: phase 1 T001, T004–T006, then T010–T014; phase 2 T019–T023, T024, T029; phase 3

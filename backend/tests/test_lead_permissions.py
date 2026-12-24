@@ -709,6 +709,48 @@ def test_44_hidden_account_and_contact_are_refused(
     assert _saved(db, lead.id).stage == "New"
 
 
+def test_44_hidden_account_never_shows_which_contacts_belong_to_it(
+    client, db, headers, make_lead, make_account, make_contact, hide
+):
+    """T076, security review S1 (research.md §4, contracts endpoint 44): when the chosen
+    Account is hidden or unknown, a chosen existing Contact is always refused too. The answer
+    for a visible Contact of the hidden Account equals the one for a Contact without an Account
+    and the one for an unknown Account, so trying ids never shows where a Contact belongs."""
+    lead = make_lead()
+    account_a = make_account(name="Hidden A")
+    contact_c = make_contact(account=account_a, last_name="Tanaka")  # visible, belongs to A
+    contact_d = make_contact(last_name="Abe")  # visible, no Account
+    hide("account", ids=[account_a.id])
+    lead_before = {
+        column.key: getattr(_saved(db, lead.id), column.key) for column in Lead.__table__.columns
+    }
+    counts_before = _counts(db)
+
+    answers = []
+    for account_id, contact_id in [
+        (account_a.id, contact_c.id),
+        (account_a.id, contact_d.id),
+        (999999, contact_c.id),  # an Account id that does not exist
+    ]:
+        response = _convert(client, headers, lead.id, {
+            "account_choice": "existing", "account_id": account_id,
+            "contact_choice": "existing", "contact_id": contact_id, "opportunity": OPPORTUNITY,
+        })
+        assert response.status_code == 422, (account_id, contact_id, response.text)
+        answers.append(response.json())
+
+    assert answers[0]["error"]["fields"] == {
+        "account_id": ACCOUNT_FROM_LIST,
+        "contact_id": CONTACT_FROM_LIST,
+    }
+    assert answers[0] == answers[1] == answers[2]
+    assert _counts(db) == counts_before
+    lead_after = _saved(db, lead.id)
+    assert {column.key: getattr(lead_after, column.key) for column in Lead.__table__.columns} == (
+        lead_before
+    )
+
+
 def test_44_answer_hides_records_the_user_may_not_see(client, headers, make_lead, hide):
     """The answer's links follow visible_records (FR-022): a new record the user may not
     see (for example given to the Lead's owner, 005) is "Not available", without id or name."""

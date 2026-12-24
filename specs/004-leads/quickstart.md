@@ -175,6 +175,10 @@ scrolls sideways, text is at least 14 px, phone fields 16 px, company style.
   seconds: the record still exists (check in a second tab or by refreshing); during the wait the
   other buttons are disabled and the focus is on Undo. The Contact's question is "Delete <name>?". An Account whose page shows an
   Opportunity: the refusal at once, focus on the heading; "Delete" is disabled until both
-  sections have loaded or failed. Keyboard only.
+  sections have loaded or failed. Keyboard only. *(2026-12-24, developer, T076, S2:)* delete
+  in tab 1 and log out in tab 2 within 5 seconds: when the wait ends tab 1 shows the login page;
+  after logging in the record still exists. Delete in tab 1 as user A and log in as user B in
+  tab 2 within 5 seconds: when the wait ends tab 1 loads again with user B's name in the header;
+  the record still exists.
 - **M13 First-time user** (SC-011, before the presentation): with only login details, create a
   Lead, convert it and open the new Account, Contact and Opportunity from the Lead's page.

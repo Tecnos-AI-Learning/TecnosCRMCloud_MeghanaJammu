@@ -109,6 +109,9 @@ and `/convert/contacts` are below `/{lead_id}`, so no route order matters.
   `account_choice` `new`, → `422` field `contact_id` "Choose a Contact from the list.". An
   `account_id` sent with `account_choice` `new`, or a `contact_id` sent with `contact_choice`
   `new`, is ignored.
+  *(2026-12-24, developer, T076, security review S1:)* when the chosen Account is not found
+  (deleted or hidden), a chosen existing Contact is always refused too: `422` with both
+  `account_id` and `contact_id`, the same answer for a hidden and an unknown Account.
 
 **Convert data** (42):
 

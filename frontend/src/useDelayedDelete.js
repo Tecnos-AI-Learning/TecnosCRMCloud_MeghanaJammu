@@ -20,6 +20,11 @@
 // - `send(stillHere)` gets a function that says whether the page is still shown. A delete that
 //   was already sent is not stopped by leaving, but its answer must not move the user to another
 //   page (research §13 (b)): the page checks stillHere() before it navigates or shows anything.
+// - The login is remembered when the wait starts (research §13 (e), FR-037, security review S2).
+//   Directly before the delete would be sent, the stored token is read again. If it is different
+//   (logged out, or another user logged in from a second tab), nothing is sent and the page is
+//   loaded again, so it shows the view of the user who is logged in now, or the login page. The
+//   buttons stay disabled ('sending') until the page has loaded again.
 //
 // phase: 'idle' (no wait), 'waiting' (the 5 seconds, the bar is shown) or 'sending' (the delete
 // was sent; the bar is gone, the buttons stay disabled until the answer has been handled).
@@ -29,14 +34,16 @@
 // itself lives in a ref, not in an effect, so it is never started twice.
 
 import { useEffect, useRef, useState } from 'react'
+import { getToken } from './api.js'
 
 export const UNDO_SECONDS = 5
 
 export function useDelayedDelete({ headingRef }) {
   const [phase, setPhase] = useState('idle')
   const [name, setName] = useState('')
-  // The current wait: { timer, onPageHide, done }. `done` is set once, by the timer or by undo /
-  // leaving. The pagehide listener is kept on the wait, so the same function is removed again.
+  // The current wait: { timer, onPageHide, done, token }. `done` is set once, by the timer or by
+  // undo / leaving. The pagehide listener is kept on the wait, so the same function is removed
+  // again. `token` is the login stored when the wait started.
   const waitRef = useRef(null)
   const mounted = useRef(false)
   const undoButtonRef = useRef(null)
@@ -76,7 +83,7 @@ export function useDelayedDelete({ headingRef }) {
 
   function start({ name: recordName, send }) {
     if (waitRef.current || phase !== 'idle') return // one wait (or delete) at a time
-    const wait = { timer: null, onPageHide: null, done: false }
+    const wait = { timer: null, onPageHide: null, done: false, token: getToken() }
     // Leaving through the address bar or another site, refreshing or closing the tab. The page
     // may be kept by the browser and shown again with Back: nothing must be sent then.
     wait.onPageHide = () => {
@@ -100,6 +107,12 @@ export function useDelayedDelete({ headingRef }) {
     // "Undo" is about to be removed: move the focus first, so it is never lost.
     headingRef.current?.focus()
     setPhase('sending')
+    // The login changed during the wait: send nothing and load the page again. The phase stays
+    // 'sending', so the buttons stay disabled until the page has loaded again.
+    if (getToken() !== wait.token) {
+      window.location.reload()
+      return
+    }
     try {
       await send(() => mounted.current)
     } finally {

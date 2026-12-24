@@ -142,6 +142,11 @@ Endpoint numbers are those of [contracts/api.md](./contracts/api.md).
   Convert page's earlier answer. Not found (deleted, hidden) → `422 account_id` "Choose an
   Account from the list."; a Contact that is missing, hidden, or **no longer in the chosen
   Account** → `422 contact_id` "Choose a Contact from the list." Both are reported together.
+  *(2026-12-24, developer, T076, security review S1:)* when the chosen Account is not found
+  (deleted or hidden), a chosen existing Contact is **always** refused too, so both errors come
+  together. The answer is the same for a hidden and for an unknown Account, and it never shows
+  that a Contact belongs to a hidden Account (before this fix the `contact_id` error was missing
+  exactly when the visible Contact belonged to the hidden Account, so trying ids revealed it).
   A shared lock (`read=True`) is enough because Convert never changes them (FR-016); it keeps
   them from being deleted or moved until the commit, and two conversions using the same Account
   do not wait for each other.
@@ -466,7 +471,8 @@ Endpoint numbers are those of [contracts/api.md](./contracts/api.md).
   with at least one Opportunity shown, the 409 message is shown at once and the focus goes to
   the heading.
 - The phase starts with the dated notes of FR-041; it can be cut without touching phases 1–5
-  and 7 (they never use the hook).
+  and 7 (they never use the hook). *(2026-12-24, developer: phase 6 is built, so it can no
+  longer be cut.)*
 - *(2026-12-24, developer, before the code of phase 6.)*
   - (a) **When the wait ends**: when the delete is sent, "Undo" is removed. Before it is removed,
     the focus moves to the page heading, so it is never lost. The page's buttons stay disabled
@@ -478,6 +484,12 @@ Endpoint numbers are those of [contracts/api.md](./contracts/api.md).
     the lists) stay usable; using one means leaving the page, so nothing is deleted.
   - (d) **The Account's question** keeps its sentence about the Contacts that are kept. Only the
     Contact's question changes (FR-040).
+  - (e) *(2026-12-24, developer, T076, security review S2.)* **The login is remembered when the
+    wait starts.** `start()` keeps the stored token (`getToken()`) on the wait. When the wait
+    ends, directly before the delete would be sent, the stored token is read again; if it is
+    different (logged out, or another user logged in from a second tab), nothing is sent and the
+    page is loaded again (`window.location.reload()`), so it shows the view of the user who is
+    logged in now, or the login page. The buttons stay disabled until the page has loaded again.
 
 ## 14. Tests
 
