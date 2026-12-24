@@ -479,6 +479,9 @@ log in with the new password.
   *Note (2026-12-22, 003): 003 adds a header button that hides and shows the sidebar; see
   `specs/003-opportunities/spec.md` FR-034, FR-035.*
 - **FR-019**: The home page MUST be a welcome page that greets the user by name.
+  *Note (2026-12-24, 009): from 009 on, Home is My Day: it still greets the user by name and shows
+  their follow-ups due, overdue deals and quiet deals; see `specs/009-activities/spec.md` User Story 3,
+  FR-020.*
 
 **Access rules**
 
