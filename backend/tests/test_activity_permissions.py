@@ -1,8 +1,8 @@
 """The permission rule of an Activity: it follows its Account or Opportunity (specs/009-activities
 US4-3..US4-7, FR-037, FR-042; research.md §2).
 
-Phase 1 (T007): the rule itself, by calling permissions.can / require / visible_records. Later
-phases add the endpoints (46-48 in T016). The fixtures spy, refuse and hide (conftest.py) replace
+Phase 1 (T007): the rule itself, by calling permissions.can / require / visible_records. Phase 2
+(T016) added the endpoints 46-48 at the end of this file; later phases add theirs. The fixtures spy, refuse and hide (conftest.py) replace
 the functions of the permissions module; the rule calls them through the module's own names, so
 they also reach its inner calls.
 """
@@ -285,3 +285,143 @@ def test_make_activity_saves_values_as_given(me, make_opportunity, make_activity
 def test_make_activity_refuses_two_records(make_account, make_opportunity, make_activity):
     with pytest.raises(ValueError):
         make_activity(account=make_account(), opportunity=make_opportunity())
+
+
+# ---------------------------------------------------------------------------
+# Endpoints 46-48 (T016)
+
+NOT_FOUND = {"error": {"code": "not_found", "message": "The requested item was not found."}}
+FORBIDDEN = {
+    "error": {"code": "forbidden", "message": "You do not have permission to do this."}
+}
+UNKNOWN_ID = 999_999
+
+
+@pytest.fixture
+def headers(me, auth_header, clock):
+    return auth_header(me)
+
+
+def _get(client, headers, kind, record_id):
+    return client.get(f"/api/activities?{kind}_id={record_id}", headers=headers)
+
+
+def _log(client, headers, kind, record_id, **fields):
+    body = {"type": "Call", "activity_date": "2026-12-21", "text": "Called.", **fields}
+    return client.post("/api/activities", json={f"{kind}_id": record_id, **body}, headers=headers)
+
+
+def _delete(client, headers, activity_id):
+    return client.delete(f"/api/activities/{activity_id}", headers=headers)
+
+
+def _saved(db):
+    db.rollback()  # new snapshot: MySQL REPEATABLE READ
+    return set(db.scalars(select(Activity.id)))
+
+
+def _texts(response):
+    assert response.status_code == 200, response.text
+    return {row["text"] for row in response.json()["activities"]}
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_every_endpoint_asks_with_the_record(client, headers, records, make_activity, spy, kind):
+    record = records[kind]
+    activity_id = make_activity(**{kind: record}).id
+    for call, action in [
+        (lambda: _get(client, headers, kind, record.id), "read"),
+        (lambda: _log(client, headers, kind, record.id), "create"),
+        (lambda: _delete(client, headers, activity_id), "delete"),
+    ]:
+        spy.clear()
+        assert call().status_code < 300
+        assert ("visible_records", None, kind) in spy
+        assert ("require", action, "activity") in spy
+        assert ("can", ASKED[action], kind) in spy
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_hidden_record_looks_like_an_unknown_one(
+    client, db, me, headers, records, make_activity, hide, kind
+):
+    """US4-3, SC-006: also for an Activity the user logged themselves."""
+    record_id = records[kind].id
+    activity_id = make_activity(owner=me, **{kind: records[kind]}).id
+    hide(kind, [record_id])
+    for hidden, unknown in [
+        (_get(client, headers, kind, record_id), _get(client, headers, kind, UNKNOWN_ID)),
+        (_log(client, headers, kind, record_id), _log(client, headers, kind, UNKNOWN_ID)),
+        # wrong in a rule with two fields: the 404 still comes first
+        (_log(client, headers, kind, record_id, next_action="Send"),
+         _log(client, headers, kind, UNKNOWN_ID, next_action="Send")),
+        (_delete(client, headers, activity_id), _delete(client, headers, UNKNOWN_ID)),
+    ]:
+        assert (hidden.status_code, hidden.json()) == (404, NOT_FOUND)
+        assert (unknown.status_code, unknown.json()) == (404, NOT_FOUND)
+    assert _saved(db) == {activity_id}
+
+
+def test_an_account_says_nothing_about_a_hidden_opportunity(
+    client, headers, make_account, make_opportunity, make_activity, hide
+):
+    """US4-4: exactly the answer of an Account without that Opportunity."""
+    account = make_account()
+    seen, secret = make_opportunity(account=account), make_opportunity(account=account)
+    make_activity(account=account, text="own")
+    make_activity(opportunity=seen, text="seen")
+    without = _get(client, headers, "account", account.id).json()
+    make_activity(opportunity=secret, text="secret")
+    assert _texts(_get(client, headers, "account", account.id)) == {"own", "seen", "secret"}
+    hide("opportunity", [secret.id])
+    assert _get(client, headers, "account", account.id).json() == without
+
+
+def test_an_opportunity_of_a_hidden_account_shows_its_activities(
+    client, headers, make_account, make_opportunity, make_activity, hide
+):
+    """US4-5: and nothing of the Account is in the answer."""
+    account = make_account(name="Secret Works")
+    opportunity = make_opportunity(account=account)
+    activity_id = make_activity(opportunity=opportunity, text="seen").id
+    hide("account", [account.id])
+    response = _get(client, headers, "opportunity", opportunity.id)
+    assert _texts(response) == {"seen"}
+    assert "Secret Works" not in response.text
+    logged = _log(client, headers, "opportunity", opportunity.id)
+    assert logged.status_code == 201 and "Secret Works" not in logged.text
+    assert _delete(client, headers, activity_id).status_code == 204
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_without_the_right_to_edit_the_record(
+    client, db, me, headers, records, make_activity, refuse, kind
+):
+    """US4-6, US4-7: refused, also for an Activity the user logged; still shown."""
+    activity_id = make_activity(owner=me, text="mine", **{kind: records[kind]}).id
+    refuse(kind, "edit")
+    for response in (
+        _log(client, headers, kind, records[kind].id),
+        # wrong in a rule with two fields: the 403 still comes first
+        _log(client, headers, kind, records[kind].id, next_action="Send"),
+        _delete(client, headers, activity_id),
+    ):
+        assert (response.status_code, response.json()) == (403, FORBIDDEN)
+    assert _saved(db) == {activity_id}
+    assert _texts(_get(client, headers, kind, records[kind].id)) == {"mine"}
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_without_the_right_to_read_the_record(client, headers, records, refuse, kind):
+    refuse(kind, "read")
+    response = _get(client, headers, kind, records[kind].id)
+    assert (response.status_code, response.json()) == (403, FORBIDDEN)
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_the_right_to_delete_the_record_is_not_needed(
+    client, headers, records, make_activity, refuse, kind
+):
+    activity_id = make_activity(**{kind: records[kind]}).id
+    refuse(kind, "delete")
+    assert _delete(client, headers, activity_id).status_code == 204

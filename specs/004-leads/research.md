@@ -214,7 +214,10 @@ Endpoint numbers are those of [contracts/api.md](./contracts/api.md).
   these records at the same moment. Please try again." The Convert page shows it at the top and
   keeps everything chosen and typed. Only these two error numbers; any other database error
   stays `500 internal_error`. No automatic retry. Other actions (edit, delete, the 002 / 003
-  creates) keep today's behaviour (spec FR-018, Edge Cases). **Tests**: raise each error once
+  creates) keep today's behaviour (spec FR-018, Edge Cases). *(2026-12-24, from 009: no longer for
+  the deletes of an Account (14) and an Opportunity (28): they now also delete Activities, and
+  answer both errors with `409 try_again`; 009 research.md §3. `is_lock_conflict` moved to
+  `app/db_errors.py`.)* **Tests**: raise each error once
   (a `pymysql` `OperationalError(1213, …)` and `(1205, …)` wrapped in SQLAlchemy's
   `OperationalError`), once from the Lead's locked read or an `add_…` step and once from
   `db.commit()`: each gives 409 `convert_try_again`, nothing created, the Lead unchanged; another

@@ -88,6 +88,10 @@ unchanged: error format, `get_current_user`, owner rules, field rules, the locke
 - **Results**: log against delete: either the Activity is saved and then deleted with the record,
   or the log waits, finds no record and answers 404. No Activity without a record, and no 500. The
   lock lasts until the commit, so the insert cannot fail on the record's foreign key.
+- *(2026-12-24, developer, review before phase 2a.)* **The answer of a log (47) is built after the
+  flush and before the commit.** After the commit the locks are gone, and someone else may delete the
+  record and its Activities before the answer is read again, which would give a 500. The same is true
+  for Done, Not done and edit (49, 50, 53).
 - **An Activity on an Opportunity never locks the Account**, so moving the Opportunity can only make
   it wait for a moment.
 - **Shared, not exclusive, on the record**: two users can log on the same record at once, and the

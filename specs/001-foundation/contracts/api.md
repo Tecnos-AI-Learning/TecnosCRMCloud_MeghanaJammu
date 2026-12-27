@@ -125,6 +125,13 @@ error keeps exactly the shape above. 004 also adds eight `409` codes without `fi
 Lead states and `convert_try_again`), so nine new codes in all.
 Details in [specs/004-leads/contracts/api.md](../../004-leads/contracts/api.md#errors).*
 
+*Note (2026-12-24, 009 Activities, from its build phase 2): one more `409` code without `fields`,
+`try_again` "Someone else changed these records at the same moment. Please try again.": the
+database reported a deadlock or a lock wait timeout, and nothing was saved. Used by the Activity
+endpoints and by the deletes of an Account (14) and an Opportunity (28). Convert keeps its own
+`convert_try_again`. Details in
+[specs/009-activities/contracts/api.md](../../009-activities/contracts/api.md#errors).*
+
 ## Setup command (not HTTP)
 
 ```powershell

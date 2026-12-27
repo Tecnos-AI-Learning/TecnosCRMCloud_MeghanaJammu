@@ -34,6 +34,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from app import clock, matching, permissions
+from app.db_errors import is_lock_conflict
 from app.errors import (
     CONVERT_TRY_AGAIN,
     LEAD_ALREADY_CONVERTED,
@@ -62,20 +63,8 @@ from app.services import (
     opportunity_service,
 )
 
-# MySQL error numbers that mean "someone else held these rows at the same moment"
-# (research.md §5, Q1 decided 2026-12-23).
-MYSQL_DEADLOCK = 1213
-MYSQL_LOCK_WAIT_TIMEOUT = 1205
-LOCK_CONFLICT_ERRORS = frozenset({MYSQL_DEADLOCK, MYSQL_LOCK_WAIT_TIMEOUT})
-
 # The stage of an Opportunity made by Convert (FR-014).
 NEW_OPPORTUNITY_STAGE = "New"
-
-
-def is_lock_conflict(exc: DBAPIError) -> bool:
-    """True only for MySQL 1213 or 1205."""
-    args = getattr(exc.orig, "args", ())
-    return bool(args) and args[0] in LOCK_CONFLICT_ERRORS
 
 
 def _check_convertible(lead: Lead) -> None:
