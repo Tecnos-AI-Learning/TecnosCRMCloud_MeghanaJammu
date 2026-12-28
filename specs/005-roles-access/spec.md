@@ -510,6 +510,9 @@ compare the numbers on the Users page.
 - The question before deleting an Account counts only the Contacts the user may see (002 FR-004).
 - "New Contact" on an Account of the team: the Contact belongs to the Sales Manager who creates it. The
   Sales Rep does not see it until the Sales Manager changes the owner with Edit (FR-025).
+- *(2026-12-28, developer:)* A Contact or an Opportunity that is being saved may be linked to an Account that
+  became hidden in the same moment; this is accepted, because the result is the same as when the save comes one
+  moment earlier ("Account not available").
 
 **Wrong values sent directly**
 
@@ -650,8 +653,11 @@ compare the numbers on the Users page.
   still wins for the fields (002 Edge Cases).
 - **FR-036**: A request about a hidden record MUST be answered at once and MUST NOT wait for someone else's
   save of that record. This MUST hold for every change of an Account, Contact, Opportunity or Lead and for
-  the Account and Contact chosen on the Convert page. *Accepted:* deleting an Account or Opportunity can
-  wait for a hidden linked Contact or Lead that someone is changing.
+  the Account and Contact chosen on the Convert page. *Accepted (2026-12-28, developer: a general rule
+  instead of single cases):* a save or delete of a **visible** record can wait for someone else's save of a
+  record that is linked to it, or is just being linked to it, also when that other record is hidden. The wait
+  shows only that something is linked. Examples: deleting a Contact and a converted Lead; deleting an Account
+  and an Opportunity that is being moved; editing an Account while someone adds a Contact to it.
 - **FR-037**: Logging, deleting, Done and Not done of an Activity MUST check the right before waiting for
   any other save, and again at the moment of saving.
 - **FR-038**: An id that is too large MUST be answered like an unknown one, for every kind of record.

@@ -172,7 +172,7 @@ One row for each step, at most 600 characters, without phases or findings. The s
 | 004 Leads + lead conversion | Done, Converged. Branch `004-leads`, pull request #3 (2f17dbd, Dec 24). 1987 tests passed. Open: M13 (first-time user), SC-003 by hand. Details: PROJECT_HISTORY.md |
 | 009 Activities, part 1 | Part 1 done, 009 is **not done**. Branch `009-activities`, pull request #4 (e8ea41a, Dec 28). 2514 tests passed, migration 0006. Open: part 2 (phases 4 to 8), T046 to T052, `/speckit-converge`, M13. Details: PROJECT_HISTORY.md |
 | Icons and app logo (001, T072 to T076) | Done. Branch `001-icons-logo`, pull request #5 (838d048, Dec 28). No backend change, so the tests were not run again; the frontend builds. Details: PROJECT_HISTORY.md |
-| 005 Roles and access | **Now.** Branch `005-roles-access`. Spec written, clarified and committed (11d7ecc, not pushed). Plan written and committed (74e1cd8, not pushed): endpoints 54 to 56, migration `0007`, checks M1 to M9, 8 build phases; licenses last and cut first; User Stories 2 to 5 are merged only together. One open question (SC-012). **Next**: the developer reviews the plan, then `/speckit-checklist` (once, short, only on access rights and saving at the same moment), then `/speckit-tasks` |
+| 005 Roles and access | **Now.** Branch `005-roles-access`, not pushed. Spec, clarification and plan done (11d7ecc, 74e1cd8). Access checklist done, 25 of 25 (3f81385). `tasks.md` written, not committed. Licenses are the last build phase and cut first; User Stories 2 to 5 are merged only together. **Next**: the developer reviews `specs/005-roles-access/tasks.md`, then `/speckit-analyze`. Details: PROJECT_HISTORY.md |
 | 007, 008, 010, 011, 012, 013, 014 | Not started (006 is not used, see section 4) |
 
 **001 review findings (Dec 22)**: all five fixed (001 T064 to T068, `research.md` §18): login blocking counted atomically, a limit on wrong current passwords, the logout race, settings of at least 1, expired attempt rows deleted.
@@ -185,9 +185,6 @@ One row for each step, at most 600 characters, without phases or findings. The s
 - [ ] The days and hours until Jan 5 (section 2).
 - [ ] The manager's answer about the company logo.
 - [ ] First-time-user checks: SC-006 (001 quickstart M1), M8 (002), M16 (003), M13 (004), and M13 (009) after part 2.
-
-**005**
-- [ ] The developer's answer to plan question Q1 (SC-012: which old tests may change).
 
 **With the demo data (010)**
 - [ ] "No Accounts yet" (003 quickstart M2), with the empty demo database, before it is filled.

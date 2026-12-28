@@ -180,3 +180,11 @@ Foundation design decisions (details in `specs/001-foundation/`):
 - `uv` and the `specify` CLI are installed for the user.
 - MySQL asks for the root password. **Type the password in the terminal; never paste it into chat.**
 - The Git name and email are set for this repo only (`git config` without `--global`).
+
+## 2026-12-28: 005, checklist and tasks
+
+- Access checklist (`checklists/access.md`): 25 of 25. SC-012 was decided with the checklist (four reasons for a changed
+  old test).
+- Q2 accepted: a save may link to an Account that became hidden in the same moment. Q3 accepted with a general rule in
+  FR-036: a visible record may wait for a linked one, a request about a hidden record never waits.
+- Committed: 1a95e49 (this file split off from PROJECT_CONTEXT.md), 3f81385 (checklist and corrections). `tasks.md` written.

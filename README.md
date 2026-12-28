@@ -2,15 +2,23 @@
 
 A sales CRM web app built with **spec-driven development (SDD)** using [GitHub Spec Kit](https://github.com/github/spec-kit) and Claude Code.
 
-Planned features, built one at a time so the app works after each one:
+Features, built one at a time so the app works after each one, in this order:
 
-1. Login, users and the app layout
-2. Accounts and Contacts
-3. Opportunities and a pipeline board
-4. Leads and lead conversion
-5. Profiles (what each user may do)
-6. Roles (whose records each user can see)
-7. Dashboard
+1. Login, users and the app layout (001): **done**
+2. Accounts and Contacts (002): **done**
+3. Opportunities and a pipeline board (003): **done**
+4. Leads and lead conversion (004): **done**
+5. Activities on Accounts and Opportunities (009, part 1): **done**
+6. Icons and our own app logo (001): **done**
+7. Roles and access: who sees and may do what (005): in progress
+8. Activities page (013)
+9. AI assistant (008)
+10. Demo data and a full check of the app (010)
+11. My Day and the panel for quiet deals (009, part 2)
+12. Filter and sort for Opportunities (011)
+13. Stage bar on Leads and Opportunities (012)
+14. Dashboard (007)
+15. Automatic log of stage changes (014)
 
 ## Tech stack
 

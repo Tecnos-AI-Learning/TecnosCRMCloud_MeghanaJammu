@@ -121,7 +121,7 @@ snapshots and locks follows the MySQL documentation and the behaviour already te
   | the record, also `owner_id` | locked read, `populate_existing` | yes |
   | role, manager, status of the **present** owner | `FOR SHARE`, `populate_existing` | yes, and it cannot change before the commit |
   | role, manager, status of the **new** owner | the same kind of read, through `visible_records("user")`, whose conditions are on the locked row itself (below) | yes, same |
-  | the **chosen Account** of 16, 18, 24 and 27 | a normal read through `visible_records("account")`, as today; the foreign key checks at the save that it still exists | **only that it exists**. Whether it is still visible comes from the snapshot: **open question Q2** in [plan.md](./plan.md#open-questions) *(2026-12-28, checklist)* |
+  | the **chosen Account** of 16, 18, 24 and 27 | a normal read through `visible_records("account")`, as today; the foreign key checks at the save that it still exists | **only that it exists**. Whether it is still visible comes from the snapshot. **Accepted** *(2026-12-28, developer, Q2)*: the save may link to an Account that became hidden in the same moment (spec Edge Cases, "Links between records with different owners") |
   | the role of the user who acts | the login check of this request | as at the start of the request; accepted by the spec (Edge Cases: "may still finish with the old role") |
 
   When the user who acts is also the owner, their role is refreshed too. This is only stricter.
@@ -313,7 +313,11 @@ order Lead → Account → Contact → Opportunity → Activity. This is true on
   link is read without a lock first, as today.
 - **Too large ids** in `?account_id=` or in a body count as unknown: `[]`, or 422 "Choose an Account from the
   list." / "Choose an owner from the list."
-- **Accepted (FR-036)**: the deletes 14 and 28 can wait for a hidden linked Contact or Lead.
+- **Accepted (FR-036)** *(2026-12-28, developer, Q3: a general rule)*: a save or delete of a **visible** record can
+  wait for someone else's save of a record that is linked to it, or is just being linked to it, also when that other
+  record is hidden. The wait shows only that something is linked. Examples: 19 and a converted Lead; 14 and an
+  Opportunity that is being moved (27); 13 while someone adds a Contact to the Account (16). A request about a hidden
+  record itself never waits.
 - **Tests**: another session holds the lock; the answer for a hidden record comes in less than 1 second
   (SC-009) and is the same as for an unknown id; the same request on a visible record does wait. The pattern
   is in `test_activity_concurrency.py`.

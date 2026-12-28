@@ -1,6 +1,6 @@
 # Tecnos CRM Cloud
 
-A sales CRM web app (leads, accounts, contacts, opportunities, users, profiles, roles), built with spec-driven development using GitHub Spec Kit.
+A sales CRM web app (leads, accounts, contacts, opportunities, users, roles), built with spec-driven development using GitHub Spec Kit.
 
 ## Read first
 

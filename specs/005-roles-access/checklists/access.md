@@ -8,7 +8,7 @@
 **Review Ownership**: This checklist is a reviewer-owned requirements-quality review artifact. Mark an item `[x]` only when the reviewer determines the requirements-quality criterion is satisfied.
 **Marker Semantics**: `[x]` means the criterion has been reviewed and satisfied for requirements quality. It does not mean implementation work is complete.
 
-**Review**: on 2026-12-28 Claude compared each item with the documents and set the marks, because the developer asked for it. The developer still has to review them. Of 25 items, 9 were true at once (no note), 14 were ticked after a correction (*Fixed*), and 2 are open because they need a decision (*Open*). Nothing was run: the items about locks were checked by reading only.
+**Review**: on 2026-12-28 Claude compared each item with the documents and set the marks, because the developer asked for it. The developer still has to review them. Of 25 items, 9 were true at once (no note), 14 were ticked after a correction (*Fixed*), and 2 after a decision of the developer (*Decided*): 25 of 25. Nothing was run: the items about locks were checked by reading only.
 
 ## Who sees what
 
@@ -16,7 +16,7 @@
 - [x] CHK002 Are the rules for a Sales Rep without a manager and for inactive users complete, both when they own a record and when they ask? [Completeness, Spec FR-009, FR-013, Edge Cases] — *Fixed*: research §2 did not say that an inactive user who asks sees and may do nothing.
 - [x] CHK003 Is it defined what a user keeps, sees and may change after every change of role, also a former CEO and a former Administrator? [Coverage, Spec Edge Cases "Special users"] — *Fixed*: these two were missing; added in the spec, following FR-002, FR-005 and FR-013.
 - [x] CHK004 Is each of the six written exceptions for hidden records named with its place and its source, and does each have a test or a check? [Traceability, Spec FR-017] — *Fixed*: the quickstart had one line for all six; now one for each.
-- [ ] CHK005 Is every other way to notice a hidden record (record numbers, waiting for a save) named and accepted? [Gap, Spec FR-017, FR-036] — *Open*: FR-036 does not name the wait of a Contact delete for a hidden converted Lead, nor of an Account delete for a hidden Opportunity that is being moved (plan.md, Q3).
+- [x] CHK005 Is every other way to notice a hidden record (record numbers, waiting for a save) named and accepted? [Gap, Spec FR-017, FR-036] — *Decided* (2026-12-28, developer, Q3): accepted; FR-036 now has a general rule for the wait of a visible record for a linked one.
 
 ## Who may do what
 
@@ -40,7 +40,7 @@
 
 ## Fresh data, locks, refused saves
 
-- [ ] CHK017 Is it written for every value used after a lock where it comes from, and is every value that is not fresh accepted? [Completeness, Research §3] — *Open*: the chosen Account of 16, 18, 24 and 27 was missing in the table. It is there now, but nobody has decided about it yet (plan.md, Q2).
+- [x] CHK017 Is it written for every value used after a lock where it comes from, and is every value that is not fresh accepted? [Completeness, Research §3] — *Decided* (2026-12-28, developer, Q2): the chosen Account of 16, 18, 24 and 27 was missing in the table; it is there now, and accepted (spec Edge Cases).
 - [x] CHK018 Is it defined for every save that the answer is built before the commit? [Consistency, Research §3] — *Fixed*: the creates (11, 16, 24, 36) and Convert (44) were missing.
 - [x] CHK019 Is the written lock order true for every action, and is each pair that locks in opposite directions named, with its result? [Consistency, Research §4] — *Fixed*: 18 and 27 go against 14 (developer's correction 3); also found: the deletes 14, 19 and 28 against a converted Lead, 18 against Convert, and My Password, which holds the user's row while it makes the new hash.
 - [x] CHK020 Does the spec say what happens when the database stops a save because of a lock, for the same saves as the plan and the contract? [Gap, Spec FR-049] — *Fixed*: only the plan had it; new FR-049 and a new edge case.

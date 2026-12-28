@@ -56,7 +56,7 @@ password hashing outside the user lock; no new `.env` settings; PowerShell 5.1 c
 | V. Tested against the spec | Every scenario has a test or a written check (quickstart, Coverage). The update of old data is a written check with numbers, because the tests build tables without Alembic. | Pass |
 | VI. Original product | Own role texts and look. No Salesforce name or design. | Pass |
 | Technical Constraints | The one error format, unchanged; two new 409 codes without `fields`. | Pass |
-| Workflow | `/speckit-clarify` done. *(2026-12-28, developer:)* **005 is a large feature: `/speckit-checklist` is run once, short, only on access rights and saving at the same moment.** Run on 2026-12-28: `checklists/access.md`, **25 items**: 23 ticked (9 at once, 14 after a correction of the documents), 2 open (Q2 and Q3 below). Then `/speckit-tasks` and `/speckit-analyze`. | Pass; 2 items wait for the developer |
+| Workflow | `/speckit-clarify` done. *(2026-12-28, developer:)* **005 is a large feature: `/speckit-checklist` is run once, short, only on access rights and saving at the same moment.** Run on 2026-12-28: `checklists/access.md`, **25 items, 25 ticked**: 9 at once, 14 after a correction of the documents, 2 after the developer's decision (Q2 and Q3 below). Then `/speckit-tasks` and `/speckit-analyze`. | Pass |
 
 **Post-design re-check**: still Pass. The design added `app_locks`, a fifth action `change_owner`, and `409 try_again`
 for all saves.
@@ -73,7 +73,7 @@ specs/005-roles-access/
 ├── quickstart.md        # Backup, update, try-out users, coverage, checks M1–M9
 ├── contracts/api.md     # Changed objects, endpoints 54–56, order of checks
 ├── checklists/          # requirements.md; access.md (2026-12-28, 25 items)
-└── tasks.md             # /speckit-tasks (not written yet)
+└── tasks.md             # /speckit-tasks
 ```
 
 ### Source Code (repository root)
@@ -94,7 +94,8 @@ backend/
 │   ├── schemas/account.py, contact.py, lead.py, opportunity.py, activity.py, choices.py
 │   │                                         # allowed (2), owner.is_active (3), account_hidden (4)
 │   ├── services/user_lock.py                 # new: the one lock (1)
-│   ├── services/user_service.py              # rules under the lock (1)
+│   ├── services/user_service.py              # rules under the lock, try_again for 6, 8, 9 (1)
+│   ├── services/auth_service.py              # try_again for 4 (1)
 │   ├── services/record_access.py             # new: find and get_locked (2), id size (7)
 │   ├── services/account_service.py, contact_service.py, lead_service.py, lead_stages.py,
 │   │   opportunity_service.py, opportunity_stages.py, activity_service.py, lead_convert.py
@@ -132,7 +133,7 @@ committed by itself.
 
 | # | Phase | Contains | Tests and my checks | Safe stop | For January 5 |
 |---|---|---|---|---|---|
-| 1 | **Roles and managers** (US1) | backup, migration, user rules, the user lock, 54, Users page and form, menu, setup command, old tests to the new rule | `test_user_roles`, `test_user_concurrency`; M1 | yes: every active user still has all rights on records | needed |
+| 1 | **Roles and managers** (US1) | backup, migration, user rules, the user lock, `409 try_again` for users and passwords (4, 6, 8, 9), 54, Users page and form, menu, setup command, old tests to the new rule | `test_user_roles`, `test_user_concurrency`; M1 | yes: every active user still has all rights on records | needed |
 | 2 | **Who sees and does what** (US2, US3), backend. (a) the table, `can`, `visible_records`, `allowed`; (b) the helper with the fresh owner, 404 and 403 before waiting, `409 try_again` for all saves of records. **Not yet the new owner**: the choice of owners (21) and the check in `owners.py` keep the old rule (every active user) | research §2, §3 (without the new owner), §4 (pairs), §5 | `test_role_matrix`, first part of `test_hidden_no_wait` with 14 against 18 and 27; M2 | after (b): safe and correct, but screens still show buttons that are refused | needed |
 | 3 | **The new owner** (US4), backend and `OwnerSelect`. Only here `visible_records(user, "user", ...)` changes | §3 (the new owner), §7 | `test_new_owner`; M3 | as phase 2 | needed |
 | 4 | **Screens** (US5) | §8: buttons, no-permission page, "Account not available", the questions stay open after `try_again` | `test_allowed`; M4 | **yes, first point at which 005 may be merged** *(after the final phase)* | needed |
@@ -168,18 +169,14 @@ committed by itself.
 - **Q1, SC-012**: closed *(2026-12-28, developer: approved)*. Old tests may also change for the new text of a refused
   owner (FR-023) and the new fields in the answers (FR-017, FR-024, FR-027). No expected result may become less strict.
 
-Two from the checklist (2026-12-28), each with my recommendation:
+Two from the checklist, both closed *(2026-12-28, developer: accepted)*:
 
-- **Q2, the chosen Account of a Contact or Opportunity** (16, 18, 24, 27; checklist CHK017). The server checks that the
-  user may see it, but with a normal read. If the Account gets another owner in the same moment, the save can still link
-  to it, although it has just become hidden. Recommendation: **accept it**. The result is the same as when the save comes
-  one moment earlier, which the spec already allows ("Account not available"), and the user learns nothing new. The other
-  way, to lock the Account, adds one more lock to each of these saves.
-- **Q3, waiting for hidden records** (FR-036; checklist CHK005). FR-036 accepts that deleting an Account or Opportunity can
-  wait for a hidden linked **Contact or Lead**. Two cases are missing: deleting a **Contact** (19) can wait for a hidden
-  converted Lead that links to it, and deleting an **Account** (14) can wait for a hidden Opportunity that is just being
-  moved to or from it. Recommendation: **accept both** and add them to FR-036. The reason is the same: the database
-  clears or checks the links itself, and the wait shows only that something is linked.
+- **Q2, the chosen Account of a Contact or Opportunity** (16, 18, 24, 27; checklist CHK017): closed. The save may link to
+  an Account that became hidden in the same moment. Spec Edge Cases, "Links between records with different owners";
+  research §3.
+- **Q3, waiting for hidden records** (FR-036; checklist CHK005): closed with a general rule instead of single cases. A save
+  or delete of a **visible** record can wait for a linked record, also a hidden one; a request about a hidden record never
+  waits. Spec FR-036; research §5.
 
 ## Complexity Tracking
 
