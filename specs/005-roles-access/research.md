@@ -199,6 +199,9 @@ FR-012 and FR-044: two Administrators save at the same moment. The rules count o
   attribute. That would make the new snapshot **before** the lock. So nothing of the acting user may be
   used between step 2 and step 4 except the number. A test holds the lock in a second session, saves a change
   there, and checks that the waiting request sees it.
+- *(2026-12-28, stop 1a, approved by the developer:)* **how the code does it.** It locks the row first with `SELECT ...
+  FOR UPDATE`, and makes it only when it is missing, after a second rollback, because the `INSERT` also locks. The
+  rollback of step 2 is inside `user_lock.py` (`start_user_change`), so 6 and 8 cannot forget it.
 - **The acting user's own role is not checked again after the lock.** If two Administrators take each
   other's role away, the second must get "At least one active administrator must remain." (US1-14, 1-15).
   With a new check it would get "You do not have permission to do this." The spec accepts that a running
@@ -453,7 +456,10 @@ order Lead → Account → Contact → Opportunity → Activity. This is true on
   tests keep checking exactly what they checked.
 - **Nothing is weakened**:
   - no test is deleted, and no expected status changes to make a test pass; the only reasons for a change are the
-    four of SC-012 *(2026-12-28, developer)*;
+    four of SC-012 *(2026-12-28, developer)*. *(2026-12-28, developer:)* a fifth, only for
+    `test_create_answers_an_error_from_the_flush_as_one_from_the_commit` in `test_contacts.py` and
+    `test_opportunities.py`: the fake session cannot read data, and the answer is built before the commit (§3), so the
+    test may replace the function that builds it. Cases and expected results stay. Changed in stop 2d;
   - every test about user management names the role of each user, also where the default would do. Otherwise a
     second Administrator could be there by accident, and "last Administrator" would test nothing;
   - `test_standard_user_is_refused` becomes a test for each of the other three roles.
@@ -475,6 +481,10 @@ order Lead → Account → Contact → Opportunity → Activity. This is true on
   `test_lead_concurrency`) are expected to pass unchanged: by reading, they look for the statements they need, so an
   added read should not matter. If one fails: stop and ask, because SC-012 does not name this reason *(corrected
   2026-12-28, analysis)*.
+  - *(2026-12-28, approved by the developer:)* **one repair of the test tool** in `test_activity_concurrency.py`,
+    `break_statement`: the simulated lost connection at the commit left its transaction open, so the connection went
+    back into the pool with its locks. It is now undone first, as MySQL does and as in `test_user_concurrency.py`. No
+    case and no expected result changed. For all later stops this file must pass unchanged.
 - **New test files**: `test_role_matrix.py` (the comparison of §2, and the tables of User Stories 2 and 3 with
   direct requests, for each role), `test_user_roles.py`, `test_user_concurrency.py`, `test_new_owner.py`,
   `test_allowed.py`, `test_role_convert.py`, `test_who_can_do_what.py`, `test_hidden_no_wait.py`,

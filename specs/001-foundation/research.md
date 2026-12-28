@@ -110,6 +110,8 @@ Each decision lists what was chosen, why, and what else was considered.
     feature (005) replaces this.
   The `require_user_admin` dependency calls `can_manage_users`, so user management also goes
   through this one module.
+  *Note (2026-12-28, 005, phase 1): `can_manage_users` now asks for the role Administrator instead of the user type
+  (`specs/005-roles-access/spec.md` FR-004). The screens get the answer from the server as `allowed.manage_users`.*
 - **Rationale**: FR-022 (a) actions, (b) list visibility, (c) user management, and SC-007.
   Profiles and roles later change only this file. Every later feature's list endpoint must pass
   its query through `visible_records`.
@@ -208,6 +210,9 @@ Each decision lists what was chosen, why, and what else was considered.
   is hard to write, for a very unlikely case.
 - **Where**: this is a data-safety rule, not a permission rule, so it lives in the service and
   not in `permissions.py`. Who may manage users at all is still decided by `can_manage_users`.
+- *Note (2026-12-28, 005, phase 1)*: the count now looks at the role Administrator. The accepted risk above has ended: create
+  and edit of a user take one lock (a row in `app_locks`) before they read, and `test_user_concurrency.py` tests two
+  administrators at the same moment (`specs/005-roles-access/research.md` §4).
 
 ## 15. Frontend handling of 401
 

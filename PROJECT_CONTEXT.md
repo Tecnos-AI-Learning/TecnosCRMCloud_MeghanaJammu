@@ -37,11 +37,12 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
 | 1 | Icons and our own app logo (001, T072 to T076) | done |
 | 2 | **005 Roles and access** (required) | **now** |
 | 3 | 013 Activities page (before the presentation) | next |
-| 4 | 008 AI assistant | later |
-| 5 | 010 Demo data and full check | later |
-| 6 | 009 part 2 (My Day, quiet panel, edit, move, final phase), then **010 is run again** | later |
-| 7 | 011 Opportunity filter and sort, 012 Stage bar, 007 Dashboard | later |
-| 8 | 014 Log stage changes automatically | later |
+| 4 | 007 Expected revenue (`specs/007-expected-revenue`): a Forecast field and one chart on Home | later |
+| 5 | 008 AI assistant | later |
+| 6 | 010 Demo data and full check | later |
+| 7 | 009 part 2 (My Day, quiet panel, edit, move, final phase), then **010 is run again** | later |
+| 8 | 011 Opportunity filter and sort, 012 Stage bar | later |
+| 9 | 014 Log stage changes automatically | later |
 
 **Rules for folders and merges**
 
@@ -64,6 +65,13 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
 
 **013 Activities page** (`specs/013-activities-page`, its own small spec, before the presentation)
 - A read-only list in the menu, newest first, with a link to each record. (009 says such a page is out of scope; dated note there.)
+
+**007 Expected revenue** (`specs/007-expected-revenue`, its own small spec, after 013 and before 010). It replaces the dashboard *(2026-12-28, developer)*.
+- An Opportunity gets the field **Forecast**: "By stage" (default) counts the amount x the probability of the stage; "Commit" counts 100% of the amount.
+- One chart on Home: expected revenue by month of the expected close date. No other charts. When My Day exists, it stands above the chart.
+- Everyone sees only the money of records they may see (`permissions.visible_records`).
+- Proposals, to decide in its spec: bars with the parts Won, Commit and By stage; this month and the next five; an own bar for overdue deals; a line with the number of Opportunities without an amount; Won counts in the month it was closed; Lost counts 0, and reopening sets Forecast back to "By stage".
+- The 003 spec gets a dated note when it is built. 010 needs some deals with Commit.
 
 **008 AI assistant**
 - Anthropic API, key in `backend/.env` only. It reads CRM data only through the central permission check (`permissions.require` and `permissions.visible_records`), so the rights of 005 apply to it without changes.
@@ -96,8 +104,6 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
 - Lost and Not a fit are a mark at the end, not a step. It uses the existing actions and questions; "Converted" opens the Convert page.
 - The 004 spec gets a dated note then, because today a Lead's open stage is chosen only in the edit form.
 
-**007 Dashboard**: pipeline by stage, won vs lost, amounts by month.
-
 **014 Log stage changes automatically** (`specs/014-stage-log`, its own small spec). Until then the app logs nothing automatically.
 
 ### Connected effects to settle in each spec
@@ -125,7 +131,7 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
 - **Every business record has an owner (a user) from the start**, so roles (005) only change who can see what, with no changes to the business tables. (005 does add a role and a manager to the `users` table.)
 - **One central permission-check layer exists from 001** and allows everything. Roles and access (005) fill it in, so no screen or endpoint has to be rewritten. Until 005 is built, everyone simply has full rights.
 
-**Out of scope** (put on a "future work" slide): record types, page layouts, permission sets and permission set groups, custom roles made by an administrator, a report builder, profile picture, data-science features (such as win probability or forecasting). The AI assistant (008) is **in scope**; only win probability and forecasting stay out.
+**Out of scope** (put on a "future work" slide): record types, page layouts, permission sets and permission set groups, custom roles made by an administrator, a report builder, profile picture, data-science features (predicting win probability or revenue). **In scope**: the AI assistant (008) and the simple calculation of 007 (amount x probability of the stage, or Commit). Only predictions with data science stay out.
 
 ## 5. Decisions so far
 
@@ -172,7 +178,7 @@ One row for each step, at most 600 characters, without phases or findings. The s
 | 004 Leads + lead conversion | Done, Converged. Branch `004-leads`, pull request #3 (2f17dbd, Dec 24). 1987 tests passed. Open: M13 (first-time user), SC-003 by hand. Details: PROJECT_HISTORY.md |
 | 009 Activities, part 1 | Part 1 done, 009 is **not done**. Branch `009-activities`, pull request #4 (e8ea41a, Dec 28). 2514 tests passed, migration 0006. Open: part 2 (phases 4 to 8), T046 to T052, `/speckit-converge`, M13. Details: PROJECT_HISTORY.md |
 | Icons and app logo (001, T072 to T076) | Done. Branch `001-icons-logo`, pull request #5 (838d048, Dec 28). No backend change, so the tests were not run again; the frontend builds. Details: PROJECT_HISTORY.md |
-| 005 Roles and access | **Now.** Branch `005-roles-access`, not pushed. Spec, clarification and plan done (11d7ecc, 74e1cd8). Access checklist done, 25 of 25 (3f81385). `tasks.md` done (3b1ba05). `/speckit-analyze` done (0135df9). **Stop 1a is built, not committed** (roles, managers, one lock; migration 0007 written, not run; the backend stays stopped until T018). Licenses are the last build phase and cut first; User Stories 2 to 5 are merged only together. **Next**: the developer's review, then stop 1b, with the backup first (T015). Details: PROJECT_HISTORY.md |
+| 005 Roles and access | **Now.** Branch `005-roles-access`, not pushed. Spec, plan, access checklist (25 of 25), `tasks.md` and `/speckit-analyze` done (0135df9). **Phase 1 is done** (stops 1a and 1b): roles and managers of users, migration 0007 has run on the development database; the browser checks of the developer passed. Licenses are the last build phase and cut first; User Stories 2 to 5 are merged only together. **Next**: stop 2a (table of rights, who sees what). Details: PROJECT_HISTORY.md |
 | 007, 008, 010, 011, 012, 013, 014 | Not started (006 is not used, see section 4) |
 
 **001 review findings (Dec 22)**: all five fixed (001 T064 to T068, `research.md` §18): login blocking counted atomically, a limit on wrong current passwords, the logout race, settings of at least 1, expired attempt rows deleted.

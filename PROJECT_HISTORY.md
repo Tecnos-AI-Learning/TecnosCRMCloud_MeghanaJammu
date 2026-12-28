@@ -188,3 +188,14 @@ Foundation design decisions (details in `specs/001-foundation/`):
 - Q2 accepted: a save may link to an Account that became hidden in the same moment. Q3 accepted with a general rule in
   FR-036: a visible record may wait for a linked one, a request about a hidden record never waits.
 - Committed: 1a95e49 (this file split off from PROJECT_CONTEXT.md), 3f81385 (checklist and corrections). `tasks.md` written.
+
+## 2026-12-28: 005, phase 1 (roles and managers, T001 to T023)
+
+- Stop 1a (a7c1749): role and manager instead of the user type, one lock for user changes, endpoint 54, `try_again` for
+  4, 6, 8 and 9, the setup command, migration 0007.
+- Migration 0007 on the development database, after a backup: up, back to 0006, up again. The developer compared the numbers
+  after each step: all right. `alembic check`: no differences. Login works with an old administrator and an old standard user.
+- Stop 1b: menu and access to the Users pages only by `user.allowed.manage_users`; Users page and user
+  form with role and manager from endpoint 54; dated notes in the 001 documents.
+- SC-012 has a fifth reason (two tests, changed in stop 2d). One repair of the test tool in `test_activity_concurrency.py`.
+- 2693 tests passed, the frontend builds. T023 (try-out users) and all browser checks of phase 1 are done (developer).

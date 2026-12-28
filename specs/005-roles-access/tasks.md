@@ -42,8 +42,10 @@ done by the developer, not by the chat. The final phase has no story labels.
 
 **Old tests (SC-012, §9)**
 
-- The report of each stop lists **every changed old test with its reason**, one of the four: (1) the replaced user type; (2)
-  the old rule "every active user may do everything"; (3) the new text of a refused owner; (4) the new fields in the answers.
+- The report of each stop lists **every changed old test with its reason**, one of the five: (1) the replaced user type; (2)
+  the old rule "every active user may do everything"; (3) the new text of a refused owner; (4) the new fields in the answers;
+  (5) *(2026-12-28, developer)* only `test_create_answers_an_error_from_the_flush_as_one_from_the_commit` in `test_contacts.py`
+  and `test_opportunities.py`, in stop 2d: it may replace the function that builds the answer; cases and results stay.
 - No expected result becomes less strict. No test is deleted. A test that fails for any other reason: stop and ask.
 
 **Merging and cutting**
@@ -99,24 +101,24 @@ the old table. The code can be reviewed and committed.
 
 ### The migration, in this order (in the chat of 1b, before its code)
 
-- [ ] T015 [US1] **STOP (developer)**: make the backup and write down the numbers ([quickstart section 1](./quickstart.md#1-back-up-the-development-database-first)). **Nobody runs `alembic upgrade head` on the development database before the developer says that the backup is there and that its last line says "Dump completed"**
-- [ ] T016 [US1] Only after that sentence: in `backend/`, `uv run alembic upgrade head`. Then wait: **(developer)** "Check the update" of [quickstart section 2](./quickstart.md#2-setup-and-tests), **only the numbers** (the SQL part), compared with those of T015. The backend is still stopped, so the login comes after T018 (US1-1, SC-004)
-- [ ] T017 [US1] `uv run alembic downgrade 0006`. Then wait: **(developer)** the numbers of quickstart section 1 are the same as in T015
-- [ ] T018 [US1] `uv run alembic upgrade head` again, `uv run alembic current` = `0007 (head)`, `uv run alembic check` = no differences; **(developer)** the numbers of "Check the update" once more. If a step stops in the middle or a number differs: change nothing more, tell the developer, restore the backup (quickstart section 1). Only when all numbers are right: **(developer)** start the backend again, then log in with an old administrator and an old standard user (US1-1, SC-004)
+- [X] T015 [US1] **STOP (developer)**: make the backup and write down the numbers ([quickstart section 1](./quickstart.md#1-back-up-the-development-database-first)). **Nobody runs `alembic upgrade head` on the development database before the developer says that the backup is there and that its last line says "Dump completed"**
+- [X] T016 [US1] Only after that sentence: in `backend/`, `uv run alembic upgrade head`. Then wait: **(developer)** "Check the update" of [quickstart section 2](./quickstart.md#2-setup-and-tests), **only the numbers** (the SQL part), compared with those of T015. The backend is still stopped, so the login comes after T018 (US1-1, SC-004)
+- [X] T017 [US1] `uv run alembic downgrade 0006`. Then wait: **(developer)** the numbers of quickstart section 1 are the same as in T015
+- [X] T018 [US1] `uv run alembic upgrade head` again, `uv run alembic current` = `0007 (head)`, `uv run alembic check` = no differences; **(developer)** the numbers of "Check the update" once more. If a step stops in the middle or a number differs: change nothing more, tell the developer, restore the backup (quickstart section 1). Only when all numbers are right: **(developer)** start the backend again, then log in with an old administrator and an old standard user (US1-1, SC-004)
 
 **Between T018 and the end of 1b**: login, records and "My Password" work. "Users" is missing in the menu and `/users` is refused
 for **everyone**, because the old screens still ask for the user type.
 
 ### 1b. Menu, Users page, user form
 
-- [ ] T019 [US1] `frontend/src/nav.js`, `frontend/src/components/Sidebar.jsx`, `frontend/src/components/RequireAdmin.jsx`: only `user.allowed.manage_users` (FR-004, FR-027, §8)
-- [ ] T020 [US1] `frontend/src/pages/UsersPage.jsx`: role and manager, "No manager"; `frontend/src/userLabels.js` without user types; `frontend/src/styles.css` where needed (FR-009, FR-029, FR-031)
-- [ ] T021 [US1] `frontend/src/pages/UserFormPage.jsx`: role and manager from 54, no role chosen in advance, the manager only where `needs_manager`, "There is no active Sales Manager yet. ..."; `manager_id` errors at the field; Deactivate and Reactivate send only `is_active` (US1-4 to US1-9, US1-20, FR-029, §8 "User form")
-- [ ] T022 [P] [US1] Dated notes, phase 1 of §11: `specs/001-foundation/data-model.md`, `contracts/api.md` (User, 6, 8, 403 row, `manager_has_team`, `try_again` for 4, 6, 8, 9), `research.md` §7 and §14, `quickstart.md` M4 to M6
+- [X] T019 [US1] `frontend/src/nav.js`, `frontend/src/components/Sidebar.jsx`, `frontend/src/components/RequireAdmin.jsx`: only `user.allowed.manage_users` (FR-004, FR-027, §8)
+- [X] T020 [US1] `frontend/src/pages/UsersPage.jsx`: role and manager, "No manager"; `frontend/src/userLabels.js` without user types; `frontend/src/styles.css` where needed (FR-009, FR-029, FR-031)
+- [X] T021 [US1] `frontend/src/pages/UserFormPage.jsx`: role and manager from 54, no role chosen in advance, the manager only where `needs_manager`, "There is no active Sales Manager yet. ..."; `manager_id` errors at the field; Deactivate and Reactivate send only `is_active` (US1-4 to US1-9, US1-20, FR-029, §8 "User form")
+- [X] T022 [P] [US1] Dated notes, phase 1 of §11: `specs/001-foundation/data-model.md`, `contracts/api.md` (User, 6, 8, 403 row, `manager_has_team`, `try_again` for 4, 6, 8, 9), `research.md` §7 and §14, `quickstart.md` M4 to M6
 
 **Stop 1b, end of phase 1.**
 
-- [ ] T023 [US1] **(developer)** Make the try-out users and their records ([quickstart section 3](./quickstart.md#3-try-out-users)), all five steps. Not before T018: a downgrade would lose their roles and managers
+- [X] T023 [US1] **(developer)** Make the try-out users and their records ([quickstart section 3](./quickstart.md#3-try-out-users)), all five steps. Not before T018: a downgrade would lose their roles and managers
 
 **Browser checks (developer)**: restart the backend and press Ctrl+F5.
 1. As an old administrator and as an old standard user: login works, all records are there (section 2).

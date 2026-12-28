@@ -81,7 +81,7 @@ US = user story; the number after it is the scenario number in spec.md.
 | US4-4, US4-5 permission check | T | test_permissions.py |
 | US4-6 standard user refused | T + M | test_users_admin.py; M5 |
 | US5-1..US5-11 user management | T + M | test_users_admin.py, test_sessions.py; M6 |
-| US5-12 last active administrator (one change at a time; simultaneous changes are an accepted risk, not tested) | T | test_users_admin.py |
+| US5-12 last active administrator (one change at a time; simultaneous changes are an accepted risk, not tested) *(2026-12-28, 005, phase 1: simultaneous changes are no longer an accepted risk; they are tested)* | T | test_users_admin.py; test_user_concurrency.py *(005, phase 1)* |
 | US5-13 admin changes own password / email on Users page | T + M | test_sessions.py; M6 |
 | US5-14 email change clears block on old email | T | test_login_blocking.py |
 | FR-002 similar response time | T | test_login.py (unknown email still runs one password check) |
@@ -133,7 +133,10 @@ US = user story; the number after it is the scenario number in spec.md.
   *(2026-12-23, T063)* The header now uses icons: on tablet and PC it shows the menu icon,
   "Tecnos CRM Cloud", a person icon with your full name, and an icon with "Log out"; on a phone
   your full name is at the top of the opened menu and Log out is an icon. Checked in M9.
+  *Note (2026-12-28, 005, phase 1)*: "Users" is in the menu only for the role Administrator. "A standard user" is now a
+  Sales Rep, a Sales Manager or a CEO, here and in M5.
 - **M5 Standard user**: typing `/users` shows "You do not have permission to do this.".
+  *Note (2026-12-28, 005, phase 1)*: the same for each of the three other roles (005 quickstart M1).
 - **M6 Users**: create a standard user and check it in the list (sorted by name, shows type and
   status). **Timing (SC-002)**: from clicking "New user" to the saved user in the list takes
   under 1 minute, and the new user can log in straight away. A duplicate email in different case shows the error next to Email. Then, with the new
@@ -142,6 +145,9 @@ US = user story; the number after it is the scenario number in spec.md.
 tab still goes to Login, and they must log in again.
   Your own row offers no way to deactivate or demote yourself, and no user has a delete option.
   Set your own password on the Users page: you are sent to Login and must log in with it.
+  *Note (2026-12-28, 005, phase 1)*: create a Sales Rep with a manager instead of a standard user (first make a Sales
+  Manager). The list shows role and manager instead of the type. "Demote yourself" is now "change your own role". The
+  checks of role and manager are 005 quickstart M1.
 - **M7 My Password**: a wrong current password shows "Current password is incorrect.";
   confirmation that does not match shows an error; a valid change shows success and you stay
   logged in. Log out, and only the new password works.

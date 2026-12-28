@@ -16,6 +16,12 @@ All times are stored in UTC. Table names are plural and lower-case.
 | created_at | datetime, not null | set on insert |
 | updated_at | datetime, not null | set on insert and on every update |
 
+*Note (2026-12-28, 005, phase 1): migration 0007 replaces `user_type` by `role` (`Sales Rep`, `Sales Manager`,
+`CEO`, `Administrator`) and adds `manager_id` (only for a Sales Rep: an active Sales Manager). `admin` became
+Administrator, `standard` became Sales Rep without a manager. In the rest of this file "admin" means the role
+Administrator, and a changed role or manager behaves as "user type" does in the table below: the logins continue, and it
+counts from the next request. Details: [specs/005-roles-access/data-model.md](../005-roles-access/data-model.md).*
+
 **Password rule** (create, admin set, own change, setup command): at least 8 Unicode characters
 and at most 72 bytes in UTF-8 (a Japanese character is 3 bytes); used exactly as typed, never
 trimmed. Messages: "Password must be at least 8
@@ -54,11 +60,15 @@ current one). Only "My Password" keeps the user logged in.
 
 **Self-protection** (FR-012): an administrator cannot set their own `is_active` to false, or their
 own `user_type` to `standard` (`409 cannot_remove_own_access`).
+*Note (2026-12-28, 005, phase 1): now "or give themselves another role".*
 
 **Last active administrator** (FR-028): no change may leave zero users with `user_type = admin`
 and `is_active = true` (`409 last_admin`). The check is a simple count just before the change,
 with no row locking; two administrators removing each other at the same moment is an accepted
 risk ([research.md](./research.md) §14).
+*Note (2026-12-28, 005, phase 1): the rule now looks at `role` = Administrator. The accepted risk has ended: creating and
+editing a user take one lock first, so the count is also right when two administrators save at the same moment
+([specs/005-roles-access/research.md](../005-roles-access/research.md) §4).*
 
 ## login_attempts
 

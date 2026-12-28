@@ -730,11 +730,15 @@ compare the numbers on the Users page.
 - **SC-011**: The rights on "Who can do what" and the decisions of the server are the same in 100% of an
   automated comparison.
 - **SC-012**: All tests of 001 to 004 and 009 still pass. An old test may change only for one of these
-  reasons *(the last two: 2026-12-28, developer)*:
+  reasons *(the third and the fourth: 2026-12-28, developer)*:
   - it describes the replaced user type;
   - it describes the old rule "every active user may do everything";
   - the new text of a refused owner (FR-023);
-  - the new fields in the answers (FR-017, FR-024, FR-027).
+  - the new fields in the answers (FR-017, FR-024, FR-027);
+  - *(2026-12-28, developer)* only for `test_create_answers_an_error_from_the_flush_as_one_from_the_commit` in
+    `test_contacts.py` and in `test_opportunities.py`: their fake session cannot read data, and the answer is now
+    built before the commit. The test may replace the function that builds the answer. Its cases and expected
+    results stay the same.
 
   No expected result may become less strict.
 

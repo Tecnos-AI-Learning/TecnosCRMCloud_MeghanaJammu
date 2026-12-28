@@ -26,6 +26,7 @@ from sqlalchemy.exc import OperationalError
 
 from app import permissions
 from app.database import get_db
+from app.db_errors import LOCK_CONFLICT_ERRORS
 from app.models import Account, Activity, Opportunity
 from app.services import activity_service
 from tests.conftest import PARALLEL_TIMEOUT_SECONDS, REAL_VISIBLE_RECORDS
@@ -655,6 +656,10 @@ def break_statement(test_engine):
 
         def _commit(conn):
             if not stopped:
+                if code not in LOCK_CONFLICT_ERRORS:
+                    # A lost connection: MySQL itself undoes everything. Without this the open
+                    # transaction would go back into the pool, still with its locks.
+                    conn.connection.rollback()
                 _fail("COMMIT")
 
         name, listener = (

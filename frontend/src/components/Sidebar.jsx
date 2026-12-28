@@ -1,7 +1,7 @@
-// The sidebar on every page after login (FR-017, FR-018). It lists the entries in nav.js
-// and hides administrator-only entries from standard users. The user comes from
-// AuthContext, refreshed on every page change (RequireLogin), so a changed user type
-// shows at once.
+// The sidebar on every page after login (FR-017, FR-018). It lists the entries in nav.js; an
+// entry with `needs` only when the server allows it (user.allowed, 005 FR-027). The user comes
+// from AuthContext, refreshed on every page change (RequireLogin), so a changed role shows with
+// the next page.
 // 003 (FR-034, US9-9, research.md §15): id="app-sidebar" for the header button's
 // aria-controls. Hidden, it is only not displayed (display: none in styles.css), so it stays
 // in the page and Tab cannot reach it. Every entry's click tells Layout, which closes the
@@ -17,8 +17,7 @@ import nav from '../nav.js'
 
 export default function Sidebar({ sidebarRef, onEntryChosen }) {
   const { user } = useAuth()
-  const isAdmin = Boolean(user?.is_active && user?.user_type === 'admin')
-  const entries = nav.filter((entry) => !entry.adminOnly || isAdmin)
+  const entries = nav.filter((entry) => !entry.needs || user?.allowed?.[entry.needs])
 
   return (
     <nav id="app-sidebar" ref={sidebarRef} className="app-sidebar" aria-label="Main menu">

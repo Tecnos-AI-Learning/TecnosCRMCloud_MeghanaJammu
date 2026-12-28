@@ -13,6 +13,10 @@ Base path: `/api`. Request and response bodies are JSON. Every endpoint except
 
 The password hash and `token_version` are never returned.
 
+*Note (2026-12-28, 005, phase 1): `user_type` is replaced by `role` and `manager` (`{"id", "full_name"}` or `null`). The
+user of the login (2) and of `GET /api/me` (3) also has `allowed`: what the menu and the buttons ask for. Details:
+[specs/005-roles-access/contracts/api.md](../../005-roles-access/contracts/api.md#changed-objects).*
+
 ## Endpoints
 
 | # | Method and path | Who | Success | Spec |
@@ -62,6 +66,8 @@ The password hash and `token_version` are never returned.
 - **6 create user**: `{"full_name", "email", "password", "user_type": "admin" | "standard"}`.
   The screen asks for the starting password twice and checks that both match; the API receives
   it once.
+  *Note (2026-12-28, 005, phase 1): the body is now `{"full_name", "email", "password", "role", "manager_id"}`. A Sales Rep
+  needs a manager who is an active Sales Manager; every other role has none.*
 - **8 edit user**: any of `{"full_name", "email", "user_type", "is_active"}`. Deactivation and
   reactivation are `{"is_active": false}` and `{"is_active": true}`. A changed `email`, or
   `is_active` changing from true to false, increases `token_version` (both together increase it
@@ -69,6 +75,10 @@ The password hash and `token_version` are never returned.
   row for the **old** email. Deactivating or changing to `standard` is refused with
   `cannot_remove_own_access` on one's own account, and with `last_admin` if it would leave no
   active administrator.
+  *Note (2026-12-28, 005, phase 1): any of `{"full_name", "email", "role", "manager_id", "is_active"}`; `user_type` is an
+  unknown field now and ignored. "Changing to `standard`" is now "changing to any other role". A changed role or manager
+  does not change `token_version`. All rules and their order:
+  [specs/005-roles-access/data-model.md](../../005-roles-access/data-model.md#rules-when-a-user-is-saved).*
 - **9 set password**: `{"new_password": "..."}`. The screen asks for the new password twice
   and checks that both match; the API receives it once. It increases `token_version` and deletes
   the `login_attempts` row for the user's email *(2026-12-23)* and the user's
@@ -101,7 +111,7 @@ returns `404 not_found`, the same as an unknown path.
 | 401 | `not_authenticated` | no token, or a broken token | Please log in. |
 | 401 | `session_expired` | token older than 8 hours | Your session has expired. Please log in again. |
 | 401 | `session_ended` | user inactive, or token_version changed (admin set password, changed email, or deactivated). *(2026-12-23, T069)* Also endpoint 4 when this happened while the current password was being checked | You have been logged out. Please log in again. |
-| 403 | `forbidden` | permission check refused (e.g. a standard user calling /api/users) | You do not have permission to do this. |
+| 403 | `forbidden` | permission check refused (e.g. a standard user calling /api/users) *(2026-12-28, 005: a standard user is now a Sales Rep, a Sales Manager or a CEO)* | You do not have permission to do this. |
 | 404 | `not_found` | unknown user id or unknown /api path | The requested item was not found. |
 | 409 | `email_taken` | create or edit with an email already used | This email is already used by another user. |
 | 409 | `cannot_remove_own_access` | an administrator deactivating or demoting themselves | Administrators cannot remove their own access. |
@@ -135,6 +145,11 @@ endpoints and by the deletes of an Account (14) and an Opportunity (28). Convert
 *Note (2026-12-28, 009 Activities, from its build phase 3): one more `409` code without `fields`,
 `activity_no_next_action` "This Activity has no next action.": Done (49) or Not done (50) on an Activity
 without a next action. Nothing is changed. Details in the same file.*
+
+*Note (2026-12-28, 005 Roles and access, from its build phase 1): one more `409` code without `fields`,
+`manager_has_team` "This Sales Manager still has a team. Give the team another manager first.": 8, when a Sales Manager with
+a team is deactivated or gets another role. `try_again` is now also the answer of 4, 6, 8 and 9. Details in
+[specs/005-roles-access/contracts/api.md](../../005-roles-access/contracts/api.md#errors).*
 
 ## Setup command (not HTTP)
 

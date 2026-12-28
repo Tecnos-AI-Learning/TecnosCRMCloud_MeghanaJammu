@@ -2,8 +2,8 @@
 // - No token: go to /login.
 // - On every page change, ask the server for the current user (GET /api/me). An expired
 //   or ended login gives a 401, which api.js turns into a trip to /login with the message.
-//   The fresh user goes into AuthContext, so the header, sidebar and admin-only pages
-//   always use the latest name and user type.
+//   The fresh user goes into AuthContext, so the header, sidebar and Users pages always use
+//   the latest name and rights (user.allowed).
 
 import { useEffect, useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'

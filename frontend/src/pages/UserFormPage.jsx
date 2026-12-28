@@ -1,6 +1,11 @@
 // Create a user (/users/new) or edit one (/users/:id) (US5-2 to US5-10, US5-13).
 // - Passwords are typed twice and compared here; the API receives them once (FR-010).
-// - On your own account there is no way to deactivate yourself or change your own type (FR-012).
+// - On your own account there is no way to deactivate yourself or change your own role (FR-012).
+// - 005 (US1-4 to US1-9, US1-20, FR-029): role and manager. GET /users/form-choices gives the
+//   roles, which of them need a manager, and the active Sales Managers by name. So this form has
+//   no rule about roles. No role is chosen in advance. All rules are checked by the server.
+// - Edit sends role and manager_id only when they were changed. Deactivate and Reactivate send
+//   only is_active, so they also work for a user without a manager (005 FR-009).
 // - After administrators change their own password or email here, their login has ended
 //   (FR-025), so the page clears the token and goes to the login page.
 // - Field problems are shown next to their field; any other error message at the top.
@@ -11,7 +16,7 @@ import { api, goToLogin } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import FieldError from '../components/FieldError.jsx'
 import { SaveIcon } from '../components/Icons.jsx'
-import { statusLabel, USER_TYPE_OPTIONS, userTypeLabel } from '../userLabels.js'
+import { statusLabel } from '../userLabels.js'
 import NotFoundPage from './NotFoundPage.jsx'
 
 const PASSWORDS_DIFFER = 'The two passwords do not match.'
@@ -52,24 +57,76 @@ function TextField({ id, label, value, onChange, error, type = 'text', autoCompl
   )
 }
 
-function UserTypeField({ value, onChange, error }) {
+const managerValue = (user) => (user.manager ? String(user.manager.id) : '')
+
+const needsManager = (choices, role) =>
+  choices.roles.some((option) => option.name === role && option.needs_manager)
+
+// The role and, only for a role that needs one, the manager. `value` is { role, manager_id },
+// both as text; '' = nothing chosen. `target` is the user who is edited: they cannot be their own
+// manager, and their saved manager stays a choice even if the list lacks them.
+function RoleFields({ choices, value, onChange, fields, target = null }) {
+  let managers = choices.managers.filter((m) => m.id !== target?.id)
+  if (target?.manager && !managers.some((m) => m.id === target.manager.id)) {
+    managers = [target.manager, ...managers]
+  }
   return (
-    <div className="form-field">
-      <label htmlFor="user_type">User type</label>
-      <select
-        id="user_type"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        aria-invalid={Boolean(error)}
-      >
-        {USER_TYPE_OPTIONS.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-      <FieldError message={error} />
-    </div>
+    <>
+      <div className="form-field">
+        <label htmlFor="role">Role</label>
+        <select
+          id="role"
+          value={value.role}
+          onChange={(e) => onChange({ role: e.target.value })}
+          aria-invalid={Boolean(fields.role)}
+        >
+          {!target && <option value="">Choose a role</option>}
+          {choices.roles.map((option) => (
+            <option key={option.name} value={option.name}>
+              {option.name}
+            </option>
+          ))}
+        </select>
+        <FieldError message={fields.role} />
+      </div>
+      {needsManager(choices, value.role) && (
+        <div className="form-field">
+          <label htmlFor="manager_id">Manager</label>
+          <select
+            id="manager_id"
+            value={value.manager_id}
+            onChange={(e) => onChange({ manager_id: e.target.value })}
+            aria-invalid={Boolean(fields.manager_id)}
+            aria-describedby={managers.length === 0 ? 'no-managers' : undefined}
+          >
+            <option value="">Choose a manager</option>
+            {managers.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.full_name}
+              </option>
+            ))}
+          </select>
+          {managers.length === 0 && (
+            <p id="no-managers" className="field-note">
+              There is no active Sales Manager yet. Create one first.
+            </p>
+          )}
+          <FieldError message={fields.manager_id} />
+        </div>
+      )}
+    </>
+  )
+}
+
+// Shown until everything the page needs is loaded.
+function NotLoaded({ error }) {
+  return (
+    <section>
+      <p>
+        <Link to="/users">← Back to Users</Link>
+      </p>
+      {error ? <p className="alert alert-error">{error}</p> : <p className="muted">Loading…</p>}
+    </section>
   )
 }
 
@@ -81,13 +138,32 @@ function NewUser() {
   const [form, setForm] = useState({
     full_name: '',
     email: '',
-    user_type: 'standard',
+    role: '',
+    manager_id: '',
     password: '',
     password_confirm: '',
   })
+  const [choices, setChoices] = useState(null) // roles and managers
   const [error, setError] = useState(null)
   const [fields, setFields] = useState({})
   const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    api
+      .get('/users/form-choices')
+      .then((loaded) => {
+        if (!cancelled) setChoices(loaded)
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.message)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  if (!choices) return <NotLoaded error={error} />
 
   const set = (name) => (value) => setForm((f) => ({ ...f, [name]: value }))
 
@@ -101,12 +177,17 @@ function NewUser() {
     }
     setSaving(true)
     try {
-      await api.post('/users', {
+      const body = {
         full_name: form.full_name,
         email: form.email,
         password: form.password,
-        user_type: form.user_type,
-      })
+        role: form.role,
+      }
+      // Never a manager who is no longer on the screen, after another role was chosen.
+      if (needsManager(choices, form.role)) {
+        body.manager_id = form.manager_id ? Number(form.manager_id) : null
+      }
+      await api.post('/users', body)
       navigate('/users')
     } catch (err) {
       showApiError(err, setError, setFields)
@@ -127,7 +208,8 @@ function NewUser() {
           onChange={set('full_name')} error={fields.full_name} />
         <TextField id="email" label="Email" type="email" autoComplete="off" value={form.email}
           onChange={set('email')} error={fields.email} />
-        <UserTypeField value={form.user_type} onChange={set('user_type')} error={fields.user_type} />
+        <RoleFields choices={choices} value={form} fields={fields}
+          onChange={(changed) => setForm((f) => ({ ...f, ...changed }))} />
         <TextField id="password" label="Starting password" type="password"
           autoComplete="new-password" value={form.password} onChange={set('password')}
           error={fields.password} />
@@ -152,9 +234,20 @@ function NewUser() {
 // ---------------------------------------------------------------------------
 // Edit user
 
+// The details form, from the user as last saved.
+function detailsFrom(user) {
+  return {
+    full_name: user.full_name,
+    email: user.email,
+    role: user.role,
+    manager_id: managerValue(user),
+  }
+}
+
 function EditUser({ id }) {
   const { user: me, refreshUser } = useAuth()
   const [target, setTarget] = useState(null) // the user as last saved
+  const [choices, setChoices] = useState(null) // roles and managers
   const [details, setDetails] = useState(null) // the details form
   const [passwords, setPasswords] = useState({ new_password: '', new_password_confirm: '' })
   const [error, setError] = useState(null)
@@ -165,12 +258,12 @@ function EditUser({ id }) {
 
   useEffect(() => {
     let cancelled = false
-    api
-      .get(`/users/${id}`)
-      .then((u) => {
+    Promise.all([api.get(`/users/${id}`), api.get('/users/form-choices')])
+      .then(([u, loadedChoices]) => {
         if (cancelled) return
+        setChoices(loadedChoices)
+        setDetails(detailsFrom(u))
         setTarget(u)
-        setDetails({ full_name: u.full_name, email: u.email, user_type: u.user_type })
       })
       .catch((err) => {
         if (!cancelled) setError(err.message)
@@ -180,16 +273,7 @@ function EditUser({ id }) {
     }
   }, [id])
 
-  if (!target) {
-    return (
-      <section>
-        <p>
-          <Link to="/users">← Back to Users</Link>
-        </p>
-        {error ? <p className="alert alert-error">{error}</p> : <p className="muted">Loading…</p>}
-      </section>
-    )
-  }
+  if (!target) return <NotLoaded error={error} />
 
   const isSelf = me?.id === target.id
 
@@ -203,7 +287,7 @@ function EditUser({ id }) {
 
   function saved(updated, message) {
     setTarget(updated)
-    setDetails({ full_name: updated.full_name, email: updated.email, user_type: updated.user_type })
+    setDetails(detailsFrom(updated))
     setNotice(message)
     setBusy(false)
   }
@@ -212,8 +296,14 @@ function EditUser({ id }) {
     event.preventDefault()
     startAction()
     const body = { full_name: details.full_name, email: details.email }
-    // Your own type is never sent, so you cannot change yourself to Standard User.
-    if (!isSelf) body.user_type = details.user_type
+    // Your own role is never sent (FR-012). Role and manager only when changed, so saving a name
+    // does not undo what another administrator has changed meanwhile.
+    if (!isSelf) {
+      if (details.role !== target.role) body.role = details.role
+      if (needsManager(choices, details.role) && details.manager_id !== managerValue(target)) {
+        body.manager_id = details.manager_id ? Number(details.manager_id) : null
+      }
+    }
     try {
       const updated = await api.patch(`/users/${target.id}`, body)
       if (isSelf && updated.email !== target.email) {
@@ -243,7 +333,7 @@ function EditUser({ id }) {
       const updated = await api.patch(`/users/${target.id}`, { is_active: isActive })
       saved(updated, isActive ? 'User reactivated.' : 'User deactivated.')
     } catch (err) {
-      setError(err.message) // e.g. last_admin
+      setError(err.message) // e.g. last_admin, manager_has_team
       setBusy(false)
     }
   }
@@ -279,7 +369,7 @@ function EditUser({ id }) {
       </p>
       <h1>{target.full_name}</h1>
       <p className="muted">
-        {userTypeLabel(target.user_type)} ·{' '}
+        {target.role} ·{' '}
         <span className={target.is_active ? 'badge badge-active' : 'badge badge-inactive'}>
           {statusLabel(target.is_active)}
         </span>
@@ -297,16 +387,14 @@ function EditUser({ id }) {
           onChange={(v) => setDetails((d) => ({ ...d, email: v }))} error={detailFields.email} />
         {isSelf ? (
           <div className="form-field">
-            <span className="form-label">User type</span>
+            <span className="form-label">Role</span>
             <p className="form-static">
-              {userTypeLabel(target.user_type)}{' '}
-              <span className="muted">(you cannot change your own user type)</span>
+              {target.role} <span className="muted">(you cannot change your own role)</span>
             </p>
           </div>
         ) : (
-          <UserTypeField value={details.user_type}
-            onChange={(v) => setDetails((d) => ({ ...d, user_type: v }))}
-            error={detailFields.user_type} />
+          <RoleFields choices={choices} value={details} fields={detailFields} target={target}
+            onChange={(changed) => setDetails((d) => ({ ...d, ...changed }))} />
         )}
         {isSelf && (
           <p className="muted form-hint">Changing your email logs you out.</p>
