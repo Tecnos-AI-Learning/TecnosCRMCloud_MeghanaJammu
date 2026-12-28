@@ -155,6 +155,9 @@ snapshots and locks follows the MySQL documentation and the behaviour already te
   38, 40 and 41 read the record again after the commit. In that moment someone else may have deleted it (500)
   or hidden it. *(2026-12-28, checklist:)* the same is true for the creates 11, 16, 24 and 36 and for Convert
   (44), so they change in the same way.
+  - *(2026-12-28, accepted by the developer:)* the name of an Account in an answer (of a Contact, an Opportunity)
+    can be a moment old when someone renames the Account during the save. Nothing wrong is saved, and the next
+    read shows the new name.
 - **Tests**: with a session whose snapshot is older (as 003 §9), for an edit and a delete of each kind and
   for one Activity change: the record gets another owner; the owner changes team; the owner becomes CEO. Each
   gives 404 and nothing is saved.
@@ -265,6 +268,10 @@ order Lead → Account → Contact → Opportunity → Activity. This is true on
   goes to. A sure ring needs more, for example two such edits and two deletes in a circle. MySQL also locks
   parts of an index, which I did not work out. So the pair is treated as able to form a ring, and the test
   accepts both answers.
+  *(2026-12-28, stop 2d, measured:)* **14 against 18 with the old Account is a real deadlock of two saves**, when
+  the delete starts after 18 has locked the Contact and before 18 has written it. The delete holds the Contact's
+  entry in the index on `account_id` and waits for the Contact; 18 then needs that entry. MySQL stopped 18 each
+  time: 409 `try_again`, nothing half saved, and the delete was saved. In the other three pairs one side only waited.
 - **Also possible: a ring through `users`** with three or more transactions. MySQL lets a new shared lock wait behind a
   waiting exclusive one. Example: a create holds the owner's row and waits for an Account; an Account delete
   holds the Account and waits for the owner's row behind an Administrator, who waits for the create. All

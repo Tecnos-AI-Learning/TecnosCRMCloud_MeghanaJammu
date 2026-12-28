@@ -81,17 +81,19 @@ def add_account(db: Session, values: dict, owner_id: int) -> Account:
     return account
 
 
-def create_account(db: Session, user: User, data: AccountCreate) -> Account:
+def create_account(db: Session, user: User, data: AccountCreate) -> AccountOut:
     """A new Account owned by the caller (US1-1, US6-1). The fields are already checked.
     004 (T059): after require(create), the duplicate check (409 possible_duplicate), skipped
-    with save_anyway. save_anyway never reaches the model (correction C)."""
-    permissions.require(user, "create", "account")
-    if not data.save_anyway:
-        duplicates.check_account(db, user, data.name)
-    account = add_account(db, data.model_dump(exclude={"save_anyway"}), user.id)
-    db.commit()
-    db.refresh(account)
-    return account
+    with save_anyway. save_anyway never reaches the model (correction C).
+    005 (FR-049): the answer is built before the commit, as for an edit; 409 try_again."""
+    with try_again_on_lock_conflict(db):
+        permissions.require(user, "create", "account")
+        if not data.save_anyway:
+            duplicates.check_account(db, user, data.name)
+        account = add_account(db, data.model_dump(exclude={"save_anyway"}), user.id)
+        answer = to_out(user, account)
+        db.commit()
+    return answer
 
 
 def update_account(

@@ -166,32 +166,34 @@ def get_locked(db: Session, user: User, contact_id: int, action: str) -> Contact
     return record_access.get_locked(db, user, "contact", contact_id, action)
 
 
-def create_contact(db: Session, user: User, data: ContactCreate) -> Contact:
+def create_contact(db: Session, user: User, data: ContactCreate) -> ContactOut:
     """A new Contact owned by the caller (US2-1, US6-1). The fields are already checked; a
     chosen Account must be visible (US2-6).
     004 (T059): after require(create) and the Account check, the duplicate check (409
     possible_duplicate), skipped with save_anyway. save_anyway never reaches the model
-    (correction C)."""
-    permissions.require(user, "create", "contact")
-    if data.account_id is not None:
-        _check_account(db, user, data.account_id)
-    if not data.save_anyway:
-        duplicates.check_contact(
-            db,
-            user,
-            first_name=data.first_name,
-            last_name=data.last_name,
-            email=data.email,
-            account_id=data.account_id,
-        )
-    account_id_sent = data.account_id is not None
-    try:
-        contact = add_contact(db, data.model_dump(exclude={"save_anyway"}), user.id)
-        db.commit()
-    except IntegrityError as exc:
-        _account_gone_or_raise(db, exc, account_id_sent)
-    db.refresh(contact)
-    return contact
+    (correction C).
+    005 (FR-049): the answer is built before the commit, as for an edit; 409 try_again."""
+    with try_again_on_lock_conflict(db):
+        permissions.require(user, "create", "contact")
+        if data.account_id is not None:
+            _check_account(db, user, data.account_id)
+        if not data.save_anyway:
+            duplicates.check_contact(
+                db,
+                user,
+                first_name=data.first_name,
+                last_name=data.last_name,
+                email=data.email,
+                account_id=data.account_id,
+            )
+        account_id_sent = data.account_id is not None
+        try:
+            contact = add_contact(db, data.model_dump(exclude={"save_anyway"}), user.id)
+            answer = to_out(db, user, contact)
+            db.commit()
+        except IntegrityError as exc:
+            _account_gone_or_raise(db, exc, account_id_sent)
+    return answer
 
 
 def update_contact(

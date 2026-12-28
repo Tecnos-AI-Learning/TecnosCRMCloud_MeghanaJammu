@@ -199,3 +199,15 @@ Foundation design decisions (details in `specs/001-foundation/`):
   form with role and manager from endpoint 54; dated notes in the 001 documents.
 - SC-012 has a fifth reason (two tests, changed in stop 2d). One repair of the test tool in `test_activity_concurrency.py`.
 - 2693 tests passed, the frontend builds. T023 (try-out users) and all browser checks of phase 1 are done (developer).
+
+## 2026-12-28: 005, phase 2 (who sees and does what, backend, T024 to T044)
+
+- Stop 2a (f494892): one table of rights in `permissions.py`; lists, single records and `allowed` in the answers all use it.
+- Stops 2b (735eea3) and 2c (2a8bd1f): `services/record_access.py` for every change of an Account, Contact, Opportunity
+  and Lead: first without a lock, then locked with the fresh owner. A hidden record is never waited for.
+- Stop 2d (not committed yet): the same for the chosen Account and Contact of Convert and for the Activities (47 to 50), with
+  a shared lock. Every answer is built before the commit; every save answers 1213 and 1205 with 409 `try_again`.
+- Measured: deleting an Account while its Contact moves to another Account can be a real deadlock of two saves (005
+  research §4). MySQL stops the edit, the answer is `try_again`, and nothing is half saved.
+- Old tests changed in stop 2d: the two of reason 5 of SC-012. The rule for a new owner is unchanged until phase 3.
+- 3597 tests passed, migration 0007, the frontend builds. The browser checks of stop 2d are open (developer).

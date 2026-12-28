@@ -2,10 +2,11 @@
 009 research.md §3).
 
 is_lock_conflict and its numbers were in services/lead_convert.py until 009. Lead Convert keeps
-its own answer (409 convert_try_again); the Activities (47-50, 53) and the deletes of an Account
-(14) and an Opportunity (28) use try_again_on_lock_conflict (409 try_again). 005 (FR-049,
-research.md §4): also My Password (4), create user (6), edit user (8), set password (9), and the
-changes of an Account (13), a Contact (18, 19), an Opportunity (27, 29-32) and a Lead (38-41).
+its own answer (409 convert_try_again). Every other save uses try_again_on_lock_conflict (409
+try_again): from 009 the Activities (47-50, 53) and the deletes of an Account (14) and an Opportunity
+(28); from 005 (FR-049, research.md §4) also My Password (4), create user (6), edit user (8), set
+password (9), and the creates and changes of an Account (11, 13), a Contact (16, 18, 19), an
+Opportunity (24, 27, 29-32) and a Lead (36, 38-41).
 """
 
 from collections.abc import Iterator

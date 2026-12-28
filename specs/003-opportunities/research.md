@@ -33,6 +33,10 @@ search helper, the JST time formatter and the shared field rules
   - **Chosen values**: `account_id` must be found by `visible_records(user, "account", …)`;
     `owner_id` goes through 002's `owners.check_new_owner` (active, visible user). Both give
     `422` field errors, not permission errors.
+- *(2026-12-28, 005 build phase 2)* **The rules are no longer "everything for active users"**: the role, the
+  team and the owner of the record decide, still only in `permissions.py` (005 research §2). One record is
+  now loaded by `services/record_access.py`, with the same two questions in the same order; for a change
+  they are asked again after the lock (005 research §5).
 - **No `Account.opportunities` collection**: an Account's Opportunities are always read with a
   query through `visible_records` (as 002 did for Contacts).
 - **Rationale**: spec FR-029 to FR-031, US6, SC-006; constitution III.
@@ -284,6 +288,12 @@ search helper, the JST time formatter and the shared field rules
   A locking read (`FOR UPDATE`) always reads the latest committed row. `populate_existing`
   makes sure the ORM object really carries those values and not an older copy from the
   identity map.
+- *(2026-12-28, 005 build phase 2)* **Two things changed.** (1) The owner is no longer loaded with a normal
+  query: right after the Opportunity the owner's row is read fresh with a shared lock, and the right is
+  asked again, because it now depends on the owner's role and manager. (2) Before the locked read there is
+  one without a lock, so a hidden Opportunity gives 404 without waiting. Both are in
+  `services/record_access.py`, which `get_locked` calls. The answer is built before the commit, and MySQL
+  1213 or 1205 gives `409 try_again` (005 research §3 to §5).
 - **Delete** uses the same locked read, so a row deleted by someone else in the meantime gives
   `404`, not a silent "0 rows deleted".
 - **Test**: one test gives the API a session whose snapshot is older than another user's change:

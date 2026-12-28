@@ -151,6 +151,10 @@ without a next action. Nothing is changed. Details in the same file.*
 a team is deactivated or gets another role. `try_again` is now also the answer of 4, 6, 8 and 9. Details in
 [specs/005-roles-access/contracts/api.md](../../005-roles-access/contracts/api.md#errors).*
 
+*Note (2026-12-28, 005 Roles and access, from its build phase 2): `try_again` is now the answer of every save of
+a record too: also of 11, 13, 16, 18, 19, 24, 27, 29 to 32, 36 and 38 to 41. Only Convert (44) keeps
+`convert_try_again`.*
+
 ## Setup command (not HTTP)
 
 ```powershell

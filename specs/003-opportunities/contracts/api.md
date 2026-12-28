@@ -7,6 +7,8 @@ dates are `YYYY-MM-DD`; amounts are whole yen as JSON numbers.
 
 "Who" means: any active logged-in user **as long as the central permission check allows it**. In
 003 it allows everything for active users; 005 restricts it in `permissions.py` only.
+*(2026-12-28, 005 build phase 2)* It no longer allows everything: the role, the team and the owner of
+the record decide ([005 research.md §2](../../005-roles-access/research.md#2-one-source-of-the-rules)).
 
 ## Objects
 
@@ -142,6 +144,7 @@ commas; full-width digits and commas are converted first. Field rules and messag
 | 409 | `reopen_before_won` | Won on a Lost Opportunity | Reopen this Opportunity before marking it as Won. |
 | 409 | `reopen_before_lost` | Lost on a Won Opportunity | Reopen this Opportunity before marking it as Lost. |
 | 409 | `amount_required_for_won` | Won on an open Opportunity with no amount | Enter an amount before marking this Opportunity as Won. |
+| 409 | `try_again` | *(2026-12-28, 005 build phase 2)* 24, 27–32: a deadlock or lock wait timeout of the database; nothing is saved | Someone else changed these records at the same moment. Please try again. |
 | 409 | `account_has_opportunities` | delete of an Account (14) that any Opportunity uses (refused by the foreign key) | This Account has Opportunities. Delete them or move them to another Account first. |
 | 422 | `validation_error` | field rules (fields and messages in data-model.md) | Some fields are not valid. |
 | 500 | `internal_error` | anything unexpected, including the database being down | Something went wrong, please try again. |
@@ -159,6 +162,8 @@ the board, `amount_required_for_won` reloads the board only when the card showed
 2. simple field rules of the body (the request model) → `422`;
 3. the record through `visible_records` (locked read for 27–32 and 28) → `404`;
 4. `permissions.require` → `403`;
+   *(2026-12-28, 005 build phase 2)* for 27–32 steps 3 and 4 are done twice: first without a lock, so a
+   hidden Opportunity or a refused user never waits, then on the locked row with its fresh owner;
 5. state rules → `409`;
 6. rules that depend on the record or on another field, and chosen values → `422`:
    - 24 / 27: `currency_code` (field `amount`), a Won Opportunity's emptied amount (field

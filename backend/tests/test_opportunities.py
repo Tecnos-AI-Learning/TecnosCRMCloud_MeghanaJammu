@@ -732,6 +732,8 @@ def test_create_answers_an_error_from_the_flush_as_one_from_the_commit(
     monkeypatch.setattr(
         opportunity_service, "_check_account", lambda db_, user, account_id: None
     )
+    # 005: the answer is built before the commit, and the fake session cannot read data.
+    monkeypatch.setattr(opportunity_service, "to_out", lambda db_, user, opportunity: None)
     session = FakeSession()
     user = SimpleNamespace(id=1, is_active=True, role=ROLE_ADMINISTRATOR)
     data = OpportunityCreate(

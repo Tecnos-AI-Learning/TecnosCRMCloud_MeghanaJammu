@@ -46,8 +46,7 @@ def create_opportunity(
     db: Session = Depends(get_db),
 ) -> OpportunityOut:
     """24: a new Opportunity, owned by the caller."""
-    opportunity = opportunity_service.create_opportunity(db, user, body)
-    return opportunity_service.to_out(db, user, opportunity)
+    return opportunity_service.create_opportunity(db, user, body)
 
 
 # Declared BEFORE /{opportunity_id}, so "board" is never read as an id (research.md §12).

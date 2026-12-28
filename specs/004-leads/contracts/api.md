@@ -3,7 +3,8 @@
 Base path `/api`, JSON, `Authorization: Bearer <token>` on every endpoint (`get_current_user`).
 Errors use 001's one format, with one optional part `matches` for `possible_duplicate` only
 (see Errors). Times are UTC with a `Z`; dates `YYYY-MM-DD`; amounts whole yen. "Who" means any
-active logged-in user as long as the central permission check allows it (as in 003).
+active logged-in user as long as the central permission check allows it (as in 003). *(2026-12-28, 005 build
+phase 2)* The role, the team and the owner of the record now decide it.
 
 ## Objects
 
@@ -67,6 +68,11 @@ Numbers continue from 003's 23–34.
 /api/opportunities`) keep exactly their answers after the create split of build phase 4,
 including `422 account_id` "Choose an Account from the list." when the chosen Account is deleted
 between the check and the insert (16, 24).
+
+*(2026-12-28, 005 build phase 2)* 38–41 and 44 look for the Lead twice: first without a lock, then locked
+and with its fresh owner (each time 404, then 403). In 44 the chosen Account and Contact are read in the
+same way, so a hidden one is never locked and never waited for. 11, 16, 19, 24, 36 and 38–41 have one more
+answer, `409 try_again`.
 
 Endpoints 14, 19 and 28 (deletes) keep their answers; the database now also clears a converted
 Lead's link (ON DELETE SET NULL). All of 35–45 go into `PROTECTED_ENDPOINTS`. Routes `/convert`
@@ -153,6 +159,7 @@ Nine new codes (all `409`, without `fields`; `possible_duplicate` has `matches`)
 | 409 | `lead_already_open` | Reopen of an open Lead | This Lead is already open. |
 | 409 | `lead_reopen_before_convert` | Convert (42, 43, 44) of a Not a fit Lead | Reopen this Lead before converting it. |
 | 409 | `convert_try_again` | Convert (44): MySQL 1213 (deadlock) or 1205 (lock wait timeout) at any statement, also the commit; rolled back, nothing saved; no automatic retry; other errors stay `500` *(decided 2026-12-23, spec FR-018)* | Someone else changed these records at the same moment. Please try again. |
+| 409 | `try_again` | *(2026-12-28, 005 build phase 2)* 36, 38–41: MySQL 1213 or 1205; rolled back, nothing saved | Someone else changed these records at the same moment. Please try again. |
 | 409 | `possible_duplicate` | create (11, 16, 36) without `save_anyway` and with a match | This Account may already exist: / This Contact may already exist: / This Lead may already exist: |
 
 `possible_duplicate` is the **only** error with the extra part `matches`:
@@ -185,6 +192,6 @@ not see. The screen shows the fixed sentence for it. Everything else: as in 003 
 7. for creates only: the duplicate check → `409 possible_duplicate` (skipped with
    `save_anyway: true`);
 8. for 44 only, at any step from 3 to the commit: MySQL 1213 or 1205 → rollback, `409
-   convert_try_again`.
+   convert_try_again`. *(2026-12-28, 005 build phase 2)* The other saves give `409 try_again` in this case.
 
 Creates have no step 3 or 5.

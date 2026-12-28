@@ -29,7 +29,7 @@ def create_account(
     body: AccountCreate, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ) -> AccountOut:
     """11: a new Account, owned by the caller."""
-    return account_service.to_out(user, account_service.create_account(db, user, body))
+    return account_service.create_account(db, user, body)
 
 
 @router.get("/{account_id}", response_model=AccountOut)

@@ -297,6 +297,8 @@ def test_create_answers_an_error_from_the_flush_as_one_from_the_commit(
             self.rolled_back = True
 
     monkeypatch.setattr(contact_service, "_check_account", lambda db_, user, account_id: None)
+    # 005: the answer is built before the commit, and the fake session cannot read data.
+    monkeypatch.setattr(contact_service, "to_out", lambda db_, user, contact: None)
     session = FakeSession()
     user = SimpleNamespace(id=1, is_active=True, role=ROLE_ADMINISTRATOR)
     # 004 phase 5 (T061, research.md §14): save_anyway, because the fake session cannot run

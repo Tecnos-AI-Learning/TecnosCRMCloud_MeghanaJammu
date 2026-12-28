@@ -72,6 +72,11 @@ unchanged: error format, `get_current_user`, owner rules, field rules, the locke
   | Delete an Account (14) | DELETE locks the Account (as today) → MySQL deletes its Activities, or refuses because of Opportunities |
   | Move an Opportunity to another Account (27) | Opportunity `FOR UPDATE` (as today); Activities are not touched |
 
+  *(2026-12-28, 005 build phase 2)* **For 47 to 50 the right (403) is now asked twice**: after the first read
+  without a lock, so a refused user never waits, and again after the lock. After the record its owner is
+  locked too (`FOR SHARE`, fresh). The order is record → owner → Activity. The record is read by
+  `services/record_access.py`; `_locked_shared` of Convert no longer exists. The deletes 14 and 28 also read
+  the record first without a lock, then `FOR UPDATE` with its owner (005 research §4, §5).
 - `activity_service.get_locked(db, user, activity_id, action)` does the second row. All reads go
   through `visible_records`, with `of=<own table>` and `populate_existing`, as 003 §9. The shared
   lock is the pattern of `lead_convert._locked_shared` (004 §5).
@@ -82,7 +87,7 @@ unchanged: error format, `get_current_user`, owner rules, field rules, the locke
   first read took the lock, a request could wait for a hidden record that someone else is changing and
   then answer `try_again`, which would show that the record exists (FR-039, SC-006). The locked read
   afterwards still decides about a record deleted in between.
-  - *(2026-12-24, developer, analyze review Q2: decided.)* The older endpoints 27, 29 to 32, 38 to 41 and 44 are not changed in 009; 005 does it (PROJECT_CONTEXT.md section 4, "Connected effects", 005).
+  - *(2026-12-24, developer, analyze review Q2: decided.)* The older endpoints 27, 29 to 32, 38 to 41 and 44 are not changed in 009; 005 does it (PROJECT_CONTEXT.md section 4, "Connected effects", 005). *(2026-12-28: done in 005 build phase 2.)*
 - **Why the record is locked first**: a delete of the record takes the record and then its
   Activities. If Done took the Activity first, the two could wait for each other.
 - **Results**: log against delete: either the Activity is saved and then deleted with the record,
@@ -109,7 +114,8 @@ unchanged: error format, `get_current_user`, owner rules, field rules, the locke
     `app/db_errors.py` and keeps its name `is_lock_conflict`; `lead_convert.py` imports it, because a
     004 test calls `lead_convert.is_lock_conflict`. Convert keeps its own code `convert_try_again` and
     its behaviour.
-  - All other actions of 001–004 keep today's behaviour.
+  - All other actions of 001–004 keep today's behaviour. *(2026-12-28, 005 build phase 2)* No longer: every
+    save of a record, a user or a password now answers both errors with `409 try_again` (005 FR-049).
 - **Tests**: the older-snapshot test of 003 §9 for Done, Not done, delete and edit; log on a record
   deleted in between; `at_once` for log against delete and Done against delete; unit tests for 1213
   and 1205 (409) and another number (500); a hidden record locked by another transaction → 404 without
@@ -117,7 +123,8 @@ unchanged: error format, `get_current_user`, owner rules, field rules, the locke
 - *(2026-12-28, developer, after the reviews of part 1.)* **Accepted risks**, no change:
   1. **The name of the record's owner is read without a lock** in the answers of 47, 49 and 50. In a very rare
      case (a new user is created and made the owner of the record within the same moment) this gives a 500.
-     Nothing is saved then, and the next try works.
+     Nothing is saved then, and the next try works. *(2026-12-28, 005 build phase 2)* No longer possible: the
+     owner is now read fresh and with a shared lock, right after the record.
   2. **Activity ids show roughly how many Activities were logged**, also hidden ones, because they are counted
      up. It is the same in all tables of 001 to 004. An id shows nothing about a record.
 

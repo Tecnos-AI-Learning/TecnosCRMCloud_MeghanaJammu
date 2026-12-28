@@ -17,13 +17,16 @@ without it (correction E).
   (409), the chosen Account and Contact (422, both reported together; a chosen Contact is always
   refused when the Account is not found, research.md §4), then the writes. All
   permissions are checked before anything is written.
-- Lock order: the Lead (lead_service.get_locked, FOR UPDATE), the existing Account, the
-  existing Contact, the Lead's owner. Those three reads are locked, fresh and shared:
-  with_for_update(read=True, of=<own table>) and populate_existing. Convert never changes
-  them (FR-016); the shared lock keeps them from being deleted or moved until the commit.
+- Lock order (005 research.md §4): the Lead (FOR UPDATE) and its owner, the existing Account and
+  its owner, the existing Contact and its owner. Only the Lead's own row is locked FOR UPDATE, the
+  others are shared: Convert never changes them (FR-016), and the shared lock keeps the Account and
+  the Contact from being deleted or moved until the commit. All come fresh from
+  services/record_access.py, which first reads without a lock, so a hidden Lead, Account or
+  Contact is never locked and never waited for (005 FR-036).
 - The new records copy the Lead's values from the locked row as they are, with no second
   field check (correction G). They belong to the Lead's owner, or to the converting user
   when that owner is inactive (FR-017).
+- The answer is built before the commit, while everything is still locked (005 research.md §3).
 - Any failure, also in the commit, rolls back: nothing is saved (FR-018). Only MySQL 1213
   (deadlock) and 1205 (lock wait timeout), at any statement or in the commit, become
   409 convert_try_again; every other database error stays a 500. No automatic retry.
@@ -43,7 +46,6 @@ from app.errors import (
     AppError,
 )
 from app.models.account import Account
-from app.models.contact import Contact
 from app.models.lead import CONVERTED, NOT_A_FIT, Lead
 from app.models.user import User
 from app.schemas import fields
@@ -54,6 +56,7 @@ from app.schemas.lead import (
     ContactPart,
     ConvertData,
     LeadConvert,
+    LeadOut,
 )
 from app.services import (
     account_service,
@@ -61,6 +64,7 @@ from app.services import (
     duplicates,
     lead_service,
     opportunity_service,
+    record_access,
 )
 
 # The stage of an Opportunity made by Convert (FR-014).
@@ -162,28 +166,14 @@ def contact_part(db: Session, user: User, lead_id: int, account_id: int | None) 
 # 44: the conversion
 
 
-def _locked_shared(db: Session, user: User, object_type: str, model, record_id: int):
-    """An existing Account or Contact, read again inside the transaction: visible_records,
-    then a SHARED lock on its own table only (FOR SHARE ... OF <table>) and populate_existing,
-    so it is the latest committed row and cannot be deleted or moved until the commit
-    (research.md §4, correction F). None when it is gone or hidden."""
-    query = permissions.visible_records(
-        user, object_type, select(model).where(model.id == record_id)
-    )
-    query = query.with_for_update(read=True, of=model).execution_options(populate_existing=True)
-    return db.scalar(query)
-
-
-def _locked_owner(db: Session, owner_id: int) -> User:
-    """The Lead's owner, locked (shared) and fresh, so "active" is the latest committed value
-    and the owner cannot be deactivated before the commit (research.md §4)."""
-    query = (
-        select(User)
-        .where(User.id == owner_id)
-        .with_for_update(read=True, of=User)
-        .execution_options(populate_existing=True)
-    )
-    return db.scalar(query)
+def _chosen(db: Session, user: User, kind: str, record_id: int):
+    """An existing Account or Contact: the latest committed row, with a shared lock, so it cannot be
+    deleted or moved until the commit. None when it is gone or hidden; a hidden one is never locked
+    (005 FR-036). The caller makes a 422 of it, so the 404 of the helper is not the answer here."""
+    try:
+        return record_access.get_locked(db, user, kind, record_id, "read", shared=True)
+    except AppError:
+        return None
 
 
 def _mark_converted(db: Session, lead: Lead, user: User, account, contact, opportunity) -> None:
@@ -200,7 +190,7 @@ def _mark_converted(db: Session, lead: Lead, user: User, account, contact, oppor
 
 def _convert(db: Session, user: User, lead_id: int, data: LeadConvert) -> Lead:
     """Every check and every write of 44, without the commit (see the module text)."""
-    lead = lead_service.get_locked(db, user, lead_id, "edit")  # 404, 403 (edit)
+    lead = lead_service.get_locked(db, user, lead_id, "edit")  # 404, 403 (edit); also its owner
 
     new_account = data.account_choice == "new"
     new_contact = data.contact_choice == "new"
@@ -216,20 +206,22 @@ def _convert(db: Session, user: User, lead_id: int, data: LeadConvert) -> Lead:
     errors: dict[str, str] = {}
     account = contact = None
     if not new_account:
-        account = _locked_shared(db, user, "account", Account, data.account_id)
+        account = _chosen(db, user, "account", data.account_id)
         if account is None:
             errors["account_id"] = fields.ACCOUNT_CHOICE_MESSAGE
     if not new_contact:  # only with an existing Account (LeadConvert)
-        contact = _locked_shared(db, user, "contact", Contact, data.contact_id)
-        # Also refused when the Account was not found: the answer for a hidden Account is then
-        # the same as for an unknown one, and never shows which Contacts belong to it (S1).
-        if account is None or contact is None or contact.account_id != data.account_id:
+        # Always refused when the Account was not found, and then not even read: the answer for a
+        # hidden Account is the same as for an unknown one, and neither the answer nor a wait
+        # shows which Contacts belong to it (S1).
+        if account is not None:
+            contact = _chosen(db, user, "contact", data.contact_id)
+        if contact is None or contact.account_id != data.account_id:
             errors["contact_id"] = CONTACT_FROM_LIST_MESSAGE
     if errors:
         raise AppError(422, *VALIDATION_ERROR, fields=errors)
 
-    owner = _locked_owner(db, lead.owner_id)
-    owner_id = owner.id if owner.is_active else user.id
+    # get_locked has locked the Lead's owner and read them fresh: "active" is the latest value.
+    owner_id = lead.owner_id if lead.owner.is_active else user.id
 
     if new_account:
         account = account_service.add_account(db, {"name": lead.company}, owner_id)
@@ -262,10 +254,10 @@ def _convert(db: Session, user: User, lead_id: int, data: LeadConvert) -> Lead:
     return lead
 
 
-def convert(db: Session, user: User, lead_id: int, data: LeadConvert) -> Lead:
-    """44: all or nothing (FR-018). Any exception, also from the commit, rolls back."""
+def convert(db: Session, user: User, lead_id: int, data: LeadConvert) -> LeadOut:
+    """44: all or nothing (FR-018). Any exception, also from the answer or the commit, rolls back."""
     try:
-        lead = _convert(db, user, lead_id, data)
+        answer = lead_service.to_out(db, user, _convert(db, user, lead_id, data))
         db.commit()
     except DBAPIError as exc:
         db.rollback()
@@ -275,5 +267,4 @@ def convert(db: Session, user: User, lead_id: int, data: LeadConvert) -> Lead:
     except BaseException:
         db.rollback()
         raise
-    db.refresh(lead)
-    return lead
+    return answer

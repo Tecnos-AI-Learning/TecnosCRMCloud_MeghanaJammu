@@ -235,39 +235,41 @@ def get_locked(db: Session, user: User, opportunity_id: int, action: str) -> Opp
 # Changes
 
 
-def create_opportunity(db: Session, user: User, data: OpportunityCreate) -> Opportunity:
+def create_opportunity(db: Session, user: User, data: OpportunityCreate) -> OpportunityOut:
     """A new Opportunity owned by the caller (US1-1, US1-2, US6-1). The simple field rules
     are already checked by the request model; here: the currency (field amount) and the
-    chosen Account (visible, research.md §1)."""
-    permissions.require(user, "create", "opportunity")
-    errors: dict[str, str] = {}
-    if "currency_code" in data.model_fields_set and not fields.check_currency(
-        data.currency_code
-    ):
-        errors["amount"] = fields.CURRENCY_MESSAGE
-    try:
-        _check_account(db, user, data.account_id)
-    except AppError as exc:
-        errors.update(exc.fields)
-    if errors:
-        raise _field_error(errors)
+    chosen Account (visible, research.md §1).
+    005 (FR-049): the answer is built before the commit, as for an edit; 409 try_again."""
+    with try_again_on_lock_conflict(db):
+        permissions.require(user, "create", "opportunity")
+        errors: dict[str, str] = {}
+        if "currency_code" in data.model_fields_set and not fields.check_currency(
+            data.currency_code
+        ):
+            errors["amount"] = fields.CURRENCY_MESSAGE
+        try:
+            _check_account(db, user, data.account_id)
+        except AppError as exc:
+            errors.update(exc.fields)
+        if errors:
+            raise _field_error(errors)
 
-    try:
-        opportunity = add_opportunity(
-            db,
-            name=data.name,
-            account_id=data.account_id,
-            stage=data.stage,
-            amount=data.amount,
-            expected_close_date=data.expected_close_date,
-            description=data.description,
-            owner_id=user.id,
-        )
-        db.commit()
-    except IntegrityError as exc:
-        _account_gone_or_raise(db, exc, account_id_sent=True)
-    db.refresh(opportunity)
-    return opportunity
+        try:
+            opportunity = add_opportunity(
+                db,
+                name=data.name,
+                account_id=data.account_id,
+                stage=data.stage,
+                amount=data.amount,
+                expected_close_date=data.expected_close_date,
+                description=data.description,
+                owner_id=user.id,
+            )
+            answer = to_out(db, user, opportunity)
+            db.commit()
+        except IntegrityError as exc:
+            _account_gone_or_raise(db, exc, account_id_sent=True)
+    return answer
 
 
 def add_opportunity(

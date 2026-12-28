@@ -49,8 +49,7 @@ def create_lead(
     db: Session = Depends(get_db),
 ) -> LeadOut:
     """36: a new Lead in stage New, owned by the caller."""
-    lead = lead_service.create_lead(db, user, body)
-    return lead_service.to_out(db, user, lead)
+    return lead_service.create_lead(db, user, body)
 
 
 @router.get("/{lead_id}", response_model=LeadOut)
@@ -132,5 +131,4 @@ def convert(
     db: Session = Depends(get_db),
 ) -> LeadOut:
     """44: convert the Lead, all or nothing; the answer is the converted Lead."""
-    lead = lead_convert.convert(db, user, lead_id, body)
-    return lead_service.to_out(db, user, lead)
+    return lead_convert.convert(db, user, lead_id, body)

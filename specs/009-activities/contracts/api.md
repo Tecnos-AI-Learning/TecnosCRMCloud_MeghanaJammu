@@ -98,7 +98,7 @@ Field rules and messages: [data-model.md](../data-model.md#messages).
 | 403 | `forbidden` | the central check refused | You do not have permission to do this. |
 | 404 | `not_found` | unknown, deleted or hidden Activity or record | The requested item was not found. |
 | 409 | `activity_no_next_action` | 49, 50 on an Activity without a next action | This Activity has no next action. |
-| 409 | `try_again` | 47–50, 53, 14, 28: MySQL 1213 or 1205; nothing is saved | Someone else changed these records at the same moment. Please try again. |
+| 409 | `try_again` | 47–50, 53, 14, 28 *(2026-12-28, 005 build phase 2: every save of a record except Convert)*: MySQL 1213 or 1205; nothing is saved | Someone else changed these records at the same moment. Please try again. |
 | 422 | `validation_error` | field rules; both ids or none (field `record`) | Some fields are not valid. |
 | 500 | `internal_error` | anything unexpected | Something went wrong, please try again. |
 
@@ -111,5 +111,7 @@ of the field `record` (47) or the normal 422 of a wrong parameter (46).
 2. rules that need one value, and "exactly one record" → 422
 3. the record, then the Activity (48–50, 53) → 404
 4. `permissions.require` → 403
+   *(2026-12-28, 005 build phase 2)* For 47–50 the record gives 404 and then 403 before the first lock, and both
+   are asked again with the locked record and its fresh owner; the Activity is locked after that.
 5. no next action (49, 50) → 409
 6. rules with two fields, on the values after the edit (47, 53) → 422

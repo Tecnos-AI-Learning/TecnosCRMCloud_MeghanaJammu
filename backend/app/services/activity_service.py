@@ -1,16 +1,17 @@
 """Activities: the list of a record, log, delete, Done and Not done (specs/009-activities: spec
 US1, US2, US4, US6; FR-001..FR-010, FR-014, FR-016, FR-037..FR-040; contracts/api.md endpoints
-46-50; research.md §1-§5, §7).
+46-50; research.md §1-§5, §7; 005 FR-037 and its research.md §3 to §5).
 
 Every decision about who may do what is asked of the central module (app/permissions.py)
 through `permissions.<function>`, never decided here. The `record` argument of require() is
 always the Activity's Account or Opportunity, never the Activity (research.md §2).
 
 Changes at the same moment (research.md §3):
-- One lock order: the record first (FOR SHARE), then the Activity (FOR UPDATE), each only on its
-  own table and fresh (populate_existing). A delete of the record takes them in the same order.
-- The first read has NO lock and goes through visible_records, so a hidden record is never
-  locked: it gives 404 at once, exactly as an unknown one.
+- One lock order: the record first (FOR SHARE), then its owner (FOR SHARE), then the Activity (FOR
+  UPDATE), all fresh. A delete of the record takes the record and its Activities in the same order.
+- The record comes from services/record_access.py: first without a lock, so a hidden record is
+  never locked (404 at once, exactly as an unknown one) and a refused user never waits (403 at
+  once); then locked, and both are asked again with the fresh owner (005 FR-037).
 - A whole action is inside try_again_on_lock_conflict: MySQL 1213 or 1205 -> 409 try_again.
 - An answer is built BEFORE the commit. Afterwards the locks are gone, and someone else may
   delete the record and its Activities before they are read again.
@@ -39,6 +40,7 @@ from app.schemas.activity import (
     one_record,
 )
 from app.schemas.choices import OwnerChoice
+from app.services import record_access
 
 # The two kinds of record, by the object type used in app/permissions.py.
 RECORD_MODELS = {"account": Account, "opportunity": Opportunity}
@@ -154,14 +156,15 @@ def record_activities(
     )
 
 
-def _locked_record(db: Session, user: User, kind: str, record_id: int) -> Account | Opportunity:
-    """The record, FOR SHARE and fresh: the latest committed row, which nobody can delete or
-    change until the commit. Shared, so two users can log on it at once. 404 when it was deleted
-    since the first read. Only call it after a read WITHOUT a lock found the record."""
-    model = RECORD_MODELS[kind]
-    query = permissions.visible_records(user, kind, select(model).where(model.id == record_id))
-    query = query.with_for_update(read=True, of=model).execution_options(populate_existing=True)
-    return _found(db.scalar(query))
+def _locked_record(
+    db: Session, user: User, kind: str, record_id: int, action: str
+) -> Account | Opportunity:
+    """The record, and the right to do this with an Activity on it: 404, 403, before the lock and
+    again after it. Shared, so two users can log on it at once; nobody can delete or change it
+    until the commit."""
+    return record_access.get_locked(
+        db, user, kind, record_id, action, shared=True, ask_as="activity"
+    )
 
 
 def get_locked(db: Session, user: User, activity_id: int, action: str) -> Activity:
@@ -169,8 +172,9 @@ def get_locked(db: Session, user: User, activity_id: int, action: str) -> Activi
 
     1. Its link, without a lock: hidden or unknown -> 404 here, nothing locked. Only the two
        link columns, not the Activity object. Safe, because the link never changes (FR-002).
-    2. Its record FOR SHARE, then the Activity FOR UPDATE; 404 when either is gone.
-    3. require(action) on the record -> 403."""
+    2. Its record (_locked_record): 404 and 403 without waiting, then FOR SHARE with its owner, and
+       both again.
+    3. The Activity FOR UPDATE; 404 when it is gone."""
     _check_id(activity_id)
     query = permissions.visible_records(
         user,
@@ -178,7 +182,7 @@ def get_locked(db: Session, user: User, activity_id: int, action: str) -> Activi
         select(Activity.account_id, Activity.opportunity_id).where(Activity.id == activity_id),
     )
     kind, record_id = one_record(*_found(db.execute(query).one_or_none()))
-    record = _locked_record(db, user, kind, record_id)
+    record = _locked_record(db, user, kind, record_id, action)
 
     query = permissions.visible_records(
         user, "activity", select(Activity).where(Activity.id == activity_id)
@@ -188,7 +192,6 @@ def get_locked(db: Session, user: User, activity_id: int, action: str) -> Activi
     # An answer shows the record just locked. Without this line SQLAlchemy may read it again
     # without a lock, from the older snapshot (for example its old name).
     set_committed_value(activity, kind, record)
-    permissions.require(user, action, "activity", record)
     return activity
 
 
@@ -256,15 +259,8 @@ def log(db: Session, user: User, data: ActivityCreate) -> ActivityOut:
     ("Last changed" stays, FR-027)."""
     kind, record_id = data.record
     _check_id(record_id)
-    model = RECORD_MODELS[kind]
     with try_again_on_lock_conflict(db):
-        # Without a lock: a hidden or unknown record gives 404 here and is never locked.
-        query = permissions.visible_records(
-            user, kind, select(model.id).where(model.id == record_id)
-        )
-        _found(db.scalar(query))
-        record = _locked_record(db, user, kind, record_id)
-        permissions.require(user, "create", "activity", record)
+        record = _locked_record(db, user, kind, record_id, "create")
         _check_next_action(data.activity_date, data.next_action, data.due_date)
         activity = add_activity(
             db,
