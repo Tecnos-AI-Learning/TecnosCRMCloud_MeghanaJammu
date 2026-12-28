@@ -3,7 +3,8 @@
 Every decision about who may do what is asked of the central module (app/permissions.py)
 through `permissions.<function>`, never decided here:
 - lists: require(read) and visible_records BEFORE search and sorting;
-- one record: visible_records (no row -> 404 not_found), then require(action, record) -> 403;
+- one record: services/record_access.py. 404 not_found when it is hidden, then 403; for a change
+  the record is locked and both are asked again with fresh data (005 FR-035, FR-036);
 - create: require(create); the owner is always the caller.
 The owner is loaded together with the records (joinedload), so a list needs no query per row.
 """
@@ -14,13 +15,13 @@ from sqlalchemy.orm import Session, joinedload
 
 from app import permissions
 from app.db_errors import try_again_on_lock_conflict
-from app.errors import ACCOUNT_HAS_OPPORTUNITIES, NOT_FOUND, AppError
+from app.errors import ACCOUNT_HAS_OPPORTUNITIES, AppError
 from app.models.account import Account
 from app.models.opportunity import ACCOUNT_FK_NAME
 from app.models.user import User
 from app.schemas.account import AccountCreate, AccountOut, AccountUpdate
 from app.schemas.choices import OwnerChoice
-from app.services import duplicates, owners
+from app.services import duplicates, owners, record_access
 from app.services.search import name_contains
 
 
@@ -60,16 +61,14 @@ def list_accounts(db: Session, user: User, q: str | None = None) -> list[Account
 
 
 def get_account(db: Session, user: User, account_id: int, action: str) -> Account:
-    """One Account: 404 when the user may not see it (or it does not exist), then
+    """One Account, for reading: 404 when the user may not see it (or it does not exist), then
     require(action) -> 403 (contracts/api.md "Order of checks")."""
-    query = permissions.visible_records(
-        user, "account", select(Account).where(Account.id == account_id)
-    )
-    account = db.scalar(query.options(joinedload(Account.owner)))
-    if account is None:
-        raise AppError(404, *NOT_FOUND)
-    permissions.require(user, action, "account", account)
-    return account
+    return record_access.find(db, user, "account", account_id, action)
+
+
+def get_locked(db: Session, user: User, account_id: int, action: str) -> Account:
+    """One Account, for a change (13, 14): locked and fresh, never waiting for a hidden one."""
+    return record_access.get_locked(db, user, "account", account_id, action)
 
 
 def add_account(db: Session, values: dict, owner_id: int) -> Account:
@@ -95,22 +94,29 @@ def create_account(db: Session, user: User, data: AccountCreate) -> Account:
     return account
 
 
-def update_account(db: Session, user: User, account_id: int, data: AccountUpdate) -> Account:
+def update_account(
+    db: Session, user: User, account_id: int, data: AccountUpdate
+) -> AccountOut:
     """Change only the fields that were sent (US1-5). A sent owner_id is checked last
-    (active and visible user, US6-2, US6-8); without it the owner is not touched (US6-7)."""
-    account = get_account(db, user, account_id, "edit")
-    changes = data.model_dump(exclude_unset=True)
+    (active and visible user, US6-2, US6-8); without it the owner is not touched (US6-7).
 
-    if "owner_id" in changes:
-        new_owner = owners.check_new_owner(db, user, changes.pop("owner_id"))
-        account.owner = new_owner
+    005 (FR-035, FR-049): the locked, fresh read; the answer is built after the flush, so it has
+    the owner that is saved, and before the commit, while nobody else can change the Account."""
+    with try_again_on_lock_conflict(db):
+        account = get_locked(db, user, account_id, "edit")
+        changes = data.model_dump(exclude_unset=True)
 
-    for name, value in changes.items():
-        setattr(account, name, value)
+        if "owner_id" in changes:
+            new_owner = owners.check_new_owner(db, user, changes.pop("owner_id"))
+            account.owner = new_owner
 
-    db.commit()
-    db.refresh(account)
-    return account
+        for name, value in changes.items():
+            setattr(account, name, value)
+
+        db.flush()
+        answer = to_out(user, account)
+        db.commit()
+    return answer
 
 
 # MySQL error 1451: "cannot delete or update a parent row" (003 research.md §10).
@@ -141,9 +147,11 @@ def delete_account(db: Session, user: User, account_id: int) -> None:
 
     009 (FR-012, FR-040): the database deletes its Activities in the same statement (ON DELETE
     CASCADE). A deadlock or lock wait timeout (1213, 1205) -> 409 try_again. The refusal above
-    is decided first, inside."""
+    is decided first, inside.
+
+    005 (FR-035): the locked, fresh read."""
     with try_again_on_lock_conflict(db):
-        account = get_account(db, user, account_id, "delete")
+        account = get_locked(db, user, account_id, "delete")
         db.delete(account)
         try:
             db.commit()

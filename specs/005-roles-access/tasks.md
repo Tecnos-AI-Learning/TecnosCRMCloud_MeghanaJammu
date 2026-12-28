@@ -153,10 +153,10 @@ Opportunity or Lead can wait. All tables already give the right answer when nobo
 
 ### 2b. The helper, for Accounts and Contacts
 
-- [ ] T031 [US8] New `backend/app/services/record_access.py`: `find` and `get_locked`, steps 2 to 5 of §5, with the fresh owner of §3 (step 1, the size of the id, is T069) (FR-035, FR-036)
-- [ ] T032 [US8] 13 and 14 in `backend/app/services/account_service.py` and `backend/app/routers/accounts.py`: `get_locked` through the helper; answer before the commit; `try_again` for 13. The refusal because of Opportunities stays (FR-035, FR-036, FR-049)
-- [ ] T033 [US8] The same for 18 and 19 in `backend/app/services/contact_service.py` and `backend/app/routers/contacts.py`. "Choose an Account from the list." for an Account deleted in between now comes from the flush; `_commit` keeps its name, arguments and behaviour, because old tests call it directly (FR-018, FR-035, FR-036, FR-049)
-- [ ] T034 [US8] New `backend/tests/test_hidden_no_wait.py`, first part, for 13, 14, 18, 19: (a) **older snapshot** (§3 "Tests"): the record gets another owner, the owner changes team, the owner becomes CEO → 404, nothing saved; (b) another session holds a hidden record → the answer for an unknown id in less than 1 second, and a visible record does wait. **Lock proof**, three runs of the helper: without `FOR UPDATE` and `populate_existing`; without the fresh read of the owner; without the first read without a lock (US8-1, US8-2, SC-009)
+- [X] T031 [US8] New `backend/app/services/record_access.py`: `find` and `get_locked`, steps 2 to 5 of §5, with the fresh owner of §3 (step 1, the size of the id, is T069) (FR-035, FR-036)
+- [X] T032 [US8] 13 and 14 in `backend/app/services/account_service.py` and `backend/app/routers/accounts.py`: `get_locked` through the helper; answer before the commit; `try_again` for 13. The refusal because of Opportunities stays (FR-035, FR-036, FR-049)
+- [X] T033 [US8] The same for 18 and 19 in `backend/app/services/contact_service.py` and `backend/app/routers/contacts.py`. "Choose an Account from the list." for an Account deleted in between now comes from the flush; `_commit` keeps its name, arguments and behaviour, because old tests call it directly (FR-018, FR-035, FR-036, FR-049)
+- [X] T034 [US8] New `backend/tests/test_hidden_no_wait.py`, first part, for 13, 14, 18, 19: (a) **older snapshot** (§3 "Tests"): the record gets another owner, the owner changes team, the owner becomes CEO → 404, nothing saved; (b) another session holds a hidden record → the answer for an unknown id in less than 1 second, and a visible record does wait. **Lock proof**, three runs of the helper: without `FOR UPDATE` and `populate_existing`; without the fresh read of the owner; without the first read without a lock (US8-1, US8-2, SC-009)
 
 **Stop 2b. Not yet correct**: Opportunities, Leads, Convert and Activities still use the old reads (as after 2a).
 

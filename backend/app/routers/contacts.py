@@ -52,8 +52,7 @@ def update_contact(
     db: Session = Depends(get_db),
 ) -> ContactOut:
     """18: change the fields sent, including the Account and the owner."""
-    contact = contact_service.update_contact(db, user, contact_id, body)
-    return contact_service.to_out(db, user, contact)
+    return contact_service.update_contact(db, user, contact_id, body)
 
 
 @router.delete("/{contact_id}", status_code=status.HTTP_204_NO_CONTENT)

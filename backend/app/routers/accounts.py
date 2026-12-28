@@ -48,8 +48,7 @@ def update_account(
     db: Session = Depends(get_db),
 ) -> AccountOut:
     """13: change the fields sent, including the owner."""
-    account = account_service.update_account(db, user, account_id, body)
-    return account_service.to_out(user, account)
+    return account_service.update_account(db, user, account_id, body)
 
 
 @router.delete("/{account_id}", status_code=status.HTTP_204_NO_CONTENT)

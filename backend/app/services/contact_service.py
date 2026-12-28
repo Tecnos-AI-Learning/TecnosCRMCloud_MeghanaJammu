@@ -3,8 +3,9 @@
 Every decision about who may do what is asked of the central module (app/permissions.py)
 through `permissions.<function>`, never decided here:
 - lists: require(read) and visible_records BEFORE the account_id filter, search and sorting;
-- one record: visible_records (no row -> 404 not_found), then require(action, record) -> 403,
-  then the chosen account_id / owner_id -> 422 (contracts/api.md "Order of checks");
+- one record: services/record_access.py. 404 not_found when it is hidden, then 403; for a change
+  the record is locked and both are asked again with fresh data (005 FR-035, FR-036); then the
+  chosen account_id / owner_id -> 422 (contracts/api.md "Order of checks");
 - create: require(create); the owner is always the caller.
 
 A Contact's `account` in every answer comes from visible_records(user, "account", ...), never
@@ -18,13 +19,14 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from app import permissions
-from app.errors import NOT_FOUND, VALIDATION_ERROR, AppError
+from app.db_errors import try_again_on_lock_conflict
+from app.errors import VALIDATION_ERROR, AppError
 from app.models.account import Account
 from app.models.contact import Contact
 from app.models.user import User
 from app.schemas.choices import AccountChoice, OwnerChoice
 from app.schemas.contact import ContactCreate, ContactOut, ContactUpdate
-from app.services import duplicates, owners
+from app.services import duplicates, owners, record_access
 from app.services.search import name_contains
 
 ACCOUNT_MESSAGE = "Choose an Account from the list."
@@ -83,8 +85,8 @@ def _check_account(db: Session, user: User, account_id: int) -> None:
 def _account_gone_or_raise(db: Session, exc: IntegrityError, account_id_sent: bool):
     """Roll back; then 422 account_id when an Account was sent (it was deleted between
     _check_account and the save, US2-6, research.md §9), otherwise raise `exc` unchanged.
-    Shared by _commit and create_contact, whose INSERT runs at the flush (004 research.md §4,
-    correction B)."""
+    Shared by _commit, and by create_contact and update_contact, which write at the flush (004
+    research.md §4, correction B; 005 research.md §3)."""
     db.rollback()
     if account_id_sent:
         raise _account_error() from None
@@ -154,16 +156,14 @@ def list_contacts(
 
 
 def get_contact(db: Session, user: User, contact_id: int, action: str) -> Contact:
-    """One Contact: 404 when the user may not see it (or it does not exist), then
+    """One Contact, for reading: 404 when the user may not see it (or it does not exist), then
     require(action) -> 403 (contracts/api.md "Order of checks")."""
-    query = permissions.visible_records(
-        user, "contact", select(Contact).where(Contact.id == contact_id)
-    )
-    contact = db.scalar(query.options(joinedload(Contact.owner)))
-    if contact is None:
-        raise AppError(404, *NOT_FOUND)
-    permissions.require(user, action, "contact", contact)
-    return contact
+    return record_access.find(db, user, "contact", contact_id, action)
+
+
+def get_locked(db: Session, user: User, contact_id: int, action: str) -> Contact:
+    """One Contact, for a change (18, 19): locked and fresh, never waiting for a hidden one."""
+    return record_access.get_locked(db, user, "contact", contact_id, action)
 
 
 def create_contact(db: Session, user: User, data: ContactCreate) -> Contact:
@@ -194,30 +194,42 @@ def create_contact(db: Session, user: User, data: ContactCreate) -> Contact:
     return contact
 
 
-def update_contact(db: Session, user: User, contact_id: int, data: ContactUpdate) -> Contact:
+def update_contact(
+    db: Session, user: User, contact_id: int, data: ContactUpdate
+) -> ContactOut:
     """Change only the fields that were sent (FR-008). account_id is checked only when it
     is sent and not null; null removes the Account; without it the link stays, even to an
-    Account the user may not see (US2-5). A sent owner_id is checked as for Accounts."""
-    contact = get_contact(db, user, contact_id, "edit")
-    changes = data.model_dump(exclude_unset=True)
-    account_id_sent = changes.get("account_id") is not None
+    Account the user may not see (US2-5). A sent owner_id is checked as for Accounts.
 
-    if account_id_sent:
-        _check_account(db, user, changes["account_id"])
-    if "owner_id" in changes:
-        contact.owner = owners.check_new_owner(db, user, changes.pop("owner_id"))
+    005 (FR-035, FR-049): the locked, fresh read; the answer is built after the flush and before
+    the commit, as for Accounts. The foreign key now refuses an Account deleted since
+    _check_account at the flush."""
+    with try_again_on_lock_conflict(db):
+        contact = get_locked(db, user, contact_id, "edit")
+        changes = data.model_dump(exclude_unset=True)
+        account_id_sent = changes.get("account_id") is not None
 
-    for name, value in changes.items():
-        setattr(contact, name, value)
+        if account_id_sent:
+            _check_account(db, user, changes["account_id"])
+        if "owner_id" in changes:
+            contact.owner = owners.check_new_owner(db, user, changes.pop("owner_id"))
 
-    _commit(db, account_id_sent)
-    db.refresh(contact)
-    return contact
+        for name, value in changes.items():
+            setattr(contact, name, value)
+
+        try:
+            db.flush()
+        except IntegrityError as exc:
+            _account_gone_or_raise(db, exc, account_id_sent)
+        answer = to_out(db, user, contact)
+        _commit(db, account_id_sent)
+    return answer
 
 
 def delete_contact(db: Session, user: User, contact_id: int) -> None:
     """Delete one Contact (US5-1, FR-009): 404 when not visible, 403 when refused. Its
-    Account is not changed."""
-    contact = get_contact(db, user, contact_id, "delete")
-    db.delete(contact)
-    db.commit()
+    Account is not changed. 005 (FR-035, FR-049): the locked, fresh read; 409 try_again."""
+    with try_again_on_lock_conflict(db):
+        contact = get_locked(db, user, contact_id, "delete")
+        db.delete(contact)
+        db.commit()
