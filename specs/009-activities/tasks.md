@@ -66,6 +66,16 @@ valid (new build order: PROJECT_CONTEXT.md section 4).
   is an exception, for 009 only, to "merged only after a Converged result" at the end of phase 8.
 - *(2026-12-28, developer.)* The merge in two parts now follows constitution 1.1.0, principle I. After part 1,
   009 is **not done**: it is done only after part 2 is Converged.
+- *(2026-12-28, developer.)* **The one fix step after both reviews of part 1** (T050 for part 1, not ticked):
+  - A: the My Day sentence is switched off until My Day exists (spec FR-019 note; research §8 (n)). **T035
+    switches it on again.**
+  - B: a fast double tap on Done or Not done changes only once (spec Edge Cases; research §8 (o)).
+  - C: the form's fields are disabled while it saves (spec FR-011 note; research §8 (p)).
+  - D: half of a character pair gives 422, not 500, in every text field (spec FR-044 note; research §5; tests in
+    `backend/tests/test_unsaveable_text.py`). The 001 part is 001 T071.
+  - E: a login in another tab loads this tab again: 001 T070.
+  - F: the comment about the endpoints 46 to 50 in `backend/app/main.py`.
+  - Accepted: two risks (research §3). Moved to 005: PROJECT_CONTEXT.md section 4, "Connected effects".
 
 ## Rules for every task
 
@@ -208,7 +218,7 @@ questions. No Done yet (phase 3). **Two stop points**: after 2a and after 2b.
 - [ ] T032 [P] [US3] Write `backend/tests/test_quiet_deals.py`: US3-7 to US3-11; 13, 14 and 15 days; just before and after midnight in Japan; US6-5; a save or move without a change; a new deal; a changed owner (Edge Cases; FR-026 to FR-028, SC-004)
 - [ ] T033 [P] [US3] Write `backend/tests/test_my_day.py`: US3-2 to US3-6, US3-12, US3-14, US3-17, US6-6; due yesterday, today and tomorrow; equal places by name and id; an inactive owner's record; the same number of queries with 3 and with 30 rows (FR-017, FR-018, FR-021 to FR-025, SC-004)
 - [ ] T034 [P] [US4] Endpoint 51 in `backend/tests/test_activity_permissions.py` (`spy`, `refuse`, `hide`: US3-15, US4-8) and the My Day part of SC-002 in `backend/tests/test_activity_timing.py` (FR-038, FR-042)
-- [ ] T035 [US3] `frontend/src/pages/HomePage.jsx` becomes My Day (research §9): title and "Welcome, <full name>"; the three lists with links, "Late", Account names and "Account not available"; the empty texts; a failed load; loaded on every opening, also "Home" on Home; Done / Not done in the row with the messages and focus of FR-047; a load never overwrites a newer Done (US3-1 to US3-7, US3-12, US3-13, US3-15 to US3-17, US2-7, US2-8, US5-6, FR-020 to FR-025, FR-047)
+- [ ] T035 [US3] `frontend/src/pages/HomePage.jsx` becomes My Day (research §9): title and "Welcome, <full name>"; the three lists with links, "Late", Account names and "Account not available"; the empty texts; a failed load; loaded on every opening, also "Home" on Home; Done / Not done in the row with the messages and focus of FR-047; a load never overwrites a newer Done. *(2026-12-28, developer:)* also set `MY_DAY_EXISTS` in `frontend/src/components/ActivitiesSection.jsx` to `true`, so the form says "This follow-up will appear in <full name>'s My Day." again (research §8 (n); FR-019, US2-6; checked in M6) (US3-1 to US3-7, US3-12, US3-13, US3-15 to US3-17, US2-7, US2-8, US5-6, FR-020 to FR-025, FR-047)
 - [ ] T036 [US5] `frontend/src/styles.css`: My Day as plain lists that wrap, at 375, 768 and 1280 px (US5-1, US5-2, FR-043)
 - [ ] T037 [US3] Dated notes (research §11): `specs/001-foundation/quickstart.md` M4, `specs/003-opportunities/quickstart.md` M13 (c) and `specs/003-opportunities/research.md` §16 (c)
 

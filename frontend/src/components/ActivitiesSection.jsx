@@ -26,7 +26,8 @@
 // - Done / Not done: one button per Activity with a next action. The answer replaces the Activity
 //   in the list, and the focus is on the button with its new name. Failures as for Delete.
 //   The second click of a double click is ignored (event.detail), so it never chooses the
-//   button's new name (research.md §8 (i)).
+//   button's new name (research.md §8 (i)). Phones may count every tap as 1, so for a moment after
+//   a successful answer a click by mouse or touch on this button is ignored too (§8 (o)).
 // - While a Done, Not done or Delete of one Activity runs, none of its buttons can be used.
 // - Messages of an action go away at the next action in the section (startAction).
 // - disabled (delayedDelete.active of the page: the five-second wait and the running delete of
@@ -44,6 +45,15 @@ import { api } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import { formatDate, todayInJapan } from '../dates.js'
 import ActivityForm, { formFailure } from './ActivityForm.jsx'
+
+// THE ONE SWITCH for "This follow-up will appear in <full name>'s My Day." (FR-019, research.md
+// §8 (n)). My Day comes in part 2 of 009; until then the sentence would not be true. Task T035
+// (My Day) sets this to true.
+const MY_DAY_EXISTS = false
+
+// After a successful Done or Not done, a click by mouse or touch on the same button is ignored for
+// this many milliseconds: the second tap of a fast double tap on a phone (research.md §8 (o)).
+const MARK_PAUSE_MS = 500
 
 // How many Activities are shown at first (FR-046).
 const FIRST_COUNT = 5
@@ -98,6 +108,8 @@ export default function ActivitiesSection({ kind, recordId, owner, disabled }) {
   // Set at once, before the next render: a second click cannot send a second request.
   const savingRef = useRef(false)
   const runningRef = useRef(new Set())
+  // Activity id -> performance.now() of its last successful Done or Not done.
+  const markedAt = useRef(new Map())
 
   const sectionRef = useRef(null)
   const headingRef = useRef(null)
@@ -190,10 +202,11 @@ export default function ActivitiesSection({ kind, recordId, owner, disabled }) {
   const loadMessage = savedNotLoaded ? SAVED_BUT_NOT_LOADED : loading ? null : loadError
   const messages = [...new Set([topMessage, ...lostRowErrors, loadMessage].filter(Boolean))]
 
-  // In whose My Day a follow-up logged here will appear; null for the user's own record (FR-019).
+  // In whose My Day a follow-up logged here will appear; null for the user's own record (FR-019),
+  // and always null until My Day exists.
   const recordOwner = loadedOwner ?? owner
   const myDayOwner =
-    recordOwner.id === user?.id
+    !MY_DAY_EXISTS || recordOwner.id === user?.id
       ? null
       : recordOwner.full_name + (recordOwner.is_active === false ? ' (inactive)' : '')
 
@@ -292,6 +305,18 @@ export default function ActivitiesSection({ kind, recordId, owner, disabled }) {
     }
   }
 
+  // A click on "Done" or "Not done". event.detail: 0 = the keyboard, always works; 1 = a click or a
+  // tap; 2 or more = the next click of a double click. performance.now() does not depend on the
+  // PC's date. The button is not disabled during the pause, so the focus stays on it.
+  function clickMark(event, activity) {
+    if (event.detail > 1) return
+    const lastMarkedAt = markedAt.current.get(activity.id)
+    const inPause =
+      lastMarkedAt !== undefined && performance.now() - lastMarkedAt < MARK_PAUSE_MS
+    if (event.detail === 1 && inPause) return
+    markActivity(activity.id, !activity.is_done)
+  }
+
   function markActivity(id, isDone) {
     if (disabled || runningRef.current.has(id)) return
     startAction()
@@ -300,6 +325,7 @@ export default function ActivitiesSection({ kind, recordId, owner, disabled }) {
       'mark',
       () => api.post(`/activities/${id}/${isDone ? 'done' : 'not-done'}`),
       (saved) => {
+        markedAt.current.set(id, performance.now())
         // An Activity that is no longer in the list is not put back.
         setActivities((current) => current && current.map((a) => (a.id === id ? saved : a)))
         setPendingFocus({ on: 'mark', id, saved: true })
@@ -376,7 +402,7 @@ export default function ActivitiesSection({ kind, recordId, owner, disabled }) {
               }
               error={rowErrors[activity.id]}
               buttonsDisabled={disabled || runningIds.includes(activity.id)}
-              onMark={() => markActivity(activity.id, !activity.is_done)}
+              onMark={(event) => clickMark(event, activity)}
               onDelete={() => deleteActivity(activity.id)}
             />
           ))}
@@ -440,10 +466,7 @@ function ActivityItem({
               type="button"
               className="btn activity__button activity__mark-button"
               data-button="mark"
-              // detail: 1 = a click, 2 or more = the next click of a double click, 0 = keyboard.
-              onClick={(event) => {
-                if (event.detail <= 1) onMark()
-              }}
+              onClick={onMark}
               disabled={buttonsDisabled}
               aria-describedby={headId}
             >

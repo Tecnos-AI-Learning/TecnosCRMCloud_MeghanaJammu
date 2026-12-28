@@ -1183,7 +1183,7 @@ h1[tabindex="-1"]:focus {
   border: 0;
 }
 
-/* During the wait of the record's delete the fields look like the disabled buttons. */
+/* During a save and the wait of the record's delete the fields look like the disabled buttons. */
 .activity-form__fields:disabled .form-field {
   opacity: 0.6;
 }

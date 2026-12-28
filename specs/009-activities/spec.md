@@ -306,6 +306,8 @@ in the section and on My Day, also for an Activity deleted in another browser.
    form says "This follow-up will appear in Ken Mori's My Day."; **When** the record is her own, or
    the next action is empty, **Then** nothing is said; **When** Ken is inactive, **Then** the name is
    shown as "Ken Mori (inactive)".
+   *Note (2026-12-28, developer): the sentence is not shown before My Day exists (part 2 of 009); see the
+   FR-019 note.*
 7. **Given** an Activity that someone else has just deleted, **When** the user chooses "Done" or "Not
    done" in the section, **Then** "The requested item was not found." is shown at the top of the
    section, the section loads again and the focus goes to its heading; **When** they choose it on My
@@ -640,6 +642,10 @@ tablet and a PC width; refresh and log in again; check a phone width.
   first, so the order never changes between two loads.
 - Logging the same thing twice is allowed; there is no duplicate check. While a save, delete, Done or
   Not done runs, its buttons cannot be used, so a double click saves only once.
+  *Note (2026-12-28, developer): a fast double tap on "Done" or "Not done" on a phone also changes only
+  once. For 500 milliseconds after a successful answer, a click by mouse or touch on that button of the
+  same Activity is ignored. The keyboard works as before, and the button is not disabled, so the focus
+  stays.*
 - Someone logs an Activity at the same moment as another user deletes the record: either the Activity
   is saved and then deleted with the record, or it is refused with "The requested item was not
   found."; never a server error, and never an Activity without a record.
@@ -743,6 +749,9 @@ tablet and a PC width; refresh and log in again; check a phone width.
   focus goes back to "Save" when it can be used again. With field errors the focus goes to the first wrong
   field, as before (User Story 5 scenario 4). While the section is disabled (FR-013), the focus is not
   moved. The same is true for the edit form (FR-015).*
+  *Note (2026-12-28, developer): while the form saves, none of its fields can be changed, so no text typed
+  during the save is lost. After a failed save the focus goes as described above; after a successful save it
+  is on "Log activity".*
 
 **Deleting the record**
 
@@ -783,6 +792,9 @@ tablet and a PC width; refresh and log in again; check a phone width.
   follow-up will appear in <full name>'s My Day.", with "(inactive)" after the name of an inactive
   owner. The name MUST always be the owner of the Activity's own record: for an Activity of an
   Opportunity edited on the Account's page, the owner of the Opportunity, not of the Account.
+  *Note (2026-12-28, developer): 009 is merged in two parts, and My Day comes only in part 2. Until then the
+  sentence is not shown, because it would not be true. Next action, due date, Done and Not done do not
+  change. The sentence is shown from the moment My Day exists (task T035).*
 
 **My Day**
 
@@ -884,6 +896,10 @@ tablet and a PC width; refresh and log in again; check a phone width.
 - **FR-044**: All errors MUST use the standard error format of 001, with field problems next to their
   fields. Wrong input MUST never give a server error. All names and wording MUST be the app's own; no
   Salesforce names, logos or design. No new library is added.
+  *Note (2026-12-28, developer): a text with half of a character pair (for example only the first half of an
+  emoji; only a direct request can send it) is refused next to its field with "This text contains a
+  character that cannot be saved.", in every text field of 002 to 004 and 009, also email. Whole emojis and
+  Japanese text are saved as before. For 001 see `specs/001-foundation/spec.md`, Edge Cases.*
 - **FR-045**: For later features: 008 MUST be able to read the Activities of a record, newest first,
   through the central permission check; 010 MUST be able to set old Activity dates and old "last
   changed" times directly in its demo data. Neither needs a new screen here.
@@ -992,6 +1008,7 @@ tablet and a PC width; refresh and log in again; check a phone width.
 - My Day and the panel are not updated live; they show other users' changes when they are loaded again.
 - The app does not record who marked a follow-up as done, or when.
 - *(2026-12-28, developer.)* Activities are logged by hand by the user; the app logs nothing automatically.
+  This is so until 014 (Log stage changes automatically, `specs/014-stage-log`), which gets its own spec.
 - The number of quiet days is shown as "14 days"; it is always 14 or more.
 - The delete question for an Activity is the same kind of question as for the records.
 - The remembered panel choices are shared by everyone who logs in on that browser, as the hidden menu of
@@ -1002,6 +1019,9 @@ tablet and a PC width; refresh and log in again; check a phone width.
   assigning a follow-up to another person, a list page of all Activities, a team view of My Day,
   dragging the panel, search or filters for Activities, roles (005), the AI assistant (008), demo data
   (010), and any Salesforce names or design.
+  *Note (2026-12-28, developer): the list page of all Activities stays out of scope of 009. It becomes its own
+  feature, 013 Activities page (`specs/013-activities-page`): a read-only list in the menu, newest first, with
+  a link to each record.*
 - Changes to earlier features, with dated notes written now: 001 FR-019 (Home); 002 User Story 5, FR-004
   and the "activity history" line of its Assumptions; 003 User Story 4, FR-004 and FR-015, and User
   Story 9, scenario 1 (the panel over a part of the page); 004 User Story 8, scenario 1 (the question's

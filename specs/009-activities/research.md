@@ -114,6 +114,12 @@ unchanged: error format, `get_current_user`, owner rules, field rules, the locke
   deleted in between; `at_once` for log against delete and Done against delete; unit tests for 1213
   and 1205 (409) and another number (500); a hidden record locked by another transaction → 404 without
   waiting (47, 48 and 28; Done and edit use the same `get_locked` as 48).
+- *(2026-12-28, developer, after the reviews of part 1.)* **Accepted risks**, no change:
+  1. **The name of the record's owner is read without a lock** in the answers of 47, 49 and 50. In a very rare
+     case (a new user is created and made the owner of the record within the same moment) this gives a 500.
+     Nothing is saved then, and the next try works.
+  2. **Activity ids show roughly how many Activities were logged**, also hidden ones, because they are counted
+     up. It is the same in all tables of 001 to 004. An id shows nothing about a record.
 
 ## 4. Endpoints: eight, starting at 46
 
@@ -143,6 +149,18 @@ unchanged: error format, `get_current_user`, owner rules, field rules, the locke
 - The link: both or none gives 422 on the field `record`: "Choose one Account or one Opportunity."
   (API only; the screen always sends one.)
 - An edit that empties next action and due date also sets `is_done` to false (FR-015).
+- *(2026-12-28, developer, fix after the reviews; note at spec FR-044.)* **Half of a character pair gives 422,
+  not 500.** An emoji is sent in JSON as a pair, for example `"\ud83d\ude00"`. Only one half (`"\ud83d"`) is a
+  text that Python can hold, but it has no UTF-8 form, so saving it failed with a 500.
+  - The check is one function in `schemas/fields.py`, `saveable_text`. The shared helper `_trim_or_none` calls
+    it, so every text field of 002 to 004 and 009 that uses the helpers has it, also email, website, phone,
+    postal code and industry. The message is "This text contains a character that cannot be saved."
+  - It tries the very thing that failed (`encode("utf-8")`), so there is no list of characters to keep right.
+    Whole emojis and Japanese text pass.
+  - Fields that do not use the helpers (types, stages, dates, amounts) already refuse such a text with their own
+    message.
+  - The browser's forms do not normally send such a text; a direct request can. 001 uses the same function
+    (001 research §18 (h)).
 
 ## 6. The quiet rule and the overdue rule, once each
 
@@ -224,7 +242,8 @@ unchanged: error format, `get_current_user`, owner rules, field rules, the locke
   choices endpoint (as in 003) would make the form wait, and the form must open also when loading
   failed (US1-14). It differs from 002 §4 and is accepted here for four fixed words.
 - **The My Day sentence** uses the owner from 46. If the section failed to load, it uses the page's
-  owner, without "(inactive)", because the pages do not know it (§12).
+  owner, without "(inactive)", because the pages do not know it (§12). *(2026-12-28: switched off until My Day
+  exists, (n) below.)*
 - **Focus and messages**: as the spec says. A message at an Activity is scrolled into view with room
   for the panel.
 - *(2026-12-24, developer, analyze review Q1: decided; note at spec FR-011.)* **A failed save without a
@@ -269,6 +288,22 @@ unchanged: error format, `get_current_user`, owner rules, field rules, the locke
     action): the message is at the Activity, and the Activity itself gets the focus.
   - (m) After a 404 the message at the top of the section is above an open form, so the form moves down by
     the height of the message. The page itself does not scroll.
+- *(2026-12-28, developer, fixes after the reviews of part 1.)*
+  - (n) **The My Day sentence is switched off until My Day exists** (note at spec FR-019). The code stays. The
+    one switch is the constant `MY_DAY_EXISTS` at the top of `ActivitiesSection.jsx`; it is `false` in part 1.
+    T035 sets it to `true`, and M6 checks the sentence.
+  - (o) **Fast double tap on a phone.** Phones may count every tap as 1, so the rule (i) does not see the second
+    tap. With a fast server, "Not done" is already there when it comes. So, in addition to (i): for 500 ms after
+    a successful answer of Done or Not done, a click by mouse or touch (`detail` 1) on the mark button of that
+    same Activity is ignored.
+    - The keyboard (`detail` 0) works as before. The button is not disabled, so the focus stays on it.
+    - The time is measured with `performance.now()`, not with the PC's date, which can be changed.
+    - After a failure there is no pause: the button still has its old name, so a second tap only tries again.
+    - A user who really wants to take back "Done" waits half a second at most.
+  - (p) **Nothing can be typed while the form saves.** The form's whole fieldset is disabled then. Before, only
+    "Save" and "Cancel" were, and a text typed during the save was lost when the form closed. `saving` ends
+    together with the failure (one render), so the focus rules after a failed save work as before; after a
+    successful save the form closes and "Log activity" gets the focus.
 
 ## 9. My Day page
 

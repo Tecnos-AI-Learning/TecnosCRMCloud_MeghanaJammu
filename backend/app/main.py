@@ -52,7 +52,7 @@ def create_app() -> FastAPI:
     app.include_router(opportunities.router, prefix=API_PREFIX)
     # 004: Leads (endpoints 35-39; Not a fit, Reopen and Convert come later).
     app.include_router(leads.router, prefix=API_PREFIX)
-    # 009: Activities (endpoints 46-48; Done, Not done and edit come later).
+    # 009: Activities (endpoints 46-50; edit comes later).
     app.include_router(activities.router, prefix=API_PREFIX)
 
     return app

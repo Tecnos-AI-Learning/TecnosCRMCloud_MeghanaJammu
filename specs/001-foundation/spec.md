@@ -342,6 +342,14 @@ log in with the new password.
   change is saved, and the user gets "You have been logged out. Please log in again.". If the
   same user changes the password in two windows at the same moment, the first one is saved
   and the other gets "Current password is incorrect." without counting as a wrong try.
+- *(Added 2026-12-28, developer, T070)* Two tabs of one browser: when someone logs in in one tab, every
+  other open tab of the app loads again by itself and shows the user who is logged in now. Text typed in
+  the other tab and not saved is lost; this is accepted. A logout in one tab changes nothing in the other
+  tab until its next action, which goes to the login page as before.
+- *(Added 2026-12-28, developer, T071)* A full name, a password at login or a current password on "My
+  Password" that contains half of a character pair (only a direct request can send it) is refused next to
+  its field with "This text contains a character that cannot be saved.", never with a server error. Such a
+  login does not count as a failed login, and such a try on "My Password" does not count as a wrong try.
 
 ## Requirements *(mandatory)*
 
@@ -479,7 +487,8 @@ log in with the new password.
   *Note (2026-12-22, 003): 003 adds a header button that hides and shows the sidebar; see
   `specs/003-opportunities/spec.md` FR-034, FR-035.*
 - **FR-019**: The home page MUST be a welcome page that greets the user by name.
-  *Note (2026-12-24, 009): from 009 on, Home is My Day: it still greets the user by name and shows
+  *Note (2026-12-24, 009; corrected 2026-12-28): from part 2 of 009 on, Home is My Day (until then the
+  welcome page stays; part 1 of 009 has only the Activities section): it still greets the user by name and shows
   their follow-ups due, overdue deals and quiet deals; see `specs/009-activities/spec.md` User Story 3,
   FR-020.*
 

@@ -28,6 +28,9 @@ STAGE_NAMES used above.
 009 adds the Activity rules after them (specs/009-activities/data-model.md "Messages",
 research.md §5): the rules that need only the one value. The rules with two fields (next
 action and due date together, due date not before the date) are in the service.
+
+2026-12-28 (009 research.md §5): step 2 also refuses half of a character pair (saveable_text),
+so no text field can give a 500 for it. 001 uses saveable_text too (001 research.md §18 (h)).
 """
 
 import re
@@ -71,6 +74,7 @@ WEBSITE_MESSAGE = "Enter a web address starting with http:// or https://."
 PHONE_MESSAGE = "Phone may contain only digits, spaces and + - ( )."
 POSTAL_CODE_MESSAGE = "Postal code may contain only letters, digits, spaces and hyphens."
 EMAIL_MESSAGE = INVALID_EMAIL_MESSAGE  # "Enter a valid email address."
+UNSAVEABLE_TEXT_MESSAGE = "This text contains a character that cannot be saved."
 
 # Dash characters that NFKC leaves alone: katakana long-vowel mark, minus sign, and
 # U+2010 to U+2015 (hyphen, non-breaking hyphen, figure dash, en dash, em dash, bar).
@@ -97,11 +101,23 @@ def _nfkc(value: str) -> str:
     return unicodedata.normalize("NFKC", value)
 
 
+def saveable_text(value: str) -> str:
+    """The text unchanged, or ValueError when it has no UTF-8 form: it contains half of a
+    character pair, such as "\\ud83d" in JSON. Neither MySQL nor bcrypt can take such a text
+    (009 research.md §5). A whole emoji is fine."""
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        raise ValueError(UNSAVEABLE_TEXT_MESSAGE) from None
+    return value
+
+
 def _trim_or_none(value: str | None) -> str | None:
-    """Steps 2 and 3: trim; empty -> None."""
+    """Steps 2 and 3: trim; empty -> None. Every text field comes through here, so it also
+    refuses a text that cannot be saved."""
     if value is None:
         return None
-    value = value.strip()
+    value = saveable_text(value.strip())
     return value or None
 
 

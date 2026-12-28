@@ -644,7 +644,7 @@ menu on a phone, and "Move to" by touch.
    any page after login, **Then** the page as a whole never scrolls sideways, all text can be read
    without zooming, nothing is cut off or covered, and every button, link and field can be
    reached and used (by touch on a phone or tablet).
-   *Note (2026-12-24, 009): from 009 on, on tablet and PC the floating "Quiet deals" panel may be
+   *Note (2026-12-24, 009; corrected 2026-12-28): from part 2 of 009 on, on tablet and PC the floating "Quiet deals" panel may be
    over a part of the page while the user scrolls; everything can still be scrolled free of it and
    used (`specs/009-activities/spec.md` FR-034).*
 2. **Given** a phone, **When** the user opens any list (Users, Accounts, Contacts, Opportunities,
@@ -1067,7 +1067,8 @@ menu on a phone, and "Move to" by touch.
   menu instead of in the header.*
   *Note (2026-12-24, 009): the lists of My Day, the Activities section and the "Quiet deals" panel are
   plain lists, not tables. On a phone each entry is one block in one column, without table labels
-  (`specs/009-activities/research.md` §9). All other rules above apply to them.*
+  (`specs/009-activities/research.md` §9). All other rules above apply to them. (2026-12-28: the
+  Activities section exists from part 1 of 009; My Day and the panel come from part 2 of 009.)*
 
 ### Key Entities
 

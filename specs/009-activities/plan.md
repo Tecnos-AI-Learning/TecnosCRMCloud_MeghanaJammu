@@ -50,7 +50,7 @@ new components
 
 | Principle | How this plan complies | Result |
 |---|---|---|
-| I. Always working, in slices | Migration 0006 only adds a table. Eight build phases with a safe stop after each. Phases 6 and 7 can be cut alone. *(2026-12-28, developer:)* 009 is merged in two parts, as constitution 1.1.0, principle I, allows; the app works without part 2. One open point for the developer before the merge of part 1: the form already names My Day, which comes in part 2 (T047, PROJECT_CONTEXT.md section 6). | Pass |
+| I. Always working, in slices | Migration 0006 only adds a table. Eight build phases with a safe stop after each. Phases 6 and 7 can be cut alone. *(2026-12-28, developer:)* 009 is merged in two parts, as constitution 1.1.0, principle I, allows; the app works without part 2. The open point about the form that already names My Day is decided *(2026-12-28, developer)*: the sentence is switched off until My Day exists (fix A, research §8 (n), T035). | Pass |
 | II. Spec first | Spec written, clarified and reviewed (Dec 24); this plan, tasks.md and `/speckit-analyze` before any code. | Pass |
 | III. Security by default | Every endpoint needs a login. The rules for Activities are only in `permissions.py`. ON DELETE CASCADE also reaches Activities the user may not see, as the spec says (FR-012). The panel's content is tied to the login token. SQLAlchemy only. | Pass |
 | IV. Keep it simple | No new library; one table; the quiet rule is a small Python function; "Show all" needs no paging. | Pass |
@@ -142,7 +142,8 @@ use it.
 
 - **6 before 7**, because 7 is cut first. Neither needs the other.
 - Phase 3 already shows the My Day sentence, one phase before My Day exists. This matters only if work
-  stops between the two.
+  stops between the two. *(2026-12-28, developer: decided. The sentence is switched off in part 1; T035 switches
+  it on.)*
 - 009 is merged into `main` only after phase 8 and a Converged result.
 - *(2026-12-28, developer.)* **009 is merged in two parts** (new build order: PROJECT_CONTEXT.md section 4).
   Nothing is cut.

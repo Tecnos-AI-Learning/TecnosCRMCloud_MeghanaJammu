@@ -143,6 +143,8 @@ Afterwards set the short name again in the same way (`SET name = 'Quiet test 1'`
 | Edge cases: same date and time; same text twice | T act | — |
 | Edge cases: log against delete; deadlock | T conc | — |
 | A hidden record locked by someone else: 404 at once (research §3) *(2026-12-24)* | T conc | — |
+| A fast double tap on Done or Not done (research §8 (o)); nothing can be typed during a save (§8 (p)) *(2026-12-28)* | — | M5; M3 (f) |
+| Half of a character pair in a text: 422 next to its field, never 500 (research §5) *(2026-12-28)* | T `test_unsaveable_text.py` | — |
 | Edge cases: double click; a link in the panel during the wait; the link of a deleted record *(2026-12-24)* | — | M5; M8; M6 |
 | Edge cases: next action emptied by someone else | T done, conc | — |
 | Edge cases: inactive owner | T day | — |
@@ -203,7 +205,9 @@ px, phone fields 16 px, company style.
   list or the board. *(2026-12-24, developer, analyze review Q1:)* Message and link are together, directly
   above "Save" and "Cancel", and the focus is on "Save" again. (e) Block `*/api/activities?*` in DevTools and open a page: only the section shows
   the message; Contacts, Delete and "Log activity" work. Save one: it is saved, and a message says that
-  the list could not be loaded.
+  the list could not be loaded. *(2026-12-28, developer, research §8 (p):)* (f) "Slow 4G", save: during "Saving…"
+  no field can be changed; afterwards the focus is on "Log activity". The same with the backend stopped: the text
+  is there again and can be changed, and the focus is on "Save".
 - **M4 Delete the record**: Opportunity: "Delete <name>? Its Activities will be deleted too." Account with
   no, 1 and 2 Contacts: the sentence about Contacts first, then this one. The question is the same without
   Activities and with the section blocked. During the 5 seconds the section and a typed form cannot be
@@ -225,6 +229,10 @@ px, phone fields 16 px, company style.
   into the text and type: when the answer comes, the focus and the typed text stay and the page does not
   scroll. The same with Delete. Then set "No throttling" again. Without throttling, double-click Done and
   then Not done: each changes only once.
+  *(2026-12-28, developer, research §8 (n), (o):)* **Until part 2 of 009, "This follow-up will appear in …'s My
+  Day." is never shown**, also not for another owner's record; the follow-up is saved all the same. From T035 on
+  the sentence is checked in M6. Fast double tap in DevTools device mode at 375 px on Done and then on Not done:
+  each changes only once. Two slow clicks (about one second apart) and the keyboard change it twice.
 - **M6 My Day** (test data above): after login the title is "My Day" with "Welcome, <full name>"; "Home" is
   marked in the sidebar; "Use the menu to get started." is gone. Follow-ups due yesterday ("Late") and
   today are shown, tomorrow's is not. Overdue deals, earliest first. Quiet deals: 30, 22, 18 and 14 days;
@@ -235,7 +243,9 @@ px, phone fields 16 px, company style.
   2026-12-24, plan review, research §9:)* "Slow 4G": choose Done and at once "Home": at the end the row is
   marked "Done" or gone, and never offers "Done" again. Then set "No throttling" again. *(2026-12-24,
   analyze:)* Delete a deal of the lists in a second browser (not a "Quiet test" deal), then choose its link
-  here: the not-found page.
+  here: the not-found page. *(2026-12-28, developer:)* The My Day sentence of the form is shown again (T035): on a
+  record of another owner, with an inactive owner "(inactive)", and nothing on an own record (the sentence part of
+  M5).
 - **M7 Panel** (768 and 1280 px first): on every page except Home: the three quietest deals with days, open,
   at the bottom right, not over the sidebar or header, with the menu shown and hidden. Make it small: only
   the title line; it stays small on the next page, after a refresh and after logging in again; there is no

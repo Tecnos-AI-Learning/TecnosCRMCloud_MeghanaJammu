@@ -3,9 +3,10 @@
 // An answer of GET /api/me is used only if the stored token is still the one the request was
 // sent with (2026-12-23, research.md §18 (c)): a late answer from before a logout (or from
 // an older login) never puts a user back.
+// A login in another tab loads this tab again (2026-12-28, research.md §18 (g)).
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { api, clearToken, getToken, setToken } from './api.js'
+import { api, clearToken, getToken, setToken, TOKEN_KEY } from './api.js'
 
 const AuthContext = createContext(null)
 
@@ -35,6 +36,22 @@ export function AuthProvider({ children }) {
     return () => {
       cancelled = true
     }
+  }, [])
+
+  // All tabs share one stored token. When someone logs in in another tab, load this tab again,
+  // so it shows the user who is logged in now and not the page of the old one.
+  // - The browser sends "storage" only to the OTHER tabs, so a login here never reloads here.
+  // - Only a different token that is not empty counts. A removed token (log out in another tab)
+  //   does nothing: the next request goes to the login page.
+  // - No loop: a reload never writes a token (setToken is called only by login below).
+  useEffect(() => {
+    function handleStorage(event) {
+      if (event.key !== TOKEN_KEY) return
+      if (!event.newValue || event.newValue === event.oldValue) return
+      window.location.reload()
+    }
+    window.addEventListener('storage', handleStorage)
+    return () => window.removeEventListener('storage', handleStorage)
   }, [])
 
   const login = useCallback(async (email, password) => {

@@ -7,11 +7,14 @@
 // - failure: null or { fields, message, notFound } (formFailure below), a NEW object for every
 //   failed save. Field errors are next to their fields. Any other message is directly above
 //   "Save" and "Cancel", with role="alert"; for a deleted record notFoundLink is part of it.
+// - saving: the whole fieldset is disabled, so nothing typed during the save can be lost when the
+//   form closes (research.md §8 (p)).
 // - Focus: when the form opens, the text field. After a failed save the first wrong field, or
-//   "Save" when no field is wrong. The section sets `failure` and `saving` together, so "Save" is
-//   enabled again when the effect runs (a disabled button cannot get the focus).
+//   "Save" when no field is wrong. The section sets `failure` and `saving` together, so the fields
+//   and "Save" are enabled again when the effect runs (a disabled one cannot get the focus).
 // - myDayOwner: the name of the record's owner when it is not the user, else null. With a next
-//   action (not only spaces) the form says in whose My Day the follow-up will appear.
+//   action (not only spaces) the form says in whose My Day the follow-up will appear. Always null
+//   until My Day exists (MY_DAY_EXISTS in ActivitiesSection).
 // - disabled (the five-second wait of the record's delete): nothing can be used and the focus is
 //   not moved, also not later.
 
@@ -103,7 +106,7 @@ export default function ActivityForm({
   return (
     <form className="card activity-form" onSubmit={handleSubmit} noValidate>
       {/* One fieldset, so the whole form is disabled at once; the typed values stay in it. */}
-      <fieldset className="activity-form__fields" disabled={disabled}>
+      <fieldset className="activity-form__fields" disabled={disabled || saving}>
         <legend className="visually-hidden">Log activity</legend>
 
         <div className="activity-form__row">

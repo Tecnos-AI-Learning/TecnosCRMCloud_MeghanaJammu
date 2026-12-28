@@ -565,3 +565,43 @@ decisions approved by the developer on 2026-12-23. Spec notes at FR-016 and Edge
   (`.page-header:has(> h1)`, §16). Only the look is affected; current browsers support it.
 - **F13**: emails that differ only by accents (for example `josé@…` and `jose@…`) count as the
   same email; already accepted in §9.
+
+### (g) A login in another tab (T070)
+
+*(Added 2026-12-28, developer; found by the reviews of 009 part 1. Spec note at Edge Cases.)*
+
+- **Decision**: `auth.jsx` listens once to the browser's `storage` event, with a cleanup. When the stored
+  token changed in another tab to a different token that is not empty, this tab loads again
+  (`window.location.reload()`), so it shows the user who is logged in now.
+- **Rationale**: all tabs share one stored token. Before, a tab opened by user A kept A's name, page and
+  open forms after user B had logged in in another tab, but its next request was sent with B's token. So B
+  could save something on a page that still showed A.
+- **Every place that writes the token**: `setToken` is called only by `login` in `auth.jsx`. `clearToken` is
+  called by `logout` in `auth.jsx` and by `goToLogin` in `api.js` (a 401, and `UserFormPage` after
+  administrators change their own password or email). Nothing else writes it.
+- **No loop, and no reload in the same tab**: the browser sends `storage` only to the *other* tabs, never to
+  the one that wrote. A reload writes no token; at most it removes one (a 401), and a removed token is
+  ignored. So a reload never causes another one.
+- **Only removed** (a logout in another tab): nothing new. The next request goes to the login page.
+- **Accepted**: text typed in the old tab is lost. A new login of the *same* user also loads the other tabs
+  again, because every login has a new token. A page that the browser shows again with Back (back / forward
+  cache) may have missed the event; its next page change shows the right user, as before.
+- **What stays**: the check of the token directly before a delayed delete (004 research §13 (e)). It also
+  covers the moment between the login and the reload. M10 and M11 still hold; in M11 (4) tab A now loads
+  again by itself.
+- **Alternatives**: showing the message "Another user has logged in" (one more state on every page);
+  `sessionStorage` (a login for each tab, against §4); `BroadcastChannel` (the `storage` event already
+  exists for this).
+
+### (h) Half of a character pair (T071)
+
+*(Added 2026-12-28, developer; found by the reviews of 009 part 1. Spec note at Edge Cases.)*
+
+- **Decision**: a text with only one half of a character pair (for example `"\ud83d"` in JSON) has no UTF-8
+  form, so MySQL and bcrypt cannot take it. The function `saveable_text` in `schemas/fields.py` (009
+  research §5) refuses it with `422` next to its field: "This text contains a character that cannot be
+  saved." In 001 it is used where the answer was a `500` before: the full name (endpoints 6 and 8), the
+  password at login (endpoint 2) and the current password (endpoint 4).
+- **Not counted**: the request model refuses the text before the login or the password change starts, so
+  neither `login_attempts` nor `password_change_attempts` changes. The answer is the same for every email.
+- **Already `422` before, not changed**: emails (login, Users) and new passwords (endpoints 4, 6 and 9).

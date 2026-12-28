@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field, field_validator
 from pydantic_core import PydanticCustomError
 
 from app.models.user import normalize_email
+from app.schemas.fields import saveable_text
 from app.schemas.user import EMAIL_MAX, ApiDateTime, UserOut
 from app.security import validate_password
 
@@ -14,8 +15,12 @@ from app.security import validate_password
 class LoginRequest(BaseModel):
     # No email-format or password-length checks here: every wrong login gets the same
     # "Email or password is incorrect." (research.md §13). The password is never trimmed.
+    # 2026-12-28 (research.md §18 (h)): a password with half of a character pair is a 422 here,
+    # before the login starts, so it is never a 500 and never counted.
     email: str = Field(max_length=EMAIL_MAX)
     password: str
+
+    _password = field_validator("password")(saveable_text)
 
     @field_validator("email")
     @classmethod
@@ -44,10 +49,12 @@ class ChangeOwnPassword(BaseModel):
     """PUT /api/me/password. The "type it twice" check happens on the screen only.
 
     Both passwords are used exactly as sent, never trimmed. The current password is only
-    compared with the stored hash (in the service), so it gets no length rule here.
+    compared with the stored hash (in the service), so it gets no length rule here. Half of a
+    character pair in it is refused here, so it is not counted (research.md §18 (h)).
     """
 
     current_password: str
     new_password: str
 
+    _current_password = field_validator("current_password")(saveable_text)
     _new_password = field_validator("new_password")(validate_password)
