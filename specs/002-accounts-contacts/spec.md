@@ -31,6 +31,8 @@ or format rules."
 - Q: Can the owner of an Account or Contact be changed, and by whom? → A: Yes: any user who may
   edit the record (as decided by the central permission check) can change its owner to any
   active user.
+  *Note (2026-12-28, developer, 005): no longer to any active user: the role decides who may be
+  chosen (`specs/005-roles-access/spec.md` FR-020 to FR-024).*
 - Q: Which length limits and format checks do Account and Contact fields have? → A: Length
   limits on every field; email must be a valid email address; website must start with http:// or
   https:// (https:// is added if no start is typed); phone may contain only digits, spaces and
@@ -47,6 +49,10 @@ The users are the same sales staff and administrators as in 001. In this feature
 logged-in user (administrator or standard user) may do everything with Accounts and Contacts,
 because the central permission check still allows everything. Later features (005 Profiles,
 006 Roles) make it stricter without changing anything in this feature.
+
+*Note (2026-12-28, developer, 005): this is now 005 Roles and access. The role decides what a user
+may do and see (`specs/005-roles-access/spec.md` FR-002, FR-013), and the screens hide what the user
+may not use (FR-026).*
 
 ### User Story 1 - Keep a list of Accounts (Priority: P1)
 
@@ -234,6 +240,9 @@ that a logged-out visitor is refused.
 3. **Given** an active logged-in user, **When** they read, create, edit, delete or list Accounts
    or Contacts, **Then** the central permission check is asked first, and in this feature it
    allows the action and shows all records.
+   *Note (2026-12-28, developer, 005): in scenario 2 the new owner must be one the user may choose,
+   and in scenario 3 the role now decides (`specs/005-roles-access/spec.md` FR-002, FR-013, FR-020
+   to FR-024).*
 4. **Given** the central permission check refuses an action (as it will under 005 / 006), **When**
    a user tries that action, **Then** it is refused with "You do not have permission to do this."
    in the standard error format, and nothing is changed.
@@ -249,6 +258,8 @@ that a logged-out visitor is refused.
 8. **Given** a user changing a record's owner, **When** the chosen user is inactive or does not
    exist, **Then** nothing is saved and "Choose an active user as owner." is shown next to the
    owner field. The owner choice lists only active users, sorted by full name.
+   *Note (2026-12-28, developer, 005): the choice depends on the role, and the text becomes "Choose
+   an owner from the list." (`specs/005-roles-access/spec.md` FR-020 to FR-023).*
 9. **Given** the central permission check refuses a user the right to edit a record, **When** they
    try to change its owner, **Then** it is refused with "You do not have permission to do this."
    and nothing is changed.
@@ -339,6 +350,8 @@ Every logged-in user finds Accounts and Contacts in the sidebar.
   of 003 FR-015 comes at once, without the confirmation (004 FR-039).*
   *Note (2026-12-24, 009): the Account's Activities are deleted with it, and the confirmation always
   ends with "Its Activities will be deleted too." (`specs/009-activities/spec.md` FR-012, FR-013).*
+  *Note (2026-12-28, developer, 005): a Sales Rep and a CEO may not delete Accounts
+  (`specs/005-roles-access/spec.md` FR-002).*
 - **FR-005**: The Accounts list MUST show the Accounts the user may see, sorted by name (ignoring
   upper/lower case), with at least name, industry, phone, city and owner, each row linking to the
   Account's page.
@@ -354,10 +367,15 @@ Every logged-in user finds Accounts and Contacts in the sidebar.
   a link), its owner's full name, and when it was created and last changed.
 - **FR-008**: Users MUST be able to edit every Contact field listed in FR-006, including changing
   or removing its Account. An empty last name MUST be refused with "Last name is required."
+  *Note (2026-12-28, developer, 005): a Contact whose Account the user may not see says "Account not
+  available"; saving without changing it keeps the link (`specs/005-roles-access/spec.md` FR-017,
+  FR-018).*
 - **FR-009**: Users MUST be able to delete a Contact after confirming. Deletion is permanent and
   does not affect its Account.
   *Note (2026-12-24, 004): the confirmation is "Delete <name>?", and the delete is sent only after
   a 5-second wait with "Undo" (`specs/004-leads/spec.md` FR-037, FR-038, FR-040).*
+  *Note (2026-12-28, developer, 005): a CEO may not delete Contacts; a Sales Rep only own ones
+  (`specs/005-roles-access/spec.md` FR-002).*
 - **FR-010**: The Contacts list MUST show the Contacts the user may see, sorted by last name and
   then first name (ignoring upper/lower case), with at least full name, Account, job title, email,
   phone and owner, each row linking to the Contact's page.
@@ -411,6 +429,9 @@ Every logged-in user finds Accounts and Contacts in the sidebar.
   *Note (2026-12-23, 004): one exception, only for Convert: an Account or Contact created by
   converting a Lead is owned by the Lead's owner, or by the converting user if that owner is
   inactive (`specs/004-leads/spec.md` FR-017).*
+  *Note (2026-12-28, developer, 005): "any active user" ends: the role decides who may be chosen,
+  and the refusal text changes (`specs/005-roles-access/spec.md` FR-020 to FR-024). Edits and
+  deletes check the right again at the moment of saving (FR-035).*
 - **FR-015**: Every read, create, edit and delete of an Account or Contact MUST be decided by the
   central permission check from 001 (FR-022 there) before anything is shown or changed. A refusal
   MUST return "You do not have permission to do this." and change nothing.
@@ -425,6 +446,8 @@ Every logged-in user finds Accounts and Contacts in the sidebar.
 - **FR-017**: In this feature the central permission check MUST keep its 001 behaviour: allow
   everything and show all records to every active logged-in user; refuse everyone else. No
   permission rule for Accounts or Contacts may live outside that one check.
+  *Note (2026-12-28, developer, 005): ended by 005: the role decides
+  (`specs/005-roles-access/spec.md` FR-002, FR-013).*
 - **FR-018**: Every Accounts and Contacts page and request MUST require a logged-in active user,
   with the same refusals as 001 (FR-014, FR-020 there).
 

@@ -166,6 +166,9 @@ The users are the same sales staff and administrators as in 001 to 004. In this 
 active logged-in user may do everything with Activities, because the central permission check still
 allows everything. 005 Roles and access makes it stricter without changing these screens' rules.
 
+*Note (2026-12-28, developer, 005): 005 now does this (`specs/005-roles-access/spec.md` FR-002,
+FR-013). An Activity follows its Account or Opportunity (FR-015).*
+
 **Words used throughout this spec**:
 
 | Word | Meaning |
@@ -730,6 +733,8 @@ tablet and a PC width; refresh and log in again; check a phone width.
   *Note (2026-12-24, developer, plan review Q3): when the Activity was saved but the section cannot be
   loaded again afterwards, the form closes and the section says "The Activity was saved, but the list
   could not be loaded. Please open this page again."*
+  *Note (2026-12-28, developer, 005): "Log activity" is shown only when the user may edit the record
+  (`specs/005-roles-access/spec.md` FR-026).*
 - **FR-009**: The section MUST show the Activities by Activity date, newest first, then by the time
   they were logged, newest first, each with type, date, text, "Logged by" and, when given, next
   action, due date and whether it is done. It MUST load by itself: while it loads or after it failed,
@@ -782,6 +787,8 @@ tablet and a PC width; refresh and log in again; check a phone width.
   editing the Activity. Marking it as what it already is MUST change nothing and give no error. An
   Activity without a next action MUST offer neither, and a request MUST be refused with "This Activity
   has no next action."
+  *Note (2026-12-28, developer, 005): "Done", "Not done" and "Delete" are shown only when the user
+  may edit the record (`specs/005-roles-access/spec.md` FR-026).*
 - **FR-017**: A follow-up is an Activity with a next action and a due date that is not done. An Activity
   marked as done MUST NOT be on My Day when My Day is loaded. A follow-up on a Won or Lost Opportunity
   MUST stay a follow-up until it is done.
@@ -867,6 +874,8 @@ tablet and a PC width; refresh and log in again; check a phone width.
   each need the right to edit that record. These two rules MUST exist only in the central permission
   check, so that 005 changes only that place. In this feature the check keeps
   its 001 behaviour.
+  *Note (2026-12-28, developer, 005): from 005 on, the role decides about the record, and the
+  Activity follows it (`specs/005-roles-access/spec.md` FR-015).*
 - **FR-038**: Every read, log, edit, delete, Done and Not done of an Activity, both sections, every list
   of My Day and the panel MUST go through the central permission check before anything is shown or
   changed. A refusal MUST return "You do not have permission to do this." and change nothing.

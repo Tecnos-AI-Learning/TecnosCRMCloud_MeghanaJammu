@@ -20,3 +20,4 @@ A sales CRM web app (leads, accounts, contacts, opportunities, users, profiles, 
 
 - Windows 11, PowerShell 5.1: no `&&` and no `<` redirection, so run each command on its own line.
 - Secrets go only in `.env` files, which are never committed. `.env.example` holds placeholders.
+- Searching: a hook blocks shell commands that search whole folders (`grep -r`, `Select-String -Recurse`), because they could read `.env`. Use the Grep, Glob and Read tools from the start. Never work around the hook.

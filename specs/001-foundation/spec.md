@@ -51,6 +51,9 @@ Decisions from the reviewer of [checklists/security.md](./checklists/security.md
 - Q: Can the last active administrator be deactivated or demoted? → A: No. Message: "At least one
   active administrator must remain." A simple count before the change is enough; two
   administrators removing each other at the same moment is an accepted risk.
+  *Note (2026-12-28, developer, 005): 005 ends this risk: changes of role, manager and status at the
+  same moment can no longer leave the app without an active administrator
+  (`specs/005-roles-access/spec.md` FR-012).*
 - Q: Is the starting password typed twice when an administrator creates a user? → A: Yes,
   checked on the screen only, as on "My Password".
 
@@ -118,6 +121,8 @@ administrator.
 1. **Given** a new installation with no users, **When** the setup step is run with an
    administrator name, email and password, **Then** one active Administrator user exists
    and can log in.
+   *Note (2026-12-28, developer, 005): from 005 on, this user has the role Administrator
+   (`specs/005-roles-access/spec.md` FR-010).*
 2. **Given** at least one user of any type already exists, **When** the setup step is run (with
    any name, email and password), **Then** no account is created or changed, and the step reports
    that setup was already done.
@@ -150,6 +155,8 @@ sidebar entries and home page for each.
    "Home" and "My Password".
 3. **Given** a logged-in administrator, **When** they look at the sidebar, **Then** it shows
    "Home", "Users" and "My Password".
+   *Note (2026-12-28, developer, 005): "standard user" now means a Sales Rep, a Sales Manager or a
+   CEO: only the role Administrator has "Users" (`specs/005-roles-access/spec.md` FR-004).*
 4. **Given** a logged-in user, **When** they open the home page, **Then** they see a welcome
    message that includes their name.
 5. **Given** a feature that is not built yet (such as Accounts), **When** any user looks at the
@@ -166,6 +173,9 @@ Every action on business records (added by later features), every decision about
 a user sees in lists, and the administrators-only rule for user management go through one
 central permission check. In this feature the check allows every active logged-in user to do
 everything with business records, and lets only active administrators manage users.
+
+*Note (2026-12-28, developer, 005): from 005 on, the check no longer allows everything: the role
+decides (`specs/005-roles-access/spec.md` FR-002, FR-013). This also ends scenario 4 below.*
 
 **Why this priority**: the constitution requires security by default, and later Profiles and
 Roles features must be able to make the check stricter without changing other features.
@@ -214,6 +224,8 @@ they can.
 2. **Given** an administrator, **When** they create a user with full name, email, starting
    password (typed twice) and user type, **Then** the new user appears in the list as Active and
    can log in with that email and password.
+   *Note (2026-12-28, developer, 005): in scenarios 1 and 2 the role, and for a Sales Rep the
+   manager, replace the user type (`specs/005-roles-access/spec.md` FR-001, FR-006, FR-029).*
 3. **Given** an existing user with email `a@example.com`, **When** an administrator creates or
    edits another user with email `A@Example.com`, **Then** it is refused with the message "This
    email is already used by another user."
@@ -226,6 +238,9 @@ they can.
    takes effect at their next action. An administrator who is changed to Standard User while on
    an administrator-only page gets "You do not have permission to do this." at their next action
    there.
+   *Note (2026-12-28, developer, 005): the role replaces the user type; a changed role or manager
+   counts from the next request (`specs/005-roles-access/spec.md` FR-005). In scenarios 10 and 12,
+   "Standard User" now means any other role.*
 6. **Given** a logged-in user, **When** an administrator changes that user's email, **Then** the
    change is saved, all of that user's existing logins end (their next action sends them to the
    login page with "You have been logged out. Please log in again."), and they can log in only
@@ -311,6 +326,8 @@ log in with the new password.
   email.
 - Two administrators edit the same user at the same time: the last save wins. (Two
   administrators removing each other at the same moment is an accepted risk; see Assumptions.)
+  *Note (2026-12-28, developer, 005): no longer accepted, see `specs/005-roles-access/spec.md`
+  FR-012.*
 - If the database cannot be reached, users see "Something went wrong, please try again." (not
   technical details), and the health check reports the database as unreachable.
 - If the setup step is run without a valid email, or with a password shorter than 8 characters
@@ -403,6 +420,9 @@ log in with the new password.
 
 - **FR-009**: Each user MUST have a full name, a unique email (case-insensitive), a password, a
   user type (Administrator or Standard User) and a status (Active or Inactive).
+  *Note (2026-12-28, developer, 005): the user type is replaced by one of four roles, and a Sales
+  Rep has a manager (`specs/005-roles-access/spec.md` FR-001, FR-006). The same is so in FR-007,
+  FR-010 and FR-025.*
 - **FR-010**: Administrators MUST be able to list all users, create users, edit a user's full
   name, email and user type, set a new password for a user, and deactivate or reactivate a user.
   When creating a user or setting a password, the administrator MUST type the password twice; the
@@ -411,13 +431,19 @@ log in with the new password.
 - **FR-012**: An administrator MUST NOT be able to deactivate themselves or change their own user
   type to Standard User; the system MUST refuse with "Administrators cannot remove their own
   access."
+  *Note (2026-12-28, developer, 005): "Standard User" now means any other role; the rule stays
+  (`specs/005-roles-access/spec.md` FR-011).*
 - **FR-028**: The system MUST refuse any change that would leave no active administrator
   (deactivating or demoting the last active one), with "At least one active administrator must
   remain." The check counts active administrators just before the change; changes happening at
   the same moment are not guarded (see Assumptions).
+  *Note (2026-12-28, developer, 005): they are guarded from 005 on (`specs/005-roles-access/spec.md`
+  FR-012).*
 - **FR-013**: Standard users MUST NOT be able to view the Users page or perform any user
   management action; they MUST be refused with "You do not have permission to do this." This
   administrators-only rule MUST be decided by the central permission check (FR-022).
+  *Note (2026-12-28, developer, 005): "standard users" now means Sales Reps, Sales Managers and CEOs
+  (`specs/005-roles-access/spec.md` FR-004).*
 - **FR-014**: An inactive user MUST NOT be able to log in, and an inactive user who is still
   logged in MUST be refused and sent to the login page at their next action.
 - **FR-015**: Passwords MUST be at least 8 characters (Unicode characters) and at most 72 bytes in
@@ -487,6 +513,8 @@ log in with the new password.
 - **FR-018**: The sidebar MUST show only sections that exist and that the user may use: "Home" and
   "My Password" for everyone, plus "Users" for administrators. Later features add their own
   entries.
+  *Note (2026-12-28, developer, 005): the server tells the screen whether "Users" is shown; the menu
+  has no role rule of its own (`specs/005-roles-access/spec.md` FR-027).*
   *Note (2026-12-22, 003): 003 adds a header button that hides and shows the sidebar; see
   `specs/003-opportunities/spec.md` FR-034, FR-035.*
 - **FR-019**: The home page MUST be a welcome page that greets the user by name.
@@ -509,6 +537,8 @@ log in with the new password.
   manage users. Every later feature MUST use it for these decisions. In this feature it MUST allow
   every action and show all records to every active logged-in user, refuse everyone else, and let
   only active administrators manage users.
+  *Note (2026-12-28, developer, 005): from 005 on, the check decides by role, manager and owner
+  (`specs/005-roles-access/spec.md` FR-002, FR-013).*
 - **FR-023**: All errors returned by the system MUST use the app's one standard error format
   (constitution, Technical Constraints), so screens can show error messages the same way
   everywhere. Error responses MUST NOT contain technical details (such as internal error traces,
@@ -537,6 +567,8 @@ log in with the new password.
   password, user type (Administrator or Standard User), status (Active or Inactive), and when the
   user was created and last changed. Never deleted. Later features make users the owners of
   business records, and the Profiles feature replaces the user type.
+  *Note (2026-12-28, developer, 005): this is now 005 Roles and access: a role and, for a Sales Rep,
+  a manager.*
 - **Login attempt record**: the failed-login count, window start and block time for an email
   address, used to enforce FR-003.
 - **Password change attempt record** *(added 2026-12-23, review fix (b))*: the same three values
@@ -545,6 +577,7 @@ log in with the new password.
   create, edit or delete this kind of record?", "which of these records may this user see?" and
   "may this user manage users?". In this feature: everything for every active user, and user
   management for active administrators only.
+  *Note (2026-12-28, developer, 005): from 005 on, by role, manager and owner.*
 
 ## Success Criteria *(mandatory)*
 
@@ -580,6 +613,8 @@ log in with the new password.
   same moment, both changes may succeed and leave no active administrator. This is very unlikely
   in one small company. Recovery is done by hand in the database (the setup step cannot help,
   because users already exist): set one administrator back to active.
+  *Note (2026-12-28, developer, 005): this risk ends with 005 (`specs/005-roles-access/spec.md`
+  FR-012).*
 - When a login expires or is ended in the middle of a task, any unsaved input on the screen is
   lost; the user logs in again and re-enters it.
 - There are no password rules beyond the length limits (no required mix of letters and digits,
