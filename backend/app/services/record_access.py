@@ -21,10 +21,12 @@ from app import permissions
 from app.errors import NOT_FOUND, AppError
 from app.models.account import Account
 from app.models.contact import Contact
+from app.models.lead import Lead
+from app.models.opportunity import Opportunity
 from app.models.user import User
 
 # The kinds of record that use the helper, by the object type used in app/permissions.py.
-_MODELS = {"account": Account, "contact": Contact}
+_MODELS = {"account": Account, "contact": Contact, "opportunity": Opportunity, "lead": Lead}
 
 
 def _visible(user: User, kind: str, record_id: int):

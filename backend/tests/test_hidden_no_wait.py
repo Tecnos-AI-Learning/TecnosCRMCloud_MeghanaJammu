@@ -1,7 +1,8 @@
 """Changes of a record that is hidden, or becomes hidden, at the same moment (specs/005-roles-access
 US8-1, US8-2; FR-035, FR-036, FR-049; SC-009; research.md §3, §5).
 
-Stop 2b: edit and delete of an Account (13, 14) and of a Contact (18, 19).
+Stop 2b: edit and delete of an Account (13, 14) and of a Contact (18, 19). Stop 2c: every change of
+an Opportunity (27 to 32) and of a Lead (38 to 41).
 
 (a) Older snapshot, as in test_activity_concurrency.py: the request runs on a session whose
     snapshot AND objects still hold what someone else has changed since.
@@ -12,6 +13,7 @@ Lock proof (T034), three runs of services/record_access.py; each time tests here
 1. without FOR UPDATE and populate_existing: (a);
 2. without the fresh read of the owner: (a), the changes of the owner's team and role;
 3. without the first read without a lock: (b), the hidden records.
+For 27 to 32 and 38 to 41 (T037) the proof was the code before stop 2c.
 
 The rules are the real ones of the four roles. The `hide` fixture would prove nothing in (b): it
 filters on the id itself, so MySQL never comes to the lock.
@@ -22,6 +24,7 @@ back and closed in a fixture or a `finally`, also when the test fails.
 
 import re
 import threading
+from datetime import date, datetime, timezone
 
 import pytest
 from fastapi.testclient import TestClient
@@ -36,6 +39,8 @@ from app.models import (
     ROLE_SALES_REP,
     Account,
     Contact,
+    Lead,
+    Opportunity,
     User,
 )
 from tests.conftest import PARALLEL_TIMEOUT_SECONDS
@@ -60,11 +65,59 @@ ENDPOINTS = {
     14: ("DELETE", "account", 204),
     18: ("PATCH", "contact", 200),
     19: ("DELETE", "contact", 204),
+    27: ("PATCH", "opportunity", 200),
+    28: ("DELETE", "opportunity", 204),
+    29: ("POST", "opportunity", 200),
+    30: ("POST", "opportunity", 200),
+    31: ("POST", "opportunity", 200),
+    32: ("POST", "opportunity", 200),
+    38: ("PATCH", "lead", 200),
+    39: ("DELETE", "lead", 204),
+    40: ("POST", "lead", 200),
+    41: ("POST", "lead", 200),
 }
 EDITS = [number for number, (method, _, _) in ENDPOINTS.items() if method == "PATCH"]
-MODELS = {"account": Account, "contact": Contact}
+# The endpoints that answer with the record.
+ANSWERS = [number for number, (_, _, status) in ENDPOINTS.items() if status == 200]
+# A Sales Rep may never delete an Account or an Opportunity.
+NOT_FOR_A_SALES_REP = [14, 28]
+MODELS = {"account": Account, "contact": Contact, "opportunity": Opportunity, "lead": Lead}
 UNKNOWN_ID = 999_999
 NEW_PHONE = "078-999-9999"
+
+# The path after the id.
+ACTIONS = {29: "/move", 30: "/won", 31: "/lost", 32: "/reopen", 40: "/not-a-fit", 41: "/reopen"}
+# What is sent, and one value of the answer that it changes.
+BODIES = {
+    13: {"phone": NEW_PHONE},
+    18: {"phone": NEW_PHONE},
+    27: {"opened_stage": "New", "description": "New text"},
+    29: {"stage": "Proposal"},
+    31: {"lost_reason": "Price", "lost_note": "Too high"},
+    32: {"stage": "Discovery"},
+    38: {"opened_stage": "New", "phone": NEW_PHONE},
+    40: {"not_a_fit_reason": "No budget", "not_a_fit_note": "Next year"},
+    41: {"stage": "Contacted"},
+}
+CHANGED = {
+    13: ("phone", NEW_PHONE), 18: ("phone", NEW_PHONE), 27: ("description", "New text"),
+    29: ("stage", "Proposal"), 30: ("stage", "Won"), 31: ("stage", "Lost"),
+    32: ("stage", "Discovery"), 38: ("phone", NEW_PHONE), 40: ("stage", "Not a fit"),
+    41: ("stage", "Contacted"),
+}
+
+# States of an Opportunity and of a Lead that are not open. Without one, a record is "New".
+WON = {"stage": "Won", "closed_date": date(2026, 12, 1)}
+LOST = {"stage": "Lost", "closed_date": date(2026, 12, 1), "lost_reason": "Price"}
+NOT_A_FIT = {"stage": "Not a fit", "not_a_fit_reason": "No reply"}
+CONVERTED = {
+    "stage": "Converted", "converted_at": datetime(2026, 12, 1, 9, 0, tzinfo=timezone.utc)
+}
+# The state in which the action is allowed, and one in which it is refused with 409.
+RIGHT_STATE = {32: LOST, 41: NOT_A_FIT}
+WRONG_STATE = {
+    27: WON, 29: WON, 30: LOST, 31: WON, 32: {}, 38: CONVERTED, 39: CONVERTED, 40: NOT_A_FIT, 41: {}
+}
 
 # SC-009: the answer about a hidden record comes in less than 1 second.
 NO_WAIT_SECONDS = 1.0
@@ -76,6 +129,12 @@ LOCKED_READ = re.compile(r"FOR (SHARE|UPDATE)|LOCK IN SHARE MODE")
 
 # ---------------------------------------------------------------------------
 # People, records and requests
+
+
+@pytest.fixture(autouse=True)
+def _fixed_clock(clock):
+    """Won and Lost save the date of today: never the PC's real date."""
+    return clock
 
 
 @pytest.fixture
@@ -113,21 +172,38 @@ def headers(people, auth_header):
 
 
 @pytest.fixture
-def record_of(people, make_account, make_contact):
-    """record_of(kind, name) -> the id of a new record of this person."""
+def record_of(people, make_account, make_contact, make_opportunity, make_lead):
+    """record_of(number, name, state=None) -> the id of a new record of this person, of the kind
+    and in a state for this endpoint. An Opportunity belongs to an Account of the same person."""
 
-    def _record_of(kind, name):
+    def _record_of(number, name, state=None):
+        kind, owner = ENDPOINTS[number][1], people[name]
+        if state is None:
+            state = RIGHT_STATE.get(number, {})
         if kind == "account":
-            return make_account(owner=people[name], name="Old name", phone="078-1").id
-        return make_contact(owner=people[name], last_name="Old name", phone="078-1").id
+            return make_account(owner=owner, name="Old name", phone="078-1").id
+        if kind == "contact":
+            return make_contact(owner=owner, last_name="Old name", phone="078-1").id
+        if kind == "lead":
+            return make_lead(owner=owner, last_name="Old name", phone="078-1", **state).id
+        account = make_account(owner=owner)
+        return make_opportunity(
+            owner=owner, account=account, name="Old name", amount=1000, **state
+        ).id
 
     return _record_of
 
 
+def _path(kind, record_id):
+    return f"/api/{MODELS[kind].__tablename__}/{record_id}"
+
+
 def _send(client, headers, number, record_id, changes=None):
+    """`changes` is sent together with the body of the endpoint."""
     method, kind, _ = ENDPOINTS[number]
-    body = (changes or {"phone": NEW_PHONE}) if method == "PATCH" else None
-    return client.request(method, f"/api/{kind}s/{record_id}", json=body, headers=headers)
+    body = {**BODIES[number], **(changes or {})} if number in BODIES else None
+    path = _path(kind, record_id) + ACTIONS.get(number, "")
+    return client.request(method, path, json=body, headers=headers)
 
 
 def _row(db, kind, record_id):
@@ -135,6 +211,11 @@ def _row(db, kind, record_id):
     db.rollback()  # new snapshot: MySQL REPEATABLE READ
     table = MODELS[kind].__table__
     return db.execute(select(table).where(table.c.id == record_id)).one_or_none()
+
+
+def _values(row):
+    """The row without the time of the last change, to compare it after a colleague's change."""
+    return {name: value for name, value in row._asdict().items() if name != "updated_at"}
 
 
 # ---------------------------------------------------------------------------
@@ -208,7 +289,7 @@ def test_a_record_that_became_hidden_after_the_snapshot(
 ):
     """US8-1: 404 for Mari, and nothing of the request is saved. LOCK PROOF 1 and 2."""
     kind = ENDPOINTS[number][1]
-    record_id = record_of(kind, "ken")
+    record_id = record_of(number, "ken")
     after_the_colleague = []
 
     def _request():
@@ -224,32 +305,32 @@ def test_a_record_that_became_hidden_after_the_snapshot(
     assert _row(db, kind, record_id) == after_the_colleague[0]
 
 
-@pytest.mark.parametrize("number", [13, 18, 19])  # a Sales Rep may never delete an Account
+@pytest.mark.parametrize("number", [n for n in ENDPOINTS if n not in NOT_FOR_A_SALES_REP])
 def test_the_own_record_of_a_sales_rep_got_another_owner(
     quiet_client, db, ids, headers, record_of, on_an_older_session, number
 ):
     """US8-1 as Ken. LOCK PROOF 1."""
     kind = ENDPOINTS[number][1]
-    record_id = record_of(kind, "ken")
+    record_id = record_of(number, "ken")
+    before = _row(db, kind, record_id)
     response = on_an_older_session(
         [(MODELS[kind], record_id)],
         _changes("another owner", kind, record_id, ids),
         lambda: _send(quiet_client, headers["ken"], number, record_id),
     )
     assert (response.status_code, response.json()) == (404, NOT_FOUND)
-    row = _row(db, kind, record_id)
-    assert (row.owner_id, row.phone) == (ids["yui"], "078-1")
+    assert _values(_row(db, kind, record_id)) == {**_values(before), "owner_id": ids["yui"]}
 
 
-@pytest.mark.parametrize("number", EDITS)
+@pytest.mark.parametrize("number", ANSWERS)
 def test_the_answer_has_what_a_colleague_saved_meanwhile(
     quiet_client, ids, headers, record_of, on_an_older_session, number
 ):
-    """Only the field sent is changed, and the answer shows the record and owner of now.
+    """Only what was sent is changed, and the answer shows the record and owner of now.
     LOCK PROOF 1."""
     kind = ENDPOINTS[number][1]
-    record_id = record_of(kind, "ken")
-    model, name = MODELS[kind], "name" if kind == "account" else "last_name"
+    record_id = record_of(number, "ken")
+    model, name = MODELS[kind], "last_name" if kind in ("contact", "lead") else "name"
     response = on_an_older_session(
         [(model, record_id), (User, ids["ken"])],
         [update(model).where(model.id == record_id).values({name: "New name"}),
@@ -258,9 +339,33 @@ def test_the_answer_has_what_a_colleague_saved_meanwhile(
     )
     assert response.status_code == 200, response.text
     body = response.json()
-    assert (body[name], body["phone"], body["owner"]["full_name"]) == (
-        "New name", NEW_PHONE, "Ken M."
-    )
+    field, value = CHANGED[number]
+    assert (body[name], body[field], body["owner"]["full_name"]) == ("New name", value, "Ken M.")
+
+
+# How the record is hidden from Mari: before her request, or only since its snapshot.
+@pytest.mark.parametrize("hidden", ["always", "since the snapshot"])
+@pytest.mark.parametrize("number", WRONG_STATE)
+def test_a_hidden_record_in_a_wrong_state_is_not_found(
+    quiet_client, db, ids, headers, record_of, on_an_older_session, number, hidden
+):
+    """contracts/api.md "Order of checks": 404 comes before the state. A 409 would show that the
+    record exists, and its stage. LOCK PROOF 2."""
+    kind = ENDPOINTS[number][1]
+    record_id = record_of(number, "yui" if hidden == "always" else "ken", WRONG_STATE[number])
+    before = _row(db, kind, record_id)
+    if hidden == "always":
+        response = _send(quiet_client, headers["mari"], number, record_id)
+    else:
+        response = on_an_older_session(
+            [(MODELS[kind], record_id), (User, ids["ken"])],
+            _changes("the owner changes team", kind, record_id, ids),
+            lambda: _send(quiet_client, headers["mari"], number, record_id),
+        )
+    assert (response.status_code, response.json()) == (404, NOT_FOUND)
+    # The control: the state really is a wrong one for somebody who sees the record.
+    assert _send(quiet_client, headers["aiko"], number, record_id).status_code == 409
+    assert _row(db, kind, record_id) == before
 
 
 # ---------------------------------------------------------------------------
@@ -321,7 +426,7 @@ def test_a_hidden_record_that_someone_saves_is_answered_at_once(
 ):
     """US8-2, SC-009: as an unknown id, in less than 1 second. LOCK PROOF 3."""
     kind = ENDPOINTS[number][1]
-    record_id = record_of(kind, owner)
+    record_id = record_of(number, owner)
     before = _row(db, kind, record_id)
     unknown = _send(quiet_client, headers[who], number, UNKNOWN_ID)
     _lock(other_session, kind, record_id)
@@ -335,7 +440,9 @@ def test_a_hidden_record_that_someone_saves_is_answered_at_once(
 
 
 # (endpoint, who asks, whose record): visible, but the action is refused.
-REFUSED = [(number, "sato", "ken") for number in ENDPOINTS] + [(14, "ken", "ken")]
+REFUSED = [(number, "sato", "ken") for number in ENDPOINTS] + [
+    (number, "ken", "ken") for number in NOT_FOR_A_SALES_REP
+]
 
 
 @pytest.mark.parametrize(("number", "who", "owner"), REFUSED)
@@ -344,7 +451,7 @@ def test_a_refused_action_is_answered_at_once(
 ):
     """contracts/api.md "Order of checks": also 403 before any waiting. LOCK PROOF 3."""
     kind = ENDPOINTS[number][1]
-    record_id = record_of(kind, owner)
+    record_id = record_of(number, owner)
     before = _row(db, kind, record_id)
     _lock(other_session, kind, record_id)
     waited, response = while_locked(
@@ -362,7 +469,7 @@ def test_a_visible_record_that_someone_saves_makes_the_request_wait(
     """The control for the tests above: the same lock does stop a request that may lock.
     LOCK PROOF 1 for the edits is in (a): their UPDATE would wait here too."""
     _, kind, status = ENDPOINTS[number]
-    record_id = record_of(kind, "ken")
+    record_id = record_of(number, "ken")
     _lock(other_session, kind, record_id)
     waited, response = while_locked(
         lambda: _send(quiet_client, headers["mari"], number, record_id), WAITS_SECONDS
@@ -379,7 +486,10 @@ def test_the_waiting_request_sees_what_was_saved(
     """US8-1 with two open transactions: the first change waits for the lock on the record, the
     second for the lock on the owner. LOCK PROOF 1 and 2."""
     kind = ENDPOINTS[number][1]
-    record_id = record_of(kind, "ken")
+    record_id = record_of(number, "ken")
+    expected = _values(_row(db, kind, record_id))
+    if what == "another owner":
+        expected["owner_id"] = ids["yui"]
     for change in _changes(what, kind, record_id, ids):
         other_session.execute(change)  # not committed
     waited, response = while_locked(
@@ -389,7 +499,7 @@ def test_the_waiting_request_sees_what_was_saved(
     )
     assert waited
     assert (response.status_code, response.json()) == (404, NOT_FOUND)
-    assert _row(db, kind, record_id).phone == "078-1"
+    assert _values(_row(db, kind, record_id)) == expected
 
 
 # ---------------------------------------------------------------------------
@@ -419,7 +529,7 @@ def test_a_request_about_a_hidden_record_takes_no_lock(
     client, headers, record_of, statements, number
 ):
     """LOCK PROOF 3."""
-    record_id = record_of(ENDPOINTS[number][1], "yui")
+    record_id = record_of(number, "yui")
     statements.clear()
     assert _send(client, headers["mari"], number, record_id).status_code == 404
     assert statements
@@ -432,25 +542,33 @@ def test_the_locks_are_taken_in_the_order_record_then_owner(
 ):
     """research.md §4, "The record locks of each action"."""
     _, kind, status = ENDPOINTS[number]
-    record_id = record_of(kind, "ken")
+    record_id = record_of(number, "ken")
     statements.clear()
     assert _send(client, headers["mari"], number, record_id).status_code == status
     locked = [s for s in statements if LOCKED_READ.search(s)]
-    assert [re.search(r"FROM (\w+)", s).group(1) for s in locked] == [f"{kind}s", "users"]
+    assert [re.search(r"FROM (\w+)", s).group(1) for s in locked] == [
+        MODELS[kind].__tablename__, "users"
+    ]
     assert "FOR UPDATE" in locked[0]
     assert "FOR UPDATE" not in locked[1]  # shared: two records of one owner can be saved at once
 
 
-@pytest.mark.parametrize("number", EDITS)
+ANSWER_CASES = [(number, "mari") for number in ANSWERS] + [(number, "ken") for number in EDITS]
+
+
+@pytest.mark.parametrize(("number", "new_owner"), ANSWER_CASES)
 def test_the_answer_is_built_after_the_flush_and_before_the_commit(
-    client, ids, headers, record_of, statements, monkeypatch, number
+    client, ids, headers, record_of, statements, monkeypatch, number, new_owner
 ):
-    """`allowed` is asked for the owner that is saved, and nothing is read after the commit."""
+    """`allowed` is asked for the owner that is saved, and nothing is read after the commit. A
+    record of Mari stays hers, or an edit gives it to Ken."""
     kind = ENDPOINTS[number][1]
-    record_id = record_of(kind, "mari")
-    changes = {"phone": NEW_PHONE, "owner_id": ids["ken"]}
-    if kind == "contact":
-        changes["account_id"] = record_of("account", "mari")
+    record_id = record_of(number, "mari")
+    changes = {"owner_id": ids["ken"]} if new_owner == "ken" else {}
+    if number in (18, 27):
+        changes["account_id"] = record_of(13, "mari")
+    if number == 27:  # sent as text, saved as a number and a date
+        changes |= {"amount": "2,500", "expected_close_date": "2027-02-01"}
     asked = []
     real_allowed = permissions.allowed
 
@@ -464,36 +582,53 @@ def test_the_answer_is_built_after_the_flush_and_before_the_commit(
     statements.clear()
     response = _send(client, headers["mari"], number, record_id, changes)
     assert response.status_code == 200, response.text
-    assert asked == [(ids["ken"], ids["ken"], True)]
+    assert asked == [(ids[new_owner], ids[new_owner], True)]
     assert statements.count("COMMIT") == 1
     assert statements[-1] == "COMMIT"
 
     body = response.json()
-    assert (body["owner"]["id"], body["phone"]) == (ids["ken"], NEW_PHONE)
+    field, value = CHANGED[number]
+    assert (body["owner"]["id"], body[field]) == (ids[new_owner], value)
+    if number in (18, 27):
+        assert body["account"]["id"] == changes["account_id"]
     # The answer is the same as the one of a new request.
-    path = f"/api/{kind}s/{record_id}"
-    assert client.get(path, headers=headers["mari"]).json() == body
+    assert client.get(_path(kind, record_id), headers=headers["mari"]).json() == body
 
 
 # ---------------------------------------------------------------------------
-# 1213 / 1205 for 13, 18 and 19 (FR-049). T043 does this for every save.
+# 1213 / 1205 (FR-049), without 14 and 28 (test_activity_concurrency.py). T043 does this for every
+# save.
 
 ERROR_CASES = [
     (number, where)
-    for number, write in ((13, "^UPDATE accounts"), (18, "^UPDATE contacts"),
-                          (19, "^DELETE FROM contacts"))
-    for where in ("FOR UPDATE", "FROM users.*(FOR SHARE|LOCK IN SHARE MODE)", write, "commit")
+    for number, (method, kind, _) in ENDPOINTS.items()
+    if number not in (14, 28)
+    for where in (
+        "FOR UPDATE",
+        "FROM users.*(FOR SHARE|LOCK IN SHARE MODE)",
+        f"^{'DELETE FROM' if method == 'DELETE' else 'UPDATE'} {MODELS[kind].__tablename__}",
+        "commit",
+    )
 ]
+
+
+@pytest.fixture
+def no_lock_is_left(test_engine):
+    """An action that does not roll back after a refused commit gives its connection back to the
+    pool with its locks, and the next test would wait for them. Close every connection then."""
+    yield
+    test_engine.dispose()
 
 
 @pytest.mark.parametrize("code", [1213, 1205])
 @pytest.mark.parametrize(("number", "where"), ERROR_CASES)
 def test_a_deadlock_or_lock_wait_timeout_asks_to_try_again(
-    quiet_client, db, headers, record_of, break_statement, number, where, code  # noqa: F811
+    quiet_client, db, headers, record_of, no_lock_is_left, break_statement,  # noqa: F811
+    number, where, code
 ):
     """The whole action is inside try_again_on_lock_conflict: each of its steps can fail."""
     kind = ENDPOINTS[number][1]
-    record_id = record_of(kind, "ken")
+    record_id = record_of(number, "ken")
     before = _row(db, kind, record_id)
     stopped = break_statement(where, code)
     response = _send(quiet_client, headers["mari"], number, record_id)

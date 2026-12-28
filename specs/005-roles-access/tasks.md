@@ -162,9 +162,9 @@ Opportunity or Lead can wait. All tables already give the right answer when nobo
 
 ### 2c. Opportunities and Leads
 
-- [ ] T035 [US8] 27 to 32: `get_locked` of `backend/app/services/opportunity_service.py` keeps its name and arguments and calls the helper; `backend/app/services/opportunity_stages.py` and `backend/app/routers/opportunities.py`: answer before the commit, `try_again`. `_commit` stays as in T033 (FR-036, FR-049, §3, §5)
-- [ ] T036 [US8] 38 to 41: the same in `backend/app/services/lead_service.py`, `backend/app/services/lead_stages.py` and `backend/app/routers/leads.py` (FR-036, FR-049, §3, §5)
-- [ ] T037 [US8] `backend/tests/test_hidden_no_wait.py`: (a) and (b) of T034 for 27 to 32 and 38 to 41. The files `test_opportunity_concurrency.py` and `test_lead_concurrency.py` pass **unchanged**; if one fails: stop and ask (SC-012) (US8-1, US8-2, SC-009)
+- [X] T035 [US8] 27 to 32: `get_locked` of `backend/app/services/opportunity_service.py` keeps its name and arguments and calls the helper; `backend/app/services/opportunity_stages.py` and `backend/app/routers/opportunities.py`: answer before the commit, `try_again`. `_commit` stays as in T033 (FR-036, FR-049, §3, §5)
+- [X] T036 [US8] 38 to 41: the same in `backend/app/services/lead_service.py`, `backend/app/services/lead_stages.py` and `backend/app/routers/leads.py` (FR-036, FR-049, §3, §5)
+- [X] T037 [US8] `backend/tests/test_hidden_no_wait.py`: (a) and (b) of T034 for 27 to 32 and 38 to 41. The files `test_opportunity_concurrency.py` and `test_lead_concurrency.py` pass **unchanged**; if one fails: stop and ask (SC-012) (US8-1, US8-2, SC-009)
 
 **Stop 2c. Not yet correct**: Convert can wait for a hidden Lead, Account or Contact; a CEO who logs an Activity can wait; the
 creates can still answer 500 after 1213 or 1205.
