@@ -179,6 +179,9 @@ scrolls sideways, text is at least 14 px, phone fields 16 px, company style.
   in tab 1 and log out in tab 2 within 5 seconds: when the wait ends tab 1 shows the login page;
   after logging in the record still exists. Delete in tab 1 as user A and log in as user B in
   tab 2 within 5 seconds: when the wait ends tab 1 loads again with user B's name in the header;
-  the record still exists.
+  the record still exists. *(2026-12-28, from 009:)* the questions of the Account and the
+  Opportunity now end with "Its Activities will be deleted too."; the Contact and the Lead keep
+  "Delete <name>?". During the wait the Activities section and an open Activity form cannot be
+  used; after "Undo" the Activities and the typed text are still there (009 quickstart M4).
 - **M13 First-time user** (SC-011, before the presentation): with only login details, create a
   Lead, convert it and open the new Account, Contact and Opportunity from the Lead's page.

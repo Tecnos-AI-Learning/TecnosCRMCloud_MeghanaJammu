@@ -140,18 +140,18 @@ questions. No Done yet (phase 3). **Two stop points**: after 2a and after 2b.
 
 ### 2b. The section on both pages
 
-- [ ] T019 [P] [US1] Create `frontend/src/activityTypes.js` (the four types, research §8) and add `todayInJapan()` to `frontend/src/dates.js` (it only fills in the field)
-- [ ] T020 [US1] Create `frontend/src/components/ActivityForm.jsx`: type (Call chosen), date (today), text (focus here), next action, due date; field errors next to their fields, focus on the first one; Save and Cancel; a failed save keeps everything typed; on 404 a link to the Accounts list or the board. *(2026-12-24, developer, analyze review Q1:)* a failure without a field error (403, 404, 409, lost connection, 500 or above) shows its message inside the form, directly above "Save" and "Cancel", with `role="alert"` (the 404 link is part of it), and the focus goes back to "Save" when it can be used again; no focus change while the section is disabled (research §8) (US1-1 to US1-7, US1-15, US1-16, US5-3, US5-4, SC-001, FR-003 to FR-006, FR-011)
-- [ ] T021 [US1] Create `frontend/src/components/ActivitiesSection.jsx` (research §8), without Done:
+- [X] T019 [P] [US1] Create `frontend/src/activityTypes.js` (the four types, research §8) and add `todayInJapan()` to `frontend/src/dates.js` (it only fills in the field)
+- [X] T020 [US1] Create `frontend/src/components/ActivityForm.jsx`: type (Call chosen), date (today), text (focus here), next action, due date; field errors next to their fields, focus on the first one; Save and Cancel; a failed save keeps everything typed; on 404 a link to the Accounts list or the board. *(2026-12-24, developer, analyze review Q1:)* a failure without a field error (403, 404, 409, lost connection, 500 or above) shows its message inside the form, directly above "Save" and "Cancel", with `role="alert"` (the 404 link is part of it), and the focus goes back to "Save" when it can be used again; no focus change while the section is disabled (research §8) (US1-1 to US1-7, US1-15, US1-16, US5-3, US5-4, SC-001, FR-003 to FR-006, FR-011)
+- [X] T021 [US1] Create `frontend/src/components/ActivitiesSection.jsx` (research §8), without Done:
   - loads by itself, with its own message and "No Activities yet."; the first 5 and "Show all (N)" (US1-9 to US1-14, US1-23 to US1-25, FR-008 to FR-010, FR-046);
   - "Log activity" opens the form; one form at a time; a load never closes or empties it (US1-26, FR-049);
   - after a save it loads again; if this fails, the text of Q3 (FR-008 note);
   - **a load never overwrites a newer save or delete** (research §8 "A load never overwrites a newer change");
   - Delete with "Delete this Activity?", and the messages and focus of FR-047 (US6-1, US6-3, US6-4, FR-014);
   - `disabled` during the 5-second wait: nothing can be used and the focus is never moved (US5-5, FR-013)
-- [ ] T022 [US1] In `frontend/src/pages/AccountDetailPage.jsx` (section above Contacts) and `frontend/src/pages/OpportunityDetailPage.jsx` (section after the details): add the section, with `disabled` from `delayedDelete.active`. "Its Activities will be deleted too." at the end of the Opportunity's question and of all four texts of the Account's `deleteQuestion`. Delete does not wait for the section (US1-17 to US1-20, FR-008, FR-012, FR-013)
-- [ ] T023 [US5] `frontend/src/styles.css`: the section and the form at 375, 768 and 1280 px; line breaks kept, long words wrap; the `h2` of the section without a ring when it gets the focus by code (US5-1, US5-2, research §12 no. 8)
-- [ ] T024 [US1] Dated notes with the new questions (research §11): `specs/002-accounts-contacts/quickstart.md` M5, `specs/003-opportunities/quickstart.md` M9 and M10, `specs/003-opportunities/research.md` §14, `specs/004-leads/quickstart.md` M12
+- [X] T022 [US1] In `frontend/src/pages/AccountDetailPage.jsx` (section above Contacts) and `frontend/src/pages/OpportunityDetailPage.jsx` (section after the details): add the section, with `disabled` from `delayedDelete.active`. "Its Activities will be deleted too." at the end of the Opportunity's question and of all four texts of the Account's `deleteQuestion`. Delete does not wait for the section (US1-17 to US1-20, FR-008, FR-012, FR-013)
+- [X] T023 [US5] `frontend/src/styles.css`: the section and the form at 375, 768 and 1280 px; line breaks kept, long words wrap; the `h2` of the section without a ring when it gets the focus by code (US5-1, US5-2, research §12 no. 8)
+- [X] T024 [US1] Dated notes with the new questions (research §11): `specs/002-accounts-contacts/quickstart.md` M5, `specs/003-opportunities/quickstart.md` M9 and M10, `specs/003-opportunities/research.md` §14, `specs/004-leads/quickstart.md` M12
 
 **Stop point 2b, end of phase 2**: "End of every phase" (no new pytest file; the full suite).
 

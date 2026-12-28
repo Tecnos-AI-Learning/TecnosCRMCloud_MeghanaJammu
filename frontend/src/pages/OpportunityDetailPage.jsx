@@ -5,7 +5,11 @@
 // changed, in Japan time.
 // - Actions: Edit; an open one offers "Mark as Won" (window.confirm, then POST …/won) and
 //   "Mark as Lost" (the shared LostDialog); a closed one offers "Reopen" (the shared
-//   ReopenDialog) instead; Delete ("Delete <name>?").
+//   ReopenDialog) instead; Delete ("Delete <name>? Its Activities will be deleted too.", 009
+//   FR-013).
+// - After the details: the Activities section (009 FR-008). It loads by itself, and an open form
+//   in it survives a new fetch of the record, because the old page stays and the section's key is
+//   only the record's id. It is disabled only during a delete's wait, not by a running Won.
 // - While a Won, Lost, Reopen or Delete request runs (and while the record is fetched again
 //   after a refusal), the page's action buttons cannot be used.
 // - The message area at the top (role="alert", above the name) shows a refused or failed
@@ -24,7 +28,7 @@
 // - Delete goes to /opportunities, or back to the Account's page when the router state has
 //   { fromAccountId } (set by the Account's section, T072). The "board" links go to
 //   /opportunities, the board.
-// - Delete (004 phase 6, T069: 004 US8-1..US8-3, US8-6, FR-037, FR-038): after "Delete <name>?"
+// - Delete (004 phase 6, T069: 004 US8-1..US8-3, US8-6, FR-037, FR-038): after the question
 //   is confirmed, the delete waits 5 seconds with "Deleting <name>… Undo" (useDelayedDelete,
 //   UndoBar) and only then is sent; during the wait and until the answer is handled, Edit, Mark
 //   as Won, Mark as Lost, Reopen and Delete cannot be used. A failure after the wait goes to
@@ -34,6 +38,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api.js'
+import ActivitiesSection from '../components/ActivitiesSection.jsx'
 import LostDialog from '../components/LostDialog.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
 import ReopenDialog from '../components/ReopenDialog.jsx'
@@ -206,7 +211,8 @@ function OpportunityDetail({ id }) {
   function handleDelete() {
     startAction()
     const name = opportunity.name
-    if (!window.confirm(`Delete ${name}?`)) return // FR-004; Cancel: nothing
+    // FR-004, 009 FR-013; Cancel: nothing
+    if (!window.confirm(`Delete ${name}? Its Activities will be deleted too.`)) return
     const opportunityId = opportunity.id // the Opportunity whose question was confirmed
     delayedDelete.start({
       name,
@@ -346,6 +352,13 @@ function OpportunityDetail({ id }) {
           <Detail label="Last changed" value={formatDateTime(o.updated_at)} />
         </dl>
       </div>
+
+      <ActivitiesSection
+        key={o.id}
+        kind="opportunity"
+        recordId={o.id}
+        disabled={delayedDelete.active}
+      />
 
       {dialog === 'lost' && (
         <LostDialog

@@ -1,8 +1,9 @@
 // An Account's page (/accounts/:id; US1-6, US3, US5, FR-002, FR-004, FR-011): every field,
 // the owner's full name and when it was created and last changed, in Japan time, then its
-// Contacts section and (003 US5, FR-027) its Opportunities section. "Delete" asks first,
-// saying how many Contacts (of those the user may see, research.md §5) will be kept without
-// an Account.
+// Activities section (009 FR-008), its Contacts section and (003 US5, FR-027) its Opportunities
+// section. "Delete" asks first, saying how many Contacts (of those the user may see, research.md
+// §5) will be kept without an Account, and always that its Activities will be deleted too (009
+// FR-013). It does not wait for the Activities section.
 // A failed Delete (004 US4-3, FR-025, research.md §11): 404 (deleted by someone else) shows
 // the not-found page with the link to the Accounts list; every other failure (refused, e.g.
 // 409 account_has_opportunities or 403; lost connection; server error) shows the message at
@@ -18,13 +19,15 @@
 //   Undo" (useDelayedDelete, UndoBar), then the delete; the server's answer, also its refusal
 //   because of Opportunities, goes to handleDeleteFailure (the rules above).
 // - During the wait and until the answer is handled, Edit, "New Contact", "New Opportunity" and
-//   Delete cannot be used; the back link, the sidebar and the names in the two sections stay
-//   usable (leaving the page deletes nothing). Leaving after the delete was sent does not move
+//   Delete cannot be used, and nothing in the Activities section (009 FR-013); the back link, the
+//   sidebar and the names in the Contacts and Opportunities sections stay usable (leaving the
+//   page deletes nothing). Leaving after the delete was sent does not move
 //   the user to another page.
 
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api.js'
+import ActivitiesSection from '../components/ActivitiesSection.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
 import UndoBar from '../components/UndoBar.jsx'
 import { contactFullName } from '../contactName.js'
@@ -48,13 +51,17 @@ export default function AccountDetailPage() {
 }
 
 // The confirmation text, e.g. "Delete Kobe Steel Works? 2 Contacts will be kept without an
-// Account." With no Contacts only the question is asked. contactCount is null when the
-// Contacts section could not be loaded: then the question gives no number.
+// Account. Its Activities will be deleted too." With no Contacts there is no sentence about them.
+// contactCount is null when the Contacts section could not be loaded: then the question gives no
+// number. The sentence about the Activities is always there, without a number (009 FR-013).
 function deleteQuestion(name, contactCount) {
-  if (contactCount === null) return `Delete ${name}? Its Contacts will be kept without an Account.`
-  if (contactCount === 0) return `Delete ${name}?`
+  const end = 'Its Activities will be deleted too.'
+  if (contactCount === null) {
+    return `Delete ${name}? Its Contacts will be kept without an Account. ${end}`
+  }
+  if (contactCount === 0) return `Delete ${name}? ${end}`
   const contacts = contactCount === 1 ? '1 Contact' : `${contactCount} Contacts`
-  return `Delete ${name}? ${contacts} will be kept without an Account.`
+  return `Delete ${name}? ${contacts} will be kept without an Account. ${end}`
 }
 
 function AccountDetail({ id }) {
@@ -225,6 +232,14 @@ function AccountDetail({ id }) {
           <Detail label="Last changed" value={formatDateTime(account.updated_at)} />
         </dl>
       </div>
+
+      {/* Loads by itself; Delete does not wait for it (009 FR-013). */}
+      <ActivitiesSection
+        key={account.id}
+        kind="account"
+        recordId={account.id}
+        disabled={delayedDelete.active}
+      />
 
       <AccountContacts
         accountId={account.id}

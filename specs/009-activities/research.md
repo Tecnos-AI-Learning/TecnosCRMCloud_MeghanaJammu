@@ -231,6 +231,24 @@ unchanged: error format, `get_current_user`, owner rules, field rules, the locke
   - the focus goes back to "Save" when it can be used again (it is disabled while the save runs, and a
     disabled button cannot get the focus). With field errors it goes to the first wrong field, as before;
   - while the section is `disabled`, the focus is not moved (rule above).
+- *(2026-12-28, before the code of phase 2b.)* **Details of the rules above**; no rule changes:
+  - (a) **"Nothing can be used" while `disabled`** also means the links to the Opportunities in the
+    section. The whole section is `inert`, and its buttons and fields are disabled, so it also looks so.
+    A focus move that comes due during this time is dropped, not kept for later.
+  - (b) **The job of a save** (show all, or the text "The Activity was saved, but …") belongs to the
+    section, not to one load. The first load whose answer is used does it, also when the load of the
+    save was ignored because a newer load had started (for example after a 404 on Delete).
+  - (c) **A new load that fails keeps the old list**, as the board does (003 §13). "No Activities yet."
+    is never shown while a load runs or after it failed; an empty section shows "Loading…" then.
+  - (d) "The Activity was saved, but …" goes away at the next action in the section (spec Edge Cases).
+    The normal message of the failed load then takes its place, until a load works.
+  - (e) **A field error that has no field in the form** (`record`) is shown as the message above "Save"
+    and "Cancel", so it never disappears silently.
+  - (f) **A failed Delete whose Activity is no longer among the first 5** (a load moved it down): the
+    section shows all, so the message is still at that Activity. If the Activity is no longer in the
+    list at all, the message is at the top of the section and the heading gets the focus.
+  - (g) **A half-typed date** has an empty value in the browser. The form shows "Enter a valid date."
+    next to it and sends nothing, as in 003's Opportunity form.
 
 ## 9. My Day page
 

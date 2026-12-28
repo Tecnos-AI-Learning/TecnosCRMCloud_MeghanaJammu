@@ -99,6 +99,9 @@ the scenario number in [spec.md](./spec.md).
   M10.
   *(2026-12-24, developer, from 004)* The delete is sent 5 seconds after the confirmation, with
   "Undo" (004 quickstart M12).
+  *(2026-12-28, from 009)* The Account's question now always ends with "Its Activities will be
+  deleted too.", after the sentence about the Contacts when there is one (009 FR-013, 009
+  quickstart M4). The Contact's question does not change.
 - **M6 Owner**: on an Account you created, change the owner to another active user: the new
   owner's name is shown. The owner drop-down lists only active users and shows no emails.
   Then, as an administrator, deactivate a user who owns an Account. Open that Account's edit
