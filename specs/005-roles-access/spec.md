@@ -21,7 +21,7 @@ single fields, a team view." (Full list of decisions A to J given by the develop
 
 ### Session 2026-12-28
 
-All points are decisions of the developer (2026-12-28), except the last group.
+All points are decisions of the developer (2026-12-28).
 
 - Q: Who owns the new records when the converted Lead belongs to a CEO? → A: The user who converts. Such
   an owner is treated like an inactive one, and the role is checked at the moment of converting, as
@@ -43,7 +43,8 @@ All points are decisions of the developer (2026-12-28), except the last group.
 - Addition: accepted, a record may end with an owner who is no longer in the choice, when that user changes
   at the same moment (Edge Cases, "Role or manager changes while someone works").
 
-Smaller points settled from the existing documents, for the developer to check:
+Smaller points settled from the existing documents *(2026-12-28, developer: all approved, also that record
+numbers show roughly how many records exist)*:
 
 - A value that is wrong by itself is answered before the permission, as in 002 to 004 and 009 (User Story
   3, scenario 8).
