@@ -31,6 +31,7 @@ import DuplicateWarning, {
   useDuplicateWarning,
 } from '../components/DuplicateWarning.jsx'
 import FieldError from '../components/FieldError.jsx'
+import { SaveIcon } from '../components/Icons.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
 import { contactFullName } from '../contactName.js'
 
@@ -267,6 +268,7 @@ function ContactForm({ id, fromAccountId }) {
 
         <div className="form-actions">
           <button type="submit" className="btn btn-primary" disabled={saving}>
+            <SaveIcon />
             {saving ? 'Saving…' : isEdit ? 'Save changes' : 'Create Contact'}
           </button>
           <Link to={backTo} className="btn">

@@ -22,6 +22,7 @@ import { useEffect, useId, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { ACTIVITY_TYPES } from '../activityTypes.js'
 import FieldError from './FieldError.jsx'
+import { SaveIcon } from './Icons.jsx'
 
 // The form's fields in their order on the screen, for "the first wrong field".
 const FIELD_ORDER = ['type', 'activity_date', 'text', 'next_action', 'due_date']
@@ -170,6 +171,7 @@ export default function ActivityForm({
           )}
           <div className="form-actions activity-form__actions">
             <button type="submit" className="btn btn-primary" ref={saveButtonRef} disabled={saving}>
+              <SaveIcon />
               {saving ? 'Saving…' : 'Save'}
             </button>
             <button type="button" className="btn" onClick={onCancel} disabled={saving}>

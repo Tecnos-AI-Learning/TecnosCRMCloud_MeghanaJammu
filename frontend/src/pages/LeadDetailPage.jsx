@@ -38,6 +38,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api.js'
+import { DeleteIcon, EditIcon } from '../components/Icons.jsx'
 import LeadReopenDialog from '../components/LeadReopenDialog.jsx'
 import NotAFitDialog from '../components/NotAFitDialog.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
@@ -246,6 +247,7 @@ function LeadDetail({ id }) {
                 else startAction()
               }}
             >
+              <EditIcon />
               Edit
             </Link>
             {isNotAFit ? (
@@ -276,6 +278,7 @@ function LeadDetail({ id }) {
             )}
             <button type="button" className="btn btn-danger" ref={delayedDelete.deleteButtonRef}
               onClick={handleDelete} disabled={locked}>
+              <DeleteIcon />
               Delete
             </button>
           </div>

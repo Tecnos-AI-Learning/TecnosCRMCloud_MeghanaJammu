@@ -53,6 +53,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api.js'
+import { NewIcon } from '../components/Icons.jsx'
 import LostDialog from '../components/LostDialog.jsx'
 import MoveToMenu from '../components/MoveToMenu.jsx'
 import ReopenDialog from '../components/ReopenDialog.jsx'
@@ -440,6 +441,7 @@ export default function OpportunityBoardPage() {
       <div className="page-header">
         <h1>Pipeline board</h1>
         <Link to="/opportunities/new" className="btn btn-primary">
+          <NewIcon />
           New Opportunity
         </Link>
       </div>

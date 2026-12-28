@@ -9,6 +9,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api.js'
+import { NewIcon, OpportunitiesIcon } from '../components/Icons.jsx'
 import SearchBox from '../components/SearchBox.jsx'
 import { formatDate } from '../dates.js'
 import { formatYen } from '../money.js'
@@ -42,6 +43,7 @@ export default function OpportunitiesPage() {
       <div className="page-header">
         <h1>Opportunities</h1>
         <Link to="/opportunities/new" className="btn btn-primary">
+          <NewIcon />
           New Opportunity
         </Link>
       </div>
@@ -56,8 +58,9 @@ export default function OpportunitiesPage() {
       {!error && opportunities === null && <p className="muted">Loading…</p>}
 
       {opportunities && opportunities.length === 0 && !query && (
-        <p className="muted">
-          No Opportunities yet. Use "New Opportunity" to add the first one.
+        <p className="muted empty-list">
+          <OpportunitiesIcon size={24} />
+          No Opportunities yet.
         </p>
       )}
       {opportunities && opportunities.length === 0 && query && (

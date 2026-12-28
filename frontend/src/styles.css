@@ -54,8 +54,14 @@ h1 {
 
 /* A thin wine red line under the page heading (h1) only (research.md §16). When the h1 sits in
    a page header, the line goes under the whole header, so it also runs below its buttons; the
-   h2 section headers (an Account's Contacts and Opportunities) and the dialogs get no line. */
-h1,
+   h2 section headers (an Account's Contacts and Opportunities) and the dialogs get no line.
+   Two separate rules with the same look: written as one rule, the build tool drops the
+   :has() part and the line is missing in the built version (001 T076). */
+h1 {
+  padding-bottom: 0.4rem;
+  border-bottom: 2px solid var(--color-brand);
+}
+
 .page-header:has(> h1) {
   padding-bottom: 0.4rem;
   border-bottom: 2px solid var(--color-brand);
@@ -120,6 +126,9 @@ a:hover {
 /* margin-right: auto pushes the full name and Log out to the right edge (on a phone only Log
    out). */
 .app-header__name {
+  display: flex; /* the logo, then the name */
+  align-items: center;
+  gap: 0.5rem;
   flex-shrink: 0;
   margin-right: auto;
   font-weight: 600;
@@ -141,9 +150,49 @@ a:hover {
   overflow-wrap: anywhere;
 }
 
+/* ---- Icons and logo (001 T072-T074, research.md §19) ----
+   An icon stands before its text and takes the text's colour. Its size is set where it is used
+   (Icons.jsx). In a flex row (header, menu, empty lists) the row's gap and centring count; next to
+   plain text the rules here place it in the middle of the text's height. */
 .icon {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: -0.2em;
+}
+
+/* Inside a button: .btn keeps its own display value, so its text wraps as before, and the icon is
+   lower than the text's line, so no button gets taller. */
+.btn > .icon,
+.field-note a > .icon,
+.activity__head > .icon {
+  margin-right: 0.4em;
+}
+
+h2 > .icon {
+  margin-right: 0.4em;
+  vertical-align: -0.15em;
+}
+
+/* The larger headings of the record pages' sections: a little higher, in the middle of the text. */
+.page-header h2 > .icon {
+  vertical-align: -0.08em;
+}
+
+/* An empty list: a larger icon in the muted text colour, then the text, which wraps next to it. */
+.empty-list {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.logo {
   display: block;
   flex-shrink: 0;
+}
+
+/* The login page: above the app name. */
+.center-page .logo {
+  margin-bottom: 0.75rem;
 }
 
 /* The menu icon and Log out: no border, a light hover, the white focus ring; at least
@@ -200,8 +249,11 @@ a:hover {
   display: none;
 }
 
+/* A flex row: a long text wraps next to its icon, not below it. */
 .app-sidebar a {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
   padding: 0.5rem 0.75rem;
   border-radius: var(--radius);
   color: var(--color-text);
@@ -717,8 +769,11 @@ h1[tabindex="-1"]:focus {
 }
 
 /* The columns sit in a box that scrolls sideways by itself, never the page (US9-6). Six
-   columns of at least 140 px with 0.5 rem gaps fit at 1280 px with the menu shown. */
+   columns of at least 140 px with 0.5 rem gaps fit at 1280 px with the menu shown.
+   position: relative for the same reason as .table-box: the cards' hidden text for screen
+   readers stays inside this box (001 T076). */
 .board-box {
+  position: relative;
   overflow-x: auto;
   padding-bottom: 0.5rem;
 }

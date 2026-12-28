@@ -1,5 +1,6 @@
 // The header on every page after login (FR-017): the menu button, app name, the user's full
-// name, Log out. Icons since 001 T063 (research.md §17).
+// name, Log out. Icons since 001 T063 (research.md §17). Our logo directly before the app name, at
+// every width (001 T074, research.md §19 (c)): decoration, not a link.
 // The menu button (003 FR-034, US8-1, US8-3) is a real <button>, so Enter and Space work as a
 // click. It shows only the three-lines icon; its label comes from Layout and is its accessible
 // name (aria-label) and tooltip (title): "Hide menu" while the menu is shown, "Show menu"
@@ -12,6 +13,7 @@
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth.jsx'
 import { LogOutIcon, MenuIcon, PersonIcon } from './Icons.jsx'
+import Logo from './Logo.jsx'
 
 export default function Header({ menuLabel, menuExpanded, onMenuButton, menuButtonRef }) {
   const { user, logout } = useAuth()
@@ -37,7 +39,10 @@ export default function Header({ menuLabel, menuExpanded, onMenuButton, menuButt
       >
         <MenuIcon />
       </button>
-      <span className="app-header__name">Tecnos CRM Cloud</span>
+      <span className="app-header__name">
+        <Logo size={28} reversed />
+        Tecnos CRM Cloud
+      </span>
       <span className="app-header__user">
         <PersonIcon />
         <span className="app-header__user-name">{user?.full_name}</span>

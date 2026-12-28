@@ -28,6 +28,13 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api.js'
 import ActivitiesSection from '../components/ActivitiesSection.jsx'
+import {
+  ContactsIcon,
+  DeleteIcon,
+  EditIcon,
+  NewIcon,
+  OpportunitiesIcon,
+} from '../components/Icons.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
 import UndoBar from '../components/UndoBar.jsx'
 import { contactFullName } from '../contactName.js'
@@ -178,6 +185,7 @@ function AccountDetail({ id }) {
               if (locked) event.preventDefault()
             }}
           >
+            <EditIcon />
             Edit
           </Link>
           <button
@@ -190,6 +198,7 @@ function AccountDetail({ id }) {
             // (the question then gives no number; the server answers after the wait).
             disabled={!contactsDone || !opportunitiesDone || locked}
           >
+            <DeleteIcon />
             Delete
           </button>
         </div>
@@ -279,6 +288,7 @@ function SectionNewLink({ to, locked, children }) {
         if (locked) event.preventDefault()
       }}
     >
+      <NewIcon />
       {children}
     </Link>
   )
@@ -315,7 +325,10 @@ function AccountContacts({ accountId, locked, onLoaded, onFailed }) {
   return (
     <div className="related-section">
       <div className="page-header">
-        <h2>Contacts</h2>
+        <h2>
+          <ContactsIcon size={20} />
+          Contacts
+        </h2>
         <SectionNewLink to={`/contacts/new?accountId=${accountId}`} locked={locked}>
           New Contact
         </SectionNewLink>
@@ -323,7 +336,12 @@ function AccountContacts({ accountId, locked, onLoaded, onFailed }) {
 
       {error && <p className="alert alert-error">{error}</p>}
       {!error && contacts === null && <p className="muted">Loading…</p>}
-      {contacts && contacts.length === 0 && <p className="muted">No Contacts yet.</p>}
+      {contacts && contacts.length === 0 && (
+        <p className="muted empty-list">
+          <ContactsIcon size={24} />
+          No Contacts yet.
+        </p>
+      )}
 
       {/* Table box and data-label: on a phone each row is a card (003 research.md §16 (d)). */}
       {contacts && contacts.length > 0 && (
@@ -399,7 +417,10 @@ function AccountOpportunities({ accountId, locked, onLoaded, onFailed }) {
   return (
     <div className="related-section">
       <div className="page-header">
-        <h2>Opportunities</h2>
+        <h2>
+          <OpportunitiesIcon size={20} />
+          Opportunities
+        </h2>
         <SectionNewLink to={`/opportunities/new?accountId=${accountId}`} locked={locked}>
           New Opportunity
         </SectionNewLink>
@@ -408,7 +429,10 @@ function AccountOpportunities({ accountId, locked, onLoaded, onFailed }) {
       {error && <p className="alert alert-error">{error}</p>}
       {!error && opportunities === null && <p className="muted">Loading…</p>}
       {opportunities && opportunities.length === 0 && (
-        <p className="muted">No Opportunities yet.</p>
+        <p className="muted empty-list">
+          <OpportunitiesIcon size={24} />
+          No Opportunities yet.
+        </p>
       )}
 
       {opportunities && opportunities.length > 0 && (

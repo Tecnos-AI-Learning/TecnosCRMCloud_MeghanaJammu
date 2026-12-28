@@ -317,6 +317,30 @@ Decided by the developer (2026-12-28). No new library, no migration, no new sett
 - [x] T070 A login in another tab (spec Edge Cases; research.md §18 (g)): in `frontend/src/auth.jsx` one listener for the browser's `storage` event, with its cleanup; when the token key changed to a different, non-empty token, `window.location.reload()`; a removed token does nothing. `frontend/src/api.js` only exports the name of the key. The check in `frontend/src/useDelayedDelete.js` stays. **Checks**: `npm run build`; the developer runs quickstart M12 and a short M10 and M11 (passed, developer, 2026-12-28)
 - [x] T071 Half of a character pair (spec Edge Cases; research.md §18 (h)): `saveable_text` of `backend/app/schemas/fields.py` for the full name in `backend/app/schemas/user.py`, and for the login password and the current password in `backend/app/schemas/auth.py` → 422 next to the field, not counted. **Tests** in `backend/tests/test_unsaveable_text.py` (login, Users, My Password), shown to fail with the old code
 
+## Icons, logo and shorter hints (added 2026-12-28, branch `001-icons-logo`)
+
+Decided by the developer (2026-12-28), research.md §19; spec notes at FR-017 and FR-024. Frontend only:
+no backend change, no migration, no new setting. One new library, lucide-react (reason: research.md §19 (a)).
+
+- [x] T072 The library and `Icons.jsx` (research.md §19 (a), (d)): add `lucide-react` with npm in `frontend/` (`package.json`, `package-lock.json`; never `--force` or `--legacy-peer-deps`). `frontend/src/components/Icons.jsx` is the only file that imports it, each icon by name; it exports our own names, each with `aria-hidden="true"`, `focusable="false"`, class `icon` and a default size. The three icons drawn by us (menu, person, log out) are replaced; `Header.jsx` keeps its behaviour, names, tooltips and sizes
+- [x] T073 Icons on the screens (research.md §19 (b), (d); depends on T072): the menu (`nav.js`, `Sidebar.jsx`); the buttons New ..., Log activity, Edit, Delete, every save button, Search; the types in the list of Activities; the section headings of the record pages and the Convert page; the empty lists. The style rules in `styles.css`: `.btn` keeps its display value, no button gets taller, nothing is wider than the screen at 375, 768 and 1280 px. No ref, `data-button`, `tabIndex`, aria attribute, handler or order of elements changes
+- [x] T074 The logo "Rising steps" (research.md §19 (c)): new `frontend/src/components/Logo.jsx` with a normal and a reversed version, `aria-hidden`; reversed, 28 px, before the app name in `Header.jsx`; normal, 48 px, on `LoginPage.jsx`; `frontend/public/favicon.svg`, linked in `frontend/index.html`
+- [x] T075 Shorter hints (research.md §19 (e)): `AccountFormPage.jsx`, `MyPasswordPage.jsx`, `UserFormPage.jsx`; the empty lists of `AccountsPage.jsx`, `ContactsPage.jsx`, `OpportunitiesPage.jsx` and `LeadsPage.jsx` without the sentence 'Use "New ..." ...'
+- [x] T076 Two older problems, CSS only, `frontend/src/styles.css` (2026-12-28, developer): (a) the line under the page heading was missing in the built version (research.md §16): `h1` and `.page-header:has(> h1)` become two separate rules with the same look; (b) the board made the page scroll sideways at 768 px (003 research.md §16 (e)): `.board-box` gets `position: relative`. **Checks**: `npm run build`; every `:has(` rule of `styles.css` is in the built CSS file; the developer runs quickstart M13 (11, 12)
+
+**Checks**: `npm run build`, the size of the JavaScript file before and after, `git diff main -- backend` empty; the
+developer runs quickstart M13.
+
+*Note (2026-12-28):* the code of T072 to T075 is done. The frontend builds; the JavaScript file is 382.03 kB
+(before: 372.73 kB), compressed 110.92 kB (107.24 kB). The new and the old build were compared in a browser with
+invented data at 375, 768 and 1280 px: no button, heading or header is taller, and the names and the order of
+everything that can get the focus are the same. **M13**: items 1 to 10 passed (developer, 2026-12-28), except the board at 768 px in item 9 (T076).
+
+*Note (2026-12-28, T076):* the code is done. The frontend builds, and all three `:has(` rules of `styles.css` are in
+the built CSS file. Checked in a browser with invented data in the built version at 375, 768 and 1280 px: one line
+under the page heading, none at the `h2` sections; the page does not scroll sideways on the board (before: 1006 px
+wide at 768 px). M13 items 11 and 12 passed (developer, 2026-12-28).
+
 ## Notes
 
 - [P] tasks = different files, no dependencies on unfinished tasks

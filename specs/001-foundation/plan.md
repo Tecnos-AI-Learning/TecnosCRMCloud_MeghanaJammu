@@ -30,6 +30,7 @@ frontend, built with Vite on Node.js LTS
 **Primary Dependencies**: Backend: FastAPI, SQLAlchemy 2.0, Pydantic v2, pydantic-settings,
 email-validator, PyMySQL (+ cryptography), bcrypt, PyJWT, Alembic, Uvicorn. Frontend: React,
 React Router. (Each library is justified in [research.md](./research.md) §8.)
+*(2026-12-28, T072)* Also lucide-react for the icons ([research.md](./research.md) §19).
 
 **Storage**: MySQL 8 (local install). Database `tecnos_crm` for the app, `tecnos_crm_test` for tests.
 
@@ -62,15 +63,16 @@ form, My Password, Page not found); 9 API endpoints.
 | I. Always working, in slices | Feature lives in `specs/001-foundation`. Ends with a running backend + frontend; no later feature exists yet to break. Alembic migrations let later features add tables without touching these. | Pass |
 | II. Spec first | spec.md is clarified (all clarification sessions, incl. the security checklist review); plan.md, tasks.md and `/speckit-analyze` done; no code yet. | Pass |
 | III. Security by default | bcrypt hashes; JWT `Authorization: Bearer`; every route except `POST /api/auth/login` and `GET /api/health` depends on `get_current_user`; `app/permissions.py` is the single check point (allows all active users); SQLAlchemy ORM only; `.env` + `.env.example`; startup refuses a missing, short or placeholder `JWT_SECRET` (FR-026). Owner rule: no business records exist in 001; an `OwnedMixin` (`owner_id` → users) is created now for 002+. | Pass |
-| IV. Keep it simple | Stack exactly as stated. Extra libraries (Alembic, React Router, pydantic-settings, email-validator, PyJWT, PyMySQL) each save clear work; reasons recorded in research.md §8. No state library (React context only). | Pass (justified) |
+| IV. Keep it simple | Stack exactly as stated. Extra libraries (Alembic, React Router, pydantic-settings, email-validator, PyJWT, PyMySQL) each save clear work; reasons recorded in research.md §8. No state library (React context only). *(2026-12-28, T072)* One more library, lucide-react (ISC license): about 20 icons in one style; drawing them ourselves costs more time. Only `components/Icons.jsx` imports it; see research.md §19. | Pass (justified) |
 | V. Tested against the spec | Every acceptance scenario maps to a pytest test or a manual check (table in quickstart.md). | Pass |
-| VI. Original product | Name "Tecnos CRM Cloud", own colours and wording; no Salesforce names, logos or layout. *(2026-12-23)* The colours and font now follow our company's PowerPoint template (wine red instead of green); see research.md §16. | Pass |
+| VI. Original product | Name "Tecnos CRM Cloud", own colours and wording; no Salesforce names, logos or layout. *(2026-12-23)* The colours and font now follow our company's PowerPoint template (wine red instead of green); see research.md §16. *(2026-12-28, T072–T074)* Our own logo "Rising steps", not the company logo; general line icons, no star and no crown; see research.md §19. | Pass |
 | Technical Constraints | One error format (contracts/api.md §Errors); PowerShell-friendly commands in quickstart.md; settings from `.env`. | Pass |
 | Workflow | Feature 001 is large, so `/speckit-checklist` was **run** (required): `checklists/security.md`, reviewed 39/39. `/speckit-clarify` and `/speckit-analyze` done. | Pass |
 
 **Post-design re-check (after Phase 1)**: still Pass. The design added no new libraries or
 layers beyond those above. The health check always answers `200` with a status body, so it
-does not conflict with the single error format.
+does not conflict with the single error format. *(2026-12-28)* Still Pass with lucide-react, added
+later for the icons (T072, research.md §19).
 
 ## Project Structure
 

@@ -5,6 +5,7 @@
 // (for example the page's "Clear search" link).
 
 import { useEffect, useState } from 'react'
+import { SearchIcon } from './Icons.jsx'
 
 export default function SearchBox({ label, value = '', onSearch }) {
   const [text, setText] = useState(value)
@@ -36,6 +37,7 @@ export default function SearchBox({ label, value = '', onSearch }) {
         onChange={(event) => setText(event.target.value)}
       />
       <button type="submit" className="btn btn-primary">
+        <SearchIcon />
         Search
       </button>
       <button type="button" className="btn" onClick={handleClear} disabled={!text && !value}>

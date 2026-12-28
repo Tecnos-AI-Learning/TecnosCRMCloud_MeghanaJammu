@@ -31,6 +31,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api.js'
 import FieldError from '../components/FieldError.jsx'
+import { NewIcon, SaveIcon } from '../components/Icons.jsx'
 import OwnerSelect from '../components/OwnerSelect.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
 import { loadLostReasons, loadOpenStages } from '../opportunityChoices.js'
@@ -274,7 +275,11 @@ function OpportunityForm({ id, fromAccountId = null }) {
           </select>
           {noAccounts && (
             <p className="field-note">
-              You need an Account first. <Link to="/accounts/new">New Account</Link>
+              You need an Account first.{' '}
+              <Link to="/accounts/new">
+                <NewIcon />
+                New Account
+              </Link>
             </p>
           )}
           <FieldError message={fields.account_id} />
@@ -365,6 +370,7 @@ function OpportunityForm({ id, fromAccountId = null }) {
 
         <div className="form-actions">
           <button type="submit" className="btn btn-primary" disabled={saving}>
+            <SaveIcon />
             {saving ? 'Saving…' : isEdit ? 'Save changes' : 'Create Opportunity'}
           </button>
           <Link to={backTo} className="btn">

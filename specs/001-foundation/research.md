@@ -129,6 +129,7 @@ Each decision lists what was chosen, why, and what else was considered.
 | Uvicorn | The standard server for running FastAPI. |
 | httpx | Needed by FastAPI's TestClient. |
 | React Router | Protected routes, the admin-only route, the 404 page and correct Back-button behaviour; writing a router by hand would be more work and more bugs. |
+| lucide-react *(2026-12-28, T072)* | About 20 icons in one style; drawing them ourselves costs more time. Details: §19. |
 
 ## 9. Email uniqueness and case
 
@@ -274,6 +275,9 @@ Each decision lists what was chosen, why, and what else was considered.
     below the buttons), and under the `h1` itself where it stands alone (form pages, Home, My
     Password, Page not found, the login page). Section headings (`h2`, such as an Account's
     Contacts and Opportunities) and the Lost and Reopen dialogs get no line.
+    *Note (2026-12-28, developer, T076): the line under a whole `.page-header` was missing in the
+    built version. The build tool drops `.page-header:has(> h1)` when it shares one rule with `h1`
+    (`h1, .page-header:has(> h1) { ... }`). The two are now two separate rules with the same look.*
   - Shadows, backdrops (`rgba(...)`) and the white header button rules stay as they were.
 
   Contrast (WCAG 2 formula; at least 4.5:1 is needed for text):
@@ -315,6 +319,8 @@ Each decision lists what was chosen, why, and what else was considered.
   - Using the template's orange `#F26B43` as a second accent: too close to the error colour, and
     only 3.02:1 on white.
   - Adding the company logo: only if the manager allows it; until then no logo.
+    *Note (2026-12-28, developer): this stays true for the company logo. The app now has its own logo
+    (§19), and its colours are the only fixed colours in a `.jsx` file.*
   - Adding a web font file for Meiryo UI: not allowed to redistribute and not needed; Windows
     has it and other devices use the fallback.
 
@@ -368,6 +374,9 @@ Each decision lists what was chosen, why, and what else was considered.
 - **Alternatives rejected**:
   - An icon package: too much for three icons (constitution IV: a new library only when it
     clearly saves work).
+    *Note (2026-12-28, developer, T072): changed. The app now uses about 20 icons, so a package
+    clearly saves work. The three icons drawn by us are replaced by icons of the library; the header's
+    behaviour, names, tooltips and sizes do not change. See §19.*
   - Tailwind or another CSS framework: against constitution IV (plain CSS).
   - An account drop-down menu with the name and Log out: more code, and one more click to log
     out.
@@ -605,3 +614,92 @@ decisions approved by the developer on 2026-12-23. Spec notes at FR-016 and Edge
 - **Not counted**: the request model refuses the text before the login or the password change starts, so
   neither `login_attempts` nor `password_change_attempts` changes. The answer is the same for every email.
 - **Already `422` before, not changed**: emails (login, Users) and new passwords (endpoints 4, 6 and 9).
+
+## 19. Icons, our own logo, shorter hints
+
+*(Added 2026-12-28, developer, branch `001-icons-logo`, tasks T072–T075; spec notes at FR-017 and
+FR-024. Frontend only: no backend change, no migration, no new setting.)*
+
+### (a) The library
+
+- **Decision**: **lucide-react** (version 1.96.0 when it was added; its React range includes our
+  React 19). It has no other dependencies.
+- **Reason** (constitution IV): about 20 icons in one style; drawing them ourselves costs more time.
+- **License**: ISC. Some of its icons come from the Feather project and are under the MIT license. Both
+  allow use in a company app; the license text is in the package.
+- **One file**: `frontend/src/components/Icons.jsx` is the only file that imports it, each icon by name
+  (no `import *`, no dynamic loading), so only the used icons are in the built file. It exports our own
+  names (what the icon means here, for example `DeleteIcon`), so another library would change only this
+  file.
+- **Every icon is decoration**: always `aria-hidden="true"`, `focusable="false"` and class `icon`. The text
+  next to it, or the `aria-label` of the header buttons, is the name. No accessible name changes.
+
+### (b) The icons
+
+| Where | Icons (name in the library) |
+|---|---|
+| Header (as §17) | menu Menu, person UserRound, log out LogOut |
+| Menu | Home House, Leads UserPlus, Accounts BuildingComplex, Contacts BookUser, Opportunities Handshake, Users Users, My Password KeyRound |
+| Buttons | every "New ..." button and link and "Log activity" Plus; "Edit" on the record pages Pencil; every "Delete" Trash; every button that saves a form Save (it stays during "Saving…"); "Search" Search |
+| Type in the list of Activities | Call Phone, Visit MapPin, Email Mail, Note StickyNote (not in the form's drop-down) |
+| Section headings (`h2`) | Contacts, Opportunities and Activities on the record pages; Account, Contact and Opportunity on the Convert page. The same icon as in the menu; Activities ListChecks |
+| Empty lists | the icon of that kind of record, larger, in the muted text colour, before "No ... yet." and before the texts of the empty Leads groups |
+
+- The library renamed two icons: Building2 is now BuildingComplex and Trash2 is now Trash. The drawings
+  are the same; we use the new names.
+- **No icons**: board cards and board columns, table rows, page titles (`h1`), dialogs, "No records match
+  your search.", Log in, Cancel, Clear, Undo, Mark as Won, Mark as Lost, Mark as Not a fit, Reopen,
+  Convert, Done, Not done, Save anyway, Move to, Deactivate, Reactivate. Too many icons make a page
+  harder to read, not easier.
+- **No star and no crown** (constitution VI: they are too close to another product).
+
+### (c) The logo "Rising steps"
+
+- **Decision**: our own logo, not the company logo: three rising steps and a dot. `components/Logo.jsx`
+  has it as inline SVG in two versions:
+  - **normal**: wine red square `#A61C4B`, white steps, amber dot `#FBAE40`;
+  - **reversed**, for the wine red header: white square, wine red steps, amber dot.
+- **Header**: the reversed version, 28 px, directly before the app name, at every width. Not a link.
+- **Login page**: the normal version, 48 px, above "Tecnos CRM Cloud".
+- **Browser tab**: the normal version as `frontend/public/favicon.svg`, linked in `index.html`.
+- In the header and on the login page it is `aria-hidden`, because the app name is next to it.
+- The colours are written in the file, not taken from the CSS variables, because a logo does not change
+  with the style and the browser tab cannot read the variables. If the wine red or the amber ever changes,
+  `Logo.jsx` and `favicon.svg` are changed by hand.
+- **One row still fits at 375 px** (§17): about 268–288 px plus logo 28 and gap 8 = about 304–324 px of
+  352 px.
+
+### (d) Style rules
+
+- Icons take the text colour (`currentColor`). 16 px in buttons, 20 px in the menu, 20 px in the
+  section headings (18 px on the Convert page, where the headings are smaller), 24 px in empty lists.
+- **No button gets taller.** `.btn` keeps its display value (`inline-block`), so texts wrap as before. The
+  icon inside it has its own rule: `inline-block`, `vertical-align`, a small margin on the right.
+- The menu entries are flex rows, so a long text wraps next to its icon, not below it.
+- Nothing is wider than the screen at 375, 768 and 1280 px. The board gets no icons in its columns, so the
+  six columns still fit at 1280 px.
+- Refs, `data-button`, `tabIndex`, aria attributes, handlers and the order of the elements do not change,
+  so every focus rule works as before.
+
+### (e) Shorter hints
+
+| Where | Before | Now |
+|---|---|---|
+| Account form, Website | "https:// is added if you leave it out." | "https:// is optional." |
+| My Password | "At least 8 characters. You stay logged in after the change." | "At least 8 characters. You stay logged in." |
+| User page, own email | "If you change your own email, you will be logged out and must log in with the new one." | "Changing your email logs you out." |
+| User page, own new password | "You will be logged out and must log in with the new password." | "This logs you out." |
+| User page, another user's new password | "The user will be logged out everywhere and must log in with the new password." | "This logs the user out everywhere." |
+| Empty lists | 'No ... yet. Use "New ..." to add the first one.' | "No ... yet." |
+| Leads group "Open", empty | 'No open Leads. Use "New Lead" to add one.' | "No open Leads." |
+
+- Only the words change, not what happens. Errors, questions, dialogs and the Home text stay.
+- 001 to 009 quote none of the old texts, so no other document needs a note.
+
+### (f) Alternatives rejected
+
+- **Drawing about 20 icons ourselves**: takes hours, and one style is hard to keep.
+- **An icon font**: one more font file to load, all icons at once, and screen readers may read the signs.
+- **Emoji**: look different on every device and do not take our colours.
+- **Icons without text**: unclear, and worse for screen readers and first-time users.
+- **The company logo**: only if the manager allows it (§16).

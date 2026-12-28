@@ -56,6 +56,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api.js'
 import { HIDDEN_ACCOUNT_SENTENCE } from '../components/DuplicateWarning.jsx'
 import FieldError from '../components/FieldError.jsx'
+import { AccountsIcon, ContactsIcon, OpportunitiesIcon } from '../components/Icons.jsx'
 import NewTabLink from '../components/NewTabLink.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
 import { contactFullName } from '../contactName.js'
@@ -444,7 +445,10 @@ function LeadConvert({ id }) {
           <section className="card form-card">
             <fieldset className="choice-group" ref={accountGroupRef}>
               <legend>
-                <h2>Account</h2>
+                <h2>
+                  <AccountsIcon size={18} />
+                  Account
+                </h2>
               </legend>
               {data.hidden_account && <p className="field-note">{HIDDEN_ACCOUNT_SENTENCE}</p>}
               {accountMatches.length > 0 && (
@@ -512,6 +516,7 @@ function LeadConvert({ id }) {
             <fieldset className="choice-group" ref={contactGroupRef}>
               <legend>
                 <h2 ref={contactHeadingRef} tabIndex={-1}>
+                  <ContactsIcon size={18} />
                   Contact
                 </h2>
               </legend>
@@ -621,7 +626,10 @@ function LeadConvert({ id }) {
           <section className="card form-card">
             <fieldset className="choice-group">
               <legend>
-                <h2>Opportunity</h2>
+                <h2>
+                  <OpportunitiesIcon size={18} />
+                  Opportunity
+                </h2>
               </legend>
               <label className="choice choice-checkbox">
                 <input type="checkbox" checked={withOpportunity}

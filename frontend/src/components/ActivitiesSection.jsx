@@ -45,6 +45,18 @@ import { api } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import { formatDate, todayInJapan } from '../dates.js'
 import ActivityForm, { formFailure } from './ActivityForm.jsx'
+import {
+  ActivitiesIcon,
+  CallIcon,
+  DeleteIcon,
+  EmailIcon,
+  NewIcon,
+  NoteIcon,
+  VisitIcon,
+} from './Icons.jsx'
+
+// The icon before the type in the list (001 research.md §19). A type without one shows only its name.
+const TYPE_ICONS = { Call: CallIcon, Visit: VisitIcon, Email: EmailIcon, Note: NoteIcon }
 
 // THE ONE SWITCH for "This follow-up will appear in <full name>'s My Day." (FR-019, research.md
 // §8 (n)). My Day comes in part 2 of 009; until then the sentence would not be true. Task T035
@@ -354,10 +366,12 @@ export default function ActivitiesSection({ kind, recordId, owner, disabled }) {
     <div className="related-section activities-section" ref={sectionRef} inert={disabled}>
       <div className="page-header">
         <h2 ref={headingRef} tabIndex={-1} className="activities-section__heading">
+          <ActivitiesIcon size={20} />
           Activities
         </h2>
         <button type="button" className="btn btn-primary" ref={logButtonRef} onClick={openForm}
           disabled={disabled || form !== null}>
+          <NewIcon />
           Log activity
         </button>
       </div>
@@ -387,7 +401,12 @@ export default function ActivitiesSection({ kind, recordId, owner, disabled }) {
       )}
 
       {list.length === 0 && loading && <p className="muted">Loading…</p>}
-      {list.length === 0 && !loading && !loadError && <p className="muted">No Activities yet.</p>}
+      {list.length === 0 && !loading && !loadError && (
+        <p className="muted empty-list">
+          <ActivitiesIcon size={24} />
+          No Activities yet.
+        </p>
+      )}
 
       {shown.length > 0 && (
         <ul className="activity-list">
@@ -429,9 +448,11 @@ function ActivityItem({
   onMark,
   onDelete,
 }) {
+  const TypeIcon = TYPE_ICONS[activity.type]
   return (
     <li className="activity" data-activity-id={activity.id} tabIndex={-1}>
       <p className="activity__head" id={headId}>
+        {TypeIcon && <TypeIcon />}
         <strong>{activity.type}</strong>{' '}
         <span className="cell-nowrap">{formatDate(activity.activity_date)}</span>
       </p>
@@ -475,6 +496,7 @@ function ActivityItem({
           )}
           <button type="button" className="btn btn-danger activity__button" data-button="delete"
             onClick={onDelete} disabled={buttonsDisabled} aria-describedby={headId}>
+            <DeleteIcon />
             Delete
           </button>
         </div>

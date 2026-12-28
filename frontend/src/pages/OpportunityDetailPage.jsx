@@ -39,6 +39,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api.js'
 import ActivitiesSection from '../components/ActivitiesSection.jsx'
+import { DeleteIcon, EditIcon } from '../components/Icons.jsx'
 import LostDialog from '../components/LostDialog.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
 import ReopenDialog from '../components/ReopenDialog.jsx'
@@ -276,6 +277,7 @@ function OpportunityDetail({ id }) {
               else startAction()
             }}
           >
+            <EditIcon />
             Edit
           </Link>
           {o.is_closed ? (
@@ -296,6 +298,7 @@ function OpportunityDetail({ id }) {
           )}
           <button type="button" className="btn btn-danger" ref={delayedDelete.deleteButtonRef}
             onClick={handleDelete} disabled={locked}>
+            <DeleteIcon />
             Delete
           </button>
         </div>

@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api.js'
+import { ContactsIcon, NewIcon } from '../components/Icons.jsx'
 import SearchBox from '../components/SearchBox.jsx'
 import { contactFullName } from '../contactName.js'
 
@@ -38,6 +39,7 @@ export default function ContactsPage() {
       <div className="page-header">
         <h1>Contacts</h1>
         <Link to="/contacts/new" className="btn btn-primary">
+          <NewIcon />
           New Contact
         </Link>
       </div>
@@ -48,7 +50,10 @@ export default function ContactsPage() {
       {!error && contacts === null && <p className="muted">Loading…</p>}
 
       {contacts && contacts.length === 0 && !query && (
-        <p className="muted">No Contacts yet. Use "New Contact" to add the first one.</p>
+        <p className="muted empty-list">
+          <ContactsIcon size={24} />
+          No Contacts yet.
+        </p>
       )}
       {contacts && contacts.length === 0 && query && (
         <p className="muted">

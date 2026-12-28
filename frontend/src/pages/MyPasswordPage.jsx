@@ -5,6 +5,7 @@
 
 import { useState } from 'react'
 import FieldError from '../components/FieldError.jsx'
+import { SaveIcon } from '../components/Icons.jsx'
 import { api } from '../api.js'
 
 const PASSWORDS_DIFFER = 'The two passwords do not match.'
@@ -76,9 +77,10 @@ export default function MyPasswordPage() {
         <PasswordField id="new_password_confirm" label="New password again"
           autoComplete="new-password" value={form.new_password_confirm}
           onChange={set('new_password_confirm')} error={fields.new_password_confirm} />
-        <p className="muted form-hint">At least 8 characters. You stay logged in after the change.</p>
+        <p className="muted form-hint">At least 8 characters. You stay logged in.</p>
         <div className="form-actions">
           <button type="submit" className="btn btn-primary" disabled={saving}>
+            <SaveIcon />
             {saving ? 'Saving…' : 'Change password'}
           </button>
         </div>

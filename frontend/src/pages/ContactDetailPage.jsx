@@ -18,6 +18,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api.js'
+import { DeleteIcon, EditIcon } from '../components/Icons.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
 import UndoBar from '../components/UndoBar.jsx'
 import { contactFullName } from '../contactName.js'
@@ -138,6 +139,7 @@ function ContactDetail({ id }) {
               if (locked) event.preventDefault()
             }}
           >
+            <EditIcon />
             Edit
           </Link>
           <button
@@ -147,6 +149,7 @@ function ContactDetail({ id }) {
             onClick={handleDelete}
             disabled={locked}
           >
+            <DeleteIcon />
             Delete
           </button>
         </div>
