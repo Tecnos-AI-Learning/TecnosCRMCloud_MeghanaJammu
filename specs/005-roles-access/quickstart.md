@@ -37,7 +37,7 @@ MySQL cannot undo a half-finished migration. Do this **before** `alembic upgrade
    user may not do it, use the MySQL administrator user.
 
 **Restore** (only if something went wrong). This **replaces the whole database** `tecnos_crm` with the backup.
-Stop the backend first. Use `/` in the path:
+Stop the backend first. If your user may not do it, use the MySQL administrator user. Use `/` in the path:
 
 ```powershell
 $file = "$env:USERPROFILE\crm-backup\before-0007.sql".Replace("\", "/")
@@ -69,10 +69,11 @@ SELECT COUNT(*) FROM users WHERE manager_id IS NOT NULL;
 ```
 
 The numbers of `admin` are now those of Administrator, `standard` those of Sales Rep; the second answer is 0. The
-five lines about records are the same as before. Log in with an old administrator and an old standard user.
+five lines about records are the same as before. Compare **only the numbers** now: the backend is still stopped. The login
+comes at the end of this section.
 
 **Check the way back** *(2026-12-28, checklist)*, once, **now**, before you make the try-out users of section 3:
-later it would lose their roles and managers for good. The backup of section 1 must exist. Stop the backend.
+later it would lose their roles and managers for good. The backup of section 1 must exist. The backend stays stopped.
 
 ```powershell
 uv run alembic downgrade 0006
@@ -84,6 +85,9 @@ do the five lines about records. Then update again and repeat "Check the update"
 ```powershell
 uv run alembic upgrade head
 ```
+
+**Log in** *(2026-12-28, developer)*, only now, when all numbers are right: start the backend and log in with an old
+administrator and an old standard user.
 
 ## 3. Try-out users
 
@@ -148,7 +152,7 @@ you are above the limit; this is allowed (US9-7), but a new one is refused.
 | US8-6 (password) | T `test_unsaveable_text.py` | — |
 | US9-1..9-7 **L** | T lic, conc (9-6) | M8 **L** |
 | Edge cases: owner changes, open forms, delete during the 5 seconds | T wait, owner | M4 |
-| Edge cases: role or team changes | T matrix (next request) | M2, M4 |
+| Edge cases: role or team changes | T matrix (next request) | M1, M2, M4 |
 | Edge cases: "Special users" (new role, former CEO, former Administrator, former Sales Manager, no manager, deactivated) | T matrix | M2 |
 | Edge cases: "Links between records" (delete with hidden Opportunities, hidden Contacts; the question counts only visible Contacts; a new Contact on an Account of the team) | T matrix | M4 |
 | Edge cases: several user rules broken; sent together | T users (order) | — |
@@ -186,7 +190,9 @@ keyboard, focus always visible.
   reactivate the same user → works. Mari with a team: deactivate, and another role → "This Sales Manager still has
   a team. ..." Your own page: no way to change your role or deactivate yourself. As Ken, Mari and Sato: no
   "Users" in the menu, `/users` by address → no permission. Change Ken's manager while Ken is logged in: Ken stays
-  logged in.
+  logged in; then give Ken back to Mari. Make Sato an Administrator for a moment; Sato opens the Users page; make Sato
+  CEO again; Sato chooses a user there → "You do not have permission to do this.", and "Users" leaves the menu with the
+  next page.
 - **M2 Who sees what** (phase 2): as each role, open the four lists, search "Account", the board (all and mine) and
   the Accounts in the Contact form; compare with the table of User Story 2. As Ken, open the address of "Taro
   Account" → not found, exactly like `/accounts/999999`. "Ken Account" with a Contact of Taro: Ken sees nothing of
@@ -194,7 +200,7 @@ keyboard, focus always visible.
 - **M3 New owner** (phase 3), one record of each kind: as Ken the owner is text. As Mari the choice has Ken, Mari
   and Yui. Give "Ken Lead" to Yui: Mari still sees it, Ken does not. As Aiko: everyone active except Sato.
   Deactivate Yui: Yui's record shows "Yui (inactive)" first, and saving another field works. "Sato Account" as
-  Aiko: "Sato" without "(inactive)".
+  Aiko: "Sato" without "(inactive)". **At the end**: reactivate Yui and give "Ken Lead" back to Ken; M4 and M5 need both.
 - **M4 Buttons** (phase 4): as each role on every page, compare with the table in research §8. Sato: no button that
   changes something, no card can be dragged (also with "Move to"), but everything can be read. Ken: no Delete on
   Account and Opportunity. An Account of Ken with an Opportunity of Yui, as Mari and as Ken: the Activities have the
@@ -216,6 +222,10 @@ keyboard, focus always visible.
   was typed is still there, also in the question for Lost, and the card is in its old column. Type `ROLLBACK;` and
   save again → works. The same for the user form as Aiko with `SELECT name FROM app_locks WHERE name =
   'user_changes' FOR UPDATE;`. Always end with `ROLLBACK;`.
+  **Rights that change on an open page** (US5-8): as Aiko make Sato a Sales Manager. As Sato create "Sato Contact", then
+  open in three tabs: the page of "Sato Account", the page of "Sato Contact", and the form of "Sato Account" with a
+  changed phone. As Aiko make Sato CEO again. As Sato: Delete on both pages → after the 5 seconds "You do not have
+  permission to do this.", and Edit and Delete are gone; save the form → the same message, the typed phone stays.
 - **M5 Convert and duplicates** (phase 5): as Mari convert "Ken Lead" → the new records are Ken's. As Aiko convert
   another Lead of Ken with "Taro Account" → Ken sees "Account not available" on the new Opportunity. As Ken create
   an Account named "Taro Account" → only the sentence "... Ask your manager."; as Aiko → the Account itself. As Ken

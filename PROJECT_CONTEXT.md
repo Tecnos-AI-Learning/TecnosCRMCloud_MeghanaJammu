@@ -136,7 +136,7 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
 | Frontend | React + Vite, plain JavaScript, plain CSS, no state library |
 | Auth | bcrypt passwords, JWT as `Authorization: Bearer <token>` |
 | Spec Kit | CLI 1.5.1, set up with `specify init --here --integration claude --script py` (Python scripts, so PowerShell 7 is not needed). No extensions installed (the git extension auto-commits, so it was left out). |
-| Constitution | v1.1.0 (2026-12-28, developer; v1.0.0 was Dec 21): six principles. New in 1.1.0: a feature may be merged in parts when the developer approves it (principle I). `/speckit-clarify` and `/speckit-analyze` are required for every feature. `/speckit-checklist` is required for large features (001, 003, 005) and optional for small ones; `plan.md` records which. |
+| Constitution | v1.1.1 (2026-12-28, developer; v1.0.0 was Dec 21): six principles. New in 1.1.0: a feature may be merged in parts when the developer approves it (principle I). 1.1.1 changes only wording ("profiles" is gone). `/speckit-clarify` and `/speckit-analyze` are required for every feature. `/speckit-checklist` is required for large features (001, 003, 005) and optional for small ones; `plan.md` records which. |
 | AI | Anthropic API key provided; used only by the backend; the key lives only in `backend/.env`. **Only made-up customer data may be sent to the AI**, unless the company approves real data. |
 | Times | Stored in UTC (as in 001); shown to every user in Japan time (Asia/Tokyo, JST), whatever their computer's setting. "Today" (e.g. an overdue close date) is counted in JST. Date-only fields (e.g. close date) have no time zone. |
 | Currency | JPY is the main currency. From 003, every money amount is stored with a currency code (default and, for now, only choice: JPY), so multi-currency can be added later without changing tables. Confirmed in 003's spec (FR-010). |
@@ -163,7 +163,7 @@ One row for each step, at most 600 characters, without phases or findings. The s
 | Step | Status |
 |---|---|
 | Setup: Spec Kit, README, CLAUDE.md, .gitignore, GitHub repo | Done, pushed (Dec 21). Details: PROJECT_HISTORY.md |
-| Constitution | v1.1.0 approved and committed (b0a7fee, Dec 28): a feature may be merged in parts. Details: PROJECT_HISTORY.md |
+| Constitution | v1.1.1 (Dec 28), wording only, approved. v1.1.0 (b0a7fee, Dec 28): a feature may be merged in parts. Details: PROJECT_HISTORY.md |
 | Environment | Done. `.env` safety hook (98e2cd6). MySQL databases `tecnos_crm` and `tecnos_crm_test` (utf8mb4), user `tecnos_app` with rights on both; `backend/.env` filled in by the developer. Details: PROJECT_HISTORY.md |
 | 001 Foundation | Done, Converged. Branch `001-foundation`, merged without a pull request (c6470ca, Dec 21). 210 tests passed. Open: SC-006 (first-time user). Details: PROJECT_HISTORY.md |
 | 002 Accounts + Contacts | Done, Converged. Branch `002-accounts-contacts`, merged without a pull request (c341610, Dec 22). 603 tests passed. Open: M8 (first-time user). Details: PROJECT_HISTORY.md |
@@ -172,7 +172,7 @@ One row for each step, at most 600 characters, without phases or findings. The s
 | 004 Leads + lead conversion | Done, Converged. Branch `004-leads`, pull request #3 (2f17dbd, Dec 24). 1987 tests passed. Open: M13 (first-time user), SC-003 by hand. Details: PROJECT_HISTORY.md |
 | 009 Activities, part 1 | Part 1 done, 009 is **not done**. Branch `009-activities`, pull request #4 (e8ea41a, Dec 28). 2514 tests passed, migration 0006. Open: part 2 (phases 4 to 8), T046 to T052, `/speckit-converge`, M13. Details: PROJECT_HISTORY.md |
 | Icons and app logo (001, T072 to T076) | Done. Branch `001-icons-logo`, pull request #5 (838d048, Dec 28). No backend change, so the tests were not run again; the frontend builds. Details: PROJECT_HISTORY.md |
-| 005 Roles and access | **Now.** Branch `005-roles-access`, not pushed. Spec, clarification and plan done (11d7ecc, 74e1cd8). Access checklist done, 25 of 25 (3f81385). `tasks.md` written, not committed. Licenses are the last build phase and cut first; User Stories 2 to 5 are merged only together. **Next**: the developer reviews `specs/005-roles-access/tasks.md`, then `/speckit-analyze`. Details: PROJECT_HISTORY.md |
+| 005 Roles and access | **Now.** Branch `005-roles-access`, not pushed. Spec, clarification and plan done (11d7ecc, 74e1cd8). Access checklist done, 25 of 25 (3f81385). `tasks.md` done (3b1ba05). `/speckit-analyze` done, corrections done. Licenses are the last build phase and cut first; User Stories 2 to 5 are merged only together. **Next**: phase 1, stop 1a, of `specs/005-roles-access/tasks.md`. Details: PROJECT_HISTORY.md |
 | 007, 008, 010, 011, 012, 013, 014 | Not started (006 is not used, see section 4) |
 
 **001 review findings (Dec 22)**: all five fixed (001 T064 to T068, `research.md` §18): login blocking counted atomically, a limit on wrong current passwords, the logout race, settings of at least 1, expired attempt rows deleted.

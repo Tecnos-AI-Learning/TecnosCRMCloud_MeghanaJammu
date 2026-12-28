@@ -149,6 +149,8 @@ committed by itself.
   active user, and `owners.py` accepts every active user, also from a Sales Rep who may edit the record. `visible_records(user,
   "user", ...)` changes only in phase 3, together with 21, `owners.py` and `OwnerSelect`, so the choice and the check
   never differ. This is one more reason why phases 2 to 4 are merged only together.
+- *(2026-12-28, analysis:)* tasks.md splits part (b) of phase 2 into three stops, 2b to 2d. "After (b)" in the table means
+  after 2d.
 - Cutting a phase needs the developer's decision and a dated note in the spec.
 - The helper is built in phase 2, although it belongs to User Story 8 (research §10).
 

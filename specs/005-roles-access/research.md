@@ -360,8 +360,11 @@ order Lead → Account → Contact → Opportunity → Activity. This is true on
 - **Decision**: endpoint 21 and `owners.py` both ask `visible_records(user, "user", ...)` (§2). So the choice
   and the check cannot differ. The rule is only conditions on the `users` row that is read (table in §3), never a
   subquery on `users`: 21 reads it normally, the check reads it locked, and both use the same conditions
-  *(2026-12-28, developer)*. `owners.py` gets the one function that does the steps 2 to 4 of §3 for all
-  four kinds.
+  *(2026-12-28, developer)*.
+- **`owners.py` has two small functions**, both for all four kinds *(2026-12-28, developer)*, because their answers come
+  at two places of the order of checks. When the owner is not changed (step 2 of §3), both do nothing:
+  1. *the right to change the owner* (step 3): 403, before the state rules;
+  2. *the new owner* (step 4): 422, together with the other field errors.
 - **The Account and Contact forms use `OwnerSelect.jsx`** instead of their own copies. All three copies have
   the same mistake ("(inactive)" for every owner outside the choice), so it is corrected once.
 - `OwnerSelect` shows the owner **as text** when `allowed.change_owner` is no, and does not ask for the
@@ -465,10 +468,13 @@ order Lead → Account → Contact → Opportunity → Activity. This is true on
 | new text for a refused owner (5) | `test_lead_fields`, `test_lead_permissions`, `test_opportunities`, `test_owners`, `test_record_permissions` |
 | answers compared as a whole: new fields (7) | `test_accounts`, `test_contacts`, `test_leads`, `test_lead_stages`, `test_lead_convert`, `test_board`, `test_activities` |
 
-- Four of the second group also compare whole owners or answers. `test_permissions` loses the sentence "every
+- Four of the second group also compare whole owners or answers; `test_opportunities` compares all fields, so it changes
+  already in phase 2 *(2026-12-28, analysis)*. `test_permissions` loses the sentence "every
   active user may do every action"; the new matrix takes its place.
-- **May also change**: the three files about saves at the same moment, only if a test fixes the exact order of
-  statements. By reading, they look for the statements they need, so an added read should not matter.
+- **The three files about saves at the same moment** (`test_activity_concurrency`, `test_opportunity_concurrency`,
+  `test_lead_concurrency`) are expected to pass unchanged: by reading, they look for the statements they need, so an
+  added read should not matter. If one fails: stop and ask, because SC-012 does not name this reason *(corrected
+  2026-12-28, analysis)*.
 - **New test files**: `test_role_matrix.py` (the comparison of §2, and the tables of User Stories 2 and 3 with
   direct requests, for each role), `test_user_roles.py`, `test_user_concurrency.py`, `test_new_owner.py`,
   `test_allowed.py`, `test_role_convert.py`, `test_who_can_do_what.py`, `test_hidden_no_wait.py`,

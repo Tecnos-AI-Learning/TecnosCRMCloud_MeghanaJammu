@@ -21,8 +21,9 @@ done by the developer, not by the chat. The final phase has no story labels.
 **Chats and stops**
 
 - **One safe stop = one VS Code chat.** Stops: 1a, 1b, 2a, 2b, 2c, 2d, 3, 4a, 4b, 5, 6, 7a, 7b, 8, then the final phase.
-- At the start: read `PROJECT_CONTEXT.md`, `CLAUDE.md`, `.specify/memory/constitution.md`, `REVIEW.md`, the 005 documents and
-  this file. Check `git branch --show-current` = `005-roles-access`. Never read `backend/.env`.
+- At the start: read `PROJECT_CONTEXT.md`, `CLAUDE.md`, `.specify/memory/constitution.md`, `REVIEW.md`, "Rules" and the
+  present phase of this file, and the sections of the 005 documents that the prompt names. If something is unclear, read
+  more. Check `git branch --show-current` = `005-roles-access`. Never read `backend/.env`.
 - **At every stop** (PowerShell 5.1, one command per line), then the report, then stop:
 
   ```powershell
@@ -81,15 +82,15 @@ done by the developer, not by the chat. The final phase has no story labels.
 - [ ] T002 [US1] `backend/app/models/user.py`: `ROLES` with its four constants, data-model.md `users.role` and `users.manager_id`, relationship `manager`, no `user_type`. New `backend/app/models/app_lock.py`: data-model.md `app_locks.name`. Export both in `backend/app/models/__init__.py` (FR-001, FR-006, §1, §4)
 - [ ] T003 [US1] New `backend/alembic/versions/0007_roles.py` (`down_revision` 0006): the steps of data-model.md "Migration 0007" in that order, and the downgrade. **Only written, not run**: no alembic `upgrade` in this chat (FR-009, §1)
 - [ ] T004 [US1] `backend/app/permissions.py`: `can_manage_users` by role; `allowed` for the logged-in user, made only with `can_manage_users` and `can(create)`. `backend/app/errors.py`: `manager_has_team` (FR-004, FR-027, §6; contracts "Errors")
-- [ ] T005 [US1] `backend/app/schemas/user.py` and `backend/app/schemas/auth.py`: `role`, `manager`, `manager_id` and the answer of 54; the logged-in user with `allowed` in `backend/app/routers/auth.py` (2) and `backend/app/routers/me.py` (3) (contracts "Changed objects"; US1-10)
+- [ ] T005 [US1] `backend/app/schemas/user.py` and `backend/app/schemas/auth.py`: `role`, `manager`, `manager_id` and the answer of 54; the logged-in user with `allowed` in `backend/app/routers/auth.py` (2) and `backend/app/routers/me.py` (3) (contracts "Changed objects"; US1-10). The manager is loaded together with the list (5), without an extra query for each user
 - [ ] T006 [US1] New `backend/app/services/user_lock.py`: the one lock, and the row made again when it is missing (FR-012, §4)
-- [ ] T007 [US1] `backend/app/services/user_service.py`, 6 and 8: the steps of §4 **with its trap in step 2**; all rules in the order of data-model.md "Rules when a user is saved", without rule 8 (seats); the manager choice for 54 (FR-005 to FR-009, FR-011, FR-012)
+- [ ] T007 [US1] `backend/app/services/user_service.py`, 6 and 8: the steps of §4 **with its trap in step 2**; all rules in the order of data-model.md "Rules when a user is saved", without rule 8 (seats); the manager choice for 54. An email used twice at the same moment now already fails at the flush: `409 email_taken` there and at the commit. No function name with "delete" or "remove" (an old test checks this) (FR-005 to FR-009, FR-011, FR-012)
 - [ ] T008 [US1] `409 try_again` for 6, 8 and 9 in `backend/app/services/user_service.py` and for 4 in `backend/app/services/auth_service.py`, each around the whole action (FR-049, §4 "Safety net")
 - [ ] T009 [US1] `backend/app/routers/users.py`: 54, declared before `/users/{id}`, with both endpoint lists of the tests (US1-4, US1-20, FR-029)
 - [ ] T010 [US1] `backend/app/seed.py`: the first user is an Administrator (FR-010, US1-3)
 - [ ] T011 [US1] `backend/tests/conftest.py`: `make_user(role=..., manager=...)`, default **Administrator**; the `db` fixture empties `manager_id` first (§1, §9)
-- [ ] T012 [US1] The 12 test files of §9, group "user type → role". `test_standard_user_is_refused` becomes one test for each of the three other roles. Tests about user management name the role of every user. Where a request makes someone a Sales Rep, it also sends a correct manager (SC-012, §9)
-- [ ] T013 [P] [US1] New `backend/tests/test_user_roles.py`: US1-2, 1-4 to 1-14, 1-17, 1-19, 1-20; the order when several rules are broken; fields sent together; `/me` and login with `allowed`; no user request works for the three other roles, also about themselves. **At most 4 active users with Administrator, CEO or Sales Manager and 5 Sales Reps in one test**, so phase 8 does not change it (FR-001, FR-004 to FR-009, FR-011, SC-005)
+- [ ] T012 [US1] The 12 test files of §9, group "user type → role". `test_standard_user_is_refused` becomes one test for each of the three other roles. Tests about user management name the role of every user. Where a request makes someone a Sales Rep, it also sends a correct manager. **In a test that creates, reactivates or changes the role of a user through the service or a request, the same limit as in T013**: at most 4 active users with Administrator, CEO or Sales Manager and 5 active Sales Reps, so phase 8 does not change it (SC-012, §9)
+- [ ] T013 [P] [US1] New `backend/tests/test_user_roles.py`: US1-2, 1-4 to 1-14, 1-17, 1-19, 1-20; the order when several rules are broken; fields sent together; `/me` and login with `allowed`; no user request works for the three other roles, also about themselves. **At most 4 active users with Administrator, CEO or Sales Manager and 5 active Sales Reps in one test**, so phase 8 does not change it (FR-001, FR-004 to FR-009, FR-011, SC-005)
 - [ ] T014 [P] [US1] New `backend/tests/test_user_concurrency.py`: US1-15, US1-16 (`at_once`, repeated); an email change and a login; a create during a waiting user change is answered at once; a second session holds the lock and saves a change, and the waiting request sees it; 1213 and 1205 raised once for 4, 6, 8 and 9 → `409 try_again`, nothing saved, another number stays 500. **Lock proof**, two runs: without the `FOR UPDATE` in `user_lock.py`; without the `db.rollback()` of step 2 (FR-012, FR-049, SC-008, §4)
 
 **Stop 1a.** pytest uses only the test database.
@@ -99,9 +100,9 @@ the old table. The code can be reviewed and committed.
 ### The migration, in this order (in the chat of 1b, before its code)
 
 - [ ] T015 [US1] **STOP (developer)**: make the backup and write down the numbers ([quickstart section 1](./quickstart.md#1-back-up-the-development-database-first)). **Nobody runs `alembic upgrade head` on the development database before the developer says that the backup is there and that its last line says "Dump completed"**
-- [ ] T016 [US1] Only after that sentence: in `backend/`, `uv run alembic upgrade head`. Then wait: **(developer)** "Check the update" of [quickstart section 2](./quickstart.md#2-setup-and-tests), compared with the numbers of T015 (US1-1, SC-004)
+- [ ] T016 [US1] Only after that sentence: in `backend/`, `uv run alembic upgrade head`. Then wait: **(developer)** "Check the update" of [quickstart section 2](./quickstart.md#2-setup-and-tests), **only the numbers** (the SQL part), compared with those of T015. The backend is still stopped, so the login comes after T018 (US1-1, SC-004)
 - [ ] T017 [US1] `uv run alembic downgrade 0006`. Then wait: **(developer)** the numbers of quickstart section 1 are the same as in T015
-- [ ] T018 [US1] `uv run alembic upgrade head` again, `uv run alembic current` = `0007 (head)`, `uv run alembic check` = no differences; **(developer)** "Check the update" once more. If a step stops in the middle or a number differs: change nothing more, tell the developer, restore the backup (quickstart section 1). Now the backend may be started again
+- [ ] T018 [US1] `uv run alembic upgrade head` again, `uv run alembic current` = `0007 (head)`, `uv run alembic check` = no differences; **(developer)** the numbers of "Check the update" once more. If a step stops in the middle or a number differs: change nothing more, tell the developer, restore the backup (quickstart section 1). Only when all numbers are right: **(developer)** start the backend again, then log in with an old administrator and an old standard user (US1-1, SC-004)
 
 **Between T018 and the end of 1b**: login, records and "My Password" work. "Users" is missing in the menu and `/users` is refused
 for **everyone**, because the old screens still ask for the user type.
@@ -120,7 +121,8 @@ for **everyone**, because the old screens still ask for the user type.
 **Browser checks (developer)**: restart the backend and press Ctrl+F5.
 1. As an old administrator and as an old standard user: login works, all records are there (section 2).
 2. M1 as Aiko, at 375, 768 and 1280 px.
-3. M1, last part, as Ken, Mari and Sato at 1280 px: no "Users", `/users` by address refused.
+3. M1, last part, as Ken, Mari and Sato at 1280 px: no "Users", `/users` by address refused; Sato loses the role Administrator on
+   the Users page.
 4. As Ken: every record can still be opened, edited and deleted (nothing has changed yet).
 
 ---
@@ -136,9 +138,9 @@ record. **The rule for a new owner does not change in this phase**: 21 and `owne
 
 ### 2a. Table of rights, `can`, `visible_records`, `allowed`
 
-- [ ] T024 [US2] `backend/app/permissions.py`: the table of §2 with `change_owner`; `can` and `visible_records` from it; `allowed(user, kind, record)`; `ValueError` for an unknown kind. The kind `"user"` keeps the old rule. The Activity rules do not change (FR-002, FR-003, FR-013 to FR-016, FR-047, §2)
+- [ ] T024 [US2] `backend/app/permissions.py`: the table of §2 with `change_owner`; `can` and `visible_records` from it; `allowed(user, kind, record)`; `ValueError` for an unknown kind. The kind `"user"` keeps the old rule. The Activity rules do not change, and `change_owner` for an Activity is an unknown action (`ValueError`) (FR-002, FR-003, FR-013 to FR-016, FR-047, §2)
 - [ ] T025 [US3] `allowed` in every answer of contracts "Changed objects": `backend/app/schemas/account.py`, `contact.py`, `lead.py`, `opportunity.py`, `activity.py`; `backend/app/services/account_service.py` (new `to_out`, today the rows are sent directly) with `backend/app/routers/accounts.py`, `contact_service.py`, `lead_service.py`, `opportunity_service.py`, `board_service.py` (the cards), `activity_service.py`. No extra query for each row (FR-027, §6)
-- [ ] T026 [US3] Old tests: `backend/tests/test_permissions.py` (reason 2) and the 7 files of §9, group "answers compared as a whole" (reason 4) (SC-012)
+- [ ] T026 [US3] Old tests: `backend/tests/test_permissions.py` (reason 2) and the 7 files of §9, group "answers compared as a whole", and `test_opportunities.py`, as far as `allowed` changes them (reason 4; `owner.is_active` follows in T050). In `test_contacts.py` and `test_opportunities.py`, `test_create_answers_an_error_from_the_flush_as_one_from_the_commit` makes its user by hand: it gets the role Administrator (reason 1) (SC-012)
 - [ ] T027 [US2] New `backend/tests/test_role_matrix.py`, part 1: `can(read)` = `visible_records` for every role, kind and kind of owner of §2, also for Activities and an inactive user; the rights `read` and `edit` are the same for an Account and an Opportunity (§2, needed for the rows of an Activity); then US2-1 to US2-7, US2-9 to US2-12 with direct requests: lists, search, board, totals, choices; hidden = unknown id (FR-013 to FR-016, SC-001 to SC-003)
 - [ ] T028 [US3] `backend/tests/test_role_matrix.py`, part 2: every cell of the table of User Story 3 with direct requests, for each role and kind; US3-1 to US3-8 with the order of the answers; Sato's own record; nothing changes after a refusal (FR-002, FR-003, SC-001)
 - [ ] T029 [US2] `backend/tests/test_role_matrix.py`, part 3: the next request after a changed role, manager or owner (FR-005, SC-005); Edge Cases "Special users" and "Links between records"; exceptions 2 to 5 of FR-017; US2-8 and a hidden `account_id` in 18 (FR-018); names of people (FR-019)
@@ -151,23 +153,23 @@ Opportunity or Lead can wait. All tables already give the right answer when nobo
 
 - [ ] T031 [US8] New `backend/app/services/record_access.py`: `find` and `get_locked`, steps 2 to 5 of §5, with the fresh owner of §3 (step 1, the size of the id, is T069) (FR-035, FR-036)
 - [ ] T032 [US8] 13 and 14 in `backend/app/services/account_service.py` and `backend/app/routers/accounts.py`: `get_locked` through the helper; answer before the commit; `try_again` for 13. The refusal because of Opportunities stays (FR-035, FR-036, FR-049)
-- [ ] T033 [US8] The same for 18 and 19 in `backend/app/services/contact_service.py` and `backend/app/routers/contacts.py`. "Choose an Account from the list." for an Account deleted in between now comes from the flush (FR-018, FR-035, FR-036, FR-049)
+- [ ] T033 [US8] The same for 18 and 19 in `backend/app/services/contact_service.py` and `backend/app/routers/contacts.py`. "Choose an Account from the list." for an Account deleted in between now comes from the flush; `_commit` keeps its name, arguments and behaviour, because old tests call it directly (FR-018, FR-035, FR-036, FR-049)
 - [ ] T034 [US8] New `backend/tests/test_hidden_no_wait.py`, first part, for 13, 14, 18, 19: (a) **older snapshot** (§3 "Tests"): the record gets another owner, the owner changes team, the owner becomes CEO → 404, nothing saved; (b) another session holds a hidden record → the answer for an unknown id in less than 1 second, and a visible record does wait. **Lock proof**, three runs of the helper: without `FOR UPDATE` and `populate_existing`; without the fresh read of the owner; without the first read without a lock (US8-1, US8-2, SC-009)
 
 **Stop 2b. Not yet correct**: Opportunities, Leads, Convert and Activities still use the old reads (as after 2a).
 
 ### 2c. Opportunities and Leads
 
-- [ ] T035 [US8] 27 to 32: `get_locked` of `backend/app/services/opportunity_service.py` keeps its name and arguments and calls the helper; `backend/app/services/opportunity_stages.py` and `backend/app/routers/opportunities.py`: answer before the commit, `try_again` (FR-036, FR-049, §3, §5)
+- [ ] T035 [US8] 27 to 32: `get_locked` of `backend/app/services/opportunity_service.py` keeps its name and arguments and calls the helper; `backend/app/services/opportunity_stages.py` and `backend/app/routers/opportunities.py`: answer before the commit, `try_again`. `_commit` stays as in T033 (FR-036, FR-049, §3, §5)
 - [ ] T036 [US8] 38 to 41: the same in `backend/app/services/lead_service.py`, `backend/app/services/lead_stages.py` and `backend/app/routers/leads.py` (FR-036, FR-049, §3, §5)
-- [ ] T037 [US8] `backend/tests/test_hidden_no_wait.py`: (a) and (b) of T034 for 27 to 32 and 38 to 41. The files `test_opportunity_concurrency.py` and `test_lead_concurrency.py` pass; change them only as §9 "May also change" allows (US8-1, US8-2, SC-009)
+- [ ] T037 [US8] `backend/tests/test_hidden_no_wait.py`: (a) and (b) of T034 for 27 to 32 and 38 to 41. The files `test_opportunity_concurrency.py` and `test_lead_concurrency.py` pass **unchanged**; if one fails: stop and ask (SC-012) (US8-1, US8-2, SC-009)
 
 **Stop 2c. Not yet correct**: Convert can wait for a hidden Lead, Account or Contact; a CEO who logs an Activity can wait; the
 creates can still answer 500 after 1213 or 1205.
 
 ### 2d. Convert, Activities, creates, and the tests of all saves
 
-- [ ] T038 [US8] `backend/app/services/lead_convert.py` and `backend/app/routers/leads.py`: the Lead through the helper; the chosen Account and Contact first without a lock, only after the Lead's checks, still both refused together (422); answer before the commit; `convert_try_again` stays (FR-036, §4 "The record locks of each action", §5)
+- [ ] T038 [US8] `backend/app/services/lead_convert.py` and `backend/app/routers/leads.py`: the Lead through the helper, still called as `lead_service.get_locked(...)`, because old tests replace this function; the chosen Account and Contact first without a lock, only after the Lead's checks, still both refused together (422); answer before the commit; `convert_try_again` stays (FR-036, §4 "The record locks of each action", §5)
 - [ ] T039 [US8] `backend/app/services/activity_service.py`, 47 to 50: the right before the first lock and again after it (FR-037, US8-3, §5)
 - [ ] T040 [US8] The creates 11, 16, 24, 36 in `account_service.py`, `contact_service.py`, `opportunity_service.py`, `lead_service.py` (`backend/app/services/`) and their routers: answer before the commit, `try_again` around the whole action (FR-049, §3)
 - [ ] T041 [US8] `backend/tests/test_hidden_no_wait.py`: (a) of T034 for Convert and one Activity change; (b) for the Lead, Account and Contact of 44 and for 47 to 50; Sato is refused at once while someone saves the Account (US8-1 to US8-3, SC-009)
@@ -195,7 +197,7 @@ Opportunity. This stays so until phase 4.
 **Independent test**: User Story 4, "Independent Test".
 
 - [ ] T045 [US4] `backend/app/permissions.py`: `visible_records(user, "user", ...)` with the conditions of §3 "The rule for the new owner", **never a subquery on `users`**. 21 in `backend/app/routers/choices.py` uses it unchanged; only its text is corrected (FR-020 to FR-023, §2, §7)
-- [ ] T046 [US4] `backend/app/services/owners.py`: steps 2 to 4 of §3 for all four kinds, and the new text. The 403 of step 3 comes before the state rules, the 422 of step 4 together with the other field errors, so the services need the two answers at two places (contracts "Order of checks", 5 to 7) (FR-020, FR-023, FR-024)
+- [ ] T046 [US4] `backend/app/services/owners.py`: **two small functions** for all four kinds, and the new text. (1) **The right to change the owner**: steps 2 and 3 of §3, 403, called before the state rules. (2) **The new owner**: steps 2 and 4 of §3, 422 "Choose an owner from the list.", called together with the other field rules, so all field errors come in one answer. Each service calls both, at these two places (contracts "Order of checks", 5 to 7; §7) (FR-020, FR-023, FR-024)
 - [ ] T047 [US4] 13, 18, 27 and 38 use it: `account_service.py`, `contact_service.py`, `opportunity_service.py`, `lead_service.py` in `backend/app/services/` (US4-1 to US4-7)
 - [ ] T048 [US4] `owner.is_active` in the four full objects: `backend/app/schemas/choices.py` (the object that `schemas/activity.py` has today), `account.py`, `contact.py`, `lead.py`, `opportunity.py` in `backend/app/schemas/`, and their services. Summaries, choices and matches stay as they are (FR-024, §6)
 - [ ] T049 [US4] `frontend/src/components/OwnerSelect.jsx`: text or choice by `allowed.change_owner`, "(inactive)" only from the server. `AccountFormPage.jsx` and `ContactFormPage.jsx` use it instead of their copies; `LeadFormPage.jsx` and `OpportunityFormPage.jsx` pass the new values (all in `frontend/src/pages/`). No owner field for a new record (FR-020 to FR-025, §7)
@@ -245,6 +247,7 @@ close after `try_again`.
 2. M4, by address: as Sato the four "new" pages, a form, the Convert page; as Ken a hidden form and Convert page.
 3. M4, "Ken Contact" and "Ken Account" given to Yui, as Ken and Mari, at 1280 px.
 4. M4, "A save that must be tried again", as Ken and Aiko, at one width. End with `ROLLBACK;`.
+5. M4, "Rights that change on an open page", as Sato and Aiko, at 1280 px.
 
 ---
 
