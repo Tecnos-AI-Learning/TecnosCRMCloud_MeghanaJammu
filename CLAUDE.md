@@ -4,9 +4,11 @@ A sales CRM web app (leads, accounts, contacts, opportunities, users, profiles, 
 
 ## Read first
 
-- **Plan, schedule, build order and current status:** `PROJECT_CONTEXT.md`. Read it before starting any work, and update its status section when a step is finished.
+- **Plan, schedule, build order and current status:** `PROJECT_CONTEXT.md`. Read it before starting any work, and update its status section when a step is finished: a row has at most 600 characters, without phases or findings. When a step is finished, add its details in a few lines at the end of `PROJECT_HISTORY.md`, under a heading with the date.
+- **History of finished steps:** `PROJECT_HISTORY.md`. Read it only when you need it.
 - **Project rules:** `.specify/memory/constitution.md`. It wins over everything else here.
 - **Feature documents:** `specs/<number>-<feature>/` (`spec.md`, `plan.md`, `tasks.md`).
+- **Older features:** read only the sections that the prompt names. Search with Grep when another older rule matters.
 
 ## How we work
 
