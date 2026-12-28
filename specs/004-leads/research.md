@@ -390,6 +390,7 @@ Endpoint numbers are those of [contracts/api.md](./contracts/api.md).
 - **FR-025 (phase 2)**: the Account and Contact pages get the Opportunity page's delete handling:
   404 → the not-found page; anything else → the message at the top and the focus on the page
   heading (`tabIndex={-1}` heading ref).
+  *Note (2026-12-28, 005 stop 4a): after a 403 both pages also fetch the record again (005 §8).*
 - *(2026-12-24, developer.)* **Not a fit edit form before phase 3**: until phase 3 (T039), the
   edit form of a Not a fit Lead shows the stage as text and has no reason or note fields (it
   edits the other fields and the owner only). Phase 3 adds the reason and note.

@@ -6,7 +6,8 @@
 // - Actions: Edit; an open one offers "Mark as Won" (window.confirm, then POST …/won) and
 //   "Mark as Lost" (the shared LostDialog); a closed one offers "Reopen" (the shared
 //   ReopenDialog) instead; Delete ("Delete <name>? Its Activities will be deleted too.", 009
-//   FR-013).
+//   FR-013). Each button also needs the right (005 FR-026, US5-9): opportunity.allowed from the
+//   server, `edit` (all except Delete) and `delete`. Without it the button is not there.
 // - After the details: the Activities section (009 FR-008). It loads by itself, and an open form
 //   in it survives a new fetch of the record, because the old page stays and the section's key is
 //   only the record's id. It is disabled only during a delete's wait, not by a running Won.
@@ -15,16 +16,15 @@
 // - The message area at the top (role="alert", above the name) shows a refused or failed
 //   action. It stays through the new fetch and is cleared when the next action starts (Edit,
 //   Mark as Won, Mark as Lost, Reopen, Delete) or another page opens.
-// - After a refusal (403, or 409 such as already_won or amount_required_for_won) the record
+// - After a refusal, also of a delete (403, or 409 such as already_won) the record
 //   is fetched again while the old page stays visible; if that fetch fails (lost connection,
 //   server error) the old page and the message stay, and the fetch's message is added. A 404,
 //   of the action or of that fetch, shows only the not-found page (deleted by someone else).
-// - A lost connection or a status of 500 or above on Mark as Won: the message is shown and the
-//   record is not fetched again. (In the dialogs these keep the dialog open; see ActionDialog.)
+// - A lost connection or a status of 500 or above on Mark as Won or Delete: the message is shown
+//   and the record is not fetched again. (In the dialogs these keep the dialog open; see ActionDialog.)
 // - Focus: Cancel / Escape in a dialog -> back on the button that opened it; after a success
 //   or a new fetch -> the page heading. Also the page heading (phase 8 review, research §14)
-//   when Mark as Won fails with a lost connection or a status of 500 or above, and when Delete
-//   fails with anything except 404.
+//   when Mark as Won or Delete fails with a lost connection or a status of 500 or above.
 // - Delete goes to /opportunities, or back to the Account's page when the router state has
 //   { fromAccountId } (set by the Account's section, T072). The "board" links go to
 //   /opportunities, the board.
@@ -32,7 +32,9 @@
 //   is confirmed, the delete waits 5 seconds with "Deleting <name>… Undo" (useDelayedDelete,
 //   UndoBar) and only then is sent; during the wait and until the answer is handled, Edit, Mark
 //   as Won, Mark as Lost, Reopen and Delete cannot be used. A failure after the wait goes to
-//   handleDeleteFailure (as before the wait). Leaving the page during the wait deletes nothing;
+//   handleFailure, like every other action (since 005 stop 4a a refused delete also fetches the
+//   record again, so a button without its right goes away; the buttons stay locked until then).
+//   Leaving the page during the wait deletes nothing;
 //   leaving after the delete was sent does not move the user to another page.
 
 import { useEffect, useRef, useState } from 'react'
@@ -122,8 +124,8 @@ function OpportunityDetail({ id }) {
     focusHeading()
   }
 
-  // After an action failed (Won, or a dialog that closed with an error). The page stays busy
-  // until the end, so nothing can be started on an old state.
+  // After an action failed (Won, Delete, or a dialog that closed with an error). The page stays
+  // locked until the end, so nothing can be started on an old state.
   async function handleFailure(err) {
     if (err.status === 404) {
       setNotFound(true) // deleted by someone else: only the not-found page (US3-19)
@@ -197,18 +199,6 @@ function OpportunityDetail({ id }) {
     // Cancelled: the dialog put the focus back on the button that opened it.
   }
 
-  // A failed delete (004 FR-025): 404 -> only the not-found page; anything else -> the message
-  // at the top and the focus on the page heading (no new fetch).
-  function handleDeleteFailure(err) {
-    if (err.status === 404) {
-      setNotFound(true) // deleted by someone else in the meantime (US4-7)
-    } else {
-      setMessages([err.message]) // e.g. 403 from the central permission check
-      setBusy(false)
-      focusHeading()
-    }
-  }
-
   function handleDelete() {
     startAction()
     const name = opportunity.name
@@ -223,7 +213,8 @@ function OpportunityDetail({ id }) {
           await api.del(`/opportunities/${opportunityId}`)
           if (stillHere()) navigate(fromAccountId ? `/accounts/${fromAccountId}` : '/opportunities')
         } catch (err) {
-          if (stillHere()) handleDeleteFailure(err) // 004 US8-6
+          // Awaited: the buttons stay locked until the record is here again (005 US5-8).
+          if (stillHere()) await handleFailure(err) // 004 US8-6, FR-025
         }
       },
     })
@@ -247,6 +238,9 @@ function OpportunityDetail({ id }) {
   }
 
   const o = opportunity
+  // The rights from the server (005 FR-026); the state is checked at each button.
+  const canEdit = o.allowed?.edit
+  const canDelete = o.allowed?.delete
   return (
     <section>
       <p>
@@ -267,41 +261,48 @@ function OpportunityDetail({ id }) {
         <h1 ref={headingRef} tabIndex={-1}>
           {o.name}
         </h1>
-        <div className="header-actions">
-          <Link
-            to={`/opportunities/${o.id}/edit`}
-            className="btn btn-primary"
-            aria-disabled={locked || undefined}
-            onClick={(event) => {
-              if (locked) event.preventDefault()
-              else startAction()
-            }}
-          >
-            <EditIcon />
-            Edit
-          </Link>
-          {o.is_closed ? (
-            <button type="button" className="btn" ref={reopenButtonRef}
-              onClick={() => openDialog('reopen')} disabled={locked}>
-              Reopen
-            </button>
-          ) : (
-            <>
-              <button type="button" className="btn" onClick={handleWon} disabled={locked}>
-                Mark as Won
+        {(canEdit || canDelete) && (
+          <div className="header-actions">
+            {canEdit && (
+              <Link
+                to={`/opportunities/${o.id}/edit`}
+                className="btn btn-primary"
+                aria-disabled={locked || undefined}
+                onClick={(event) => {
+                  if (locked) event.preventDefault()
+                  else startAction()
+                }}
+              >
+                <EditIcon />
+                Edit
+              </Link>
+            )}
+            {canEdit && o.is_closed && (
+              <button type="button" className="btn" ref={reopenButtonRef}
+                onClick={() => openDialog('reopen')} disabled={locked}>
+                Reopen
               </button>
-              <button type="button" className="btn" ref={lostButtonRef}
-                onClick={() => openDialog('lost')} disabled={locked}>
-                Mark as Lost
+            )}
+            {canEdit && !o.is_closed && (
+              <>
+                <button type="button" className="btn" onClick={handleWon} disabled={locked}>
+                  Mark as Won
+                </button>
+                <button type="button" className="btn" ref={lostButtonRef}
+                  onClick={() => openDialog('lost')} disabled={locked}>
+                  Mark as Lost
+                </button>
+              </>
+            )}
+            {canDelete && (
+              <button type="button" className="btn btn-danger" ref={delayedDelete.deleteButtonRef}
+                onClick={handleDelete} disabled={locked}>
+                <DeleteIcon />
+                Delete
               </button>
-            </>
-          )}
-          <button type="button" className="btn btn-danger" ref={delayedDelete.deleteButtonRef}
-            onClick={handleDelete} disabled={locked}>
-            <DeleteIcon />
-            Delete
-          </button>
-        </div>
+            )}
+          </div>
+        )}
       </div>
 
       {delayedDelete.phase === 'waiting' && (
@@ -361,6 +362,7 @@ function OpportunityDetail({ id }) {
         kind="opportunity"
         recordId={o.id}
         owner={o.owner}
+        canLog={o.allowed?.log_activity}
         disabled={delayedDelete.active}
       />
 

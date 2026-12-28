@@ -226,10 +226,10 @@ although they are refused.
 
 ### 4a. Buttons
 
-- [ ] T054 [US5] "New ..." by `user.allowed.create` in `frontend/src/pages/`: `LeadsPage.jsx`, `AccountsPage.jsx`, `ContactsPage.jsx`, `OpportunitiesPage.jsx`, `OpportunityBoardPage.jsx`, the sections of `AccountDetailPage.jsx`, and "New Account" in `OpportunityFormPage.jsx` (FR-026, §8 table)
-- [ ] T055 [US5] The buttons of the four record pages by `record.allowed`, together with the state: `LeadDetailPage.jsx`, `AccountDetailPage.jsx`, `ContactDetailPage.jsx`, `OpportunityDetailPage.jsx` in `frontend/src/pages/`. After a 403 the Account and Contact pages also load the record again (US5-1 to US5-4, US5-8, US5-9, FR-026, §8)
-- [ ] T056 [US5] `frontend/src/components/MoveToMenu.jsx` and dragging in `frontend/src/pages/OpportunityBoardPage.jsx` by `card.allowed.edit`; `frontend/src/components/ActivitiesSection.jsx`: "Log activity" by the **page's** record, the other buttons by `activity.allowed` (US5-3, FR-026, §8)
-- [ ] T057 [P] [US5] `backend/tests/test_allowed.py`: for each role and kind of owner, every value of `allowed` is the same as what the server then accepts or refuses; `allowed` does not depend on the state (US5-1 to US5-4, US5-8, US5-9, FR-027, SC-007)
+- [X] T054 [US5] "New ..." by `user.allowed.create` in `frontend/src/pages/`: `LeadsPage.jsx`, `AccountsPage.jsx`, `ContactsPage.jsx`, `OpportunitiesPage.jsx`, `OpportunityBoardPage.jsx`, the sections of `AccountDetailPage.jsx`, and "New Account" in `OpportunityFormPage.jsx` (FR-026, §8 table)
+- [X] T055 [US5] The buttons of the four record pages by `record.allowed`, together with the state: `LeadDetailPage.jsx`, `AccountDetailPage.jsx`, `ContactDetailPage.jsx`, `OpportunityDetailPage.jsx` in `frontend/src/pages/`. After a 403 the Account and Contact pages also load the record again (US5-1 to US5-4, US5-8, US5-9, FR-026, §8)
+- [X] T056 [US5] `frontend/src/components/MoveToMenu.jsx` and dragging in `frontend/src/pages/OpportunityBoardPage.jsx` by `card.allowed.edit`; `frontend/src/components/ActivitiesSection.jsx`: "Log activity" by the **page's** record, the other buttons by `activity.allowed` (US5-3, FR-026, §8)
+- [X] T057 [P] [US5] `backend/tests/test_allowed.py`: for each role and kind of owner, every value of `allowed` is the same as what the server then accepts or refuses; `allowed` does not depend on the state (US5-1 to US5-4, US5-8, US5-9, FR-027, SC-007)
 
 **Stop 4a. Consistent**: every shown button works. **Not yet correct**: a form or Convert page opened by address shows a form
 that is refused at the save; a Contact with a hidden Account looks as if it had none; the questions for Lost, Not a fit and Reopen

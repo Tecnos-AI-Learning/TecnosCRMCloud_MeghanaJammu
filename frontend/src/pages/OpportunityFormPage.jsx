@@ -2,7 +2,8 @@
 // US1-10, US1-14, US3-9..US3-11, US3-20, US3-21, US6-3, US6-7; FR-001, FR-003, FR-008..FR-011,
 // FR-017, FR-019, FR-028; research.md §6, §8, §14).
 // - Account drop-down from GET /api/choices/accounts. On create, when there is no Account at
-//   all: "You need an Account first." with a link "New Account" (spec Edge Cases). On edit, an
+//   all: "You need an Account first." with a link "New Account" (spec Edge Cases), the link only
+//   when the user may create an Account (005 FR-026). On edit, an
 //   Account the user may not see ("account": null) is an extra first entry "Account not
 //   available", chosen; while it is chosen the Account counts as unchanged.
 // - Stage drop-down: the open stages only (GET /api/choices/stages), New chosen on create.
@@ -31,6 +32,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api.js'
+import { useAuth } from '../auth.jsx'
 import FieldError from '../components/FieldError.jsx'
 import { NewIcon, SaveIcon } from '../components/Icons.jsx'
 import OwnerSelect from '../components/OwnerSelect.jsx'
@@ -74,6 +76,7 @@ function formFrom(opportunity) {
 
 function OpportunityForm({ id, fromAccountId = null }) {
   const isEdit = id !== undefined
+  const { user } = useAuth()
   const navigate = useNavigate()
   const dateInput = useRef(null)
 
@@ -276,11 +279,16 @@ function OpportunityForm({ id, fromAccountId = null }) {
           </select>
           {noAccounts && (
             <p className="field-note">
-              You need an Account first.{' '}
-              <Link to="/accounts/new">
-                <NewIcon />
-                New Account
-              </Link>
+              You need an Account first.
+              {user?.allowed?.create?.account && (
+                <>
+                  {' '}
+                  <Link to="/accounts/new">
+                    <NewIcon />
+                    New Account
+                  </Link>
+                </>
+              )}
             </p>
           )}
           <FieldError message={fields.account_id} />

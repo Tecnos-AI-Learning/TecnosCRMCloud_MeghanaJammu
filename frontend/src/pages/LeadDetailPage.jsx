@@ -10,6 +10,8 @@
 //   <name>?"); a converted Lead offers none (FR-021). "Convert" (phase 4c, T055: US2-1, US2-17)
 //   only opens the Convert page (/leads/:id/convert, LeadConvertPage.jsx), which shows any
 //   refusal itself; like Edit it clears the message and cannot be used while an action runs.
+//   Each button also needs the right (005 FR-026, US5-9): lead.allowed from the server, `edit`
+//   (Edit, Mark as Not a fit, Reopen), `convert` and `delete`. Without it the button is not there.
 // - Focus and message rules of OpportunityDetailPage.jsx (FR-035): the message area at the top
 //   (role="alert", above the name) shows a refused or failed action; it stays through the new
 //   fetch and is cleared when the next action starts (Edit, Mark as Not a fit, Convert, Reopen,
@@ -215,6 +217,11 @@ function LeadDetail({ id }) {
 
   const isConverted = lead.stage === 'Converted'
   const isNotAFit = lead.stage === 'Not a fit'
+  // A button needs the state AND the right. A converted Lead is read-only: no action (FR-021).
+  // Only an open Lead can be converted (FR-011).
+  const canEdit = !isConverted && lead.allowed?.edit
+  const canDelete = !isConverted && lead.allowed?.delete
+  const canConvert = !isConverted && !isNotAFit && lead.allowed?.convert
   return (
     <section>
       <p>
@@ -235,52 +242,54 @@ function LeadDetail({ id }) {
         <h1 ref={headingRef} tabIndex={-1}>
           {contactFullName(lead)}
         </h1>
-        {/* A converted Lead is read-only: no action at all (FR-021). */}
-        {!isConverted && (
+        {(canEdit || canDelete || canConvert) && (
           <div className="header-actions">
-            <Link
-              to={`/leads/${lead.id}/edit`}
-              className="btn btn-primary"
-              aria-disabled={locked || undefined}
-              onClick={(event) => {
-                if (locked) event.preventDefault()
-                else startAction()
-              }}
-            >
-              <EditIcon />
-              Edit
-            </Link>
-            {isNotAFit ? (
+            {canEdit && (
+              <Link
+                to={`/leads/${lead.id}/edit`}
+                className="btn btn-primary"
+                aria-disabled={locked || undefined}
+                onClick={(event) => {
+                  if (locked) event.preventDefault()
+                  else startAction()
+                }}
+              >
+                <EditIcon />
+                Edit
+              </Link>
+            )}
+            {canEdit && isNotAFit && (
               <button type="button" className="btn" ref={reopenButtonRef}
                 onClick={() => openDialog('reopen')} disabled={locked}>
                 Reopen
               </button>
-            ) : (
-              <>
-                <button type="button" className="btn" ref={notAFitButtonRef}
-                  onClick={() => openDialog('not-a-fit')} disabled={locked}>
-                  Mark as Not a fit
-                </button>
-                {/* Only an open Lead can be converted (FR-011); here every Lead that is not
-                    converted or Not a fit is open. */}
-                <Link
-                  to={`/leads/${lead.id}/convert`}
-                  className="btn"
-                  aria-disabled={locked || undefined}
-                  onClick={(event) => {
-                    if (locked) event.preventDefault()
-                    else startAction()
-                  }}
-                >
-                  Convert
-                </Link>
-              </>
             )}
-            <button type="button" className="btn btn-danger" ref={delayedDelete.deleteButtonRef}
-              onClick={handleDelete} disabled={locked}>
-              <DeleteIcon />
-              Delete
-            </button>
+            {canEdit && !isNotAFit && (
+              <button type="button" className="btn" ref={notAFitButtonRef}
+                onClick={() => openDialog('not-a-fit')} disabled={locked}>
+                Mark as Not a fit
+              </button>
+            )}
+            {canConvert && (
+              <Link
+                to={`/leads/${lead.id}/convert`}
+                className="btn"
+                aria-disabled={locked || undefined}
+                onClick={(event) => {
+                  if (locked) event.preventDefault()
+                  else startAction()
+                }}
+              >
+                Convert
+              </Link>
+            )}
+            {canDelete && (
+              <button type="button" className="btn btn-danger" ref={delayedDelete.deleteButtonRef}
+                onClick={handleDelete} disabled={locked}>
+                <DeleteIcon />
+                Delete
+              </button>
+            )}
           </div>
         )}
       </div>

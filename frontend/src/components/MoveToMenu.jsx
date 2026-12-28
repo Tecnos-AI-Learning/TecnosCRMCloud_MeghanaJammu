@@ -9,6 +9,7 @@
 // - A second press of the button, or Escape (on the button or in the list), closes the list and
 //   leaves the focus on the button.
 // - The stages come from the board answer (`stages`), never from a list kept in the frontend.
+// - The board renders it only for a card the user may move (card.allowed.edit, 005 FR-026).
 // - `disabled` while any card is moving or a view loads; `moving` shows "Moving…" on this card.
 // - The board finds this button again after a reload by the card's id (the card has
 //   data-card-id, the button the class move-to__button), never through a saved element.

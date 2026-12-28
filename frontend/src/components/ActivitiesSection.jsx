@@ -5,6 +5,12 @@
 // - owner: the record's owner as the page knows it, { id, full_name }. Used for the My Day
 //   sentence of the form only until a load has worked; then the owner of that answer, which also
 //   says is_active.
+// - Rights (005 FR-026), only from the server; without the right the button is not there:
+//   - canLog: allowed.log_activity of the PAGE's record, for "Log activity". Not from the answer of
+//     this section, because the form must also open when the section could not load (US1-14). If it
+//     goes away while the form is open, the form and the typed text stay; the server decides.
+//   - activity.allowed: `edit` for Done and Not done, `delete` for Delete, each Activity for itself:
+//     on an Account's page an Activity of an Opportunity follows its own Opportunity.
 // - It loads by itself (GET /api/activities): the page, also its Delete, never waits for it, and
 //   a failure is shown only here. The server sends every Activity the user may see, newest
 //   first; the section shows the first 5 and "Show all (N)".
@@ -92,7 +98,7 @@ function newForm() {
   }
 }
 
-export default function ActivitiesSection({ kind, recordId, owner, disabled }) {
+export default function ActivitiesSection({ kind, recordId, owner, canLog, disabled }) {
   const { user } = useAuth()
   // The list
   const [activities, setActivities] = useState(null) // null until a load has worked
@@ -185,15 +191,19 @@ export default function ActivitiesSection({ kind, recordId, owner, disabled }) {
 
     const row = sectionRef.current?.querySelector(`[data-activity-id="${id}"]`)
     if (on === 'log') {
-      logButtonRef.current?.focus()
+      // Without the right to log there is no button any more (005 FR-026): the heading.
+      const target = logButtonRef.current ?? headingRef.current
+      target?.focus()
     } else if (on === 'activity' && row) {
       row.focus()
     } else if ((on === 'mark' || on === 'delete') && row) {
       // The message and the buttons are one block: scroll to both, so the message is seen. A
-      // load may have taken "Done" away (no next action any more): then the Activity itself.
+      // load may have taken the button away (no next action or no right any more): then the
+      // Activity itself.
       const button = row.querySelector(`[data-button="${on}"]`) ?? row
       button.focus({ preventScroll: true })
-      row.querySelector('.activity__foot').scrollIntoView({ block: 'nearest' })
+      const foot = row.querySelector('.activity__foot') ?? row
+      foot.scrollIntoView({ block: 'nearest' })
     } else if (!saved || document.activeElement === document.body) {
       // Also a saved Done whose Activity is not shown any more, but only if the focus is lost.
       headingRef.current?.focus()
@@ -369,11 +379,13 @@ export default function ActivitiesSection({ kind, recordId, owner, disabled }) {
           <ActivitiesIcon size={20} />
           Activities
         </h2>
-        <button type="button" className="btn btn-primary" ref={logButtonRef} onClick={openForm}
-          disabled={disabled || form !== null}>
-          <NewIcon />
-          Log activity
-        </button>
+        {canLog && (
+          <button type="button" className="btn btn-primary" ref={logButtonRef} onClick={openForm}
+            disabled={disabled || form !== null}>
+            <NewIcon />
+            Log activity
+          </button>
+        )}
       </div>
 
       {messages.length > 0 && (
@@ -449,6 +461,8 @@ function ActivityItem({
   onDelete,
 }) {
   const TypeIcon = TYPE_ICONS[activity.type]
+  const canMark = activity.next_action && activity.allowed?.edit
+  const canDelete = activity.allowed?.delete
   return (
     <li className="activity" data-activity-id={activity.id} tabIndex={-1}>
       <p className="activity__head" id={headId}>
@@ -474,33 +488,39 @@ function ActivityItem({
       )}
       <p className="activity__line muted">Logged by {activity.logged_by.full_name}</p>
 
-      {/* The message is directly above the buttons (FR-047). */}
-      <div className="activity__foot">
-        {error && (
-          <p className="alert alert-error activity-message" role="alert">
-            {error}
-          </p>
-        )}
-        <div className="activity__buttons">
-          {activity.next_action && (
-            <button
-              type="button"
-              className="btn activity__button activity__mark-button"
-              data-button="mark"
-              onClick={onMark}
-              disabled={buttonsDisabled}
-              aria-describedby={headId}
-            >
-              {activity.is_done ? 'Not done' : 'Done'}
-            </button>
+      {/* The message is directly above the buttons (FR-047), and also there without any button. */}
+      {(error || canMark || canDelete) && (
+        <div className="activity__foot">
+          {error && (
+            <p className="alert alert-error activity-message" role="alert">
+              {error}
+            </p>
           )}
-          <button type="button" className="btn btn-danger activity__button" data-button="delete"
-            onClick={onDelete} disabled={buttonsDisabled} aria-describedby={headId}>
-            <DeleteIcon />
-            Delete
-          </button>
+          {(canMark || canDelete) && (
+            <div className="activity__buttons">
+              {canMark && (
+                <button
+                  type="button"
+                  className="btn activity__button activity__mark-button"
+                  data-button="mark"
+                  onClick={onMark}
+                  disabled={buttonsDisabled}
+                  aria-describedby={headId}
+                >
+                  {activity.is_done ? 'Not done' : 'Done'}
+                </button>
+              )}
+              {canDelete && (
+                <button type="button" className="btn btn-danger activity__button" data-button="delete"
+                  onClick={onDelete} disabled={buttonsDisabled} aria-describedby={headId}>
+                  <DeleteIcon />
+                  Delete
+                </button>
+              )}
+            </div>
+          )}
         </div>
-      </div>
+      )}
     </li>
   )
 }

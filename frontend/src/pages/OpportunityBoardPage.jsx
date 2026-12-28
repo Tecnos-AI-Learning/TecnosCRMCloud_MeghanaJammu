@@ -3,8 +3,10 @@
 // - GET /api/opportunities/board?view=all|mine: six columns in stage order, each with its stage,
 //   probability, "N Opportunities", total and (Won, Lost) "Closed in the last 30 days"; the
 //   counts and totals come from the server, from exactly the cards it sends.
-// - "All" / "My Opportunities" (aria-pressed; "All" when the board opens), "New Opportunity"
-//   and a link to the list.
+// - "All" / "My Opportunities" (aria-pressed; "All" when the board opens), "New Opportunity" (only
+//   when the user may create one, 005 FR-026) and a link to the list.
+// - Rights (005 FR-026): only a card with allowed.edit has "Move to…" and can be dragged. The board
+//   does not load again after a 403, so the button goes away with the next load. The server decides.
 // - Cards: name (link), Account or "Account not available", amount or "—", expected close date,
 //   "Overdue", owner, and "Move to…" (MoveToMenu; the list opens inside the card and only one
 //   list is open at a time; its stages come from the board answer).
@@ -13,7 +15,8 @@
 //   shared LostDialog; closed -> open: the shared ReopenDialog with that stage chosen;
 //   Won <-> Lost: "Reopen this Opportunity before marking it as …" at once, no request.
 // - Drag and drop with a mouse (T070, research.md §13 (c)–(f)), the browser's own events:
-//   a card can be dragged only when no move runs, no view loads and the screen is not a phone.
+//   a card can be dragged only when it may be moved, no move runs, no view loads and the screen is
+//   not a phone.
 //   dragstart keeps the card's id in dragRef (and calls setData, some browsers start no drag
 //   without it). One dragover listener for the page finds the column under the pointer: only
 //   while dragRef is set (so files, text and links from elsewhere are ignored) and not for the
@@ -22,7 +25,8 @@
 //   always clears the mark and dragRef (also after Escape or a drop outside the board). The
 //   drop finds the card by its id on the board now shown and calls requestMove just after the
 //   drop event has ended (a question or dialog opened during a drop can leave the browser's
-//   drag unfinished); nothing happens if the page was left meanwhile. No move rule is copied.
+//   drag unfinished); nothing happens if the page was left meanwhile, or if the card now shown
+//   may not be moved any more. No move rule is copied.
 // - The message area stays visible while the page scrolls (sticky, research.md §13 (a)). The
 //   board's focusable elements keep a top scroll margin of its height (--board-message-space),
 //   and the board's own focus moves scroll the element into view with it, so the message never
@@ -43,7 +47,8 @@
 // - One message area at the top (role="alert"): kept through a reload, cleared when the next
 //   move or view change starts, or another page opens (not by choosing a stage on a phone).
 // - Focus (research.md §13 (f)): after any reload the card is found again BY ITS ID on the
-//   board now shown: its "Move to…" button, else the heading of the target column (after a
+//   board now shown: its "Move to…" button; a card without that button (005: no right any more):
+//   the heading of its column; a card that is gone: the heading of the target column (after a
 //   reopen, the stage in the saved answer). Set only after the buttons are enabled again. On
 //   a phone after a reload: the heading of the shown stage. After a cancel or a refusal
 //   without reload: the card's "Move to…". A dialog's returnFocus is that button too.
@@ -53,6 +58,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api.js'
+import { useAuth } from '../auth.jsx'
 import { NewIcon } from '../components/Icons.jsx'
 import LostDialog from '../components/LostDialog.jsx'
 import MoveToMenu from '../components/MoveToMenu.jsx'
@@ -108,6 +114,7 @@ function focusWithRoom(element) {
 }
 
 export default function OpportunityBoardPage() {
+  const { user } = useAuth()
   const isPhone = useIsPhone()
   const [board, setBoard] = useState(null)
   const [firstLoadError, setFirstLoadError] = useState(null)
@@ -223,7 +230,13 @@ export default function OpportunityBoardPage() {
       focusWithRoom(button)
       return
     }
-    if (target && !focusHeading(target)) focusHeading(phoneStage)
+    // No button: the column the card is in, else the target column, else a column that is shown.
+    const ownStage = root
+      .querySelector(`[data-card-id="${cardId}"]`)
+      ?.closest('[data-drop-stage]').dataset.dropStage
+    if (ownStage && focusHeading(ownStage)) return
+    if (target && focusHeading(target)) return
+    focusHeading(phoneStage)
   }, [pendingFocus, movingId, loadingView, isPhone, phoneStage])
 
   function moveButtonOf(cardId) {
@@ -258,6 +271,7 @@ export default function OpportunityBoardPage() {
   // The one entry point for every move: "Move to…" and a drop.
   function requestMove(card, targetStage) {
     if (movingId !== null || loadingView || !boardRef.current) return
+    if (!card.allowed?.edit) return // a drop: the card on the board NOW shown (005 FR-026)
     if (targetStage === card.stage) return // its own column: nothing changes (US2-17)
     setMessages([])
     setOpenMenuId(null)
@@ -353,7 +367,7 @@ export default function OpportunityBoardPage() {
   // ---- Drag and drop (mouse; research.md §13 (c)–(f)) ---------------------------------------
 
   function handleDragStart(event, card) {
-    if (!canDrag) {
+    if (!canDragCard(card)) {
       event.preventDefault()
       return
     }
@@ -389,7 +403,8 @@ export default function OpportunityBoardPage() {
   // ---- Page -------------------------------------------------------------------------------
 
   const busy = movingId !== null
-  const canDrag = !busy && !loadingView && !isPhone
+  const canDragCard = (card) =>
+    !busy && !loadingView && !isPhone && Boolean(card.allowed?.edit)
   const columns = board?.columns ?? []
   const shownColumns = isPhone ? columns.filter((c) => c.stage === phoneStage) : columns
 
@@ -398,7 +413,7 @@ export default function OpportunityBoardPage() {
     return (
       <li key={card.id} className={`board-card${moving ? ' board-card--moving' : ''}`}
         data-card-id={card.id} aria-busy={moving || undefined}
-        draggable={canDrag}
+        draggable={canDragCard(card)}
         onDragStart={(event) => handleDragStart(event, card)}
         onDragEnd={handleDragEnd}>
         {/* draggable={false}: browsers drag a link by themselves, instead of the card. */}
@@ -422,16 +437,18 @@ export default function OpportunityBoardPage() {
           <span className="visually-hidden">Owner: </span>
           {card.owner.full_name}
         </p>
-        <MoveToMenu
-          cardName={card.name}
-          stages={columns.map((c) => c.stage).filter((stage) => stage !== card.stage)}
-          open={openMenuId === card.id}
-          disabled={busy || loadingView}
-          moving={moving}
-          onToggle={() => setOpenMenuId((current) => (current === card.id ? null : card.id))}
-          onClose={() => setOpenMenuId(null)}
-          onChoose={(stage) => requestMove(card, stage)}
-        />
+        {card.allowed?.edit && (
+          <MoveToMenu
+            cardName={card.name}
+            stages={columns.map((c) => c.stage).filter((stage) => stage !== card.stage)}
+            open={openMenuId === card.id}
+            disabled={busy || loadingView}
+            moving={moving}
+            onToggle={() => setOpenMenuId((current) => (current === card.id ? null : card.id))}
+            onClose={() => setOpenMenuId(null)}
+            onChoose={(stage) => requestMove(card, stage)}
+          />
+        )}
       </li>
     )
   }
@@ -440,10 +457,12 @@ export default function OpportunityBoardPage() {
     <section ref={pageRef} className="board-page">
       <div className="page-header">
         <h1>Pipeline board</h1>
-        <Link to="/opportunities/new" className="btn btn-primary">
-          <NewIcon />
-          New Opportunity
-        </Link>
+        {user?.allowed?.create?.opportunity && (
+          <Link to="/opportunities/new" className="btn btn-primary">
+            <NewIcon />
+            New Opportunity
+          </Link>
+        )}
       </div>
 
       {/* Sticky: stays visible while the page scrolls (research.md §13 (a)). Always present,

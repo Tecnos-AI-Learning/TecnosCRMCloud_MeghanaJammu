@@ -215,7 +215,7 @@ Foundation design decisions (details in `specs/001-foundation/`):
 
 ## 2026-12-28: 005, phase 3 (the new owner, T045 to T053)
 
-- Stop 3 (not committed yet): the choice of owners (21) and the check at the save ask the same rule in `permissions.py`: a Sales
+- Stop 3 (4a911f9): the choice of owners (21) and the check at the save ask the same rule in `permissions.py`: a Sales
   Rep only themselves, a Sales Manager also the active team, an Administrator every active user except a CEO, a CEO nobody.
 - `owners.py`: first the right to change the owner (403), later the new owner (422 "Choose an owner from the list."), read
   without a lock and then locked and fresh. The present owner sent again counts as "not changed". A Contact with a wrong
@@ -224,4 +224,14 @@ Foundation design decisions (details in `specs/001-foundation/`):
 - `can(..., "user")` is a programming mistake now; nothing in the app called it.
 - Tests first: 238 of the 277 new tests failed against the old code. Both lock proofs failed as they should (44 and 24 tests).
 - Old tests changed for the reasons 2, 3 and 4 of SC-012; two of them are new in the table of 005 research §9.
-- 3888 tests passed, migration 0007, the frontend builds. The browser checks of stop 3 are open (developer).
+- 3888 tests passed, migration 0007, the frontend builds. The browser checks of stop 3 passed (developer).
+
+## 2026-12-28: 005, stop 4a (the buttons follow the rights, T054 to T057)
+
+- Every "New ...", Edit, Delete, Won, Lost, Reopen, Not a fit, Convert, "Move to", dragging, "Log activity", Done and Not done
+  is shown only when the state and `allowed` from the server say yes. No role name in the frontend.
+- After a delete refused with 403 all four record pages load the record again. The Opportunity page did not do this before.
+- Board: when a card has no "Move to" button after a reload, the focus goes to the heading of its column.
+- `test_allowed.py`: each value of `allowed` is compared with the real request, for each role and kind of owner and in every
+  state. All passed at once. With two rights broken for one run, 20 tests of this file failed (7 record, 13 Activity).
+- No old test changed. 4072 tests passed, migration 0007, the frontend builds. Review and browser checks are open (developer).

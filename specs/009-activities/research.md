@@ -401,7 +401,7 @@ unchanged: error format, `get_current_user`, owner rules, field rules, the locke
 
 | # | Spec | Code today | Solution |
 |---|---|---|---|
-| 1 | "(inactive)" after an owner's name (FR-019) | the `owner` in all answers has only `id` and `full_name` | 46 and each Activity send their own owner object with `is_active`; the 002–004 answers do not change |
+| 1 | "(inactive)" after an owner's name (FR-019) | the `owner` in all answers has only `id` and `full_name` | 46 and each Activity send their own owner object with `is_active`; the 002–004 answers do not change. *(2026-12-28: since 005 phase 3 the four full objects also have `owner.is_active`.)* |
 | 2 | today in Japan in the form (US1-1) | the frontend has no "today" (003 §6 leaves it to the server) | `todayInJapan()`, only to fill in the field |
 | 3 | hidden record → "not found" (US4-3) | lists 15 and 23 answer `[]` | 46 answers 404; 15 and 23 stay |
 | 4 | never a server error (FR-040) | a deadlock gives 500 outside Convert | `409 try_again` for 47–50, 53, 14, 28 |

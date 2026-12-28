@@ -1,16 +1,19 @@
 // The Contacts list (/contacts; US2-4, US4, FR-010, FR-013): the Contacts the user may see,
 // sorted by last name, first name by the server. The full name links to the Contact's page,
 // the Account name to the Account's page. The search box sends the trimmed text as ?q=
-// (first name, last name or "First Last"); an empty search shows the full list.
+// (first name, last name or "First Last"); an empty search shows the full list. "New Contact"
+// only when the server says that the user may create one (005 FR-026).
 
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api.js'
+import { useAuth } from '../auth.jsx'
 import { ContactsIcon, NewIcon } from '../components/Icons.jsx'
 import SearchBox from '../components/SearchBox.jsx'
 import { contactFullName } from '../contactName.js'
 
 export default function ContactsPage() {
+  const { user } = useAuth()
   const [contacts, setContacts] = useState(null)
   const [error, setError] = useState(null)
   const [query, setQuery] = useState('')
@@ -38,10 +41,12 @@ export default function ContactsPage() {
     <section>
       <div className="page-header">
         <h1>Contacts</h1>
-        <Link to="/contacts/new" className="btn btn-primary">
-          <NewIcon />
-          New Contact
-        </Link>
+        {user?.allowed?.create?.contact && (
+          <Link to="/contacts/new" className="btn btn-primary">
+            <NewIcon />
+            New Contact
+          </Link>
+        )}
       </div>
 
       <SearchBox label="Search Contacts by name" value={query} onSearch={setQuery} />

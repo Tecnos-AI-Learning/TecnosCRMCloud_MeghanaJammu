@@ -4,11 +4,17 @@
 // section. "Delete" asks first, saying how many Contacts (of those the user may see, research.md
 // §5) will be kept without an Account, and always that its Activities will be deleted too (009
 // FR-013). It does not wait for the Activities section.
+// Rights (005 FR-026): Edit, Delete and "Log activity" by account.allowed, "New Contact" and "New
+// Opportunity" by user.allowed.create, all from the server. Without the right the button is not
+// there.
 // A failed Delete (004 US4-3, FR-025, research.md §11): 404 (deleted by someone else) shows
 // the not-found page with the link to the Accounts list; every other failure (refused, e.g.
 // 409 account_has_opportunities or 403; lost connection; server error) shows the message at
 // the top of the page, above the name (role="alert"), and puts the focus on the page heading.
-// The message goes away when Delete is chosen again or another page opens.
+// The message goes away when Delete is chosen again or another page opens. After a 403 (not after
+// another failure) the Account is also fetched again (005 US5-8): the old page and the message
+// stay, the buttons are locked until the answer; 404 -> the not-found page, another failure of
+// that fetch -> its message is added.
 // Delete (004 phase 6, T070: 004 US8-1..US8-4, US8-6, FR-037..FR-039; research.md §13):
 // - "Delete" can be used only when both the Contacts and the Opportunities sections have loaded
 //   or failed to load, so the refusal below is never missed.
@@ -27,6 +33,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api.js'
+import { useAuth } from '../auth.jsx'
 import ActivitiesSection from '../components/ActivitiesSection.jsx'
 import {
   ContactsIcon,
@@ -86,30 +93,48 @@ function AccountDetail({ id }) {
   const [opportunityCount, setOpportunityCount] = useState(null)
   // True once the Opportunities section has either loaded or failed: Delete waits for that too.
   const [opportunitiesDone, setOpportunitiesDone] = useState(false)
-  const [deleteError, setDeleteError] = useState(null)
+  const [messages, setMessages] = useState([]) // the top message area
+  const mounted = useRef(true)
   const headingRef = useRef(null)
   // The wait and the running delete: the page's actions cannot be used meanwhile.
   const delayedDelete = useDelayedDelete({ headingRef })
   const locked = delayedDelete.active
 
   // A failed delete (004 FR-025).
-  function handleDeleteFailure(err) {
+  async function handleDeleteFailure(err) {
     if (err.status === 404) {
       setNotFound(true) // deleted by someone else in the meantime (004 FR-025)
       return
     }
-    // e.g. 409 account_has_opportunities, 403 from the central permission check, a lost
-    // connection or a server error: the message at the top, the focus on the heading.
-    setDeleteError(err.message)
+    // Every other failure, e.g. 409 account_has_opportunities, a lost connection or a server
+    // error: the message at the top, the focus on the heading.
+    setMessages([err.message])
+    if (err.status === 403) {
+      // The rights changed while the page was open: the old page stays visible while the Account
+      // is fetched again, so a button without its right goes away (005 US5-8).
+      try {
+        const fresh = await api.get(`/accounts/${id}`)
+        if (mounted.current) setAccount(fresh)
+      } catch (fetchErr) {
+        if (!mounted.current) return
+        if (fetchErr.status === 404) {
+          setNotFound(true)
+          return
+        }
+        // The old page and the refusal message stay; the fetch's message is added.
+        setMessages((current) => [...current, fetchErr.message])
+      }
+      if (!mounted.current) return // the page was left meanwhile
+    }
     headingRef.current?.focus()
   }
 
   function handleDelete() {
-    setDeleteError(null) // a new action clears the last message
+    setMessages([]) // a new action clears the last message
     if (opportunityCount > 0) {
       // At least one Opportunity is shown: the refusal at once, no question, no wait, no
       // request (004 US8-4, FR-039).
-      setDeleteError(HAS_OPPORTUNITIES)
+      setMessages([HAS_OPPORTUNITIES])
       headingRef.current?.focus()
       return
     }
@@ -124,13 +149,15 @@ function AccountDetail({ id }) {
           await api.del(`/accounts/${accountId}`)
           if (stillHere()) navigate('/accounts')
         } catch (err) {
-          if (stillHere()) handleDeleteFailure(err) // 004 US8-4, US8-6
+          // Awaited: the buttons stay locked until the record is here again (005 US5-8).
+          if (stillHere()) await handleDeleteFailure(err) // 004 US8-4, US8-6
         }
       },
     })
   }
 
   useEffect(() => {
+    mounted.current = true
     let cancelled = false
     api
       .get(`/accounts/${id}`)
@@ -144,6 +171,7 @@ function AccountDetail({ id }) {
       })
     return () => {
       cancelled = true
+      mounted.current = false
     }
   }, [id])
 
@@ -160,15 +188,23 @@ function AccountDetail({ id }) {
     )
   }
 
+  // The rights from the server (005 FR-026). Without the right the button is not there.
+  const canEdit = account.allowed?.edit
+  const canDelete = account.allowed?.delete
+
   return (
     <section>
       <p>
         <Link to="/accounts">← Back to Accounts</Link>
       </p>
 
-      {deleteError && (
+      {messages.length > 0 && (
         <div className="alert alert-error top-message" role="alert">
-          {deleteError}
+          {messages.map((text, i) => (
+            <p key={i} className="alert-line">
+              {text}
+            </p>
+          ))}
         </div>
       )}
 
@@ -176,32 +212,38 @@ function AccountDetail({ id }) {
         <h1 ref={headingRef} tabIndex={-1}>
           {account.name}
         </h1>
-        <div className="header-actions">
-          <Link
-            to={`/accounts/${account.id}/edit`}
-            className="btn btn-primary"
-            aria-disabled={locked || undefined}
-            onClick={(event) => {
-              if (locked) event.preventDefault()
-            }}
-          >
-            <EditIcon />
-            Edit
-          </Link>
-          <button
-            type="button"
-            className="btn btn-danger"
-            ref={delayedDelete.deleteButtonRef}
-            onClick={handleDelete}
-            // Both sections first: the count in the question needs the Contacts, the refusal at
-            // once needs the Opportunities (004 FR-039). If a section failed, Delete still works
-            // (the question then gives no number; the server answers after the wait).
-            disabled={!contactsDone || !opportunitiesDone || locked}
-          >
-            <DeleteIcon />
-            Delete
-          </button>
-        </div>
+        {(canEdit || canDelete) && (
+          <div className="header-actions">
+            {canEdit && (
+              <Link
+                to={`/accounts/${account.id}/edit`}
+                className="btn btn-primary"
+                aria-disabled={locked || undefined}
+                onClick={(event) => {
+                  if (locked) event.preventDefault()
+                }}
+              >
+                <EditIcon />
+                Edit
+              </Link>
+            )}
+            {canDelete && (
+              <button
+                type="button"
+                className="btn btn-danger"
+                ref={delayedDelete.deleteButtonRef}
+                onClick={handleDelete}
+                // Both sections first: the count in the question needs the Contacts, the refusal at
+                // once needs the Opportunities (004 FR-039). If a section failed, Delete still works
+                // (the question then gives no number; the server answers after the wait).
+                disabled={!contactsDone || !opportunitiesDone || locked}
+              >
+                <DeleteIcon />
+                Delete
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {delayedDelete.phase === 'waiting' && (
@@ -248,6 +290,7 @@ function AccountDetail({ id }) {
         kind="account"
         recordId={account.id}
         owner={account.owner}
+        canLog={account.allowed?.log_activity}
         disabled={delayedDelete.active}
       />
 
@@ -300,6 +343,7 @@ function SectionNewLink({ to, locked, children }) {
 // onLoaded(list) passes the loaded list up to the page (for the count in the delete question),
 // so the list is loaded only once. onFailed() tells the page the section could not be loaded.
 function AccountContacts({ accountId, locked, onLoaded, onFailed }) {
+  const { user } = useAuth()
   const [contacts, setContacts] = useState(null)
   const [error, setError] = useState(null)
 
@@ -329,9 +373,11 @@ function AccountContacts({ accountId, locked, onLoaded, onFailed }) {
           <ContactsIcon size={20} />
           Contacts
         </h2>
-        <SectionNewLink to={`/contacts/new?accountId=${accountId}`} locked={locked}>
-          New Contact
-        </SectionNewLink>
+        {user?.allowed?.create?.contact && (
+          <SectionNewLink to={`/contacts/new?accountId=${accountId}`} locked={locked}>
+            New Contact
+          </SectionNewLink>
+        )}
       </div>
 
       {error && <p className="alert alert-error">{error}</p>}
@@ -392,6 +438,7 @@ function AccountContacts({ accountId, locked, onLoaded, onFailed }) {
 // is a card. A name opens the Opportunity's page with { fromAccountId } in the router state, so
 // its back link and Delete return here. "New Opportunity" opens the form with this Account chosen.
 function AccountOpportunities({ accountId, locked, onLoaded, onFailed }) {
+  const { user } = useAuth()
   const [opportunities, setOpportunities] = useState(null)
   const [error, setError] = useState(null)
 
@@ -421,9 +468,11 @@ function AccountOpportunities({ accountId, locked, onLoaded, onFailed }) {
           <OpportunitiesIcon size={20} />
           Opportunities
         </h2>
-        <SectionNewLink to={`/opportunities/new?accountId=${accountId}`} locked={locked}>
-          New Opportunity
-        </SectionNewLink>
+        {user?.allowed?.create?.opportunity && (
+          <SectionNewLink to={`/opportunities/new?accountId=${accountId}`} locked={locked}>
+            New Opportunity
+          </SectionNewLink>
+        )}
       </div>
 
       {error && <p className="alert alert-error">{error}</p>}

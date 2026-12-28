@@ -414,6 +414,7 @@ order Lead → Account → Contact → Opportunity → Activity. This is true on
   `allowed.edit`. The Convert page keeps its 403 of 42 (004 US2-18).
 - **Refused while a page is open** (US5-8): the pages already show the message of a 403 and load the record
   again for Lead and Opportunity. The Account and Contact pages do so too from now on, so the button goes away.
+  *(2026-12-28, stop 4a: the Opportunity page did not load again after a refused delete; since stop 4a it does.)*
 - **A save that is refused with `try_again`** (FR-049) *(2026-12-28, developer: checked for every form and page,
   by reading the code)*. The message is always the one of the answer. Nothing was saved, so nothing has to be
   loaded again before the next try.

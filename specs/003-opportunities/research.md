@@ -556,6 +556,7 @@ search helper, the JST time formatter and the shared field rules
   owner drop-down logic exists twice in 002 (Account and Contact forms); 003 moves it into one
   component, `components/OwnerSelect.jsx`, used by the Opportunity form. The 002 forms keep
   their own copy (unchanged), so 002 is not touched for this.
+  *Note (2026-12-28, 005): since 005 phase 3 all four edit forms use `OwnerSelect`; there is no copy.*
 - **Dialogs**: one shared **LostDialog** (reason drop-down, none chosen at first, and a note) and
   one shared **ReopenDialog** (open stage choice; the warning "Reopen this Opportunity in
   <stage>? Its closed date will be cleared." / "… closed date, lost reason and note will be
@@ -610,6 +611,7 @@ search helper, the JST time formatter and the shared field rules
   board, or back to the Account's page when the page was opened from the Account's section
   (router state `{ fromAccountId }`, as 002's Contacts); a delete that fails because the
   Opportunity is already gone shows the not-found page.
+  *Note (2026-12-28, 005 stop 4a): a refused Delete (403, 409) now also fetches the record again.*
 - **The edit form after a refusal**: `already_closed` / `reopened_by_someone_else` → the message,
   everything typed kept, a link to the Opportunity's page; `404` → the message, everything
   typed kept, a link to the board. The form never reloads by itself.

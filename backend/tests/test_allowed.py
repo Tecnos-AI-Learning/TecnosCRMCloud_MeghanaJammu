@@ -1,12 +1,14 @@
 """`allowed` in the answers (specs/005-roles-access FR-027, research.md §6; contracts/api.md
 "Changed objects"). First part (T030): it costs no query for each row, and it is in every answer of
-the contract. The comparison with what the server then accepts comes in phase 4 (T057).
+the contract. Second part (T057): every value is what the server then does (US5-1 to US5-4, US5-8,
+US5-9, SC-007).
 
 The expected values are written by hand from the table of User Story 3, never read from
 app/permissions.py.
 """
 
 from datetime import date
+from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import event
@@ -210,3 +212,263 @@ def test_the_duplicate_warning_does_not_have_it(client, auth_header, ken, make_a
     assert response.status_code == 409
     (match,) = response.json()["error"]["matches"]["records"]
     assert "allowed" not in match
+
+
+# ===========================================================================
+# T057: every value of `allowed` is what the server then does
+#
+# test_role_matrix.py proves the table of rights with requests. Here the answer that the screen
+# reads and the request that its button sends are compared, for the same record.
+
+FORBIDDEN = {"error": {"code": "forbidden", "message": "You do not have permission to do this."}}
+NOT_FOUND = {"error": {"code": "not_found", "message": "The requested item was not found."}}
+
+VIEWERS = {
+    "ken": ROLE_SALES_REP,
+    "mari": ROLE_SALES_MANAGER,
+    "sato": ROLE_CEO,
+    "aiko": ROLE_ADMINISTRATOR,
+}
+# The kinds of owner: the user, an active member of Mari's team, a Sales Rep of another manager,
+# another Sales Manager, a CEO and an Administrator (nobody of them is a viewer).
+OWNERS = ("self", "yui", "taro", "jun", "goto", "nana")
+# User Story 2, by hand. On every record a role sees, its rights are the same: see _expected.
+SEES = {"ken": {"self"}, "mari": {"self", "yui"}, "sato": set(OWNERS), "aiko": set(OWNERS)}
+
+PATHS = {
+    "lead": "leads", "account": "accounts", "contact": "contacts", "opportunity": "opportunities"
+}
+FOLLOW_UP = {"next_action": "Call again", "due_date": date(2027, 1, 10)}
+
+
+@pytest.fixture
+def people(make_user, mari, ken):
+    jun = make_user(full_name="Jun Ota", role=ROLE_SALES_MANAGER)
+    return {
+        "ken": ken,
+        "mari": mari,
+        "sato": make_user(full_name="Sato Rin", role=ROLE_CEO),
+        "aiko": make_user(full_name="Aiko Tanaka", role=ROLE_ADMINISTRATOR),
+        "yui": make_user(full_name="Yui Kato", role=ROLE_SALES_REP, manager=mari),
+        "jun": jun,
+        "taro": make_user(full_name="Taro Ito", role=ROLE_SALES_REP, manager=jun),
+        "goto": make_user(full_name="Goto Emi", role=ROLE_CEO),
+        "nana": make_user(full_name="Nana Oka", role=ROLE_ADMINISTRATOR),
+    }
+
+
+@pytest.fixture
+def ask(client, auth_header):
+    """ask(user, method, path, body=None) -> (status, answer)."""
+
+    def _ask(user, method, path, body=None):
+        response = client.request(method, f"/api/{path}", json=body, headers=auth_header(user))
+        return response.status_code, response.json() if response.content else None
+
+    return _ask
+
+
+@pytest.fixture
+def new_record(make_account, make_contact, make_opportunity, make_lead):
+    """new_record(kind, owner, **state) -> the id of a fresh record."""
+
+    def _new(kind, owner, **state):
+        if kind == "opportunity":
+            state["account"] = make_account(owner=owner)
+        make = {
+            "account": make_account, "contact": make_contact,
+            "opportunity": make_opportunity, "lead": make_lead,
+        }[kind]
+        return make(owner=owner, **state).id
+
+    return _new
+
+
+def _request(kind, action, record_id, stage="New", new_owner=None):
+    """The request behind a value of `allowed`."""
+    path = f"{PATHS[kind]}/{record_id}"
+    edit = {
+        "lead": {"opened_stage": stage, "job_title": "Buyer"},
+        "account": {"city": "Kobe"},
+        "contact": {"job_title": "Buyer"},
+        "opportunity": {"opened_stage": stage, "amount": 5},
+    }[kind]
+    return {
+        "edit": ("PATCH", path, edit),
+        "change_owner": ("PATCH", path, edit | {"owner_id": new_owner and new_owner.id}),
+        "delete": ("DELETE", path, None),
+        "convert": ("POST", f"{path}/convert", {"account_choice": "new", "contact_choice": "new"}),
+        "log_activity": ("POST", "activities", {
+            f"{kind}_id": record_id, "type": "Call", "activity_date": "2026-12-21", "text": "Hi",
+        }),
+    }[action]
+
+
+def _assert_answer(answer, may, what):
+    """True: the server accepts it. False: 403."""
+    if may:
+        assert answer[0] in (200, 201, 204), (what, answer)
+    else:
+        assert answer == (403, FORBIDDEN), what
+
+
+@pytest.mark.parametrize("owner", OWNERS)
+@pytest.mark.parametrize("kind", PATHS)
+@pytest.mark.parametrize("viewer", VIEWERS)
+def test_a_record(ask, people, new_record, viewer, kind, owner):
+    """Each value with its own fresh record. A hidden record: 404 for reading and every action."""
+    me = people[viewer]
+    owned_by = people.get(owner, me)
+    # Mari and Aiko may choose both; Ken and Sato may choose nobody.
+    new_owner = me if owner == "yui" else people["yui"]
+    expected = _expected(VIEWERS[viewer])[kind]
+    for action, may in expected.items():
+        record_id = new_record(kind, owned_by)
+        status, page = ask(me, "GET", f"{PATHS[kind]}/{record_id}")
+        answer = ask(me, *_request(kind, action, record_id, new_owner=new_owner))
+        if owner in SEES[viewer]:
+            assert (status, page["allowed"]) == (200, expected)
+            _assert_answer(answer, may, action)
+        else:
+            assert (status, page) == answer == (404, NOT_FOUND), action
+
+
+@pytest.mark.parametrize("owner", OWNERS)
+@pytest.mark.parametrize("kind", ["account", "opportunity"])
+@pytest.mark.parametrize("viewer", VIEWERS)
+def test_an_activity(ask, people, new_record, make_activity, viewer, kind, owner):
+    """Done and Not done (`edit`) and Delete. Taro logged those that may be changed, the user those
+    that may not: only the record counts, never who logged it."""
+    me = people[viewer]
+    expected = _expected(VIEWERS[viewer])["activity"]
+    visible = owner in SEES[viewer]
+    for action, is_done, method, end in (
+        ("edit", False, "POST", "/done"),
+        ("edit", True, "POST", "/not-done"),
+        ("delete", False, "DELETE", ""),
+    ):
+        may = visible and expected[action]
+        record_id = new_record(kind, people.get(owner, me))
+        activity_id = make_activity(
+            owner=people["taro"] if may else me, **{kind: SimpleNamespace(id=record_id)},
+            is_done=is_done, **FOLLOW_UP,
+        ).id
+        status, section = ask(me, "GET", f"activities?{kind}_id={record_id}")
+        answer = ask(me, method, f"activities/{activity_id}{end}")
+        if visible:
+            assert status == 200
+            assert [a["allowed"] for a in section["activities"]] == [expected]
+            _assert_answer(answer, may, (action, end))
+        else:
+            assert (status, section) == answer == (404, NOT_FOUND), (action, end)
+
+
+@pytest.mark.parametrize("viewer", VIEWERS)
+def test_the_logged_in_user(ask, people, new_record, viewer):
+    """The "New ..." buttons and "Users" in the menu."""
+    me = people[viewer]
+    may_create, may_manage_users = viewer != "sato", viewer == "aiko"
+    _, answer = ask(me, "GET", "me")
+    assert answer["allowed"] == {
+        "manage_users": may_manage_users, "create": dict.fromkeys(PATHS, may_create)
+    }
+    account_id = new_record("account", me)
+    for kind, body in {
+        "lead": {"last_name": "Ito", "company": "KK", "phone": "078"},
+        "account": {"name": "Kobe"},
+        "contact": {"last_name": "Abe", "account_id": account_id},
+        "opportunity": {
+            "name": "Renewal", "account_id": account_id, "expected_close_date": "2027-01-20"
+        },
+    }.items():
+        _assert_answer(ask(me, "POST", PATHS[kind], body), may_create, kind)
+    _assert_answer(ask(me, "GET", "users"), may_manage_users, "users")
+
+
+# `allowed` is only about rights, never about the state (US5-9) ----------------------
+
+CLOSED = {"closed_date": date(2026, 12, 20), "amount": 5}
+STATES = {
+    ("opportunity", "New"): {},
+    ("opportunity", "Won"): CLOSED,
+    ("opportunity", "Lost"): CLOSED | {"lost_reason": "Price"},
+    ("lead", "New"): {},
+    ("lead", "Not a fit"): {"not_a_fit_reason": "No need"},
+    ("lead", "Converted"): {},
+}
+# What a state forbids although the right is there. Everything else works in that state.
+STATE_ERRORS = {
+    ("lead", "Not a fit"): {"convert": "lead_reopen_before_convert"},
+    ("lead", "Converted"): {
+        "edit": "lead_converted",
+        "delete": "lead_converted",
+        "change_owner": "lead_converted",
+        "convert": "lead_already_converted",
+    },
+}
+
+
+@pytest.mark.parametrize(("kind", "stage"), STATES)
+@pytest.mark.parametrize("viewer", VIEWERS)
+def test_every_state_has_the_same_allowed(ask, people, new_record, viewer, kind, stage):
+    """Records of Ken. With the right, the state answers (409), never the 403."""
+    me = people[viewer]
+    expected = _expected(VIEWERS[viewer])[kind]
+    errors = STATE_ERRORS.get((kind, stage), {})
+    for action, may in expected.items():
+        record_id = new_record(kind, people["ken"], stage=stage, **STATES[kind, stage])
+        _, page = ask(me, "GET", f"{PATHS[kind]}/{record_id}")
+        assert (page["stage"], page["allowed"]) == (stage, expected)
+        if kind == "opportunity":  # the summary of the list and the board has it too
+            for path in ("opportunities", "opportunities/board"):
+                rows = {row["id"]: row["allowed"] for row in _rows(ask(me, "GET", path)[1])}
+                assert rows[record_id] == expected, path
+        answer = ask(me, *_request(kind, action, record_id, stage, people["yui"]))
+        if may and action in errors:
+            assert (answer[0], answer[1]["error"]["code"]) == (409, errors[action]), action
+        else:
+            _assert_answer(answer, may, action)
+
+
+LOST, NOT_A_FIT = {"lost_reason": "Price"}, {"not_a_fit_reason": "No need"}
+REOPEN = MOVE = {"stage": "Proposal"}
+
+
+@pytest.mark.parametrize(
+    ("kind", "stage", "button", "body", "code"),
+    [
+        ("opportunity", "New", "reopen", REOPEN, "already_open"),
+        ("opportunity", "Won", "move", MOVE, "already_closed"),
+        ("opportunity", "Won", "won", None, "already_won"),
+        ("opportunity", "Won", "lost", LOST, "reopen_before_lost"),
+        ("opportunity", "Lost", "move", MOVE, "already_closed"),
+        ("opportunity", "Lost", "won", None, "reopen_before_won"),
+        ("opportunity", "Lost", "lost", LOST, "already_lost"),
+        ("lead", "New", "reopen", {"stage": "New"}, "lead_already_open"),
+        ("lead", "Not a fit", "not-a-fit", NOT_A_FIT, "lead_already_not_a_fit"),
+        ("lead", "Converted", "not-a-fit", NOT_A_FIT, "lead_converted"),
+        ("lead", "Converted", "reopen", {"stage": "New"}, "lead_converted"),
+    ],
+)
+def test_the_other_buttons_of_edit_hear_the_state(
+    ask, people, new_record, kind, stage, button, body, code
+):
+    """Won, Lost, Reopen, "Move to" and Not a fit go by `edit`."""
+    record_id = new_record(kind, people["ken"], stage=stage, **STATES[kind, stage])
+    path = f"{PATHS[kind]}/{record_id}"
+    for viewer in ("ken", "mari", "aiko"):
+        assert ask(people[viewer], "GET", path)[1]["allowed"]["edit"] is True
+        status, answer = ask(people[viewer], "POST", f"{path}/{button}", body)
+        assert (status, answer["error"]["code"]) == (409, code), viewer
+
+
+def test_an_activity_without_a_next_action(ask, people, new_record, make_activity):
+    """`edit` is yes, but there is nothing to mark; the screen shows only Delete."""
+    record_id = new_record("account", people["ken"])
+    activity_id = make_activity(account=SimpleNamespace(id=record_id)).id
+    for viewer in ("ken", "mari", "aiko"):
+        _, section = ask(people[viewer], "GET", f"activities?account_id={record_id}")
+        assert [a["allowed"] for a in section["activities"]] == [{"edit": True, "delete": True}]
+        for end in ("done", "not-done"):
+            status, answer = ask(people[viewer], "POST", f"activities/{activity_id}/{end}")
+            assert (status, answer["error"]["code"]) == (409, "activity_no_next_action"), viewer
