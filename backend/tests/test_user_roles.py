@@ -597,6 +597,7 @@ def test_an_inactive_sales_manager_becomes_an_active_sales_rep_in_one_request(
 USER_REQUESTS = [
     ("GET", "/api/users", None),
     ("GET", "/api/users/form-choices", None),
+    ("GET", "/api/users/access-overview", None),
     ("POST", "/api/users",
      {"full_name": "New", "email": "new@example.com", "password": PASSWORD, "role": ROLE_CEO}),
     ("POST", "/api/users", {"role": "boss"}),

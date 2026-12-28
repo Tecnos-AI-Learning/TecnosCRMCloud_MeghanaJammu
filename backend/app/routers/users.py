@@ -1,4 +1,4 @@
-"""User management (contracts/api.md, endpoints 5 to 9, and 54 of 005). Administrators only.
+"""User management (contracts/api.md, endpoints 5 to 9, and 54 and 55 of 005). Administrators only.
 
 Every route here goes through require_user_admin, which asks the central permission
 module (permissions.can_manage_users). There is no DELETE route: users are never deleted
@@ -11,7 +11,14 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.deps import require_user_admin
 from app.models.user import User
-from app.schemas.user import SetPassword, UserCreate, UserFormChoices, UserOut, UserUpdate
+from app.schemas.user import (
+    AccessOverview,
+    SetPassword,
+    UserCreate,
+    UserFormChoices,
+    UserOut,
+    UserUpdate,
+)
 from app.services import user_service
 
 # The router-level dependency protects every route, including any added later.
@@ -28,10 +35,15 @@ def create_user(body: UserCreate, db: Session = Depends(get_db)) -> UserOut:
     return user_service.create_user(db, body)
 
 
-# Declared before /{user_id}, so "form-choices" is never read as an id.
+# This one and the next are declared before /{user_id}, so their names are never read as an id.
 @router.get("/form-choices", response_model=UserFormChoices)
 def form_choices(db: Session = Depends(get_db)) -> UserFormChoices:
     return user_service.form_choices(db)
+
+
+@router.get("/access-overview", response_model=AccessOverview)
+def access_overview(db: Session = Depends(get_db)) -> AccessOverview:
+    return user_service.access_overview(db)
 
 
 @router.get("/{user_id}", response_model=UserOut)

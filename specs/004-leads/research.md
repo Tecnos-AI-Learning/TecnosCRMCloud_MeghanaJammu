@@ -138,6 +138,8 @@ Endpoint numbers are those of [contracts/api.md](./contracts/api.md).
   Active → the owner; inactive → the converting user.
   *(2026-12-28, 005 build phase 2)* The owner is now locked and read fresh right after the Lead, by
   `lead_service.get_locked`, so there is no second read here.
+  *(2026-12-28, 005 build phase 5)* **A CEO now counts like an inactive owner**: the records belong to the Lead's
+  owner when that owner may create such records (`permissions.may_own_new`), else to the converting user (005 FR-032).
 - **Existing Account and Contact** are read again inside the transaction, **locked and fresh**
   (`visible_records(...)` + `with_for_update(read=True, of=Account)` or `of=Contact` +
   `populate_existing`; *corrected 2026-12-23, plan review F:* each locked read locks only its
@@ -188,7 +190,7 @@ Endpoint numbers are those of [contracts/api.md](./contracts/api.md).
   locks on rows Convert already holds (the Account, the owner) or on rows it created.
   *(Corrected 2026-12-23, analyze:)* with one exception: the converting user's `users` row gets
   a shared lock from the foreign key check of `converted_by_id` (and of every `owner_id` when the
-  Lead's owner is inactive), which Convert did not lock before. This cannot form a cycle, for
+  Lead's owner is inactive; *2026-12-28, 005 build phase 5:* or a CEO), which Convert did not lock before. This cannot form a cycle, for
   the reason under "Against user changes" below; if MySQL still reports one, the safety net
   answers `convert_try_again`.
   *(2026-12-28, 005 build phase 2)* **The order is now Lead → its owner → Account → its owner → Contact → its

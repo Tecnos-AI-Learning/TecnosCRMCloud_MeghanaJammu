@@ -36,6 +36,7 @@ from sqlalchemy import Select, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
+from app import permissions
 from app.db_errors import try_again_on_lock_conflict
 from app.errors import (
     CANNOT_REMOVE_OWN_ACCESS,
@@ -48,14 +49,18 @@ from app.errors import (
 )
 from app.models.user import (
     ROLE_ADMINISTRATOR,
+    ROLE_CEO,
     ROLE_SALES_MANAGER,
     ROLE_SALES_REP,
     ROLES,
     User,
 )
 from app.schemas.user import (
+    AccessOverview,
     ManagerChoice,
     RoleChoice,
+    Team,
+    TeamPerson,
     UserCreate,
     UserFormChoices,
     UserOut,
@@ -101,6 +106,39 @@ def form_choices(db: Session) -> UserFormChoices:
     return UserFormChoices(
         roles=[RoleChoice(name=role, needs_manager=role == ROLE_SALES_REP) for role in ROLES],
         managers=[ManagerChoice.model_validate(manager) for manager in managers],
+    )
+
+
+def access_overview(db: Session) -> AccessOverview:
+    """The page "Who can do what" (55): the table of rights, and the team tree with one query for all users,
+    active and inactive, each group by full name, id (005 data-model.md "Orders")."""
+    teams: dict[int, Team] = {}
+    sales_reps: list[tuple[int | None, TeamPerson]] = []
+    ceos: list[TeamPerson] = []
+    administrators: list[TeamPerson] = []
+    # Only these columns: the page needs no email.
+    users = select(User.id, User.full_name, User.is_active, User.role, User.manager_id)
+    for row in db.execute(users.order_by(User.full_name, User.id)):
+        person = TeamPerson.model_validate(row)
+        if row.role == ROLE_SALES_MANAGER:
+            teams[person.id] = Team(manager=person, sales_reps=[])
+        elif row.role == ROLE_SALES_REP:
+            sales_reps.append((row.manager_id, person))
+        elif row.role == ROLE_CEO:
+            ceos.append(person)
+        elif row.role == ROLE_ADMINISTRATOR:
+            administrators.append(person)
+
+    no_manager = []
+    for manager_id, person in sales_reps:
+        team = teams.get(manager_id)
+        (no_manager if team is None else team.sales_reps).append(person)
+    return AccessOverview(
+        **permissions.rights_overview(),
+        teams=list(teams.values()),
+        no_manager=no_manager,
+        ceos=ceos,
+        administrators=administrators,
     )
 
 

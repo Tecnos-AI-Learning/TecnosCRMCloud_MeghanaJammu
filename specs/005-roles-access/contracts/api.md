@@ -87,6 +87,9 @@ All three are declared **before** `/users/{id}`, so their names are never read a
 Values: "No", "Own", "Own and team", "All"; for Create "Yes" and "No". The row "Edit" names what belongs to it
 (for an Opportunity: move, Won, Lost, reopen; for a Lead: Not a fit, reopen, convert).
 
+*(2026-12-28, build phase 6)* The final words of `action` for this row, made on the server with the words of the buttons:
+Lead "Edit, Not a fit, Reopen and Convert"; Opportunity "Edit, Move, Won, Lost and Reopen"; Account and Contact "Edit".
+
 *(2026-12-28, developer:)* **Activity** has four rows: See, Log, Done and Not done, Delete. It has **no** row
 "Change owner". Values: "On own records", "On own and team records", "No", "On all records". They are worked out
 from the rights of its Account or Opportunity (See from See, the others from Edit), not written in a second table.

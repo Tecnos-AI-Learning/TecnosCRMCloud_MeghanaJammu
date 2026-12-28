@@ -527,6 +527,8 @@ USER_ENDPOINTS = [
     ("PUT", "/api/users/{id}/password", {"new_password": "brand-new-pass"}),
     # 005 phase 1 (T009): endpoint 54.
     ("GET", "/api/users/form-choices", None),
+    # 005 phase 6 (T066): endpoint 55.
+    ("GET", "/api/users/access-overview", None),
 ]
 
 

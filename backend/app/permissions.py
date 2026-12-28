@@ -5,9 +5,10 @@ Every decision about what a user may do lives here:
   (b) visible_records: which records of this kind may this user see?
   (c) can_manage_users: may this user manage users?
   (d) allowed_for_user / allowed: the yes / no values the screens get (005 FR-027).
+  (e) rights_overview: the table of the page "Who can do what" (005 FR-030).
 
 005 (specs/005-roles-access/research.md §2): the rights of the four roles are written once, in
-_TABLE. (a), (b) and (d) only read it, so "may read" and "is in the list" always agree. Every
+_TABLE. (a), (b), (d) and (e) only read it, so "may read" and "is in the list" always agree. Every
 later list endpoint MUST pass its query through visible_records.
 
 009: an Activity has no rule of its own. Its rights follow the Account or Opportunity it
@@ -96,9 +97,14 @@ def _in_team(manager: User, owner: User) -> bool:
     return owner.role == ROLE_SALES_REP and owner.manager_id == manager.id
 
 
-def _can_activity(user: User | None, action: str, record) -> bool:
+def _right_for_activity(action: str) -> str:
     """009 FR-037: reading an Activity needs the right to read its record; logging, editing,
-    marking and deleting it each need the right to EDIT its record.
+    marking and deleting it each need the right to EDIT its record."""
+    return "read" if action == "read" else "edit"
+
+
+def _can_activity(user: User | None, action: str, record) -> bool:
+    """The right to the Activity's record that _right_for_activity names.
 
     Without a record only "read" can be allowed (My Day, the panel): the user must be allowed
     to read both kinds. can() is called through this module's own name, so 005 (and the test
@@ -111,13 +117,20 @@ def _can_activity(user: User | None, action: str, record) -> bool:
         record_type = "opportunity"
     else:
         raise ValueError(f"Not the record of an Activity: {record!r}")
-    return can(user, "read" if action == "read" else "edit", record_type, record)
+    return can(user, _right_for_activity(action), record_type, record)
 
 
 def require(user: User | None, action: str, object_type: str, record=None) -> None:
     """Like can(), but raise 403 forbidden when the answer is no."""
     if not can(user, action, object_type, record):
         raise AppError(403, *FORBIDDEN)
+
+
+def may_own_new(owner: User | None, kinds) -> bool:
+    """May this user be the owner of new records of all these kinds? Exactly when they could create
+    them: so not an inactive user and not a CEO. Convert asks this about the Lead's owner (005
+    FR-032), after the owner was locked and read fresh."""
+    return all(can(owner, "create", kind) for kind in kinds)
 
 
 def visible_records(user: User | None, object_type: str, query):
@@ -207,6 +220,58 @@ def allowed(user: User | None, kind: str, record) -> dict[str, bool]:
     elif kind in ("account", "opportunity"):
         values["log_activity"] = can(user, "create", "activity", record)
     return values
+
+
+# The words of the page "Who can do what" (005 data-model.md "Orders", contracts 55).
+_OVERVIEW_ACTIONS = (
+    ("read", "See"),
+    ("create", "Create"),
+    ("edit", "Edit"),
+    ("change_owner", "Change owner"),
+    ("delete", "Delete"),
+)
+# What else needs the right to edit, with the words of the buttons (005 FR-002).
+_OVERVIEW_EDIT = {
+    "lead": "Edit, Not a fit, Reopen and Convert",
+    "opportunity": "Edit, Move, Won, Lost and Reopen",
+}
+_OVERVIEW_ACTIVITY = (
+    ("read", "See"),
+    ("create", "Log"),
+    ("edit", "Done and Not done"),
+    ("delete", "Delete"),
+)
+_REACH_WORDS = {NONE: "No", OWN: "Own", TEAM: "Own and team", ALL: "All"}
+_ACTIVITY_REACH_WORDS = {
+    NONE: "No",
+    OWN: "On own records",
+    TEAM: "On own and team records",
+    ALL: "On all records",
+}
+
+
+def rights_overview() -> dict:
+    """The table of the page "Who can do what" (55): only words for the reaches in _RIGHTS, so the
+    page and the checks cannot differ (005 FR-030, SC-011). The rows of an Activity are the rights to
+    its record; they are the same for an Account and an Opportunity (test_role_matrix.py)."""
+
+    def row(record: str, action: str, reaches: dict, words: dict) -> dict:
+        values = [words[reaches[role]] for role in _COLUMNS]
+        return {"record": record, "action": action, "values": values}
+
+    rights = []
+    for kind in RECORD_KINDS:
+        for action, name in _OVERVIEW_ACTIONS:
+            if action == "edit":
+                name = _OVERVIEW_EDIT.get(kind, name)
+            words = _REACH_WORDS
+            if action == "create":  # asks only "NONE or not", see _TABLE
+                words = {reach: "No" if reach == NONE else "Yes" for reach in _REACH_WORDS}
+            rights.append(row(kind.capitalize(), name, _RIGHTS[action, kind], words))
+    for action, name in _OVERVIEW_ACTIVITY:
+        of_the_record = _RIGHTS[_right_for_activity(action), "account"]
+        rights.append(row("Activity", name, of_the_record, _ACTIVITY_REACH_WORDS))
+    return {"roles": list(_COLUMNS), "rights": rights}
 
 
 def hidden_account_named(db, user: User | None, name) -> bool:

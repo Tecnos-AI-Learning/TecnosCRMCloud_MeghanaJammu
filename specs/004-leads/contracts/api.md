@@ -77,6 +77,9 @@ and with its fresh owner (each time 404, then 403). In 44 the chosen Account and
 same way, so a hidden one is never locked and never waited for. 11, 16, 19, 24, 36 and 38–41 have one more
 answer, `409 try_again`.
 
+*(2026-12-28, 005 build phase 5)* 44: the new records belong to the converting user when the Lead's owner is inactive
+**or a CEO** (005 FR-032).
+
 Endpoints 14, 19 and 28 (deletes) keep their answers; the database now also clears a converted
 Lead's link (ON DELETE SET NULL). All of 35–45 go into `PROTECTED_ENDPOINTS`. Routes `/convert`
 and `/convert/contacts` are below `/{lead_id}`, so no route order matters.

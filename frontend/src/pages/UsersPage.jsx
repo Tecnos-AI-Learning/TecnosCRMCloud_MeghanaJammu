@@ -36,10 +36,15 @@ export default function UsersPage() {
     <section>
       <div className="page-header">
         <h1>Users</h1>
-        <Link to="/users/new" className="btn btn-primary">
-          <NewIcon />
-          New user
-        </Link>
+        <div className="header-actions">
+          <Link to="/users/access-overview" className="btn">
+            Who can do what
+          </Link>
+          <Link to="/users/new" className="btn btn-primary">
+            <NewIcon />
+            New user
+          </Link>
+        </div>
       </div>
 
       {error && <p className="alert alert-error">{error}</p>}

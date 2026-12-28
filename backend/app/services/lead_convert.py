@@ -24,8 +24,8 @@ without it (correction E).
   services/record_access.py, which first reads without a lock, so a hidden Lead, Account or
   Contact is never locked and never waited for (005 FR-036).
 - The new records copy the Lead's values from the locked row as they are, with no second
-  field check (correction G). They belong to the Lead's owner, or to the converting user
-  when that owner is inactive (FR-017).
+  field check (correction G). They belong to the Lead's owner, or to the converting user when that
+  owner may not create such records: inactive, or a CEO (FR-017, 005 FR-032).
 - The answer is built before the commit, while everything is still locked (005 research.md §3).
 - Any failure, also in the commit, rolls back: nothing is saved (FR-018). Only MySQL 1213
   (deadlock) and 1205 (lock wait timeout), at any statement or in the commit, become
@@ -194,12 +194,17 @@ def _convert(db: Session, user: User, lead_id: int, data: LeadConvert) -> Lead:
 
     new_account = data.account_choice == "new"
     new_contact = data.contact_choice == "new"
-    if new_account:
-        permissions.require(user, "create", "account")
-    if new_contact:
-        permissions.require(user, "create", "contact")
-    if data.opportunity is not None:
-        permissions.require(user, "create", "opportunity")
+    new_kinds = [
+        kind
+        for kind, is_new in (
+            ("account", new_account),
+            ("contact", new_contact),
+            ("opportunity", data.opportunity is not None),
+        )
+        if is_new
+    ]
+    for kind in new_kinds:
+        permissions.require(user, "create", kind)
 
     _check_convertible(lead)  # 409
 
@@ -220,8 +225,9 @@ def _convert(db: Session, user: User, lead_id: int, data: LeadConvert) -> Lead:
     if errors:
         raise AppError(422, *VALIDATION_ERROR, fields=errors)
 
-    # get_locked has locked the Lead's owner and read them fresh: "active" is the latest value.
-    owner_id = lead.owner_id if lead.owner.is_active else user.id
+    # get_locked has locked the Lead's owner and read them fresh: their role and "active" are the
+    # latest values, and cannot change before the commit.
+    owner_id = lead.owner_id if permissions.may_own_new(lead.owner, new_kinds) else user.id
 
     if new_account:
         account = account_service.add_account(db, {"name": lead.company}, owner_id)

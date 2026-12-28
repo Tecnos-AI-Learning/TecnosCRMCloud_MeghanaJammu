@@ -247,4 +247,24 @@ Foundation design decisions (details in `specs/001-foundation/`):
 - The questions for Lost, Not a fit and Reopen stay open after `try_again`; every other 409 still closes them.
 - Tests first: 10 of the 12 new tests failed before the code; the other two check a refusal that was already right. In old
   tests only one sentence in a comment of `test_role_matrix.py` changed.
-- 4084 tests passed, migration 0007, the frontend builds. Review and browser checks are open (developer).
+- 4084 tests passed, migration 0007, the frontend builds. Committed as d82da4e. The review and
+  the browser checks of stop 4b passed (developer), so phase 4 is done.
+
+## 2026-12-28: 005, stop 5 (Convert and duplicates by role, T063 to T065)
+
+- The new records of Convert belong to the Lead's owner only when that owner may create such records
+  (`permissions.may_own_new`): so not when the owner is inactive or, new, a CEO. It uses the owner that is locked and read
+  fresh anyway: no second read, no new lock.
+- `test_role_convert.py`: US6-1 to US6-8 with real roles, 28 tests. Before the code 2 failed, both about a CEO as owner. No leak
+  was found. Once a third one failed: in the test, a new Contact got the number of the hidden Lead. The ids are now far apart.
+- Lock proof: with the owner from the older snapshot 3 tests failed; put back, all passed.
+
+## 2026-12-28: 005, stop 6 ("Who can do what", T066 to T068)
+
+- Decision of the developer: phase 6 is built, not cut.
+- Endpoint 55 `GET /api/users/access-overview`: the table comes from `permissions.rights_overview()`, which only puts words to the
+  table of rights; the team tree needs one query. New page from the Users page, read-only, cards on a phone.
+- `test_who_can_do_what.py`, 29 tests (25 failed before the code): the table by hand, and every cell compared with real requests
+  (SC-011). With one cell of the answer changed for one run, the comparison failed.
+- Old tests: only the three endpoint lists got the new endpoint.
+- 4146 tests passed, migration 0007, the frontend builds. Review and browser checks of stops 5 and 6 are open (developer).

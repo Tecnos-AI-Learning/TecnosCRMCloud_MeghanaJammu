@@ -261,9 +261,9 @@ close after `try_again`.
 
 **Independent test**: User Story 6, "Independent Test".
 
-- [ ] T063 [US6] `backend/app/services/lead_convert.py`: the new records belong to the converting user when the Lead's fresh owner is inactive or a CEO. The question goes to `permissions.py` ("may this owner create?"), no role name in this file (FR-032, FR-047, US6-5)
-- [ ] T064 [P] [US6] New `backend/tests/test_role_convert.py`: US6-1 to US6-8 for each role; the owner becomes CEO after the page was opened (older snapshot); the hidden-Account sentence, exception 1 of FR-017, on the create and on the Convert page; nothing about hidden Contacts and Leads (FR-032 to FR-034)
-- [ ] T065 [P] [US6] Dated notes, phase 5 of §11: `specs/004-leads/contracts/api.md`, `research.md` §4 ("Owner"), `data-model.md`
+- [X] T063 [US6] `backend/app/services/lead_convert.py`: the new records belong to the converting user when the Lead's fresh owner is inactive or a CEO. The question goes to `permissions.py` ("may this owner create?"), no role name in this file (FR-032, FR-047, US6-5)
+- [X] T064 [P] [US6] New `backend/tests/test_role_convert.py`: US6-1 to US6-8 for each role; the owner becomes CEO after the page was opened (older snapshot); the hidden-Account sentence, exception 1 of FR-017, on the create and on the Convert page; nothing about hidden Contacts and Leads (FR-032 to FR-034)
+- [X] T065 [P] [US6] Dated notes, phase 5 of §11: `specs/004-leads/contracts/api.md`, `research.md` §4 ("Owner"), `data-model.md`
 
 **Stop 5, end of phase 5.**
 
@@ -275,12 +275,13 @@ close after `try_again`.
 ## Phase 6: "Who can do what" (US7)
 
 > **Decision point (developer)**: build it, or cut it (second) with a dated note in the spec.
+> *(2026-12-28, developer)* **Decided: phase 6 is built, not cut**, in the same chat as phase 5.
 
 **Goal**: one read-only page with the rights and the team tree. **Independent test**: User Story 7, "Independent Test".
 
-- [ ] T066 [US7] `rights_overview()` in `backend/app/permissions.py`, only from the table, with the four rows of an Activity (§2). 55 in `backend/app/routers/users.py`, before `/users/{id}`, with its answer in `backend/app/schemas/user.py`, the team tree in `backend/app/services/user_service.py`, and both endpoint lists of the tests (FR-030, data-model.md "Orders", contracts 55)
-- [ ] T067 [P] [US7] New `backend/tests/test_who_can_do_what.py`: order and words, "(inactive)" users, a manager without a team (US7-1 to US7-3); refused for the three other roles (US7-4); **every cell compared with a direct request** (US7-5, SC-011)
-- [ ] T068 [US7] New `frontend/src/pages/AccessOverviewPage.jsx` with its route in `frontend/src/App.jsx` (before `users/:id`, inside `RequireAdmin`), the link in `frontend/src/pages/UsersPage.jsx`, and `frontend/src/styles.css` (cards at 375 px) (US7-1 to US7-3, US7-6, FR-030, FR-031, §8)
+- [X] T066 [US7] `rights_overview()` in `backend/app/permissions.py`, only from the table, with the four rows of an Activity (§2). 55 in `backend/app/routers/users.py`, before `/users/{id}`, with its answer in `backend/app/schemas/user.py`, the team tree in `backend/app/services/user_service.py`, and both endpoint lists of the tests (FR-030, data-model.md "Orders", contracts 55)
+- [X] T067 [P] [US7] New `backend/tests/test_who_can_do_what.py`: order and words, "(inactive)" users, a manager without a team (US7-1 to US7-3); refused for the three other roles (US7-4); **every cell compared with a direct request** (US7-5, SC-011)
+- [X] T068 [US7] New `frontend/src/pages/AccessOverviewPage.jsx` with its route in `frontend/src/App.jsx` (before `users/:id`, inside `RequireAdmin`), the link in `frontend/src/pages/UsersPage.jsx`, and `frontend/src/styles.css` (cards at 375 px) (US7-1 to US7-3, US7-6, FR-030, FR-031, §8)
 
 **Stop 6, end of phase 6.**
 

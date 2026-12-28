@@ -3,6 +3,7 @@ import { AuthProvider } from './auth.jsx'
 import Layout from './components/Layout.jsx'
 import RequireAdmin from './components/RequireAdmin.jsx'
 import RequireLogin from './components/RequireLogin.jsx'
+import AccessOverviewPage from './pages/AccessOverviewPage.jsx'
 import AccountDetailPage from './pages/AccountDetailPage.jsx'
 import AccountFormPage from './pages/AccountFormPage.jsx'
 import AccountsPage from './pages/AccountsPage.jsx'
@@ -78,6 +79,15 @@ export default function App() {
               element={
                 <RequireAdmin>
                   <UserFormPage />
+                </RequireAdmin>
+              }
+            />
+            {/* 005: "Who can do what", before users/:id */}
+            <Route
+              path="users/access-overview"
+              element={
+                <RequireAdmin>
+                  <AccessOverviewPage />
                 </RequireAdmin>
               }
             />

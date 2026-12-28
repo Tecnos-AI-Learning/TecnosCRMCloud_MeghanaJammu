@@ -1,5 +1,5 @@
 """User shapes for the API (contracts/api.md, User object and endpoints 6, 8, 9; since 005
-specs/005-roles-access/contracts/api.md: role, manager, `allowed` and endpoint 54)."""
+specs/005-roles-access/contracts/api.md: role, manager, `allowed` and endpoints 54 and 55)."""
 
 from datetime import datetime, timezone
 from typing import Annotated, Any
@@ -83,6 +83,41 @@ class UserFormChoices(BaseModel):
 
     roles: list[RoleChoice]
     managers: list[ManagerChoice]
+
+
+class RightsRow(BaseModel):
+    """One row of the table: `values` has one word for each role, in the order of `roles`."""
+
+    record: str
+    action: str
+    values: list[str]
+
+
+class TeamPerson(BaseModel):
+    """A user in the team tree: no email."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    full_name: str
+    is_active: bool
+
+
+class Team(BaseModel):
+    manager: TeamPerson
+    sales_reps: list[TeamPerson]
+
+
+class AccessOverview(BaseModel):
+    """GET /api/users/access-overview (55), the page "Who can do what" (005 US7): the rights from
+    permissions.rights_overview and the team tree, every list in the order of the page."""
+
+    roles: list[str]
+    rights: list[RightsRow]
+    teams: list[Team]
+    no_manager: list[TeamPerson]
+    ceos: list[TeamPerson]
+    administrators: list[TeamPerson]
 
 
 # ---------------------------------------------------------------------------
