@@ -139,8 +139,8 @@ def test_login_and_me_tell_what_the_user_may_do(client, make_user, role):
     assert (me["id"], me["role"], me["manager"]) == (user.id, role, None)
     assert me["allowed"] == {
         "manage_users": role == ROLE_ADMINISTRATOR,
-        # Phase 1: every active user still has all rights on records.
-        "create": {"lead": True, "account": True, "contact": True, "opportunity": True},
+        # Phase 2: a CEO creates nothing (FR-003).
+        "create": dict.fromkeys(("lead", "account", "contact", "opportunity"), role != ROLE_CEO),
     }
 
 

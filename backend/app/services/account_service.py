@@ -18,12 +18,35 @@ from app.errors import ACCOUNT_HAS_OPPORTUNITIES, NOT_FOUND, AppError
 from app.models.account import Account
 from app.models.opportunity import ACCOUNT_FK_NAME
 from app.models.user import User
-from app.schemas.account import AccountCreate, AccountUpdate
+from app.schemas.account import AccountCreate, AccountOut, AccountUpdate
+from app.schemas.choices import OwnerChoice
 from app.services import duplicates, owners
 from app.services.search import name_contains
 
 
-def list_accounts(db: Session, user: User, q: str | None = None) -> list[Account]:
+def to_out(user: User, account: Account) -> AccountOut:
+    """The answer for one Account (10-13), with what this user may do with it. No query of its
+    own: a list loads the owners together with the Accounts."""
+    return AccountOut(
+        id=account.id,
+        name=account.name,
+        industry=account.industry,
+        phone=account.phone,
+        website=account.website,
+        street=account.street,
+        city=account.city,
+        prefecture_state=account.prefecture_state,
+        postal_code=account.postal_code,
+        country=account.country,
+        description=account.description,
+        owner=OwnerChoice.model_validate(account.owner),
+        allowed=permissions.allowed(user, "account", account),
+        created_at=account.created_at,
+        updated_at=account.updated_at,
+    )
+
+
+def list_accounts(db: Session, user: User, q: str | None = None) -> list[AccountOut]:
     """Every Account the user may see, sorted by name (any case; collation), then id, so
     equal names keep their creation order (US1-4, FR-005). With a search text, only names
     containing it (US4, FR-013); an empty or spaces-only text means no filter."""
@@ -33,7 +56,7 @@ def list_accounts(db: Session, user: User, q: str | None = None) -> list[Account
     if condition is not None:
         query = query.where(condition)
     query = query.options(joinedload(Account.owner)).order_by(Account.name, Account.id)
-    return list(db.scalars(query))
+    return [to_out(user, account) for account in db.scalars(query)]
 
 
 def get_account(db: Session, user: User, account_id: int, action: str) -> Account:

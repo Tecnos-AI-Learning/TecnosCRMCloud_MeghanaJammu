@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 
-from app.models import Account, Contact
+from app.models import ROLE_ADMINISTRATOR, Account, Contact
 from app.services import contact_service
 
 API_TIME = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
@@ -298,7 +298,7 @@ def test_create_answers_an_error_from_the_flush_as_one_from_the_commit(
 
     monkeypatch.setattr(contact_service, "_check_account", lambda db_, user, account_id: None)
     session = FakeSession()
-    user = SimpleNamespace(id=1, is_active=True)
+    user = SimpleNamespace(id=1, is_active=True, role=ROLE_ADMINISTRATOR)
     # 004 phase 5 (T061, research.md §14): save_anyway, because the fake session cannot run
     # the duplicate check's query; this test is about the flush / commit error only.
     data = ContactCreate(

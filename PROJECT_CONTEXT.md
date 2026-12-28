@@ -15,7 +15,8 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
 
 - **Presentation (PPT): Jan 5, 2027.** PPT is prepared on Jan 4.
 - Holidays Dec 29 – Jan 3.
-- The days and hours until Jan 5: new days follow (the developer decides them).
+- *(2026-12-28, developer)* **Hours**: about 5 hours on Dec 28 and on Dec 29; about 4 hours a day from Dec 30 to Jan 2, more when possible.
+- **Goal: all important work is finished on Jan 2.** Jan 3 is a reserve and the last day for code. Jan 4 is for the slides and practice.
 - Managers said: build as much as you can. So the **build order matters**: the app must work after every feature, and features not finished in time are simply left out.
 
 ## 3. How we work (two Claude chats)
@@ -28,7 +29,7 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
 
 ## 4. Build order (one spec per feature, each one a safe stopping point)
 
-**The build order that is valid now (2026-12-28, developer). Nothing is cut.** The days follow later.
+**The build order that is valid now (2026-12-28, developer). Nothing is cut.** The days and hours are in section 2.
 
 | Order | Step | State |
 |---|---|---|
@@ -36,13 +37,18 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
 | – | 009 Activities, part 1 (phases 1 to 3) | done |
 | 1 | Icons and our own app logo (001, T072 to T076) | done |
 | 2 | **005 Roles and access** (required) | **now** |
-| 3 | 013 Activities page (before the presentation) | next |
-| 4 | 007 Expected revenue (`specs/007-expected-revenue`): a Forecast field and one chart on Home | later |
-| 5 | 008 AI assistant | later |
-| 6 | 010 Demo data and full check | later |
-| 7 | 009 part 2 (My Day, quiet panel, edit, move, final phase), then **010 is run again** | later |
-| 8 | 011 Opportunity filter and sort, 012 Stage bar | later |
-| 9 | 014 Log stage changes automatically | later |
+| 3 | **015 Japanese switch** (`specs/015-japanese`), a must | next |
+| 4 | 013 Activities page (before the presentation) | later |
+| 5 | 007 Expected revenue (`specs/007-expected-revenue`): a Forecast field and one chart on Home | later |
+| 6 | 008 AI assistant | later |
+| 7 | 011 Opportunity filter and sort (the stage filter is a must-have of the training guide) | later |
+| 8 | Gradient backgrounds, light only, a small step of 001 | later |
+| 9 | 010 Demo data and full check | later |
+| 10 | 009 part 2 (My Day, quiet panel, edit, move, final phase), then **010 is run again** | later |
+| 11 | 012 Stage bar | later |
+| 12 | 014 Log stage changes automatically, and the licenses of 005 if they were left out | later |
+
+When there is time left on Jan 1, 009 part 2 is built before 010.
 
 **Rules for folders and merges**
 
@@ -62,6 +68,13 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
 ### Features that are not finished
 
 **005 Roles and access** (required). All decisions are in `specs/005-roles-access/spec.md`. Four fixed roles, not editable in the app: Sales Rep, Sales Manager, CEO, Administrator. Licenses with a seat limit are the last part of 005 and its first part to be cut.
+
+**015 Japanese switch** (`specs/015-japanese`, its own small spec, right after 005, so later screens come in both languages from the start) *(2026-12-28, developer)*. It is a must.
+- A switch "EN / 日本語" in the header and on the login page. The browser remembers the choice.
+- One dictionary in the frontend. The messages of the server are translated in one place, also those next to a field.
+- Stages, roles and other fixed lists stay English in the database and are only shown in Japanese. What users typed is not translated.
+- A check finds every text without Japanese. Our own simple words, no typical words of other CRM products. The developer checks the Japanese.
+- 008 answers in the chosen language.
 
 **013 Activities page** (`specs/013-activities-page`, its own small spec, before the presentation)
 - A read-only list in the menu, newest first, with a link to each record. (009 says such a page is out of scope; dated note there.)
@@ -124,7 +137,6 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
 **Planned additions (only if time is left, after the demo data and full check):**
 - Linking Contacts to an Opportunity (which people take part in a deal): out of scope in 003's spec; a possible later addition.
 - Import from CSV for Accounts and Contacts (goes through the permission layer and sets the owner).
-- Japanese screen language with an EN / 日本語 switch in the header.
 - Multi-currency: more currencies on Opportunities, with exchange rates kept by an administrator, and totals converted to JPY.
 
 **Rules that keep later features safe to add or to leave out:**
@@ -146,7 +158,7 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
 | AI | Anthropic API key provided; used only by the backend; the key lives only in `backend/.env`. **Only made-up customer data may be sent to the AI**, unless the company approves real data. |
 | Times | Stored in UTC (as in 001); shown to every user in Japan time (Asia/Tokyo, JST), whatever their computer's setting. "Today" (e.g. an overdue close date) is counted in JST. Date-only fields (e.g. close date) have no time zone. |
 | Currency | JPY is the main currency. From 003, every money amount is stored with a currency code (default and, for now, only choice: JPY), so multi-currency can be added later without changing tables. Confirmed in 003's spec (FR-010). |
-| Screen language | English for now. All API errors have fixed codes, so a later Japanese toggle can translate messages on the screen by code. |
+| Screen language | English and Japanese, from 015 on (English until then). All API errors have fixed codes, so the messages can be translated on the screen. |
 | Icons and logo | *(2026-12-28, developer)* Icons from **lucide-react** (ISC license), always next to the text; only `components/Icons.jsx` imports it. Our own logo **"Rising steps"** (three rising steps and a dot) in the header, on the login page and in the browser tab. The company logo is still used only if the manager allows it. No star and no crown. Details: 001 `research.md` §19 |
 
 Foundation design decisions (details in `specs/001-foundation/`):
@@ -178,8 +190,8 @@ One row for each step, at most 600 characters, without phases or findings. The s
 | 004 Leads + lead conversion | Done, Converged. Branch `004-leads`, pull request #3 (2f17dbd, Dec 24). 1987 tests passed. Open: M13 (first-time user), SC-003 by hand. Details: PROJECT_HISTORY.md |
 | 009 Activities, part 1 | Part 1 done, 009 is **not done**. Branch `009-activities`, pull request #4 (e8ea41a, Dec 28). 2514 tests passed, migration 0006. Open: part 2 (phases 4 to 8), T046 to T052, `/speckit-converge`, M13. Details: PROJECT_HISTORY.md |
 | Icons and app logo (001, T072 to T076) | Done. Branch `001-icons-logo`, pull request #5 (838d048, Dec 28). No backend change, so the tests were not run again; the frontend builds. Details: PROJECT_HISTORY.md |
-| 005 Roles and access | **Now.** Branch `005-roles-access`, not pushed. Spec, plan, access checklist (25 of 25), `tasks.md` and `/speckit-analyze` done (0135df9). **Phase 1 is done** (stops 1a and 1b): roles and managers of users, migration 0007 has run on the development database; the browser checks of the developer passed. Licenses are the last build phase and cut first; User Stories 2 to 5 are merged only together. **Next**: stop 2a (table of rights, who sees what). Details: PROJECT_HISTORY.md |
-| 007, 008, 010, 011, 012, 013, 014 | Not started (006 is not used, see section 4) |
+| 005 Roles and access | **Now.** Branch `005-roles-access`, not pushed. Spec, plan, access checklist (25 of 25), `tasks.md` and `/speckit-analyze` done (0135df9). **Phase 1 is done** (stops 1a and 1b): roles and managers of users, migration 0007 has run on the development database; the browser checks of the developer passed. Licenses are the last build phase and cut first; User Stories 2 to 5 are merged only together. **Stop 2a is done** (table of rights, who sees what). **Next**: stop 2b. Details: PROJECT_HISTORY.md |
+| 007, 008, 010, 011, 012, 013, 014, 015 | Not started (006 is not used, see section 4) |
 
 **001 review findings (Dec 22)**: all five fixed (001 T064 to T068, `research.md` §18): login blocking counted atomically, a limit on wrong current passwords, the logout race, settings of at least 1, expired attempt rows deleted.
 
@@ -188,7 +200,6 @@ One row for each step, at most 600 characters, without phases or findings. The s
 ### Still open
 
 **Before Jan 5**
-- [ ] The days and hours until Jan 5 (section 2).
 - [ ] The manager's answer about the company logo.
 - [ ] First-time-user checks: SC-006 (001 quickstart M1), M8 (002), M16 (003), M13 (004), and M13 (009) after part 2.
 

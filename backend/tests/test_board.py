@@ -26,7 +26,7 @@ STAGES = [
 VIEW_MESSAGE = "Choose All or My Opportunities."
 SUMMARY_KEYS = {
     "id", "name", "account", "stage", "probability", "is_closed", "amount",
-    "expected_close_date", "closed_date", "is_overdue", "owner",
+    "expected_close_date", "closed_date", "is_overdue", "owner", "allowed",
 }
 
 
@@ -98,6 +98,7 @@ def test_cards_are_opportunity_summaries(client, headers, me, make_account, make
         "closed_date": None,
         "is_overdue": False,
         "owner": {"id": me.id, "full_name": "Aiko Tanaka"},
+        "allowed": {"edit": True, "delete": True, "change_owner": True, "log_activity": True},
     }
 
 

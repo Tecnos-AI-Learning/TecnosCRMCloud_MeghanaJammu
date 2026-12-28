@@ -298,6 +298,16 @@ class LinkHidden(BaseModel):
     available: Literal[False] = False
 
 
+class LeadAllowed(BaseModel):
+    """What the user may do with this Lead, made by permissions.allowed (005 FR-027): only rights,
+    so also true for a Lead that is already converted."""
+
+    edit: bool
+    delete: bool
+    change_owner: bool
+    convert: bool
+
+
 class LeadOut(BaseModel):
     """The Lead object (36, 37, 38, 40, 41; later 44). Each converted_* is null ("—"),
     LinkHidden ("Not available") or LinkShown (a link). For a Lead that is not converted,
@@ -317,6 +327,7 @@ class LeadOut(BaseModel):
     not_a_fit_reason: str | None
     not_a_fit_note: str | None
     owner: OwnerChoice
+    allowed: LeadAllowed
     created_at: ApiDateTime
     updated_at: ApiDateTime
     converted_at: ApiDateTime | None

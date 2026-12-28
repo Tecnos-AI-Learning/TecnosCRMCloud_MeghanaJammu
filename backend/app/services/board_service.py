@@ -57,7 +57,7 @@ def get_board(db: Session, user: User, view: str = "all") -> Board:
     cards_by_stage = {stage.name: [] for stage in STAGES}
     for opportunity in opportunities:
         cards_by_stage[opportunity.stage].append(
-            opportunity_service.to_summary(opportunity, account_names, today)
+            opportunity_service.to_summary(user, opportunity, account_names, today)
         )
 
     columns = []

@@ -18,7 +18,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app import clock as app_clock
 from app.errors import AppError
-from app.models import Account, Base, Opportunity
+from app.models import ROLE_ADMINISTRATOR, Account, Base, Opportunity
 from app.models.opportunity import ACCOUNT_FK_NAME
 from app.services import opportunity_service
 
@@ -29,7 +29,7 @@ NOT_FOUND = {"error": {"code": "not_found", "message": "The requested item was n
 
 SUMMARY_KEYS = {
     "id", "name", "account", "stage", "probability", "is_closed", "amount",
-    "expected_close_date", "closed_date", "is_overdue", "owner",
+    "expected_close_date", "closed_date", "is_overdue", "owner", "allowed",
 }
 OUT_KEYS = SUMMARY_KEYS | {
     "currency_code", "lost_reason", "lost_note", "description", "created_at", "updated_at",
@@ -733,7 +733,7 @@ def test_create_answers_an_error_from_the_flush_as_one_from_the_commit(
         opportunity_service, "_check_account", lambda db_, user, account_id: None
     )
     session = FakeSession()
-    user = SimpleNamespace(id=1, is_active=True)
+    user = SimpleNamespace(id=1, is_active=True, role=ROLE_ADMINISTRATOR)
     data = OpportunityCreate(
         name="Kobe Steel renewal", account_id=7, expected_close_date="2027-01-20"
     )

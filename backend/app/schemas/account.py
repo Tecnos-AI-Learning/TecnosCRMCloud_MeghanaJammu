@@ -3,7 +3,7 @@
 The field rules come from app/schemas/fields.py (spec FR-022, data-model.md "Messages").
 """
 
-from pydantic import BaseModel, ConfigDict, StrictBool, field_validator
+from pydantic import BaseModel, StrictBool, field_validator
 
 from app.schemas import fields
 from app.schemas.choices import OwnerChoice
@@ -65,10 +65,18 @@ class AccountUpdate(_AccountFields):
         return value
 
 
-class AccountOut(BaseModel):
-    """The Account object. Times in UTC with a Z (001's format, research.md §10)."""
+class AccountAllowed(BaseModel):
+    """What the user may do with this Account, made by permissions.allowed (005 FR-027)."""
 
-    model_config = ConfigDict(from_attributes=True)
+    edit: bool
+    delete: bool
+    change_owner: bool
+    log_activity: bool
+
+
+class AccountOut(BaseModel):
+    """The Account object, built by account_service.to_out. Times in UTC with a Z (001's format,
+    research.md §10)."""
 
     id: int
     name: str
@@ -82,5 +90,6 @@ class AccountOut(BaseModel):
     country: str | None
     description: str | None
     owner: OwnerChoice
+    allowed: AccountAllowed
     created_at: ApiDateTime
     updated_at: ApiDateTime

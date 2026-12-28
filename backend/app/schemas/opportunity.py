@@ -117,6 +117,16 @@ class OpportunityMove(BaseModel):
     _stage = _before("stage", fields.open_stage)
 
 
+class OpportunityAllowed(BaseModel):
+    """What the user may do with this Opportunity, made by permissions.allowed (005 FR-027). Also on
+    the board cards, because they can be dragged."""
+
+    edit: bool
+    delete: bool
+    change_owner: bool
+    log_activity: bool
+
+
 class OpportunitySummary(BaseModel):
     """One row of the list (23) and one board card (25).
 
@@ -135,6 +145,7 @@ class OpportunitySummary(BaseModel):
     closed_date: date | None
     is_overdue: bool
     owner: OwnerChoice
+    allowed: OpportunityAllowed
 
 
 class OpportunityOut(OpportunitySummary):

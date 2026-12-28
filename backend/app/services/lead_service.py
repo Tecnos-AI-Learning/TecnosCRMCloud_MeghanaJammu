@@ -128,6 +128,7 @@ def to_out(db: Session, user: User, lead: Lead) -> LeadOut:
         not_a_fit_reason=lead.not_a_fit_reason,
         not_a_fit_note=lead.not_a_fit_note,
         owner=OwnerChoice.model_validate(lead.owner),
+        allowed=permissions.allowed(user, "lead", lead),
         created_at=lead.created_at,
         updated_at=lead.updated_at,
         converted_at=lead.converted_at if converted else None,

@@ -44,7 +44,7 @@ def _visible_account_names(db: Session, user: User, account_ids: set[int]) -> di
     return {row.id: row.name for row in db.execute(query)}
 
 
-def _to_out(contact: Contact, account_names: dict[int, str]) -> ContactOut:
+def _to_out(user: User, contact: Contact, account_names: dict[int, str]) -> ContactOut:
     """The Contact object, with `account` set only for a visible Account."""
     account = None
     if contact.account_id is not None and contact.account_id in account_names:
@@ -58,6 +58,7 @@ def _to_out(contact: Contact, account_names: dict[int, str]) -> ContactOut:
         job_title=contact.job_title,
         account=account,
         owner=OwnerChoice.model_validate(contact.owner),
+        allowed=permissions.allowed(user, "contact", contact),
         created_at=contact.created_at,
         updated_at=contact.updated_at,
     )
@@ -66,7 +67,7 @@ def _to_out(contact: Contact, account_names: dict[int, str]) -> ContactOut:
 def to_out(db: Session, user: User, contact: Contact) -> ContactOut:
     """The answer for one Contact (endpoints 16, 17, 18)."""
     ids = {contact.account_id} if contact.account_id is not None else set()
-    return _to_out(contact, _visible_account_names(db, user, ids))
+    return _to_out(user, contact, _visible_account_names(db, user, ids))
 
 
 def _account_error() -> AppError:
@@ -149,7 +150,7 @@ def list_contacts(
     if account_names is None:
         ids = {c.account_id for c in contacts if c.account_id is not None}
         account_names = _visible_account_names(db, user, ids)
-    return [_to_out(contact, account_names) for contact in contacts]
+    return [_to_out(user, contact, account_names) for contact in contacts]
 
 
 def get_contact(db: Session, user: User, contact_id: int, action: str) -> Contact:

@@ -88,7 +88,7 @@ def _amount(opportunity: Opportunity) -> int | None:
 
 
 def _summary_values(
-    opportunity: Opportunity, account_names: dict[int, str], today: date
+    user: User, opportunity: Opportunity, account_names: dict[int, str], today: date
 ) -> dict:
     account = None
     if opportunity.account_id in account_names:
@@ -107,21 +107,22 @@ def _summary_values(
         "closed_date": opportunity.closed_date,
         "is_overdue": is_overdue(opportunity, today),
         "owner": OwnerChoice.model_validate(opportunity.owner),
+        "allowed": permissions.allowed(user, "opportunity", opportunity),
     }
 
 
 def to_summary(
-    opportunity: Opportunity, account_names: dict[int, str], today: date
+    user: User, opportunity: Opportunity, account_names: dict[int, str], today: date
 ) -> OpportunitySummary:
     """One list row, or one board card (board_service.py)."""
-    return OpportunitySummary(**_summary_values(opportunity, account_names, today))
+    return OpportunitySummary(**_summary_values(user, opportunity, account_names, today))
 
 
 def to_out(db: Session, user: User, opportunity: Opportunity) -> OpportunityOut:
     """The answer for one Opportunity (24, 26, 27, 29-32)."""
     account_names = visible_account_names(db, user, {opportunity.account_id})
     return OpportunityOut(
-        **_summary_values(opportunity, account_names, clock.today_jst()),
+        **_summary_values(user, opportunity, account_names, clock.today_jst()),
         currency_code=opportunity.currency_code,
         lost_reason=opportunity.lost_reason,
         lost_note=opportunity.lost_note,
@@ -214,7 +215,7 @@ def list_opportunities(
             db, user, {o.account_id for o in opportunities}
         )
     today = clock.today_jst()
-    return [to_summary(o, account_names, today) for o in opportunities]
+    return [to_summary(user, o, account_names, today) for o in opportunities]
 
 
 def get_opportunity(db: Session, user: User, opportunity_id: int, action: str) -> Opportunity:

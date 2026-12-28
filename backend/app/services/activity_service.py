@@ -33,6 +33,7 @@ from app.schemas.activity import (
     ActivityCreate,
     ActivityOut,
     ActivityRecord,
+    ActivityValues,
     RecordActivities,
     RecordOwner,
     one_record,
@@ -65,10 +66,10 @@ def _record_out(record: Account | Opportunity) -> ActivityRecord:
     )
 
 
-def to_out(activity: Activity) -> ActivityOut:
-    """The answer for one Activity. Its record may be shown: an Activity is visible exactly when
-    its record is (FR-037)."""
-    return ActivityOut(
+def to_out(activity: Activity) -> ActivityValues:
+    """One Activity, the same for every user. Its record may be shown: an Activity is visible
+    exactly when its record is (FR-037)."""
+    return ActivityValues(
         id=activity.id,
         type=activity.type,
         activity_date=activity.activity_date,
@@ -80,6 +81,15 @@ def to_out(activity: Activity) -> ActivityOut:
         record=_record_out(activity.account or activity.opportunity),
         created_at=activity.created_at,
         updated_at=activity.updated_at,
+    )
+
+
+def _answer(user: User, activity: Activity) -> ActivityOut:
+    """The answer for one Activity (46, 47, 49, 50): to_out, and what this user may do with it,
+    from the rights of its record (005 FR-027)."""
+    record = activity.account or activity.opportunity
+    return ActivityOut(
+        **dict(to_out(activity)), allowed=permissions.allowed(user, "activity", record)
     )
 
 
@@ -140,7 +150,7 @@ def record_activities(
     record = _found(db.scalar(query.options(joinedload(model.owner))))
     activities = list_for_record(db, user, record)
     return RecordActivities(
-        record=_record_out(record), activities=[to_out(activity) for activity in activities]
+        record=_record_out(record), activities=[_answer(user, activity) for activity in activities]
     )
 
 
@@ -266,7 +276,7 @@ def log(db: Session, user: User, data: ActivityCreate) -> ActivityOut:
             next_action=data.next_action,
             due_date=data.due_date,
         )
-        answer = to_out(activity)  # before the commit, while the record is still locked
+        answer = _answer(user, activity)  # before the commit, while the record is still locked
         db.commit()
     return answer
 
@@ -290,6 +300,6 @@ def set_done(db: Session, user: User, activity_id: int, is_done: bool) -> Activi
         if activity.is_done != is_done:
             activity.is_done = is_done
             db.flush()
-        answer = to_out(activity)  # before the commit, while both are still locked
+        answer = _answer(user, activity)  # before the commit, while both are still locked
         db.commit()
     return answer

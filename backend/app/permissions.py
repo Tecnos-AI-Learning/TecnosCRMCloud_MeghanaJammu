@@ -1,18 +1,17 @@
-"""THE central permission check (constitution III, spec FR-022, research.md §7).
+"""THE central permission check (constitution III, 001 FR-022, 005 FR-047).
 
 Every decision about what a user may do lives here:
-  (a) can / require: may this user read, create, edit or delete this kind of record?
-  (b) visible_records: which records of this kind may this user see in lists?
+  (a) can / require: may this user do this action with this kind of record, or this record?
+  (b) visible_records: which records of this kind may this user see?
   (c) can_manage_users: may this user manage users?
-  (d) allowed_for_user: the yes / no values the screens get for the logged-in user (005 FR-027).
+  (d) allowed_for_user / allowed: the yes / no values the screens get (005 FR-027).
 
-Since 001 every active user may do everything with business records and see all of them. 005
-phase 1 changes only (c), which asks for the role Administrator, and adds (d); the rules about
-records by role come in its phase 2, only in this file. Every later list endpoint MUST pass its
-query through visible_records.
+005 (specs/005-roles-access/research.md §2): the rights of the four roles are written once, in
+_TABLE. (a), (b) and (d) only read it, so "may read" and "is in the list" always agree. Every
+later list endpoint MUST pass its query through visible_records.
 
 009: an Activity has no rule of its own. Its rights follow the Account or Opportunity it
-belongs to (specs/009-activities/research.md §2), so 005 changes only the rules of those two.
+belongs to (specs/009-activities/research.md §2).
 """
 
 from sqlalchemy import false, or_, select
@@ -21,24 +20,81 @@ from app import matching
 from app.errors import FORBIDDEN, AppError
 from app.models.account import Account
 from app.models.activity import Activity
+from app.models.contact import Contact
+from app.models.lead import Lead
 from app.models.opportunity import Opportunity
-from app.models.user import ROLE_ADMINISTRATOR, User
+from app.models.user import (
+    ROLE_ADMINISTRATOR,
+    ROLE_CEO,
+    ROLE_SALES_MANAGER,
+    ROLE_SALES_REP,
+    User,
+)
 
-ACTIONS = frozenset({"read", "create", "edit", "delete"})
+ACTIONS = frozenset({"read", "create", "edit", "delete", "change_owner"})
 # The kinds of business record with a "New ..." button.
 RECORD_KINDS = ("lead", "account", "contact", "opportunity")
+_MODELS = {"lead": Lead, "account": Account, "contact": Contact, "opportunity": Opportunity}
+
+# How far a right reaches: no record; the user's own; own and those of the team; every record.
+NONE, OWN, TEAM, ALL = "none", "own", "team", "all"
+
+# The one table of rights (005 FR-002, FR-003, FR-013). "create" only asks "NONE or not", because
+# a new record always belongs to its creator.
+_COLUMNS = (ROLE_SALES_REP, ROLE_SALES_MANAGER, ROLE_CEO, ROLE_ADMINISTRATOR)
+_TABLE = (
+    ("read", RECORD_KINDS, (OWN, TEAM, ALL, ALL)),
+    ("create", RECORD_KINDS, (OWN, OWN, NONE, OWN)),
+    ("edit", RECORD_KINDS, (OWN, TEAM, NONE, ALL)),
+    ("delete", ("lead", "contact"), (OWN, TEAM, NONE, ALL)),
+    ("delete", ("account", "opportunity"), (NONE, TEAM, NONE, ALL)),
+    ("change_owner", RECORD_KINDS, (NONE, TEAM, NONE, ALL)),
+)
+_RIGHTS = {
+    (action, kind): dict(zip(_COLUMNS, reaches, strict=True))
+    for action, kinds, reaches in _TABLE
+    for kind in kinds
+}
+
+
+def _reach(user: User | None, action: str, kind: str) -> str:
+    """How far the user's right reaches. No user, an inactive one, or an unknown role: NONE."""
+    if user is None or not user.is_active:
+        return NONE
+    return _RIGHTS[action, kind].get(user.role, NONE)
+
+
+def _check_kind(kind: str) -> None:
+    """An unknown kind is a programming mistake, never silently allowed (005 research.md §2)."""
+    if kind not in _MODELS and kind not in ("activity", "user"):
+        raise ValueError(f"Unknown kind of record: {kind!r}")
 
 
 def can(user: User | None, action: str, object_type: str, record=None) -> bool:
-    """May the user perform the action on this kind of record (or this record)?
+    """May the user perform the action on this record? Without a record: on any record at all
+    (a list, "New ...")?
 
     For "activity", record is the Account or Opportunity the Activity belongs to, never the
     Activity itself (009 research.md §2)."""
-    if action not in ACTIONS:
-        raise ValueError(f"Unknown action: {action!r}")
+    _check_kind(object_type)
+    if action not in ACTIONS or (object_type == "activity" and action == "change_owner"):
+        raise ValueError(f"Unknown action: {action!r} for {object_type!r}")
     if object_type == "activity":
         return _can_activity(user, action, record)
-    return bool(user is not None and user.is_active)
+    if object_type == "user":  # 005 phase 3 changes this kind; until then the rule of 001
+        return bool(user is not None and user.is_active)
+    reach = _reach(user, action, object_type)
+    if record is None or action == "create" or reach in (NONE, ALL):
+        return reach != NONE
+    if record.owner_id == user.id:
+        return True
+    return reach == TEAM and _in_team(user, record.owner)
+
+
+def _in_team(manager: User, owner: User) -> bool:
+    """Is the owner a Sales Rep of this Sales Manager, active or not (005 FR-013)? The same rule
+    as SQL: visible_records."""
+    return owner.role == ROLE_SALES_REP and owner.manager_id == manager.id
 
 
 def _can_activity(user: User | None, action: str, record) -> bool:
@@ -66,21 +122,33 @@ def require(user: User | None, action: str, object_type: str, record=None) -> No
 
 
 def visible_records(user: User | None, object_type: str, query):
-    """Limit a SQLAlchemy select to the records the user may see in lists.
+    """Limit a SQLAlchemy select to the records the user may see: the reach of "read" as an SQL
+    condition, the same rule as can(read) (005 FR-016).
 
-    001: active users see everything (the query unchanged); anyone else sees nothing.
     009: an Activity is visible exactly when its Account or Opportunity is (FR-037). The inner
     calls go through this module's own name, as in _can_activity.
+    "user" means only "who may be chosen as a new owner", never whose name may be shown (005
+    FR-019). It keeps the rule of 001 until 005 phase 3: an active user sees every user.
     """
+    _check_kind(object_type)
     if object_type == "activity":
         accounts = visible_records(user, "account", select(Account.id))
         opportunities = visible_records(user, "opportunity", select(Opportunity.id))
         return query.where(
             or_(Activity.account_id.in_(accounts), Activity.opportunity_id.in_(opportunities))
         )
-    if user is None or not user.is_active:
+    if object_type == "user":
+        return query if user is not None and user.is_active else query.where(false())
+    reach = _reach(user, "read", object_type)
+    if reach == ALL:
+        return query
+    if reach == NONE:
         return query.where(false())
-    return query
+    owner_id = _MODELS[object_type].owner_id
+    if reach == OWN:
+        return query.where(owner_id == user.id)
+    team = select(User.id).where(User.role == ROLE_SALES_REP, User.manager_id == user.id)
+    return query.where(or_(owner_id == user.id, owner_id.in_(team)))
 
 
 def can_manage_users(user: User | None) -> bool:
@@ -97,6 +165,28 @@ def allowed_for_user(user: User | None) -> dict:
         "manage_users": can_manage_users(user),
         "create": {kind: can(user, "create", kind) for kind in RECORD_KINDS},
     }
+
+
+def allowed(user: User | None, kind: str, record) -> dict[str, bool]:
+    """`allowed` of one record in an answer (005 FR-027, research.md §6): only rights, never the
+    state of the record. Like allowed_for_user it has no rule of its own, only answers of can().
+    For "activity", record is the Activity's Account or Opportunity, as in can().
+
+    can() needs only the user and the owner of the record, so load the owner with a list."""
+    _check_kind(kind)
+    if kind == "activity":
+        return {action: can(user, action, kind, record) for action in ("edit", "delete")}
+    values = {
+        action: can(user, action, kind, record) for action in ("edit", "delete", "change_owner")
+    }
+    if kind == "lead":
+        # Converting edits the Lead and creates the three others (005 FR-002).
+        values["convert"] = values["edit"] and all(
+            can(user, "create", new) for new in ("account", "contact", "opportunity")
+        )
+    elif kind in ("account", "opportunity"):
+        values["log_activity"] = can(user, "create", "activity", record)
+    return values
 
 
 def hidden_account_named(db, user: User | None, name) -> bool:

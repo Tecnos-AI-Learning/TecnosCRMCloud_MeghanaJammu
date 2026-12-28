@@ -57,6 +57,14 @@ class ContactUpdate(_ContactFields):
         return value
 
 
+class ContactAllowed(BaseModel):
+    """What the user may do with this Contact, made by permissions.allowed (005 FR-027)."""
+
+    edit: bool
+    delete: bool
+    change_owner: bool
+
+
 class ContactOut(BaseModel):
     """The Contact object. `account` is built by contact_service from what
     permissions.visible_records(user, "account", ...) returns: null when the Contact has no
@@ -70,5 +78,6 @@ class ContactOut(BaseModel):
     job_title: str | None
     account: AccountChoice | None
     owner: OwnerChoice
+    allowed: ContactAllowed
     created_at: ApiDateTime
     updated_at: ApiDateTime
