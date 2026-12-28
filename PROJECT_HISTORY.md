@@ -205,9 +205,23 @@ Foundation design decisions (details in `specs/001-foundation/`):
 - Stop 2a (f494892): one table of rights in `permissions.py`; lists, single records and `allowed` in the answers all use it.
 - Stops 2b (735eea3) and 2c (2a8bd1f): `services/record_access.py` for every change of an Account, Contact, Opportunity
   and Lead: first without a lock, then locked with the fresh owner. A hidden record is never waited for.
-- Stop 2d (not committed yet): the same for the chosen Account and Contact of Convert and for the Activities (47 to 50), with
+- Stop 2d (80c48ce): the same for the chosen Account and Contact of Convert and for the Activities (47 to 50), with
   a shared lock. Every answer is built before the commit; every save answers 1213 and 1205 with 409 `try_again`.
 - Measured: deleting an Account while its Contact moves to another Account can be a real deadlock of two saves (005
   research §4). MySQL stops the edit, the answer is `try_again`, and nothing is half saved.
 - Old tests changed in stop 2d: the two of reason 5 of SC-012. The rule for a new owner is unchanged until phase 3.
-- 3597 tests passed, migration 0007, the frontend builds. The browser checks of stop 2d are open (developer).
+- 3597 tests passed, migration 0007, the frontend builds. Phase 2 is done: reviewed, and its browser
+  checks passed (developer).
+
+## 2026-12-28: 005, phase 3 (the new owner, T045 to T053)
+
+- Stop 3 (not committed yet): the choice of owners (21) and the check at the save ask the same rule in `permissions.py`: a Sales
+  Rep only themselves, a Sales Manager also the active team, an Administrator every active user except a CEO, a CEO nobody.
+- `owners.py`: first the right to change the owner (403), later the new owner (422 "Choose an owner from the list."), read
+  without a lock and then locked and fresh. The present owner sent again counts as "not changed". A Contact with a wrong
+  Account and a wrong owner now gets both errors.
+- The four full objects have `owner.is_active`. All four edit forms use `OwnerSelect.jsx`: the owner as text or as a choice.
+- `can(..., "user")` is a programming mistake now; nothing in the app called it.
+- Tests first: 238 of the 277 new tests failed against the old code. Both lock proofs failed as they should (44 and 24 tests).
+- Old tests changed for the reasons 2, 3 and 4 of SC-012; two of them are new in the table of 005 research §9.
+- 3888 tests passed, migration 0007, the frontend builds. The browser checks of stop 3 are open (developer).

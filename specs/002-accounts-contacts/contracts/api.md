@@ -36,6 +36,9 @@ owner of the record decide ([005 research.md §2](../../005-roles-access/researc
 `account` is `null` when the Contact has no Account, or (from 006) when the user may not see
 that Account. Empty optional fields are `null`.
 
+*(2026-12-28, 005 build phase 3)* In both objects `owner` also has `is_active`: `false` when the owner is
+inactive ([005 contracts/api.md](../../005-roles-access/contracts/api.md#changed-objects)).
+
 ## Endpoints
 
 | # | Method and path | Permission check | Success | Spec |
@@ -51,7 +54,7 @@ that Account. Empty optional fields are `null`.
 | 18 | `PATCH /api/contacts/{id}` | `visible_records` (else 404) + `require(edit, "contact", record)`; `account_id` as in 16 | 200 Contact | US2-5, US2-6, US6-2, FR-008 |
 | 19 | `DELETE /api/contacts/{id}` | `visible_records` (else 404) + `require(delete, "contact", record)` | 204 | US5-1, FR-009 |
 | 20 | `GET /api/choices/accounts` | `require(read, "account")` + `visible_records` | 200 `[{"id", "name"}, ...]` sorted by name | FR-012 |
-| 21 | `GET /api/choices/owners` | `visible_records("user")`, active users only | 200 `[{"id", "full_name"}, ...]` sorted by full name | US6-8 |
+| 21 | `GET /api/choices/owners` | `visible_records("user")`, active users only | 200 `[{"id", "full_name"}, ...]` sorted by full name. *(2026-12-28, 005 build phase 3)* Only the users whom the asking user may choose as a new owner: a Sales Rep gets only themselves, a CEO `[]`; never a CEO in the list (005 FR-021 to FR-023) | US6-8 |
 | 22 | `GET /api/choices/industries` | logged in | 200 `["Manufacturing", ...]` in the spec's order | FR-022 |
 
 The column lists the calls each endpoint MUST make. Endpoints may make extra `visible_records`
@@ -96,10 +99,13 @@ the response shows the converted value.
 | 403 | `forbidden` | the central permission check refused the action ("You do not have permission to do this.") |
 | 404 | `not_found` | unknown id, or a record the user may not see, or an unknown path / method ("The requested item was not found.") |
 | 409 | `try_again` | *(2026-12-28, 005 build phase 2)* 11, 13, 14, 16, 18, 19: a deadlock or lock wait timeout of the database; nothing is saved ("Someone else changed these records at the same moment. Please try again.") |
-| 422 | `validation_error` | field rules; fields `account_id` ("Choose an Account from the list.") and `owner_id` ("Choose an active user as owner.") |
+| 422 | `validation_error` | field rules; fields `account_id` ("Choose an Account from the list.") and `owner_id` ("Choose an active user as owner."; *(2026-12-28, 005 build phase 3)* now "Choose an owner from the list.", for every refused owner) |
 | 500 | `internal_error` | anything unexpected, including the database being down |
 
 Order of checks: login (401) → the field rules of the body, checked while the request is read
 (422) → find the record through `visible_records` (404) → `require` (403) → the chosen
 `account_id` / `owner_id` (422). For create there is no 404 step. A field error before the
 permission check reveals nothing, because the rules are the same for everyone.
+*(2026-12-28, 005 build phase 3)* After `require`, another owner sent by a user who may not change owners gives
+403. A wrong `account_id` and a wrong `owner_id` are answered together. The present owner sent again
+counts as "not changed" ([005 contracts/api.md](../../005-roles-access/contracts/api.md#changed-endpoints)).

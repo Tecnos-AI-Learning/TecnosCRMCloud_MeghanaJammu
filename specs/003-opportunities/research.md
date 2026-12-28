@@ -37,6 +37,9 @@ search helper, the JST time formatter and the shared field rules
   team and the owner of the record decide, still only in `permissions.py` (005 research §2). One record is
   now loaded by `services/record_access.py`, with the same two questions in the same order; for a change
   they are asked again after the lock (005 research §5).
+- *(2026-12-28, 005 build phase 3)* **The chosen owner**: another owner needs the right `change_owner` (else
+  `403`, before the state rules) and must be in the choice of the user (else `422` "Choose an owner from the
+  list."). The present owner sent again is not checked (005 research §3, §7).
 - **No `Account.opportunities` collection**: an Account's Opportunities are always read with a
   query through `visible_records` (as 002 did for Contacts).
 - **Rationale**: spec FR-029 to FR-031, US6, SC-006; constitution III.

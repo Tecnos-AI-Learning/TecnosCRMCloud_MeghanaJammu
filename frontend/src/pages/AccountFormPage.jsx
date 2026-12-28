@@ -1,10 +1,9 @@
 // Create an Account (/accounts/new) or edit one (/accounts/:id/edit) (US1-1 to US1-3, US1-5,
 // US1-7, US6-2, US6-7, US6-8; FR-001, FR-003, FR-022).
 // - Industry comes from GET /api/choices/industries, plus an empty choice.
-// - Edit only: the owner drop-down from GET /api/choices/owners (active users). owner_id is
-//   sent ONLY when the user picked a different owner, so saving other fields never re-checks
-//   or changes the owner (research.md §9). A current owner who is not in the list
-//   (deactivated) stays selected, labelled "<full name> (inactive)".
+// - Edit only: the owner (OwnerSelect: a drop-down, or text for a user who may not change it;
+//   005 US4). owner_id is sent ONLY when the user picked a different owner, so saving other
+//   fields never changes the owner.
 // - Field problems are shown next to their field; the general message at the top.
 // - Cancel goes back without saving.
 // - 004 (T065; US5, FR-026, FR-027; research.md §8, §12): on create only, a 409
@@ -24,6 +23,7 @@ import DuplicateWarning, {
 } from '../components/DuplicateWarning.jsx'
 import FieldError from '../components/FieldError.jsx'
 import { SaveIcon } from '../components/Icons.jsx'
+import OwnerSelect from '../components/OwnerSelect.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
 
 const ID_PATTERN = /^[1-9][0-9]*$/
@@ -66,7 +66,6 @@ function AccountForm({ id }) {
   const [form, setForm] = useState(isEdit ? null : emptyForm())
   const [ownerId, setOwnerId] = useState('') // edit: the chosen owner, as text
   const [industries, setIndustries] = useState([])
-  const [owners, setOwners] = useState([])
   const [notFound, setNotFound] = useState(false)
   const [error, setError] = useState(null)
   const [fields, setFields] = useState({})
@@ -78,16 +77,15 @@ function AccountForm({ id }) {
   useEffect(() => {
     let cancelled = false
     const loads = [api.get('/choices/industries')]
-    if (isEdit) loads.push(api.get(`/accounts/${id}`), api.get('/choices/owners'))
+    if (isEdit) loads.push(api.get(`/accounts/${id}`))
     Promise.all(loads)
-      .then(([industryList, loaded, ownerList]) => {
+      .then(([industryList, loaded]) => {
         if (cancelled) return
         setIndustries(industryList)
         if (isEdit) {
           setAccount(loaded)
           setForm(formFromAccount(loaded))
           setOwnerId(String(loaded.owner.id))
-          setOwners(ownerList)
         }
       })
       .catch((err) => {
@@ -116,15 +114,6 @@ function AccountForm({ id }) {
   }
 
   const set = (name) => (value) => setForm((f) => ({ ...f, [name]: value }))
-
-  // The owner choices: active users, plus the current owner if they are not among them.
-  let ownerOptions = owners.map((o) => ({ id: o.id, label: o.full_name }))
-  if (account && !owners.some((o) => o.id === account.owner.id)) {
-    ownerOptions = [
-      { id: account.owner.id, label: `${account.owner.full_name} (inactive)` },
-      ...ownerOptions,
-    ]
-  }
 
   // saveAnyway: the warning's "Save anyway" (create only): what the form shows now, with
   // save_anyway true. The form's own save button always checks again.
@@ -208,18 +197,13 @@ function AccountForm({ id }) {
         </div>
 
         {isEdit && (
-          <div className="form-field">
-            <label htmlFor="owner_id">Owner</label>
-            <select id="owner_id" value={ownerId} onChange={(e) => setOwnerId(e.target.value)}
-              aria-invalid={Boolean(fields.owner_id)}>
-              {ownerOptions.map((o) => (
-                <option key={o.id} value={String(o.id)}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-            <FieldError message={fields.owner_id} />
-          </div>
+          <OwnerSelect
+            currentOwner={account.owner}
+            canChange={account.allowed.change_owner}
+            value={ownerId}
+            onChange={(value) => setOwnerId(value)}
+            error={fields.owner_id}
+          />
         )}
 
         {!isEdit && duplicate.warning && (

@@ -11,7 +11,8 @@
 //   value, so the form checks validity.badInput first: "Enter a valid date." without sending.
 // - Edit: the request always sends opened_stage (the stage shown when the form was opened),
 //   name, amount, expected_close_date and description; stage, account_id and owner_id ONLY
-//   when the user changed them (field by field "last save wins", research.md §8).
+//   when the user changed them (field by field "last save wins", research.md §8). The owner:
+//   OwnerSelect, a drop-down, or text for a user who may not change it (005 US4).
 // - After a refused save the message is shown at the top and everything typed is kept; the
 //   form never reloads by itself: 409 (closed or reopened by someone else) adds a link to the
 //   Opportunity's page, 404 (deleted by someone else) a link to the board (/opportunities).
@@ -359,6 +360,7 @@ function OpportunityForm({ id, fromAccountId = null }) {
         {isEdit && (
           <OwnerSelect
             currentOwner={opportunity.owner}
+            canChange={opportunity.allowed.change_owner}
             value={ownerId}
             onChange={(value, changed) => {
               setOwnerId(value)

@@ -396,7 +396,7 @@ def test_44_new_account_contact_and_opportunity(
     assert body["is_open"] is False
     assert body["converted_at"] == CONVERTED_AT
     assert body["converted_by"] == {"id": me.id, "full_name": "Aiko Sato"}
-    assert body["owner"] == {"id": lead_owner.id, "full_name": "Ken Mori"}
+    assert body["owner"] == {"id": lead_owner.id, "full_name": "Ken Mori", "is_active": True}
     assert body["converted_account"] == {
         "available": True, "id": account.id, "name": "Kobe Steel Works"
     }

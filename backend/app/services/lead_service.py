@@ -39,7 +39,7 @@ from app.models.lead import CONVERTED, GROUPS, NEW, NOT_A_FIT, OPEN_STAGES, Lead
 from app.models.opportunity import Opportunity
 from app.models.user import User
 from app.schemas import fields
-from app.schemas.choices import OwnerChoice
+from app.schemas.choices import OwnerChoice, RecordOwner
 from app.schemas.lead import (
     LeadCreate,
     LeadOut,
@@ -131,7 +131,7 @@ def to_out(db: Session, user: User, lead: Lead) -> LeadOut:
         is_open=is_open(lead.stage),
         not_a_fit_reason=lead.not_a_fit_reason,
         not_a_fit_note=lead.not_a_fit_note,
-        owner=OwnerChoice.model_validate(lead.owner),
+        owner=RecordOwner.model_validate(lead.owner),
         allowed=permissions.allowed(user, "lead", lead),
         created_at=lead.created_at,
         updated_at=lead.updated_at,
@@ -301,15 +301,17 @@ def _check_state(lead: Lead, data: LeadUpdate, sent: set[str]) -> None:
 
 def update_lead(db: Session, user: User, lead_id: int, data: LeadUpdate) -> LeadOut:
     """Change only the fields sent (US1-3..US1-8, US3-4, US3-5, US6-2, FR-005, FR-019).
-    Order: locked read (404, 403), state (409), then the rules on the values AFTER the edit
-    (the value sent, or the saved one when the field was not sent), all 422 reported
-    together: email or phone; for a Not a fit Lead its reason and note; the new owner.
+    Order: locked read (404, 403), the right to change the owner (403, 005), state (409), then
+    the rules on the values AFTER the edit (the value sent, or the saved one when the field was
+    not sent), all 422 reported together: email or phone; for a Not a fit Lead its reason and
+    note; the new owner.
     For any other Lead, not_a_fit_reason and not_a_fit_note are ignored.
 
     005 (FR-036, FR-049): the answer is built after the flush and before the commit."""
     with try_again_on_lock_conflict(db):
         lead = get_locked(db, user, lead_id, "edit")
         sent = set(data.model_fields_set)
+        owners.require_change_owner(user, "lead", lead, data.owner_id)
         _check_state(lead, data, sent)
 
         def after(name):
@@ -327,11 +329,10 @@ def update_lead(db: Session, user: User, lead_id: int, data: LeadUpdate) -> Lead
                 errors["not_a_fit_note"] = fields.NOT_A_FIT_NOTE_REQUIRED_MESSAGE
 
         new_owner = None
-        if "owner_id" in sent:
-            try:
-                new_owner = owners.check_new_owner(db, user, data.owner_id)
-            except AppError as exc:
-                errors.update(exc.fields)
+        try:
+            new_owner = owners.check_new_owner(db, user, lead, data.owner_id)
+        except AppError as exc:
+            errors.update(exc.fields)
         if errors:
             raise _field_error(errors)
 

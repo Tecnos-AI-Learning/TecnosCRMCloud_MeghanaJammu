@@ -6,7 +6,7 @@ The field rules come from app/schemas/fields.py (spec FR-022, data-model.md "Mes
 from pydantic import BaseModel, StrictBool, field_validator
 
 from app.schemas import fields
-from app.schemas.choices import AccountChoice, OwnerChoice
+from app.schemas.choices import AccountChoice, RecordOwner
 from app.schemas.user import NOT_EMPTY_MESSAGE, ApiDateTime
 
 
@@ -77,7 +77,7 @@ class ContactOut(BaseModel):
     phone: str | None
     job_title: str | None
     account: AccountChoice | None
-    owner: OwnerChoice
+    owner: RecordOwner
     allowed: ContactAllowed
     created_at: ApiDateTime
     updated_at: ApiDateTime

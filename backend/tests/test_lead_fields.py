@@ -305,7 +305,7 @@ def test_email_or_phone_is_reported_with_the_other_service_errors(
     assert _fields_of(_patch(client, headers, lead, email=None, owner_id=inactive.id)) == {
         "email": EMAIL_OR_PHONE,
         "phone": EMAIL_OR_PHONE,
-        "owner_id": "Choose an active user as owner.",
+        "owner_id": "Choose an owner from the list.",
     }
 
 

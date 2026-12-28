@@ -3,8 +3,8 @@
 // FR-022).
 // - Account drop-down from GET /api/choices/accounts, with a "No Account" choice. ?accountId=
 //   pre-selects that Account, but only if it is in the list.
-// - Edit only: the owner drop-down works as in AccountFormPage (a current owner who is not in
-//   the list is shown as "<full name> (inactive)").
+// - Edit only: the owner (OwnerSelect: a drop-down, or text for a user who may not change it;
+//   005 US4).
 // - Edit: owner_id is sent ONLY when the user changed it. account_id is sent when the user
 //   changed it ("No Account" sends null) AND when it is unchanged and not empty, so a save
 //   with an Account deleted in the meantime is refused next to the Account field (US2-6).
@@ -32,6 +32,7 @@ import DuplicateWarning, {
 } from '../components/DuplicateWarning.jsx'
 import FieldError from '../components/FieldError.jsx'
 import { SaveIcon } from '../components/Icons.jsx'
+import OwnerSelect from '../components/OwnerSelect.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
 import { contactFullName } from '../contactName.js'
 
@@ -79,7 +80,6 @@ function ContactForm({ id, fromAccountId }) {
   const [initialAccountId, setInitialAccountId] = useState('')
   const [ownerId, setOwnerId] = useState('') // edit: the chosen owner, as text
   const [accounts, setAccounts] = useState([])
-  const [owners, setOwners] = useState([])
   const [returnAccountId, setReturnAccountId] = useState(null) // ?accountId= found in the list
   const [notFound, setNotFound] = useState(false)
   const [error, setError] = useState(null)
@@ -97,9 +97,9 @@ function ContactForm({ id, fromAccountId }) {
   useEffect(() => {
     let cancelled = false
     const loads = [api.get('/choices/accounts')]
-    if (isEdit) loads.push(api.get(`/contacts/${id}`), api.get('/choices/owners'))
+    if (isEdit) loads.push(api.get(`/contacts/${id}`))
     Promise.all(loads)
-      .then(([accountList, loaded, ownerList]) => {
+      .then(([accountList, loaded]) => {
         if (cancelled) return
         setAccounts(accountList)
         const fromAccount = accountList.some((a) => String(a.id) === fromAccountId)
@@ -113,7 +113,6 @@ function ContactForm({ id, fromAccountId }) {
           setAccountId(current)
           setInitialAccountId(current)
           setOwnerId(String(loaded.owner.id))
-          setOwners(ownerList)
         } else {
           setForm(emptyForm())
           setAccountId(fromAccount ?? '')
@@ -160,15 +159,6 @@ function ContactForm({ id, fromAccountId }) {
   let accountOptions = accounts
   if (contact?.account && !accounts.some((a) => a.id === contact.account.id)) {
     accountOptions = [contact.account, ...accounts]
-  }
-
-  // The owner choices: active users, plus the current owner if they are not among them.
-  let ownerOptions = owners.map((o) => ({ id: o.id, label: o.full_name }))
-  if (contact && !owners.some((o) => o.id === contact.owner.id)) {
-    ownerOptions = [
-      { id: contact.owner.id, label: `${contact.owner.full_name} (inactive)` },
-      ...ownerOptions,
-    ]
   }
 
   // saveAnyway: the warning's "Save anyway" (create only): what the form shows now, with
@@ -247,18 +237,13 @@ function ContactForm({ id, fromAccountId }) {
         </div>
 
         {isEdit && (
-          <div className="form-field">
-            <label htmlFor="owner_id">Owner</label>
-            <select id="owner_id" value={ownerId} onChange={(e) => setOwnerId(e.target.value)}
-              aria-invalid={Boolean(fields.owner_id)}>
-              {ownerOptions.map((o) => (
-                <option key={o.id} value={String(o.id)}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-            <FieldError message={fields.owner_id} />
-          </div>
+          <OwnerSelect
+            currentOwner={contact.owner}
+            canChange={contact.allowed.change_owner}
+            value={ownerId}
+            onChange={(value) => setOwnerId(value)}
+            error={fields.owner_id}
+          />
         )}
 
         {!isEdit && duplicate.warning && (

@@ -6,7 +6,7 @@ import pytest
 from app import permissions
 from app.models import Account, Contact
 
-OWNER_MESSAGE = "Choose an active user as owner."
+OWNER_MESSAGE = "Choose an owner from the list."
 
 REAL_CAN = permissions.can
 
@@ -52,7 +52,9 @@ def test_change_owner_to_another_active_user(client, db, me, headers, make_accou
         f"/api/accounts/{account.id}", json={"owner_id": new_owner.id}, headers=headers
     )
     assert response.status_code == 200
-    assert response.json()["owner"] == {"id": new_owner.id, "full_name": "Ken Sato"}
+    assert response.json()["owner"] == {
+        "id": new_owner.id, "full_name": "Ken Sato", "is_active": True
+    }
     assert _owner_id(db, account.id) == new_owner.id
 
 
@@ -76,7 +78,7 @@ def test_deactivated_owner_is_still_shown_and_record_editable(
     db.commit()
 
     body = client.get(f"/api/accounts/{account.id}", headers=headers).json()
-    assert body["owner"] == {"id": owner.id, "full_name": "Ken Sato"}
+    assert body["owner"] == {"id": owner.id, "full_name": "Ken Sato", "is_active": False}
 
     response = client.patch(
         f"/api/accounts/{account.id}", json={"phone": "078-123-4567"}, headers=headers
@@ -87,7 +89,7 @@ def test_deactivated_owner_is_still_shown_and_record_editable(
     assert _owner_id(db, account.id) == owner.id
 
     listed = client.get("/api/accounts", headers=headers).json()
-    assert listed[0]["owner"] == {"id": owner.id, "full_name": "Ken Sato"}
+    assert listed[0]["owner"] == {"id": owner.id, "full_name": "Ken Sato", "is_active": False}
 
 
 # ---------------------------------------------------------------------------
@@ -184,7 +186,9 @@ def test_change_contact_owner(client, db, me, headers, make_contact, make_user):
         f"/api/contacts/{contact.id}", json={"owner_id": new_owner.id}, headers=headers
     )
     assert response.status_code == 200
-    assert response.json()["owner"] == {"id": new_owner.id, "full_name": "Ken Sato"}
+    assert response.json()["owner"] == {
+        "id": new_owner.id, "full_name": "Ken Sato", "is_active": True
+    }
     assert _contact_owner_id(db, contact.id) == new_owner.id
 
 
@@ -223,7 +227,7 @@ def test_deactivated_contact_owner_is_still_shown_and_contact_editable(
     db.commit()
 
     body = client.get(f"/api/contacts/{contact.id}", headers=headers).json()
-    assert body["owner"] == {"id": owner.id, "full_name": "Ken Sato"}
+    assert body["owner"] == {"id": owner.id, "full_name": "Ken Sato", "is_active": False}
 
     response = client.patch(
         f"/api/contacts/{contact.id}", json={"phone": "078-123-4567"}, headers=headers
@@ -234,7 +238,7 @@ def test_deactivated_contact_owner_is_still_shown_and_contact_editable(
     assert _contact_owner_id(db, contact.id) == owner.id
 
     listed = client.get("/api/contacts", headers=headers).json()
-    assert listed[0]["owner"] == {"id": owner.id, "full_name": "Ken Sato"}
+    assert listed[0]["owner"] == {"id": owner.id, "full_name": "Ken Sato", "is_active": False}
 
 
 def test_changing_account_owner_keeps_its_contacts_owners(

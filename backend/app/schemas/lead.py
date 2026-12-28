@@ -21,7 +21,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, StrictBool, ValidationInfo, field_validator
 
 from app.schemas import fields
-from app.schemas.choices import AccountChoice, OwnerChoice
+from app.schemas.choices import AccountChoice, OwnerChoice, RecordOwner
 from app.schemas.user import NOT_EMPTY_MESSAGE, ApiDateTime
 
 
@@ -326,7 +326,7 @@ class LeadOut(BaseModel):
     is_open: bool
     not_a_fit_reason: str | None
     not_a_fit_note: str | None
-    owner: OwnerChoice
+    owner: RecordOwner
     allowed: LeadAllowed
     created_at: ApiDateTime
     updated_at: ApiDateTime

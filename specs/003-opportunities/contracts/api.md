@@ -38,6 +38,8 @@ the record decide ([005 research.md §2](../../005-roles-access/research.md#2-on
 
 - `account` is `null` **only** when the user may not see that Account (every Opportunity has
   one); the screen shows "Account not available", with no link.
+- *(2026-12-28, 005 build phase 3)* In the Opportunity, not in the summary, `owner` also has `is_active`: `false`
+  when the owner is inactive.
 - `amount` is `null` when empty; `0` is a real amount.
 - `is_overdue` is decided by the server with today in JST.
 
@@ -164,13 +166,15 @@ the board, `amount_required_for_won` reloads the board only when the card showed
 4. `permissions.require` → `403`;
    *(2026-12-28, 005 build phase 2)* for 27–32 steps 3 and 4 are done twice: first without a lock, so a
    hidden Opportunity or a refused user never waits, then on the locked row with its fresh owner;
+   *(2026-12-28, 005 build phase 3)* then, for 27, another owner sent by a user who may not change owners → `403`;
 5. state rules → `409`;
 6. rules that depend on the record or on another field, and chosen values → `422`:
    - 24 / 27: `currency_code` (field `amount`), a Won Opportunity's emptied amount (field
      `amount`), a Lost one's reason and "Other" note (checked against the values after the
      edit: the value sent, or the saved one when not sent), `account_id` (visible Account),
      `owner_id` (active, visible user); and the Account deleted before the commit → `422`
-     `account_id`;
+     `account_id`. *(2026-12-28, 005 build phase 3)* `owner_id` must be a user in the choice (21), else "Choose
+     an owner from the list."; the present owner sent again counts as "not changed";
    - 30: the amount → `409 amount_required_for_won` (a state-like refusal, top-level message);
    - 31: `lost_reason` → `422` "Choose a lost reason."; "Other" without a note → `422`
      `lost_note`.

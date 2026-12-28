@@ -24,7 +24,7 @@ from app.errors import VALIDATION_ERROR, AppError
 from app.models.account import Account
 from app.models.contact import Contact
 from app.models.user import User
-from app.schemas.choices import AccountChoice, OwnerChoice
+from app.schemas.choices import AccountChoice, RecordOwner
 from app.schemas.contact import ContactCreate, ContactOut, ContactUpdate
 from app.services import duplicates, owners, record_access
 from app.services.search import name_contains
@@ -59,7 +59,7 @@ def _to_out(user: User, contact: Contact, account_names: dict[int, str]) -> Cont
         phone=contact.phone,
         job_title=contact.job_title,
         account=account,
-        owner=OwnerChoice.model_validate(contact.owner),
+        owner=RecordOwner.model_validate(contact.owner),
         allowed=permissions.allowed(user, "contact", contact),
         created_at=contact.created_at,
         updated_at=contact.updated_at,
@@ -201,23 +201,35 @@ def update_contact(
 ) -> ContactOut:
     """Change only the fields that were sent (FR-008). account_id is checked only when it
     is sent and not null; null removes the Account; without it the link stays, even to an
-    Account the user may not see (US2-5). A sent owner_id is checked as for Accounts.
+    Account the user may not see (US2-5). Another owner is checked as for Accounts; a wrong
+    Account and a wrong owner are reported together (005 contracts "Order of checks", 7).
 
     005 (FR-035, FR-049): the locked, fresh read; the answer is built after the flush and before
     the commit, as for Accounts. The foreign key now refuses an Account deleted since
     _check_account at the flush."""
     with try_again_on_lock_conflict(db):
         contact = get_locked(db, user, contact_id, "edit")
-        changes = data.model_dump(exclude_unset=True)
-        account_id_sent = changes.get("account_id") is not None
+        owners.require_change_owner(user, "contact", contact, data.owner_id)
+        account_id_sent = data.account_id is not None
 
+        errors: dict[str, str] = {}
         if account_id_sent:
-            _check_account(db, user, changes["account_id"])
-        if "owner_id" in changes:
-            contact.owner = owners.check_new_owner(db, user, changes.pop("owner_id"))
+            try:
+                _check_account(db, user, data.account_id)
+            except AppError as exc:
+                errors.update(exc.fields)
+        new_owner = None
+        try:
+            new_owner = owners.check_new_owner(db, user, contact, data.owner_id)
+        except AppError as exc:
+            errors.update(exc.fields)
+        if errors:
+            raise AppError(422, *VALIDATION_ERROR, fields=errors)
 
-        for name, value in changes.items():
+        for name, value in data.model_dump(exclude_unset=True, exclude={"owner_id"}).items():
             setattr(contact, name, value)
+        if new_owner is not None:
+            contact.owner = new_owner
 
         try:
             db.flush()

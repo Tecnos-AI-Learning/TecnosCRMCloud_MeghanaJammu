@@ -6,7 +6,15 @@ from sqlalchemy import select
 
 from app import permissions
 from app.errors import AppError
-from app.models import ROLE_ADMINISTRATOR, ROLE_SALES_MANAGER, ROLES, Account, User
+from app.models import (
+    ROLE_ADMINISTRATOR,
+    ROLE_CEO,
+    ROLE_SALES_MANAGER,
+    ROLE_SALES_REP,
+    ROLES,
+    Account,
+    User,
+)
 
 ACTIONS = ["read", "create", "edit", "delete", "change_owner"]
 
@@ -74,6 +82,17 @@ def test_an_unknown_kind_is_a_programming_error(user):
         permissions.allowed(user, "invoice", None)
 
 
+@pytest.mark.parametrize("action", ACTIONS)
+@pytest.mark.parametrize("user", [_user(), None], ids=["active", "none"])
+def test_the_kind_user_has_no_actions(user, action):
+    """005 phase 3: "user" is a kind only of visible_records. User management asks
+    can_manage_users."""
+    with pytest.raises(ValueError):
+        permissions.can(user, action, "user")
+    with pytest.raises(ValueError):
+        permissions.allowed(user, "user", None)
+
+
 def test_an_activity_has_no_owner_to_change():
     """Its rights come from its record (005 research.md §2)."""
     with pytest.raises(ValueError):
@@ -103,12 +122,38 @@ def test_visible_records_returns_the_query_unchanged_for_who_sees_everything():
     assert permissions.visible_records(manager, "account", query) is not query
 
 
+# 005 research.md §3, "The rule for the new owner", written by hand.
+POSSIBLE_OWNERS = {
+    "Sales Rep": {"Me"},
+    "Sales Manager": {"Me", "Team"},
+    "CEO": set(),
+    "Administrator": {"Me", "Team", "Other Rep", "Manager", "Administrator"},
+}
+
+
 @pytest.mark.parametrize("role", ROLES)
-def test_the_kind_user_keeps_the_old_rule_until_phase_3(role):
-    """The choice of a new owner: every active user sees every user (005 plan, Build order)."""
-    query = select(User)
-    assert permissions.visible_records(_user(role=role), "user", query) is query
-    assert permissions.can(_user(role=role), "read", "user") is True
+def test_the_kind_user_is_who_may_be_chosen_as_a_new_owner(db, make_user, role):
+    me = make_user(full_name="Me", role=role)
+    manager = make_user(full_name="Manager", role=ROLE_SALES_MANAGER)
+    make_user(full_name="Team", role=ROLE_SALES_REP, manager=me)
+    make_user(full_name="Inactive", role=ROLE_SALES_REP, manager=me, is_active=False)
+    # Only with a changed database: the manager alone does not make a team.
+    make_user(full_name="CEO", role=ROLE_CEO, manager=me)
+    make_user(full_name="Other Rep", role=ROLE_SALES_REP, manager=manager)
+    make_user(full_name="Administrator")
+    query = permissions.visible_records(me, "user", select(User))
+    assert {user.full_name for user in db.scalars(query)} == POSSIBLE_OWNERS[role]
+    # Never a subquery on users: a locked read would answer it from the old snapshot.
+    assert str(query).count("SELECT") == 1
+
+
+@pytest.mark.parametrize("role", ROLES)
+def test_the_rights_behind_the_choice_are_the_same_for_every_kind(role):
+    """The choice does not know for which kind of record it is asked."""
+    for action in ("edit", "change_owner"):
+        answers = {permissions.can(_user(role=role), action, k) for k in permissions.RECORD_KINDS}
+        reaches = {permissions._reach(_user(role=role), action, k) for k in permissions.RECORD_KINDS}
+        assert (len(answers), len(reaches)) == (1, 1)
 
 
 def test_visible_records_shows_everything_to_an_active_user(db, make_user):

@@ -29,6 +29,9 @@ Each `converted_*`: `null` = "—" (never created or deleted later); `{"availabl
 "Not available" (exists, the user may not see it; no id, no name); `{"available": true, "id",
 "name"}` = a link (FR-022). For a Lead that is not converted all four `converted_*` are `null`.
 
+*(2026-12-28, 005 build phase 3)* In the Lead, not in the summary and not in `converted_by`, `owner` also has
+`is_active`: `false` when the owner is inactive.
+
 **Lead summary** (35): `id, first_name, last_name, company, stage, email, phone, owner,
 not_a_fit_reason, created_at, converted_at`.
 
@@ -184,11 +187,13 @@ not see. The screen shows the fixed sentence for it. Everything else: as in 003 
 3. the Lead through `visible_records` (locked read for 38–41, 44) → `404`;
 4. `permissions.require` → `403`; for 42 and 43: `edit` on the Lead (nothing about Accounts or
    Contacts is read before); for 44: `edit` on the Lead, then `create` for each new kind; for
-   creates (11, 16, 36): `create`;
+   creates (11, 16, 36): `create`. *(2026-12-28, 005 build phase 3)* For 38 then: another owner sent by a user who
+   may not change owners → `403`;
 5. state rules → `409`;
 6. rules that depend on the record, another field or a chosen value → `422`: email or phone;
    Not a fit reason and "Other" note; `owner_id`; for 44 the locked, fresh Account and Contact;
-   for 16 the chosen Account;
+   for 16 the chosen Account. *(2026-12-28, 005 build phase 3)* `owner_id` must be a user in the choice (21); the
+   present owner sent again counts as "not changed";
 7. for creates only: the duplicate check → `409 possible_duplicate` (skipped with
    `save_anyway: true`);
 8. for 44 only, at any step from 3 to the commit: MySQL 1213 or 1205 → rollback, `409

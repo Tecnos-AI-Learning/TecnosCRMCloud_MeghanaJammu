@@ -246,7 +246,7 @@ def test_hidden_user_is_refused_as_owner(client, db, me, headers, make_account, 
         f"/api/accounts/{account.id}", json={"owner_id": hidden.id}, headers=headers
     )
     assert response.status_code == 422
-    assert response.json()["error"]["fields"] == {"owner_id": "Choose an active user as owner."}
+    assert response.json()["error"]["fields"] == {"owner_id": "Choose an owner from the list."}
     db.rollback()  # new snapshot: MySQL REPEATABLE READ
     assert db.get(Account, account.id).owner_id == me.id
 

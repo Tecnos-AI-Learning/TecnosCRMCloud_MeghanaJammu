@@ -59,6 +59,7 @@ Endpoint numbers are those of [contracts/api.md](./contracts/api.md).
   edit (38), delete (39), Not a fit (40), Reopen (41) and Convert (44). Not a fit, Reopen and
   Convert count as `edit` (FR-010, FR-023). The two Convert page reads (42, 43) use the normal
   read (`visible_records`, else 404) and also `require(edit)` (§6), without a lock.
+  *(2026-12-28, 005 build phase 2)* It is no longer a copy: both functions call `services/record_access.py`.
 - **The edit form sends `opened_stage`**, the stage it showed when it opened (as 003 research §8).
   `stage` and `owner_id` are sent only when the user changed them. State rules at the save
   (FR-019), all `409` without `fields`:

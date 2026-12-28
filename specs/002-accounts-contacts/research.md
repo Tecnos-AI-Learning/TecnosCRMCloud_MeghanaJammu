@@ -27,6 +27,9 @@ storage, Alembic, the test-database guard (§11) and `api.js` 401 handling (§15
     `visible_records(user, "account", ...)`. The owner chosen on a record must be found by
     `visible_records(user, "user", ...)` and be active. If not, the request fails with a
     field error (`422`), not a permission error, because the screen only offers valid values.
+    *(2026-12-28, 005 build phase 3)* `visible_records(user, "user", ...)` now contains the whole rule for a new
+    owner, also "active" and "not a CEO". A user who may not change owners at all (a Sales Rep) gets
+    `403` for another owner (005 research §3).
 - **Rule for code**: modules use `from app import permissions` and call
   `permissions.can/require/visible_records` through the module, never
   `from app.permissions import ...`. Tests can then replace those functions (monkeypatch) to
@@ -61,6 +64,8 @@ storage, Alembic, the test-database guard (§11) and `api.js` 401 handling (§15
 - **Alternatives**: `GET /api/users?active=true` with a lighter shape for non-admins (one
   endpoint with two behaviours, harder to test); sending owner names inside every record only
   (not enough to fill a drop-down).
+- *(2026-12-28, 005 build phase 3)* The list has only the users whom the asking user may choose, by the same rule
+  that checks the save (005 research §7).
 
 ## 3. Account choice on a Contact: `GET /api/choices/accounts`
 
@@ -229,6 +234,11 @@ storage, Alembic, the test-database guard (§11) and `api.js` 401 handling (§15
   entry again counts as "not changed", so nothing is sent.
 - **Rationale**: spec clarification Q2. Who may change the owner is just "who may edit", decided
   by `permissions.require(user, "edit", …)`, so 005 / 006 can make it stricter in one place.
+- *(2026-12-28, 005 build phase 3)* **What changed**: (1) changing the owner needs its own right, `change_owner`,
+  else `403`; (2) the new owner must be in the choice of the user, and every refused one gets "Choose an
+  owner from the list."; (3) the present owner sent again counts as "not changed" and is not checked, also
+  when inactive; (4) both forms use `OwnerSelect.jsx`: the owner is text for a user who may not change it,
+  and "(inactive)" comes from `owner.is_active`, no longer from "not in the list" (005 research §7).
 
 ## 10. Times in Japan time
 

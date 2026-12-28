@@ -24,7 +24,7 @@ from app.services import opportunity_service
 
 API_TIME = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 ACCOUNT_MESSAGE = "Choose an Account from the list."
-OWNER_MESSAGE = "Choose an active user as owner."
+OWNER_MESSAGE = "Choose an owner from the list."
 NOT_FOUND = {"error": {"code": "not_found", "message": "The requested item was not found."}}
 
 SUMMARY_KEYS = {
@@ -138,7 +138,7 @@ def test_create_with_the_required_fields_only(client, me, headers, make_account)
     assert body["closed_date"] is None
     assert body["lost_reason"] is None and body["lost_note"] is None
     assert body["description"] is None
-    assert body["owner"] == {"id": me.id, "full_name": "Aiko Tanaka"}
+    assert body["owner"] == {"id": me.id, "full_name": "Aiko Tanaka", "is_active": True}
 
 
 def test_create_with_every_field(client, headers, make_account):
@@ -264,7 +264,7 @@ def test_get_shows_every_field_owner_and_times(
     assert body["lost_reason"] == "Other"
     assert body["lost_note"] == "Moved to a local supplier."
     assert body["description"] == "Pilot for one store."
-    assert body["owner"] == {"id": owner.id, "full_name": "Ken Sato"}
+    assert body["owner"] == {"id": owner.id, "full_name": "Ken Sato", "is_active": True}
     assert API_TIME.match(body["created_at"])
     assert API_TIME.match(body["updated_at"])
 
@@ -494,7 +494,9 @@ def test_owner_change_to_an_active_user(client, db, headers, make_opportunity, m
         headers=headers,
     )
     assert response.status_code == 200
-    assert response.json()["owner"] == {"id": new_owner.id, "full_name": "Ken Sato"}
+    assert response.json()["owner"] == {
+        "id": new_owner.id, "full_name": "Ken Sato", "is_active": True
+    }
     assert _saved(db, opportunity.id).owner_id == new_owner.id
 
 
@@ -546,7 +548,7 @@ def test_deactivated_owner_is_still_shown_and_the_opportunity_editable(
     db.commit()
 
     body = client.get(f"/api/opportunities/{opportunity.id}", headers=headers).json()
-    assert body["owner"] == {"id": owner.id, "full_name": "Former Colleague"}
+    assert body["owner"] == {"id": owner.id, "full_name": "Former Colleague", "is_active": False}
     response = client.patch(
         f"/api/opportunities/{opportunity.id}",
         json={"opened_stage": "New", "description": "Still editable"},

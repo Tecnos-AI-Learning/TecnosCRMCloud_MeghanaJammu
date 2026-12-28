@@ -67,7 +67,7 @@ def test_create_with_last_name_only(client, me, headers):
     body = response.json()
     assert body["last_name"] == "Tanaka"
     assert body["account"] is None
-    assert body["owner"] == {"id": me.id, "full_name": "Aiko Tanaka"}
+    assert body["owner"] == {"id": me.id, "full_name": "Aiko Tanaka", "is_active": True}
     for name in OPTIONAL_TEXT_FIELDS:
         assert body[name] is None
 
@@ -348,7 +348,7 @@ def test_list_items_have_the_list_columns(client, headers, make_account, make_co
     for name, value in TEXT_FIELDS.items():
         assert item[name] == value
     assert item["account"] == {"id": account.id, "name": "Kobe Steel Works"}
-    assert item["owner"] == {"id": owner.id, "full_name": "Ken Sato"}
+    assert item["owner"] == {"id": owner.id, "full_name": "Ken Sato", "is_active": True}
 
 
 def test_list_empty(client, headers):
@@ -448,7 +448,7 @@ def test_get_returns_every_field_account_owner_and_times(
     for name, value in TEXT_FIELDS.items():
         assert body[name] == value
     assert body["account"] == {"id": account.id, "name": "Kobe Steel Works"}
-    assert body["owner"] == {"id": owner.id, "full_name": "Ken Sato"}
+    assert body["owner"] == {"id": owner.id, "full_name": "Ken Sato", "is_active": True}
     assert API_TIME.match(body["created_at"])
     assert API_TIME.match(body["updated_at"])
 

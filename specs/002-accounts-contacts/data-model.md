@@ -21,7 +21,7 @@ Empty optional text is stored as NULL. Created by migration
 | postal_code | varchar(20), null | NFKC, then dashes (as phone) → "-", trimmed; only letters, digits, spaces, hyphens; max 20 |
 | country | varchar(100), null | trimmed; max 100 |
 | description | text, null | trimmed; max 4,000 characters (checked by the API) |
-| owner_id | integer, not null, FK → users.id, **indexed** | OwnedMixin; set to the creator; changeable to an active user |
+| owner_id | integer, not null, FK → users.id, **indexed** | OwnedMixin; set to the creator; changeable to an active user. *(2026-12-28, 005 build phase 3)* Only to a user in the choice of the person who saves (005 FR-020 to FR-023) |
 | created_at | datetime(6), not null | TimestampMixin |
 | updated_at | datetime(6), not null | TimestampMixin |
 
@@ -77,7 +77,7 @@ one-to-many collections, so no `passive_deletes` setting is needed: the database
 | phone | other characters | "Phone may contain only digits, spaces and + - ( )." |
 | postal_code | other characters | "Postal code may contain only letters, digits, spaces and hyphens." |
 | account_id | unknown or not visible | "Choose an Account from the list." |
-| owner_id | inactive, unknown or not visible | "Choose an active user as owner." |
+| owner_id | inactive, unknown or not visible | "Choose an active user as owner." *(2026-12-28, 005 build phase 3)* Now "Choose an owner from the list.", also for a CEO and everyone else outside the choice |
 
 Field labels used in the length message: Account name, Street, Website, First name, Last name,
 Job title, City, Prefecture/State, Country, Email, Phone, Postal code, Description.
@@ -96,7 +96,7 @@ Job title, City, Prefecture/State, Country, Email, Phone, Postal code, Descripti
 |---|---|
 | Create Account / Contact | `owner_id` = the logged-in user; any owner sent is ignored |
 | Edit (without `owner_id`) | changed fields saved; owner unchanged, even if the owner is now inactive |
-| Change owner | new owner must be active and visible to the user; an Account's Contacts keep their own owners |
+| Change owner | new owner must be active and visible to the user; an Account's Contacts keep their own owners. *(2026-12-28, 005 build phase 3)* Only with the right to change owners, and only to a user in the choice |
 | Delete Contact | row removed; its Account is unchanged |
 | Delete Account | row removed; MySQL sets `account_id = NULL` on all its Contacts (visible or not) in the same statement; their `updated_at` is not changed ([research.md](./research.md) §5) |
 | Owner deactivated (001) | records keep the owner; the owner's name is still shown |

@@ -13,7 +13,7 @@ from typing import Any, NamedTuple
 from pydantic import BaseModel, Field, ValidationInfo, field_validator
 
 from app.schemas import fields
-from app.schemas.choices import OwnerChoice
+from app.schemas.choices import OwnerChoice, RecordOwner
 from app.schemas.user import ApiDateTime
 
 RECORD_MESSAGE = "Choose one Account or one Opportunity."
@@ -73,13 +73,6 @@ class ActivityCreate(BaseModel):
     @classmethod
     def _record(cls, value, info: ValidationInfo) -> RecordChoice:
         return one_record(info.data.get("account_id"), info.data.get("opportunity_id"))
-
-
-class RecordOwner(OwnerChoice):
-    """The owner of an Activity's record, for "This follow-up will appear in …'s My Day."
-    (FR-019). Only 009 sends is_active; the 002-004 answers do not change (research.md §12)."""
-
-    is_active: bool
 
 
 class ActivityRecord(BaseModel):

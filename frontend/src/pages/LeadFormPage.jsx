@@ -8,9 +8,10 @@
 //   and phone), with "Some fields are not valid." at the top. Nothing is sent then. The server
 //   checks all of it again.
 // - Edit of an open Lead: a stage drop-down with the open stages only, and the owner
-//   (OwnerSelect, an inactive owner shown as "(inactive)"). The request always sends
-//   opened_stage (the stage shown when the form was opened) and the text fields; stage and
-//   owner_id ONLY when the user changed them (field by field "last save wins", research.md §3).
+//   (OwnerSelect: a drop-down, or text for a user who may not change it; 005 US4). The request
+//   always sends opened_stage (the stage shown when the form was opened) and the text fields;
+//   stage and owner_id ONLY when the user changed them (field by field "last save wins",
+//   research.md §3).
 // - Edit of a Not a fit Lead (US3-4): the stage as text (it changes only by reopening, FR-005),
 //   plus a reason drop-down (the Not a fit reasons from GET /api/choices/lead-lists) and a
 //   note, as the lost reason and note of OpportunityFormPage.jsx. Both are always sent for a
@@ -372,6 +373,7 @@ function LeadForm({ id }) {
         {isEdit && (
           <OwnerSelect
             currentOwner={lead.owner}
+            canChange={lead.allowed.change_owner}
             value={ownerId}
             onChange={(value, changed) => {
               setOwnerId(value)

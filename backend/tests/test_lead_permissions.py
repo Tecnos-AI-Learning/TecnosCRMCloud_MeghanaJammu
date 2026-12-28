@@ -18,7 +18,7 @@ from app.models import Account, Contact, Lead, Opportunity
 
 FORBIDDEN = {"error": {"code": "forbidden", "message": "You do not have permission to do this."}}
 NOT_FOUND = {"error": {"code": "not_found", "message": "The requested item was not found."}}
-OWNER_MESSAGE = "Choose an active user as owner."
+OWNER_MESSAGE = "Choose an owner from the list."
 
 VISIBLE_LEAD = ("visible_records", None, "lead")
 VISIBLE_USER = ("visible_records", None, "user")
@@ -262,7 +262,7 @@ def test_owner_change_to_an_active_user(client, db, headers, make_lead, make_use
         f"/api/leads/{lead.id}", json={"opened_stage": "New", "owner_id": ken.id}, headers=headers
     )
     assert response.status_code == 200, response.text
-    assert response.json()["owner"] == {"id": ken.id, "full_name": "Ken Mori"}
+    assert response.json()["owner"] == {"id": ken.id, "full_name": "Ken Mori", "is_active": True}
     assert _saved(db, lead.id).owner_id == ken.id
 
 
@@ -303,7 +303,9 @@ def test_editing_other_fields_keeps_an_inactive_owner(client, db, headers, make_
         f"/api/leads/{lead.id}", json={"opened_stage": "New", "job_title": "Buyer"}, headers=headers
     )
     assert response.status_code == 200, response.text
-    assert response.json()["owner"] == {"id": inactive.id, "full_name": "Old Owner"}
+    assert response.json()["owner"] == {
+        "id": inactive.id, "full_name": "Old Owner", "is_active": False
+    }
     assert _saved(db, lead.id).owner_id == inactive.id
 
 
@@ -421,7 +423,9 @@ def test_40_41_keep_the_owner(client, db, headers, make_lead, make_user, number)
     lead = _lead_for(make_lead, number, owner=inactive)
     response = _act(client, headers, number, lead.id)
     assert response.status_code == 200, response.text
-    assert response.json()["owner"] == {"id": inactive.id, "full_name": "Old Owner"}
+    assert response.json()["owner"] == {
+        "id": inactive.id, "full_name": "Old Owner", "is_active": False
+    }
     assert _saved(db, lead.id).owner_id == inactive.id
 
 

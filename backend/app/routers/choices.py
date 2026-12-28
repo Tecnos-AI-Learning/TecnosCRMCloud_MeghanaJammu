@@ -47,10 +47,12 @@ def account_choices(
 def owner_choices(
     user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ) -> list[OwnerChoice]:
-    """21: active users as {id, full_name}, sorted by full name; no email.
+    """21: the users whom this user may choose as a new owner (005 FR-021 to FR-023), as {id,
+    full_name}, sorted by full name; no email. A Sales Rep gets only themselves, a CEO nobody.
 
-    No require() call: choosing an owner is part of editing a record, and the save calls
-    require(user, "edit", ...) itself (research.md §2).
+    The save asks permissions.visible_records the same question (services/owners.py), so the
+    choice and the check cannot differ. No require() call: a user without the right to change
+    owners simply gets fewer users.
     """
     query = permissions.visible_records(
         user, "user", select(User.id, User.full_name).where(User.is_active.is_(True))

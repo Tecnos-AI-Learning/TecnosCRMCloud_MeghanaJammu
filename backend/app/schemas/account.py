@@ -6,7 +6,7 @@ The field rules come from app/schemas/fields.py (spec FR-022, data-model.md "Mes
 from pydantic import BaseModel, StrictBool, field_validator
 
 from app.schemas import fields
-from app.schemas.choices import OwnerChoice
+from app.schemas.choices import RecordOwner
 from app.schemas.user import NOT_EMPTY_MESSAGE, ApiDateTime
 
 
@@ -89,7 +89,7 @@ class AccountOut(BaseModel):
     postal_code: str | None
     country: str | None
     description: str | None
-    owner: OwnerChoice
+    owner: RecordOwner
     allowed: AccountAllowed
     created_at: ApiDateTime
     updated_at: ApiDateTime

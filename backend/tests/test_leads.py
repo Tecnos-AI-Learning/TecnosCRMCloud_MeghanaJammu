@@ -153,7 +153,7 @@ def test_create_with_required_fields_only(client, headers, me, clock):
     body = response.json()
     assert body["stage"] == "New"
     assert body["is_open"] is True
-    assert body["owner"] == {"id": me.id, "full_name": "Aiko Sato"}
+    assert body["owner"] == {"id": me.id, "full_name": "Aiko Sato", "is_active": True}
     assert (body["last_name"], body["company"], body["email"]) == (
         "Tanaka",
         "Kobe Steel Works",

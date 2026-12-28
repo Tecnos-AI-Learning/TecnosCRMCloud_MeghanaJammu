@@ -36,10 +36,9 @@ from app.schemas.activity import (
     ActivityRecord,
     ActivityValues,
     RecordActivities,
-    RecordOwner,
     one_record,
 )
-from app.schemas.choices import OwnerChoice
+from app.schemas.choices import OwnerChoice, RecordOwner
 from app.services import record_access
 
 # The two kinds of record, by the object type used in app/permissions.py.

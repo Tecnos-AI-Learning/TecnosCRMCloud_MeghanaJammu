@@ -94,7 +94,8 @@ snapshots and locks follows the MySQL documentation and the behaviour already te
     the users within the reach of `change_owner`, and of these only **active users who are not a CEO**. So
     a Sales Rep gets only themselves, a CEO nobody (FR-021 to FR-023). *(2026-12-28, developer:)* the rule is
     written only as conditions on the columns of the `users` row itself, never with a subquery (§3). It
-    changes in phase 3; until then `"user"` keeps the old rule;
+    changes in phase 3; until then `"user"` keeps the old rule. *(2026-12-28, build phase 3, developer:)* done;
+    `"user"` is now a kind only of `visible_records`, and `can(..., "user")` is a `ValueError`: nothing called it;
   - *names* of owners, of people who logged an Activity or converted a Lead: never filtered (FR-019). They
     come with the record and never go through `visible_records`.
 - **An unknown kind is now a programming mistake** (`ValueError`) in `can` and `visible_records`. Until now
@@ -479,6 +480,7 @@ order Lead → Account → Contact → Opportunity → Activity. This is true on
 |---|---|
 | user type → role (12) | `test_access_rules` (also the new endpoints), `test_choices`, `test_health`, `test_login`, `test_login_blocking`, `test_own_password`, `test_password_change_blocking`, `test_permissions`, `test_seed`, `test_sessions`, `test_unsaveable_text`, `test_users_admin` |
 | new text for a refused owner (5) | `test_lead_fields`, `test_lead_permissions`, `test_opportunities`, `test_owners`, `test_record_permissions` |
+| *(2026-12-28, build phase 3, approved by the developer)* reason 2, "every active user may do everything" (2 tests) | `test_choices`: `test_owners_lists_active_users_sorted_by_full_name` (a Sales Rep gets only themselves); `test_permissions`: `test_the_kind_user_keeps_the_old_rule_until_phase_3` (now a test of the new rule) |
 | answers compared as a whole: new fields (7) | `test_accounts`, `test_contacts`, `test_leads`, `test_lead_stages`, `test_lead_convert`, `test_board`, `test_activities` |
 
 - Four of the second group also compare whole owners or answers; `test_opportunities` compares all fields, so it changes

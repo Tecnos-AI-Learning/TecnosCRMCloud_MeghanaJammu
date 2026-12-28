@@ -14,7 +14,7 @@ later list endpoint MUST pass its query through visible_records.
 belongs to (specs/009-activities/research.md §2).
 """
 
-from sqlalchemy import false, or_, select
+from sqlalchemy import and_, false, or_, select
 
 from app import matching
 from app.errors import FORBIDDEN, AppError
@@ -64,9 +64,10 @@ def _reach(user: User | None, action: str, kind: str) -> str:
     return _RIGHTS[action, kind].get(user.role, NONE)
 
 
-def _check_kind(kind: str) -> None:
-    """An unknown kind is a programming mistake, never silently allowed (005 research.md §2)."""
-    if kind not in _MODELS and kind not in ("activity", "user"):
+def _check_kind(kind: str, *others: str) -> None:
+    """An unknown kind is a programming mistake, never silently allowed (005 research.md §2).
+    `others`: the kinds besides the four records that the calling function knows."""
+    if kind not in _MODELS and kind not in others:
         raise ValueError(f"Unknown kind of record: {kind!r}")
 
 
@@ -75,14 +76,12 @@ def can(user: User | None, action: str, object_type: str, record=None) -> bool:
     (a list, "New ...")?
 
     For "activity", record is the Account or Opportunity the Activity belongs to, never the
-    Activity itself (009 research.md §2)."""
-    _check_kind(object_type)
+    Activity itself (009 research.md §2). "user" is a kind only of visible_records."""
+    _check_kind(object_type, "activity")
     if action not in ACTIONS or (object_type == "activity" and action == "change_owner"):
         raise ValueError(f"Unknown action: {action!r} for {object_type!r}")
     if object_type == "activity":
         return _can_activity(user, action, record)
-    if object_type == "user":  # 005 phase 3 changes this kind; until then the rule of 001
-        return bool(user is not None and user.is_active)
     reach = _reach(user, action, object_type)
     if record is None or action == "create" or reach in (NONE, ALL):
         return reach != NONE
@@ -127,10 +126,10 @@ def visible_records(user: User | None, object_type: str, query):
 
     009: an Activity is visible exactly when its Account or Opportunity is (FR-037). The inner
     calls go through this module's own name, as in _can_activity.
-    "user" means only "who may be chosen as a new owner", never whose name may be shown (005
-    FR-019). It keeps the rule of 001 until 005 phase 3: an active user sees every user.
+    "user" means only "who may be chosen as a new owner" (005 FR-021 to FR-023), never whose name
+    may be shown (FR-019).
     """
-    _check_kind(object_type)
+    _check_kind(object_type, "activity", "user")
     if object_type == "activity":
         accounts = visible_records(user, "account", select(Account.id))
         opportunities = visible_records(user, "opportunity", select(Opportunity.id))
@@ -138,7 +137,7 @@ def visible_records(user: User | None, object_type: str, query):
             or_(Activity.account_id.in_(accounts), Activity.opportunity_id.in_(opportunities))
         )
     if object_type == "user":
-        return query if user is not None and user.is_active else query.where(false())
+        return _possible_owners(user, query)
     reach = _reach(user, "read", object_type)
     if reach == ALL:
         return query
@@ -149,6 +148,27 @@ def visible_records(user: User | None, object_type: str, query):
         return query.where(owner_id == user.id)
     team = select(User.id).where(User.role == ROLE_SALES_REP, User.manager_id == user.id)
     return query.where(or_(owner_id == user.id, owner_id.in_(team)))
+
+
+def _possible_owners(user: User | None, query):
+    """The users whom this user may choose as a new owner: themselves and those within the reach of
+    "change_owner"; of these only active users who are not a CEO. Nobody for a user who may not
+    edit records.
+
+    Only conditions on the row of `users` that is read, NEVER a subquery on users: owners.py reads
+    the row locked and fresh, but a subquery would still be answered from the old snapshot (005
+    research.md §3)."""
+    kind = RECORD_KINDS[0]  # both rights are the same for all four kinds (test_permissions.py)
+    if _reach(user, "edit", kind) == NONE:
+        return query.where(false())
+    query = query.where(User.is_active.is_(True), User.role != ROLE_CEO)
+    reach = _reach(user, "change_owner", kind)
+    if reach == ALL:
+        return query
+    if reach == TEAM:
+        in_team = and_(User.role == ROLE_SALES_REP, User.manager_id == user.id)
+        return query.where(or_(User.id == user.id, in_team))
+    return query.where(User.id == user.id)
 
 
 def can_manage_users(user: User | None) -> bool:
@@ -173,7 +193,7 @@ def allowed(user: User | None, kind: str, record) -> dict[str, bool]:
     For "activity", record is the Activity's Account or Opportunity, as in can().
 
     can() needs only the user and the owner of the record, so load the owner with a list."""
-    _check_kind(kind)
+    _check_kind(kind, "activity")
     if kind == "activity":
         return {action: can(user, action, kind, record) for action in ("edit", "delete")}
     values = {

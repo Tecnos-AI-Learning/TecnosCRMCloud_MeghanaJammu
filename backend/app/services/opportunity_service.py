@@ -43,7 +43,7 @@ from app.models.opportunity import (
 )
 from app.models.user import User
 from app.schemas import fields
-from app.schemas.choices import AccountChoice, OwnerChoice
+from app.schemas.choices import AccountChoice, OwnerChoice, RecordOwner
 from app.schemas.opportunity import (
     OpportunityCreate,
     OpportunityOut,
@@ -120,10 +120,13 @@ def to_summary(
 
 
 def to_out(db: Session, user: User, opportunity: Opportunity) -> OpportunityOut:
-    """The answer for one Opportunity (24, 26, 27, 29-32)."""
+    """The answer for one Opportunity (24, 26, 27, 29-32). Its owner also has is_active, which a
+    list row and a card do not have (005 FR-024)."""
     account_names = visible_account_names(db, user, {opportunity.account_id})
+    values = _summary_values(user, opportunity, account_names, clock.today_jst())
+    values["owner"] = RecordOwner.model_validate(opportunity.owner)
     return OpportunityOut(
-        **_summary_values(user, opportunity, account_names, clock.today_jst()),
+        **values,
         currency_code=opportunity.currency_code,
         lost_reason=opportunity.lost_reason,
         lost_note=opportunity.lost_note,
@@ -318,8 +321,9 @@ def update_opportunity(
     db: Session, user: User, opportunity_id: int, data: OpportunityUpdate
 ) -> OpportunityOut:
     """Change only the fields sent (US1-9, US3-9..US3-13, US3-17, US3-18, US6-2, FR-003,
-    FR-019). Order: locked read (404, 403), state (409), then the rules that depend on the
-    record or on another field and the chosen values (422, all reported together).
+    FR-019). Order: locked read (404, 403), the right to change the owner (403, 005), state
+    (409), then the rules that depend on the record or on another field and the chosen values
+    (422, all reported together).
 
     005 (FR-036, FR-049): the answer is built after the flush and before the commit. The foreign
     key now refuses an Account deleted since _check_account at the flush."""
@@ -327,6 +331,7 @@ def update_opportunity(
         opportunity = get_locked(db, user, opportunity_id, "edit")
         sent = set(data.model_fields_set)
         account_id_sent = "account_id" in sent
+        owners.require_change_owner(user, "opportunity", opportunity, data.owner_id)
         _check_state(opportunity, data, sent)
 
         errors: dict[str, str] = {}
@@ -352,11 +357,10 @@ def update_opportunity(
             except AppError as exc:
                 errors.update(exc.fields)
         new_owner = None
-        if "owner_id" in sent:
-            try:
-                new_owner = owners.check_new_owner(db, user, data.owner_id)
-            except AppError as exc:
-                errors.update(exc.fields)
+        try:
+            new_owner = owners.check_new_owner(db, user, opportunity, data.owner_id)
+        except AppError as exc:
+            errors.update(exc.fields)
         if errors:
             raise _field_error(errors)
 

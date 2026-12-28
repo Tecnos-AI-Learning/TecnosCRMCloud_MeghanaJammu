@@ -20,7 +20,7 @@ from app.models.account import Account
 from app.models.opportunity import ACCOUNT_FK_NAME
 from app.models.user import User
 from app.schemas.account import AccountCreate, AccountOut, AccountUpdate
-from app.schemas.choices import OwnerChoice
+from app.schemas.choices import RecordOwner
 from app.services import duplicates, owners, record_access
 from app.services.search import name_contains
 
@@ -40,7 +40,7 @@ def to_out(user: User, account: Account) -> AccountOut:
         postal_code=account.postal_code,
         country=account.country,
         description=account.description,
-        owner=OwnerChoice.model_validate(account.owner),
+        owner=RecordOwner.model_validate(account.owner),
         allowed=permissions.allowed(user, "account", account),
         created_at=account.created_at,
         updated_at=account.updated_at,
@@ -99,21 +99,20 @@ def create_account(db: Session, user: User, data: AccountCreate) -> AccountOut:
 def update_account(
     db: Session, user: User, account_id: int, data: AccountUpdate
 ) -> AccountOut:
-    """Change only the fields that were sent (US1-5). A sent owner_id is checked last
-    (active and visible user, US6-2, US6-8); without it the owner is not touched (US6-7).
+    """Change only the fields that were sent (US1-5). Another owner: services/owners.py (005
+    FR-020 to FR-024); all checks come before the first change of the Account.
 
     005 (FR-035, FR-049): the locked, fresh read; the answer is built after the flush, so it has
     the owner that is saved, and before the commit, while nobody else can change the Account."""
     with try_again_on_lock_conflict(db):
         account = get_locked(db, user, account_id, "edit")
-        changes = data.model_dump(exclude_unset=True)
+        owners.require_change_owner(user, "account", account, data.owner_id)
+        new_owner = owners.check_new_owner(db, user, account, data.owner_id)
 
-        if "owner_id" in changes:
-            new_owner = owners.check_new_owner(db, user, changes.pop("owner_id"))
-            account.owner = new_owner
-
-        for name, value in changes.items():
+        for name, value in data.model_dump(exclude_unset=True, exclude={"owner_id"}).items():
             setattr(account, name, value)
+        if new_owner is not None:
+            account.owner = new_owner
 
         db.flush()
         answer = to_out(user, account)
