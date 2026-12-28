@@ -1,9 +1,10 @@
-"""Activity changes at the same moment (specs/009-activities US1-16, US6-3, FR-039, FR-040, SC-006;
-research.md §3).
+"""Activity changes at the same moment (specs/009-activities US1-16, US2-7, US2-8, US6-3, FR-039,
+FR-040, SC-006; research.md §3).
 
 - Older snapshot (as test_lead_concurrency.py): the request runs on a session whose snapshot AND
   identity map still hold what someone else has changed or deleted since. Without the locks and
-  populate_existing of activity_service these tests fail (the lock proof of T015).
+  populate_existing of activity_service these tests fail (the lock proof of T015 and
+  T027).
 - A record that another open transaction has locked: a visible one makes the request wait, a
   hidden one gives 404 at once.
 - 1213 / 1205 from a locked read, from the write or from the commit -> 409 try_again.
@@ -15,6 +16,7 @@ back and closed in a fixture or a `finally`, also when the test fails.
 import re
 import threading
 import time
+from datetime import date
 
 import pymysql
 import pytest
@@ -41,6 +43,12 @@ INTERNAL_ERROR = {
 MODELS = {"account": Account, "opportunity": Opportunity}
 PATHS = {"account": "accounts", "opportunity": "opportunities"}
 KINDS = ["account", "opportunity"]
+NO_NEXT_ACTION = {
+    "error": {"code": "activity_no_next_action", "message": "This Activity has no next action."}
+}
+FOLLOW_UP = {"next_action": "Send the offer", "due_date": date(2026, 12, 28)}
+# endpoint -> its path and the state it saves
+MARKS = {49: ("done", True), 50: ("not-done", False)}
 
 # How long one side keeps its locks, so that the other side really has to wait.
 HOLD_SECONDS = 1.0
@@ -85,6 +93,15 @@ def _body(kind, record_id):
 
 def _log(client, headers, kind, record_id):
     return client.post("/api/activities", json=_body(kind, record_id), headers=headers)
+
+
+def _mark(client, headers, number, activity_id):
+    return client.post(f"/api/activities/{activity_id}/{MARKS[number][0]}", headers=headers)
+
+
+def _before_mark(number):
+    """The values of a follow-up that endpoint 49 or 50 really changes."""
+    return {**FOLLOW_UP, "is_done": not MARKS[number][1]}
 
 
 def _count(db, model=Activity):
@@ -186,11 +203,110 @@ def test_log_answers_with_the_record_as_it_is_now(
     assert response.json()["record"]["name"] == "New name"
 
 
+@pytest.mark.parametrize("kind", KINDS)
+@pytest.mark.parametrize("number", MARKS)
+def test_mark_of_an_activity_deleted_after_the_snapshot(
+    quiet_client, db, headers, records, make_activity, on_an_older_session, number, kind
+):
+    """US2-7: 404, never a 500."""
+    record_id = records[kind].id
+    activity_id = make_activity(**{kind: records[kind]}, **_before_mark(number)).id
+    response = on_an_older_session(
+        [(MODELS[kind], record_id), (Activity, activity_id)],
+        delete(Activity).where(Activity.id == activity_id),
+        lambda: _mark(quiet_client, headers, number, activity_id),
+    )
+    assert (response.status_code, response.json()) == (404, NOT_FOUND)
+    assert _count(db) == 0
+
+
+@pytest.mark.parametrize("kind", KINDS)
+@pytest.mark.parametrize("number", MARKS)
+def test_mark_of_an_activity_whose_record_was_deleted_after_the_snapshot(
+    quiet_client, db, headers, records, make_activity, on_an_older_session, number, kind
+):
+    record_id = records[kind].id
+    activity_id = make_activity(**{kind: records[kind]}, **_before_mark(number)).id
+    response = on_an_older_session(
+        [(MODELS[kind], record_id), (Activity, activity_id)],
+        delete(MODELS[kind]).where(MODELS[kind].id == record_id),
+        lambda: _mark(quiet_client, headers, number, activity_id),
+    )
+    assert (response.status_code, response.json()) == (404, NOT_FOUND)
+    assert _count(db) == 0
+
+
+@pytest.mark.parametrize("number", MARKS)
+def test_mark_after_someone_else_emptied_the_next_action(
+    quiet_client, db, headers, records, make_activity, on_an_older_session, number
+):
+    """US2-8, Edge Cases: 409, and the Activity is not marked."""
+    activity_id = make_activity(account=records["account"], **_before_mark(number)).id
+    response = on_an_older_session(
+        [(Activity, activity_id)],
+        update(Activity)
+        .where(Activity.id == activity_id)
+        .values(next_action=None, due_date=None, is_done=False),
+        lambda: _mark(quiet_client, headers, number, activity_id),
+    )
+    assert (response.status_code, response.json()) == (409, NO_NEXT_ACTION)
+    db.rollback()
+    saved = db.scalar(select(Activity.is_done).where(Activity.id == activity_id))
+    assert saved is False
+
+
+@pytest.mark.parametrize("number", MARKS)
+def test_mark_after_someone_else_marked_it_the_same_way(
+    quiet_client, db, headers, records, make_activity, on_an_older_session, clock, number
+):
+    """US2-5: no error, and the time of the first change stays."""
+    is_done = MARKS[number][1]
+    activity_id = make_activity(account=records["account"], **_before_mark(number)).id
+    first_change = clock.now.replace(hour=8)
+    response = on_an_older_session(
+        [(Activity, activity_id)],
+        update(Activity)
+        .where(Activity.id == activity_id)
+        .values(is_done=is_done, updated_at=first_change),
+        lambda: _mark(quiet_client, headers, number, activity_id),
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["is_done"] is is_done
+    assert response.json()["updated_at"] == "2026-12-21T08:00:00Z"
+    db.rollback()
+    saved = db.scalar(select(Activity.updated_at).where(Activity.id == activity_id))
+    assert saved == first_change
+
+
+@pytest.mark.parametrize("kind", KINDS)
+@pytest.mark.parametrize("number", MARKS)
+def test_mark_answers_with_the_record_as_it_is_now(
+    quiet_client, headers, records, make_activity, on_an_older_session, number, kind
+):
+    """Only the Activity is held here, not the record: the answer must use the locked record and
+    not read it again from the older snapshot."""
+    model, record_id = MODELS[kind], records[kind].id
+    activity_id = make_activity(**{kind: records[kind]}, **_before_mark(number)).id
+    response = on_an_older_session(
+        [(Activity, activity_id)],
+        update(model).where(model.id == record_id).values(name="New name"),
+        lambda: _mark(quiet_client, headers, number, activity_id),
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["record"]["name"] == "New name"
+
+
 # ---------------------------------------------------------------------------
-# The answer of a log is complete before the commit
+# The answer of a log, Done and Not done is complete before the commit
 
 
-def test_log_reads_nothing_after_the_commit(client, headers, records, test_engine):
+@pytest.mark.parametrize("number", [47, *MARKS])
+def test_nothing_is_read_after_the_commit(
+    client, headers, records, make_activity, test_engine, number
+):
+    record_id = records["account"].id
+    values = _before_mark(number) if number in MARKS else {}
+    activity_id = make_activity(account=records["account"], **values).id
     happened = []
 
     def _statement(conn, cursor, statement, parameters, context, executemany):
@@ -202,21 +318,24 @@ def test_log_reads_nothing_after_the_commit(client, headers, records, test_engin
     event.listen(test_engine, "before_cursor_execute", _statement)
     event.listen(test_engine, "commit", _commit)
     try:
-        response = _log(client, headers, "account", records["account"].id)
+        response = _request(client, headers, number, "account", record_id, activity_id)()
     finally:
         event.remove(test_engine, "before_cursor_execute", _statement)
         event.remove(test_engine, "commit", _commit)
-    assert response.status_code == 201, response.text
+    assert response.status_code == (201 if number == 47 else 200), response.text
     assert happened.count("COMMIT") == 1
     assert happened[-1] == "COMMIT", happened[happened.index("COMMIT"):]
 
 
 @pytest.mark.parametrize("kind", KINDS)
-def test_record_deleted_right_after_the_commit_of_a_log(
-    quiet_client, db, headers, records, TestSession, kind
+@pytest.mark.parametrize("number", [47, *MARKS])
+def test_record_deleted_right_after_the_commit(
+    quiet_client, db, headers, records, make_activity, TestSession, number, kind
 ):
-    """Someone deletes the record between the commit and the answer: 201 and not 500."""
+    """Someone deletes the record between the commit and the answer: 201 or 200, and not 500."""
     model, record_id = MODELS[kind], records[kind].id
+    values = _before_mark(number) if number in MARKS else {}
+    activity_id = make_activity(**{kind: records[kind]}, **values).id
     overrides = quiet_client.app.dependency_overrides
     previous = overrides[get_db]
     session = TestSession()
@@ -235,12 +354,12 @@ def test_record_deleted_right_after_the_commit_of_a_log(
 
     overrides[get_db] = _session
     try:
-        response = _log(quiet_client, headers, kind, record_id)
+        response = _request(quiet_client, headers, number, kind, record_id, activity_id)()
     finally:
         overrides[get_db] = previous
         session.rollback()
         session.close()
-    assert response.status_code == 201, response.text
+    assert response.status_code == (201 if number == 47 else 200), response.text
     assert response.json()["record"]["name"] == "Old name"
     assert _count(db) == 0
 
@@ -308,6 +427,73 @@ def test_log_and_delete_at_once(quiet_client, db, headers, records, at_once, kin
 
 
 # ---------------------------------------------------------------------------
+# Done and Not done against delete of the record
+
+
+@pytest.mark.parametrize("kind", KINDS)
+@pytest.mark.parametrize("number", MARKS)
+def test_delete_first_then_the_mark_finds_nothing(
+    quiet_client, db, headers, records, make_activity, other_session, at_once, number, kind
+):
+    model, record_id = MODELS[kind], records[kind].id
+    activity_id = make_activity(**{kind: records[kind]}, **_before_mark(number)).id
+    other_session.execute(delete(model).where(model.id == record_id))  # not committed
+
+    def _commit_later():
+        time.sleep(HOLD_SECONDS)
+        other_session.commit()
+        return "committed"
+
+    response, committed = at_once(
+        [lambda: _mark(quiet_client, headers, number, activity_id), _commit_later]
+    )
+    assert committed == "committed"
+    assert (response.status_code, response.json()) == (404, NOT_FOUND)
+    assert _count(db) == 0
+
+
+@pytest.mark.parametrize("kind", KINDS)
+@pytest.mark.parametrize("number", MARKS)
+def test_mark_first_then_the_delete_waits_and_deletes(
+    quiet_client, db, headers, records, make_activity, at_once, monkeypatch, number, kind
+):
+    record_id = records[kind].id
+    activity_id = make_activity(**{kind: records[kind]}, **_before_mark(number)).id
+    marked = threading.Event()
+    real_to_out = activity_service.to_out
+
+    def to_out_then_wait(activity):
+        answer = real_to_out(activity)
+        marked.set()
+        time.sleep(HOLD_SECONDS)  # flushed, locked, not committed
+        return answer
+
+    monkeypatch.setattr(activity_service, "to_out", to_out_then_wait)
+
+    def _delete():
+        assert marked.wait(PARALLEL_TIMEOUT_SECONDS), "the request did not get to its change"
+        return quiet_client.delete(f"/api/{PATHS[kind]}/{record_id}", headers=headers)
+
+    response, deleted = at_once([lambda: _mark(quiet_client, headers, number, activity_id), _delete])
+    assert (response.status_code, deleted.status_code) == (200, 204), (response.text, deleted.text)
+    assert _count(db) == 0
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_done_and_delete_at_once(quiet_client, db, headers, records, make_activity, at_once, kind):
+    """Without a fixed order: always one of the two good results, and nothing is left over."""
+    record_id = records[kind].id
+    activity_id = make_activity(**{kind: records[kind]}, **FOLLOW_UP).id
+    response, deleted = at_once([
+        lambda: _mark(quiet_client, headers, 49, activity_id),
+        lambda: quiet_client.delete(f"/api/{PATHS[kind]}/{record_id}", headers=headers),
+    ])
+    assert response.status_code in (200, 404), response.text
+    assert deleted.status_code == 204, deleted.text
+    assert _count(db) == 0
+
+
+# ---------------------------------------------------------------------------
 # A record that another open transaction has locked
 
 
@@ -341,6 +527,8 @@ def answer_while_locked(other_session):
 def _request(client, headers, number, kind, record_id, activity_id):
     if number == 47:
         return lambda: _log(client, headers, kind, record_id)
+    if number in MARKS:
+        return lambda: _mark(client, headers, number, activity_id)
     path = f"activities/{activity_id}" if number == 48 else f"opportunities/{record_id}"
     return lambda: client.delete(f"/api/{path}", headers=headers)
 
@@ -362,7 +550,8 @@ def hide_owner(monkeypatch):
 
 
 LOCKED_CASES = [(47, "account"), (47, "opportunity"), (48, "account"), (48, "opportunity"),
-                (28, "opportunity")]
+                (28, "opportunity"), (49, "account"), (49, "opportunity"), (50, "account"),
+                (50, "opportunity")]
 
 
 def _lock(session, kind, record_id, activity_id):
@@ -378,7 +567,8 @@ def test_a_hidden_locked_record_gives_404_without_waiting(
 ):
     """FR-039, SC-006: waiting (and then try_again) would show that it exists."""
     record_id = records[kind].id
-    activity_id = make_activity(**{kind: records[kind]}).id
+    values = _before_mark(number) if number in MARKS else {}
+    activity_id = make_activity(**{kind: records[kind]}, **values).id
     hide_owner(kind, records[kind].owner_id)
     _lock(other_session, kind, record_id, activity_id)
     waited, response = answer_while_locked(
@@ -396,13 +586,15 @@ def test_a_visible_locked_record_makes_the_request_wait(
 ):
     """The control for the test above: the same lock does stop a request that may lock."""
     record_id = records[kind].id
-    activity_id = make_activity(**{kind: records[kind]}).id
+    values = _before_mark(number) if number in MARKS else {}
+    activity_id = make_activity(**{kind: records[kind]}, **values).id
     _lock(other_session, kind, record_id, activity_id)
     waited, response = answer_while_locked(
         _request(quiet_client, headers, number, kind, record_id, activity_id), HOLD_SECONDS
     )
     assert waited
-    assert response.status_code == (201 if number == 47 else 204), response.text
+    expected = {47: 201, 49: 200, 50: 200}.get(number, 204)
+    assert response.status_code == expected, response.text
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -433,6 +625,9 @@ ERROR_CASES = [
     (48, "commit"),
     (14, "^DELETE FROM accounts"),
     (14, "commit"),
+    *((number, where) for number in MARKS for where in (
+        LOCKED_READ, "FROM activities.*FOR UPDATE", "^UPDATE activities", "commit"
+    )),
     (28, LOCKED_READ),
     (28, "^DELETE FROM opportunities"),
     (28, "commit"),
@@ -477,12 +672,14 @@ def break_statement(test_engine):
 @pytest.fixture
 def broken_request(quiet_client, db, headers, make_account, make_opportunity, make_activity,
                    break_statement):
-    """Send 47, 48, 14 or 28 with the error; nothing may be saved or deleted."""
+    """Send 47-50, 14 or 28 with the error; nothing may be saved, changed or deleted."""
 
     def _run(number, where, code):
         kind = "account" if number == 14 else "opportunity"
         record = make_account() if number == 14 else make_opportunity()
-        record_id, activity_id = record.id, make_activity(**{kind: record}).id
+        values = _before_mark(number) if number in MARKS else {}
+        activity = make_activity(**{kind: record}, **values)
+        record_id, activity_id, is_done = record.id, activity.id, activity.is_done
         call = (
             (lambda: quiet_client.delete(f"/api/accounts/{record_id}", headers=headers))
             if number == 14
@@ -492,7 +689,7 @@ def broken_request(quiet_client, db, headers, make_account, make_opportunity, ma
         response = call()
         assert len(stopped) == 1, "the error was not raised where the test wanted it"
         db.rollback()
-        assert db.scalars(select(Activity.id)).all() == [activity_id]
+        assert db.execute(select(Activity.id, Activity.is_done)).all() == [(activity_id, is_done)]
         assert db.scalars(select(MODELS[kind].id)).all() == [record_id]
         return response
 

@@ -132,6 +132,10 @@ endpoints and by the deletes of an Account (14) and an Opportunity (28). Convert
 `convert_try_again`. Details in
 [specs/009-activities/contracts/api.md](../../009-activities/contracts/api.md#errors).*
 
+*Note (2026-12-28, 009 Activities, from its build phase 3): one more `409` code without `fields`,
+`activity_no_next_action` "This Activity has no next action.": Done (49) or Not done (50) on an Activity
+without a next action. Nothing is changed. Details in the same file.*
+
 ## Setup command (not HTTP)
 
 ```powershell

@@ -144,6 +144,15 @@ use it.
 - Phase 3 already shows the My Day sentence, one phase before My Day exists. This matters only if work
   stops between the two.
 - 009 is merged into `main` only after phase 8 and a Converged result.
+- *(2026-12-28, developer.)* **009 is merged in two parts** (new build order: PROJECT_CONTEXT.md section 4).
+  Nothing is cut.
+  - **Part 1 = phases 1 to 3.** Before its merge: T046 and T047 for what exists, both report-only reviews
+    (areas 1, 2 and 4 of T048), the fixes, the full suite, and the browser checks M1 to M5, M9 and M10 for
+    what exists.
+  - **Part 2 = phases 4 to 8**, later, on a new branch from `main` that the developer creates. T046 to T052
+    are then done for the whole feature.
+  - `/speckit-converge` runs only at the end of part 2, because it would report phases 4 to 7 as missing.
+    This is an exception, for 009 only, to the line above. The times for Dec 25 below are no longer valid.
 
 ### The time on Fri Dec 25
 

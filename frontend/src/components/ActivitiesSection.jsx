@@ -1,16 +1,19 @@
-// The Activities section of an Account's and an Opportunity's page (009 US1, US5, US6, FR-008..
-// FR-014, FR-046, FR-047, FR-049; research.md §8). Without Done and Not done (phase 3).
+// The Activities section of an Account's and an Opportunity's page (009 US1, US2, US5, US6,
+// FR-008..FR-014, FR-016, FR-019, FR-046, FR-047, FR-049; research.md §8).
 // - kind: 'account' or 'opportunity', with recordId. The page gives it key={record id} and
 //   nothing else in the key, so a new load of the page never throws an open form away.
+// - owner: the record's owner as the page knows it, { id, full_name }. Used for the My Day
+//   sentence of the form only until a load has worked; then the owner of that answer, which also
+//   says is_active.
 // - It loads by itself (GET /api/activities): the page, also its Delete, never waits for it, and
 //   a failure is shown only here. The server sends every Activity the user may see, newest
 //   first; the section shows the first 5 and "Show all (N)".
 // - Loading. Two counters decide what happens with an answer:
 //   - loadNumber: an answer of an older load is ignored.
-//   - changeCount: the successful saves and deletes. Each load remembers it at its start. If it
-//     is different when the answer comes, the answer may be older than the change: it is
-//     ignored and the section loads again. It ends, because only the user's next change starts
-//     one more.
+//   - changeCount: the successful saves, deletes, Done and Not done. Each load remembers it at
+//     its start. If it is different when the answer comes, the answer may be older than the
+//     change: it is ignored and the section loads again. It ends, because only the user's next
+//     change starts one more.
 //   What a save wants from the next load (savedIds) is kept in the section, not in one load, so
 //   it is not lost with an ignored answer: show all when the saved Activity is not among the
 //   first 5, or say that it was saved but the list could not be loaded.
@@ -20,17 +23,25 @@
 // - Delete: "Delete this Activity?", then at once and for good. 404: the message at the top of
 //   the section, the focus on its heading, and a new load. Any other failure: the message at
 //   that Activity, the focus on its "Delete".
+// - Done / Not done: one button per Activity with a next action. The answer replaces the Activity
+//   in the list, and the focus is on the button with its new name. Failures as for Delete.
+//   The second click of a double click is ignored (event.detail), so it never chooses the
+//   button's new name (research.md §8 (i)).
+// - While a Done, Not done or Delete of one Activity runs, none of its buttons can be used.
 // - Messages of an action go away at the next action in the section (startAction).
 // - disabled (delayedDelete.active of the page: the five-second wait and the running delete of
 //   the record): nothing here can be used (inert, and the buttons and fields are disabled), and
 //   the section never moves the focus, so a late answer cannot take it away from "Undo".
 // - Focus: every focus move goes through pendingFocus and is made after the render, when the
 //   button is enabled and the message is there. (The form's own rules are in ActivityForm.)
+//   When the answer of a Done, Not done or Delete comes while the focus is inside the open form,
+//   the focus stays there and nothing scrolls (research.md §8 (h)).
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { DEFAULT_ACTIVITY_TYPE } from '../activityTypes.js'
 import { api } from '../api.js'
+import { useAuth } from '../auth.jsx'
 import { formatDate, todayInJapan } from '../dates.js'
 import ActivityForm, { formFailure } from './ActivityForm.jsx'
 
@@ -39,6 +50,9 @@ const FIRST_COUNT = 5
 
 const SAVED_BUT_NOT_LOADED =
   'The Activity was saved, but the list could not be loaded. Please open this page again.'
+
+// The focus moves that an answer of Done, Not done or Delete asks for.
+const AFTER_AN_ANSWER = ['heading', 'mark', 'delete']
 
 // The link in the form's message when the record was deleted meanwhile (FR-011).
 const NOT_FOUND_LINKS = {
@@ -56,9 +70,11 @@ function newForm() {
   }
 }
 
-export default function ActivitiesSection({ kind, recordId, disabled }) {
+export default function ActivitiesSection({ kind, recordId, owner, disabled }) {
+  const { user } = useAuth()
   // The list
   const [activities, setActivities] = useState(null) // null until a load has worked
+  const [loadedOwner, setLoadedOwner] = useState(null) // the record's owner, with is_active
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(null) // of the last load, if it failed
   const [showAll, setShowAll] = useState(false)
@@ -71,8 +87,9 @@ export default function ActivitiesSection({ kind, recordId, disabled }) {
   const [failure, setFailure] = useState(null) // of the last save, see formFailure
   const [saving, setSaving] = useState(false)
 
-  const [deletingIds, setDeletingIds] = useState([])
-  const [pendingFocus, setPendingFocus] = useState(null) // { on: 'log' | 'heading' | 'activity' | 'delete', id? }
+  const [runningIds, setRunningIds] = useState([]) // Activities with a running Done, Not done or Delete
+  // { on: 'log' | 'heading' | 'activity' | 'mark' | 'delete', id?, saved? }
+  const [pendingFocus, setPendingFocus] = useState(null)
 
   const mounted = useRef(false)
   const loadNumber = useRef(0)
@@ -80,7 +97,7 @@ export default function ActivitiesSection({ kind, recordId, disabled }) {
   const savedIds = useRef([]) // saved, and no load has shown them yet
   // Set at once, before the next render: a second click cannot send a second request.
   const savingRef = useRef(false)
-  const deletingRef = useRef(new Set())
+  const runningRef = useRef(new Set())
 
   const sectionRef = useRef(null)
   const headingRef = useRef(null)
@@ -102,7 +119,7 @@ export default function ActivitiesSection({ kind, recordId, disabled }) {
     }
     if (!mounted.current || number !== loadNumber.current) return // left, or a newer load runs
     if (changesAtStart !== changeCount.current) {
-      load() // a save or delete was answered meanwhile: this answer may be older than it
+      load() // a save, delete, Done or Not done was answered meanwhile: this may be older than it
       return
     }
 
@@ -118,6 +135,7 @@ export default function ActivitiesSection({ kind, recordId, disabled }) {
     setLoadError(null)
     setSavedNotLoaded(false)
     setActivities(answer.activities)
+    setLoadedOwner(answer.record.owner)
     if (answer.activities.slice(FIRST_COUNT).some((a) => saved.includes(a.id))) setShowAll(true)
   }
 
@@ -136,17 +154,24 @@ export default function ActivitiesSection({ kind, recordId, disabled }) {
     if (!pendingFocus) return
     setPendingFocus(null)
     if (disabled) return // dropped, not kept for later: the focus is on "Undo"
-    const row = sectionRef.current?.querySelector(`[data-activity-id="${pendingFocus.id}"]`)
-    if (pendingFocus.on === 'log') {
+    const { on, id, saved } = pendingFocus
+    // The user is typing: the focus stays in the form, and nothing scrolls.
+    const formElement = sectionRef.current?.querySelector('form')
+    if (AFTER_AN_ANSWER.includes(on) && formElement?.contains(document.activeElement)) return
+
+    const row = sectionRef.current?.querySelector(`[data-activity-id="${id}"]`)
+    if (on === 'log') {
       logButtonRef.current?.focus()
-    } else if (pendingFocus.on === 'activity' && row) {
+    } else if (on === 'activity' && row) {
       row.focus()
-    } else if (pendingFocus.on === 'delete' && row) {
-      // The message and the button are one block: scroll to both, so the message is seen.
-      const foot = row.querySelector('.activity__foot')
-      foot.querySelector('button').focus({ preventScroll: true })
-      foot.scrollIntoView({ block: 'nearest' })
-    } else {
+    } else if ((on === 'mark' || on === 'delete') && row) {
+      // The message and the buttons are one block: scroll to both, so the message is seen. A
+      // load may have taken "Done" away (no next action any more): then the Activity itself.
+      const button = row.querySelector(`[data-button="${on}"]`) ?? row
+      button.focus({ preventScroll: true })
+      row.querySelector('.activity__foot').scrollIntoView({ block: 'nearest' })
+    } else if (!saved || document.activeElement === document.body) {
+      // Also a saved Done whose Activity is not shown any more, but only if the focus is lost.
       headingRef.current?.focus()
     }
   }, [pendingFocus])
@@ -164,6 +189,13 @@ export default function ActivitiesSection({ kind, recordId, disabled }) {
     .map(([, message]) => message)
   const loadMessage = savedNotLoaded ? SAVED_BUT_NOT_LOADED : loading ? null : loadError
   const messages = [...new Set([topMessage, ...lostRowErrors, loadMessage].filter(Boolean))]
+
+  // In whose My Day a follow-up logged here will appear; null for the user's own record (FR-019).
+  const recordOwner = loadedOwner ?? owner
+  const myDayOwner =
+    recordOwner.id === user?.id
+      ? null
+      : recordOwner.full_name + (recordOwner.is_active === false ? ' (inactive)' : '')
 
   // ---- Actions ----------------------------------------------------------------------------
 
@@ -230,25 +262,25 @@ export default function ActivitiesSection({ kind, recordId, disabled }) {
     setPendingFocus({ on: 'activity', id: list[FIRST_COUNT].id }) // the first new one (US1-23)
   }
 
-  async function deleteActivity(id) {
-    if (disabled || deletingRef.current.has(id)) return
-    startAction()
-    if (!window.confirm('Delete this Activity?')) return // Cancel: nothing
-    deletingRef.current.add(id)
-    setDeletingIds([...deletingRef.current])
+  // One Done, Not done or Delete of an Activity: only one at a time for each Activity.
+  // - send(): the request. onSuccess(answer): the change of the list and the focus.
+  // - button: 'mark' or 'delete', the button that was chosen; it gets the focus after a failure.
+  async function runOnActivity(id, button, send, onSuccess) {
+    runningRef.current.add(id)
+    setRunningIds([...runningRef.current])
+    let answer = null
     let error = null
     try {
-      await api.del(`/activities/${id}`)
+      answer = await send()
     } catch (err) {
       error = err
     }
-    deletingRef.current.delete(id)
+    runningRef.current.delete(id)
     if (!mounted.current) return
-    setDeletingIds([...deletingRef.current])
+    setRunningIds([...runningRef.current])
     if (!error) {
       changeCount.current += 1
-      setActivities((current) => current && current.filter((a) => a.id !== id))
-      setPendingFocus({ on: 'heading' })
+      onSuccess(answer)
     } else if (error.status === 404) {
       // Deleted by someone else. The new load does not remove this message.
       setTopMessage(error.message)
@@ -256,8 +288,38 @@ export default function ActivitiesSection({ kind, recordId, disabled }) {
       load()
     } else {
       setRowErrors((current) => ({ ...current, [id]: error.message }))
-      setPendingFocus({ on: 'delete', id })
+      setPendingFocus({ on: button, id })
     }
+  }
+
+  function markActivity(id, isDone) {
+    if (disabled || runningRef.current.has(id)) return
+    startAction()
+    runOnActivity(
+      id,
+      'mark',
+      () => api.post(`/activities/${id}/${isDone ? 'done' : 'not-done'}`),
+      (saved) => {
+        // An Activity that is no longer in the list is not put back.
+        setActivities((current) => current && current.map((a) => (a.id === id ? saved : a)))
+        setPendingFocus({ on: 'mark', id, saved: true })
+      },
+    )
+  }
+
+  function deleteActivity(id) {
+    if (disabled || runningRef.current.has(id)) return
+    startAction()
+    if (!window.confirm('Delete this Activity?')) return // Cancel: nothing
+    runOnActivity(
+      id,
+      'delete',
+      () => api.del(`/activities/${id}`),
+      () => {
+        setActivities((current) => current && current.filter((a) => a.id !== id))
+        setPendingFocus({ on: 'heading' })
+      },
+    )
   }
 
   // ---- Section ----------------------------------------------------------------------------
@@ -293,6 +355,7 @@ export default function ActivitiesSection({ kind, recordId, disabled }) {
           saving={saving}
           failure={failure}
           disabled={disabled}
+          myDayOwner={myDayOwner}
           notFoundLink={NOT_FOUND_LINKS[kind]}
         />
       )}
@@ -312,7 +375,8 @@ export default function ActivitiesSection({ kind, recordId, disabled }) {
                 kind === 'account' && activity.record.type === 'opportunity' ? recordId : null
               }
               error={rowErrors[activity.id]}
-              deleteDisabled={disabled || deletingIds.includes(activity.id)}
+              buttonsDisabled={disabled || runningIds.includes(activity.id)}
+              onMark={() => markActivity(activity.id, !activity.is_done)}
               onDelete={() => deleteActivity(activity.id)}
             />
           ))}
@@ -329,7 +393,16 @@ export default function ActivitiesSection({ kind, recordId, disabled }) {
 }
 
 // One Activity. tabIndex -1: "Show all" puts the focus on the first new one.
-function ActivityItem({ activity, headId, fromAccountId, error, deleteDisabled, onDelete }) {
+// data-button: how the section finds the button that gets the focus.
+function ActivityItem({
+  activity,
+  headId,
+  fromAccountId,
+  error,
+  buttonsDisabled,
+  onMark,
+  onDelete,
+}) {
   return (
     <li className="activity" data-activity-id={activity.id} tabIndex={-1}>
       <p className="activity__head" id={headId}>
@@ -349,21 +422,39 @@ function ActivityItem({ activity, headId, fromAccountId, error, deleteDisabled, 
         <p className="activity__line">
           <strong>Next action:</strong> {activity.next_action}{' '}
           <span className="cell-nowrap">(due {formatDate(activity.due_date)})</span>
+          {activity.is_done && <span className="done-mark">Done</span>}
         </p>
       )}
       <p className="activity__line muted">Logged by {activity.logged_by.full_name}</p>
 
-      {/* The message is directly above its button (FR-047). */}
+      {/* The message is directly above the buttons (FR-047). */}
       <div className="activity__foot">
         {error && (
           <p className="alert alert-error activity-message" role="alert">
             {error}
           </p>
         )}
-        <button type="button" className="btn btn-danger activity__button" onClick={onDelete}
-          disabled={deleteDisabled} aria-describedby={headId}>
-          Delete
-        </button>
+        <div className="activity__buttons">
+          {activity.next_action && (
+            <button
+              type="button"
+              className="btn activity__button activity__mark-button"
+              data-button="mark"
+              // detail: 1 = a click, 2 or more = the next click of a double click, 0 = keyboard.
+              onClick={(event) => {
+                if (event.detail <= 1) onMark()
+              }}
+              disabled={buttonsDisabled}
+              aria-describedby={headId}
+            >
+              {activity.is_done ? 'Not done' : 'Done'}
+            </button>
+          )}
+          <button type="button" className="btn btn-danger activity__button" data-button="delete"
+            onClick={onDelete} disabled={buttonsDisabled} aria-describedby={headId}>
+            Delete
+          </button>
+        </div>
       </div>
     </li>
   )

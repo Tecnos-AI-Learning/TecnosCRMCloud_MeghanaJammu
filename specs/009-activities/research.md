@@ -92,6 +92,9 @@ unchanged: error format, `get_current_user`, owner rules, field rules, the locke
   flush and before the commit.** After the commit the locks are gone, and someone else may delete the
   record and its Activities before the answer is read again, which would give a 500. The same is true
   for Done, Not done and edit (49, 50, 53).
+  *(2026-12-28, phase 3:)* `get_locked` also puts the record it has just locked on the Activity. Without
+  this, SQLAlchemy can read the record again for the answer without a lock, from the older snapshot (for
+  example its old name).
 - **An Activity on an Opportunity never locks the Account**, so moving the Opportunity can only make
   it wait for a moment.
 - **Shared, not exclusive, on the record**: two users can log on the same record at once, and the
@@ -249,6 +252,23 @@ unchanged: error format, `get_current_user`, owner rules, field rules, the locke
     list at all, the message is at the top of the section and the heading gets the focus.
   - (g) **A half-typed date** has an empty value in the browser. The form shows "Enter a valid date."
     next to it and sends nothing, as in 003's Opportunity form.
+- *(2026-12-28, developer, before the code of phase 3.)* **Done, Not done and Delete, two rules**:
+  - (h) **The focus stays in the form.** When an answer of Done, Not done or Delete arrives while the focus
+    is inside the open Activity form, the focus stays there and the page does not scroll. The message is
+    still shown. In every other case the focus rules stay as they are (note at spec FR-047).
+  - (i) **Double click.** The second click of a double click on "Done" must not choose the "Not done" that
+    has just taken its place, and the other way round. The buttons ignore a click that the browser counts
+    as the second (or a later) one of a double click (`event.detail` above 1). Two separate clicks, and the
+    keyboard (`detail` 0), work as normal.
+- *(2026-12-28, details found while phase 3 was built; no rule changes.)*
+  - (j) "Done" and "Not done" are one button with a fixed smallest width, so "Delete" does not move under
+    the mouse when the name changes.
+  - (k) **A saved Done or Not done whose Activity is no longer shown** changes nothing in the list. The
+    section's heading gets the focus only when the focus would be lost.
+  - (l) **A failed Done or Not done whose button is gone** (a load brought the Activity without its next
+    action): the message is at the Activity, and the Activity itself gets the focus.
+  - (m) After a 404 the message at the top of the section is above an open form, so the form moves down by
+    the height of the message. The page itself does not scroll.
 
 ## 9. My Day page
 

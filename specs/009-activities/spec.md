@@ -449,6 +449,8 @@ with Activities, and the form; then do everything with the keyboard only.
    (for the edit form, to the "Edit" button of that Activity); **When** a field is refused, **Then**
    the focus goes to the first field with a problem; **When** "Done" or "Not done" is chosen,
    **Then** the focus stays on the button that takes its place.
+   *Note (2026-12-28, developer): not when the focus is inside the open Activity form as the answer
+   arrives; it then stays there (FR-047 note).*
 5. **Given** a record's page during the 5-second wait of a delete (004 FR-038), **When** the user
    looks at the Activities section, **Then** its buttons and its form cannot be used until the wait
    and the delete have ended; after "Undo" they work again and a typed form is still filled in.
@@ -473,6 +475,8 @@ that was already deleted in another browser; delete the newest Activity of a dea
    asked "Delete this Activity?"; **When** they confirm, **Then** it is deleted at once and for good,
    without the 5-second wait, it leaves the section, and the focus goes to the section's heading;
    **When** they cancel, **Then** nothing is deleted.
+   *Note (2026-12-28, developer): when the focus is inside the open Activity form as the answer arrives,
+   it stays there (FR-047 note).*
 2. **Given** an Activity logged by another user on a record that the user may edit, **When** they
    delete it, **Then** it is deleted.
 3. **Given** an Activity that someone else has just deleted, **When** the user confirms the delete,
@@ -899,6 +903,10 @@ tablet and a PC width; refresh and log in again; check a phone width.
     and the focus MUST go to its heading, for Done, Not done and Delete alike;
   - on My Day, the message MUST be shown in that row, the row MUST stay without its buttons until My
     Day is loaded again, and the focus MUST go to the row.
+
+  *Note (2026-12-28, developer): when an answer of Done, Not done or Delete (a success or a failure)
+  arrives while the focus is inside the open Activity form, the focus stays there and the page does not
+  scroll. The message is still shown at its place. In every other case the rules above stay as they are.*
 - **FR-048**: When the user goes from page to page, the panel MUST stay in place with its last content
   until the new answer arrives; it MUST NOT disappear and come back, and on a phone it MUST NOT push
   the page down again on every page. When the new load fails or there are no quiet deals, the panel
@@ -983,6 +991,7 @@ tablet and a PC width; refresh and log in again; check a phone width.
   the newest 5 first and all with "Show all"; there is no button to show fewer again.
 - My Day and the panel are not updated live; they show other users' changes when they are loaded again.
 - The app does not record who marked a follow-up as done, or when.
+- *(2026-12-28, developer.)* Activities are logged by hand by the user; the app logs nothing automatically.
 - The number of quiet days is shown as "14 days"; it is always 14 or more.
 - The delete question for an Activity is the same kind of question as for the records.
 - The remembered panel choices are shared by everyone who logs in on that browser, as the hidden menu of

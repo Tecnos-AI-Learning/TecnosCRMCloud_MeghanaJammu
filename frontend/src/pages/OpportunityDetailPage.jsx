@@ -357,6 +357,7 @@ function OpportunityDetail({ id }) {
         key={o.id}
         kind="opportunity"
         recordId={o.id}
+        owner={o.owner}
         disabled={delayedDelete.active}
       />
 

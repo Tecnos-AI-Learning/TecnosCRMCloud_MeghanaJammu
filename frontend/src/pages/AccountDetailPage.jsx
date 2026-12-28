@@ -238,6 +238,7 @@ function AccountDetail({ id }) {
         key={account.id}
         kind="account"
         recordId={account.id}
+        owner={account.owner}
         disabled={delayedDelete.active}
       />
 

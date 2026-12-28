@@ -114,6 +114,9 @@ PROTECTED_ENDPOINTS = [
         {"account_id": 1, "type": "Call", "activity_date": "2026-12-01", "text": "Called."},
     ),
     ("DELETE", "/api/activities/1", None),
+    # 009 phase 3 (T025): Done and Not done, endpoints 49 and 50.
+    ("POST", "/api/activities/1/done", None),
+    ("POST", "/api/activities/1/not-done", None),
 ]
 
 

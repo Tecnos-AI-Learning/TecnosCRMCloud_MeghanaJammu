@@ -1,4 +1,4 @@
-"""Activities (specs/009-activities/contracts/api.md endpoints 46-48). Every route needs a login;
+"""Activities (specs/009-activities/contracts/api.md endpoints 46-50). Every route needs a login;
 the permission checks are made in activity_service through app/permissions.py."""
 
 from fastapi import APIRouter, Depends, Response, status
@@ -39,3 +39,19 @@ def delete_activity(
     """48: delete one Activity. Empty answer."""
     activity_service.delete(db, user, activity_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/{activity_id}/done", response_model=ActivityOut)
+def mark_activity_done(
+    activity_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> ActivityOut:
+    """49: mark the follow-up as Done. No body."""
+    return activity_service.set_done(db, user, activity_id, True)
+
+
+@router.post("/{activity_id}/not-done", response_model=ActivityOut)
+def mark_activity_not_done(
+    activity_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> ActivityOut:
+    """50: take Done back. No body."""
+    return activity_service.set_done(db, user, activity_id, False)

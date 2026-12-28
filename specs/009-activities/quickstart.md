@@ -221,7 +221,10 @@ px, phone fields 16 px, company style.
   has loaded, both are right: the new Activity is in the list and the other one is marked "Done". It
   never offers "Done" again. The same with Delete on another one: it does not come back.
   *(2026-12-24, analyze:)* Double-click Save, and later Done: one Activity is saved, and it stays done.
-  Then set "No throttling" again.
+  *(2026-12-28, developer, research §8 (h), (i):)* Open the form, choose Done on an Activity and at once click
+  into the text and type: when the answer comes, the focus and the typed text stay and the page does not
+  scroll. The same with Delete. Then set "No throttling" again. Without throttling, double-click Done and
+  then Not done: each changes only once.
 - **M6 My Day** (test data above): after login the title is "My Day" with "Welcome, <full name>"; "Home" is
   marked in the sidebar; "Use the menu to get started." is gone. Follow-ups due yesterday ("Late") and
   today are shown, tomorrow's is not. Overdue deals, earliest first. Quiet deals: 30, 22, 18 and 14 days;

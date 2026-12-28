@@ -1,5 +1,6 @@
-"""Activities: the list of a record, log, delete (specs/009-activities: spec US1, US4, US6;
-FR-001..FR-010, FR-014, FR-037..FR-040; contracts/api.md endpoints 46-48; research.md §1-§5, §7).
+"""Activities: the list of a record, log, delete, Done and Not done (specs/009-activities: spec
+US1, US2, US4, US6; FR-001..FR-010, FR-014, FR-016, FR-037..FR-040; contracts/api.md endpoints
+46-50; research.md §1-§5, §7).
 
 Every decision about who may do what is asked of the central module (app/permissions.py)
 through `permissions.<function>`, never decided here. The `record` argument of require() is
@@ -19,10 +20,11 @@ from datetime import date
 
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm.attributes import set_committed_value
 
 from app import permissions
 from app.db_errors import try_again_on_lock_conflict
-from app.errors import NOT_FOUND, VALIDATION_ERROR, AppError
+from app.errors import ACTIVITY_NO_NEXT_ACTION, NOT_FOUND, VALIDATION_ERROR, AppError
 from app.models.account import Account
 from app.models.activity import Activity
 from app.models.opportunity import Opportunity
@@ -153,7 +155,7 @@ def _locked_record(db: Session, user: User, kind: str, record_id: int) -> Accoun
 
 
 def get_locked(db: Session, user: User, activity_id: int, action: str) -> Activity:
-    """One Activity, for a change (48; later 49, 50, 53): the locked, fresh read (FR-040).
+    """One Activity, for a change (48, 49, 50; later 53): the locked, fresh read (FR-040).
 
     1. Its link, without a lock: hidden or unknown -> 404 here, nothing locked. Only the two
        link columns, not the Activity object. Safe, because the link never changes (FR-002).
@@ -173,6 +175,9 @@ def get_locked(db: Session, user: User, activity_id: int, action: str) -> Activi
     )
     query = query.with_for_update(of=Activity).execution_options(populate_existing=True)
     activity = _found(db.scalar(query))
+    # An answer shows the record just locked. Without this line SQLAlchemy may read it again
+    # without a lock, from the older snapshot (for example its old name).
+    set_committed_value(activity, kind, record)
     permissions.require(user, action, "activity", record)
     return activity
 
@@ -272,3 +277,19 @@ def delete(db: Session, user: User, activity_id: int) -> None:
         activity = get_locked(db, user, activity_id, "delete")
         db.delete(activity)
         db.commit()
+
+
+def set_done(db: Session, user: User, activity_id: int, is_done: bool) -> ActivityOut:
+    """49 (True) and 50 (False): mark a follow-up as Done, or take it back (FR-016). 404, 403,
+    then 409 without a next action. The same state again saves nothing, also not updated_at, and
+    gives no error. The record is not changed ("Last changed" stays, FR-027)."""
+    with try_again_on_lock_conflict(db):
+        activity = get_locked(db, user, activity_id, "edit")
+        if activity.next_action is None:
+            raise AppError(409, *ACTIVITY_NO_NEXT_ACTION)
+        if activity.is_done != is_done:
+            activity.is_done = is_done
+            db.flush()
+        answer = to_out(activity)  # before the commit, while both are still locked
+        db.commit()
+    return answer

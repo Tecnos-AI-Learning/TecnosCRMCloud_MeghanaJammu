@@ -1107,8 +1107,9 @@ h1[tabindex="-1"]:focus {
   overflow-wrap: anywhere;
 }
 
-/* "Show all" puts the focus on the first new Activity: a ring shows where. */
-.activity:focus {
+/* "Show all" by keyboard puts the focus on the first new Activity: a ring shows where. No ring
+   for a mouse click on the text (:focus-visible). */
+.activity:focus-visible {
   outline: 2px solid var(--color-brand);
   outline-offset: 2px;
 }
@@ -1132,9 +1133,34 @@ h1[tabindex="-1"]:focus {
   margin-top: 0.5rem;
 }
 
+.activity__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .activity__button {
   padding: 0.25rem 0.75rem;
   font-size: 14px;
+}
+
+/* "Done" and "Not done" are equally wide, so "Delete" never moves under the mouse. */
+.activity__mark-button {
+  min-width: 7rem;
+}
+
+/* The mark of a finished follow-up: 14 px, as tall as its line. */
+.done-mark {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0 0.45rem;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--color-brand-dark);
+  background: var(--color-brand-soft);
+  border-radius: 999px;
 }
 
 /* A message directly above the buttons it belongs to. */
@@ -1167,6 +1193,13 @@ h1[tabindex="-1"]:focus {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 1rem;
+}
+
+/* "This follow-up will appear in …'s My Day." A long name wraps. */
+.activity-form__my-day {
+  margin: 0 0 1rem;
+  font-size: 14px;
+  overflow-wrap: anywhere;
 }
 
 .activity-form__actions {

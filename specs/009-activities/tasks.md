@@ -54,6 +54,17 @@ not by user story). Every task has its story label, except the tasks of phase 8.
 **Time**: about 6 hours on Fri Dec 25 for 009 and the start of 008. Decide about phases 6 and 7 when
 phase 5 is finished: with less than about 2 hours left, cut both and go to phase 8 (plan.md).
 
+*(2026-12-28, developer.)* **009 is merged in two parts; nothing is cut.** The times above are no longer
+valid (new build order: PROJECT_CONTEXT.md section 4).
+
+- **Part 1 = phases 1 to 3.** Before its merge: T046 and T047 for what exists, both report-only reviews
+  (T048 and T049, only areas 1, 2 and 4), the fixes, the full suite, and the browser checks M1 to M5, M9 and
+  M10 for what exists. **T046 to T052 are not ticked for part 1.**
+- **Part 2 = phases 4 to 8**, later, on a new branch from `main` that the developer creates (step 1 above then
+  checks that branch). T046 to T052 are then done, and ticked, for the whole feature.
+- `/speckit-converge` runs only at the end of part 2, because it would report phases 4 to 7 as missing. This
+  is an exception, for 009 only, to "merged only after a Converged result" at the end of phase 8.
+
 ## Rules for every task
 
 Written once here; the tasks refer to the plan documents instead of repeating them.
@@ -169,11 +180,11 @@ questions. No Done yet (phase 3). **Two stop points**: after 2a and after 2b.
 
 **Goal**: finish a follow-up on the record's page, and see in the form in whose My Day it will appear.
 
-- [ ] T025 [US2] `activity_no_next_action` in `backend/app/errors.py`; Done and Not done in `backend/app/services/activity_service.py` through `get_locked(..., "edit")` (the same state again saves nothing); the answer is built after the flush and before the commit, as in T010 *(2026-12-24, developer, review before phase 2a; research §3)*; endpoints 49 and 50 in `backend/app/routers/activities.py`, and in both endpoint lists; the dated note for the new code in `specs/001-foundation/contracts/api.md` Errors (US2-1 to US2-5, FR-016)
-- [ ] T026 [P] [US2] Write `backend/tests/test_activity_done.py`: US2-1 to US2-5; Done on an Activity of an Opportunity seen from the Account; the next action emptied by someone else → 409; the record's "Last changed" stays (FR-016, FR-027)
-- [ ] T027 [P] [US2] Endpoints 49 and 50 in `backend/tests/test_activity_concurrency.py` (older-snapshot tests: the Activity deleted → 404, its next action emptied → 409; `at_once` for Done against delete of the record; 1213 and 1205; the **lock proof** of T015 again for these tests) and in `backend/tests/test_activity_permissions.py` (`spy`, `refuse`, `hide`) (US2-7, US2-8, US4-3, US4-6, FR-040)
-- [ ] T028 [US2] `frontend/src/components/ActivitiesSection.jsx`: "Done" / "Not done" and the "Done" mark, the focus on the button that takes its place, messages and focus of FR-047, and the rule "a load never overwrites a newer change" also for Done and Not done (US2-1 to US2-4, US2-7, US2-8, US5-4, FR-047)
-- [ ] T029 [US2] `frontend/src/components/ActivityForm.jsx`: "This follow-up will appear in <full name>'s My Day." with "(inactive)", only with a next action and another owner; when the section failed to load, the page's owner (US2-6, FR-019, research §8)
+- [X] T025 [US2] `activity_no_next_action` in `backend/app/errors.py`; Done and Not done in `backend/app/services/activity_service.py` through `get_locked(..., "edit")` (the same state again saves nothing); the answer is built after the flush and before the commit, as in T010 *(2026-12-24, developer, review before phase 2a; research §3)*; endpoints 49 and 50 in `backend/app/routers/activities.py`, and in both endpoint lists; the dated note for the new code in `specs/001-foundation/contracts/api.md` Errors (US2-1 to US2-5, FR-016)
+- [X] T026 [P] [US2] Write `backend/tests/test_activity_done.py`: US2-1 to US2-5; Done on an Activity of an Opportunity seen from the Account; the next action emptied by someone else → 409; the record's "Last changed" stays (FR-016, FR-027)
+- [X] T027 [P] [US2] Endpoints 49 and 50 in `backend/tests/test_activity_concurrency.py` (older-snapshot tests: the Activity deleted → 404, its next action emptied → 409; `at_once` for Done against delete of the record; 1213 and 1205; the **lock proof** of T015 again for these tests) and in `backend/tests/test_activity_permissions.py` (`spy`, `refuse`, `hide`) (US2-7, US2-8, US4-3, US4-6, FR-040)
+- [X] T028 [US2] `frontend/src/components/ActivitiesSection.jsx`: "Done" / "Not done" and the "Done" mark, the focus on the button that takes its place, messages and focus of FR-047, and the rule "a load never overwrites a newer change" also for Done and Not done (US2-1 to US2-4, US2-7, US2-8, US5-4, FR-047)
+- [X] T029 [US2] `frontend/src/components/ActivityForm.jsx`: "This follow-up will appear in <full name>'s My Day." with "(inactive)", only with a next action and another owner; when the section failed to load, the page's owner (US2-6, FR-019, research §8)
 
 **pytest files**: `test_activity_done.py`, `test_activity_concurrency.py`,
 `test_activity_permissions.py`, then the full suite.

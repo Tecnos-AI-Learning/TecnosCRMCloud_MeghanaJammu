@@ -1,5 +1,5 @@
 // The form of an Activity inside the Activities section (009 US1-1..US1-7, US1-15, US1-16, US5-3,
-// US5-4, FR-003..FR-006, FR-011; research.md §8). It keeps nothing itself: the typed values, the
+// US5-4, US2-6, FR-003..FR-006, FR-011, FR-019; research.md §8). It keeps nothing itself: the typed values, the
 // running save and the last failure are in ActivitiesSection, so no load can empty the form.
 // - values: { type, activity_date, text, next_action, due_date }, all text; onChange(name, value).
 // - onSave(dateErrors): dateErrors is null, or { field: message } for a half-typed or impossible
@@ -10,6 +10,8 @@
 // - Focus: when the form opens, the text field. After a failed save the first wrong field, or
 //   "Save" when no field is wrong. The section sets `failure` and `saving` together, so "Save" is
 //   enabled again when the effect runs (a disabled button cannot get the focus).
+// - myDayOwner: the name of the record's owner when it is not the user, else null. With a next
+//   action (not only spaces) the form says in whose My Day the follow-up will appear.
 // - disabled (the five-second wait of the record's delete): nothing can be used and the focus is
 //   not moved, also not later.
 
@@ -48,6 +50,7 @@ export default function ActivityForm({
   saving,
   failure,
   disabled,
+  myDayOwner,
   notFoundLink,
 }) {
   const formId = useId()
@@ -139,6 +142,15 @@ export default function ActivityForm({
             <input type="date" {...field('due_date')} />
             <FieldError message={fields.due_date} />
           </div>
+        </div>
+
+        {/* Always there, so a screen reader reads the sentence when it appears. */}
+        <div aria-live="polite">
+          {myDayOwner && values.next_action.trim() !== '' && (
+            <p className="activity-form__my-day">
+              This follow-up will appear in {myDayOwner}'s My Day.
+            </p>
+          )}
         </div>
 
         <div ref={footRef}>

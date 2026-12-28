@@ -2,7 +2,8 @@
 US4-3..US4-7, FR-037, FR-042; research.md §2).
 
 Phase 1 (T007): the rule itself, by calling permissions.can / require / visible_records. Phase 2
-(T016) added the endpoints 46-48 at the end of this file; later phases add theirs. The fixtures spy, refuse and hide (conftest.py) replace
+(T016) added the endpoints 46-48 at the end of this file and phase 3 (T027) 49 and 50; later
+phases add theirs. The fixtures spy, refuse and hide (conftest.py) replace
 the functions of the permissions module; the rule calls them through the module's own names, so
 they also reach its inner calls.
 """
@@ -288,13 +289,15 @@ def test_make_activity_refuses_two_records(make_account, make_opportunity, make_
 
 
 # ---------------------------------------------------------------------------
-# Endpoints 46-48 (T016)
+# Endpoints 46-48 (T016), 49 and 50 (T027)
 
 NOT_FOUND = {"error": {"code": "not_found", "message": "The requested item was not found."}}
 FORBIDDEN = {
     "error": {"code": "forbidden", "message": "You do not have permission to do this."}
 }
 UNKNOWN_ID = 999_999
+FOLLOW_UP = {"next_action": "Send the offer", "due_date": date(2026, 12, 28)}
+MARKS = ["done", "not-done"]
 
 
 @pytest.fixture
@@ -315,6 +318,10 @@ def _delete(client, headers, activity_id):
     return client.delete(f"/api/activities/{activity_id}", headers=headers)
 
 
+def _mark(client, headers, activity_id, action):
+    return client.post(f"/api/activities/{activity_id}/{action}", headers=headers)
+
+
 def _saved(db):
     db.rollback()  # new snapshot: MySQL REPEATABLE READ
     return set(db.scalars(select(Activity.id)))
@@ -328,10 +335,12 @@ def _texts(response):
 @pytest.mark.parametrize("kind", KINDS)
 def test_every_endpoint_asks_with_the_record(client, headers, records, make_activity, spy, kind):
     record = records[kind]
-    activity_id = make_activity(**{kind: record}).id
+    activity_id = make_activity(**{kind: record}, **FOLLOW_UP).id
     for call, action in [
         (lambda: _get(client, headers, kind, record.id), "read"),
         (lambda: _log(client, headers, kind, record.id), "create"),
+        (lambda: _mark(client, headers, activity_id, "done"), "edit"),
+        (lambda: _mark(client, headers, activity_id, "not-done"), "edit"),
         (lambda: _delete(client, headers, activity_id), "delete"),
     ]:
         spy.clear()
@@ -356,6 +365,9 @@ def test_a_hidden_record_looks_like_an_unknown_one(
         (_log(client, headers, kind, record_id, next_action="Send"),
          _log(client, headers, kind, UNKNOWN_ID, next_action="Send")),
         (_delete(client, headers, activity_id), _delete(client, headers, UNKNOWN_ID)),
+        # it has no next action: the 404 comes before the 409
+        *((_mark(client, headers, activity_id, action), _mark(client, headers, UNKNOWN_ID, action))
+          for action in MARKS),
     ]:
         assert (hidden.status_code, hidden.json()) == (404, NOT_FOUND)
         assert (unknown.status_code, unknown.json()) == (404, NOT_FOUND)
@@ -405,10 +417,49 @@ def test_without_the_right_to_edit_the_record(
         # wrong in a rule with two fields: the 403 still comes first
         _log(client, headers, kind, records[kind].id, next_action="Send"),
         _delete(client, headers, activity_id),
+        # it has no next action: the 403 comes before the 409
+        *(_mark(client, headers, activity_id, action) for action in MARKS),
     ):
         assert (response.status_code, response.json()) == (403, FORBIDDEN)
     assert _saved(db) == {activity_id}
     assert _texts(_get(client, headers, kind, records[kind].id)) == {"mine"}
+
+
+@pytest.mark.parametrize("kind", KINDS)
+@pytest.mark.parametrize(("action", "is_done"), [("done", False), ("not-done", True)])
+def test_a_refused_or_hidden_mark_changes_nothing(
+    client, db, me, headers, records, make_activity, refuse, hide, kind, action, is_done
+):
+    """US4-3, US4-6: also for the user who logged the Activity."""
+    activity = make_activity(owner=me, is_done=is_done, **{kind: records[kind]}, **FOLLOW_UP)
+    activity_id, before = activity.id, activity.updated_at
+    record_id = records[kind].id
+
+    def _unchanged():
+        db.rollback()  # new snapshot: MySQL REPEATABLE READ
+        db.refresh(activity)
+        return (activity.is_done, activity.updated_at) == (is_done, before)
+
+    refuse(kind, "edit")
+    response = _mark(client, headers, activity_id, action)
+    assert (response.status_code, response.json()) == (403, FORBIDDEN)
+    assert _unchanged()
+    hide(kind, [record_id])
+    response = _mark(client, headers, activity_id, action)
+    assert (response.status_code, response.json()) == (404, NOT_FOUND)
+    assert _unchanged()
+
+
+def test_done_on_an_opportunity_of_a_hidden_account(
+    client, headers, make_account, make_opportunity, make_activity, hide
+):
+    """US4-5: it works, and nothing of the Account is in the answer."""
+    account = make_account(name="Secret Works")
+    activity_id = make_activity(opportunity=make_opportunity(account=account), **FOLLOW_UP).id
+    hide("account", [account.id])
+    response = _mark(client, headers, activity_id, "done")
+    assert (response.status_code, response.json()["is_done"]) == (200, True)
+    assert "Secret Works" not in response.text
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -422,6 +473,8 @@ def test_without_the_right_to_read_the_record(client, headers, records, refuse, 
 def test_the_right_to_delete_the_record_is_not_needed(
     client, headers, records, make_activity, refuse, kind
 ):
-    activity_id = make_activity(**{kind: records[kind]}).id
+    activity_id = make_activity(**{kind: records[kind]}, **FOLLOW_UP).id
     refuse(kind, "delete")
+    for action in MARKS:
+        assert _mark(client, headers, activity_id, action).status_code == 200
     assert _delete(client, headers, activity_id).status_code == 204
