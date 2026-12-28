@@ -42,6 +42,7 @@ import DuplicateWarning, {
   useDuplicateWarning,
 } from '../components/DuplicateWarning.jsx'
 import FieldError from '../components/FieldError.jsx'
+import { SaveIcon } from '../components/Icons.jsx'
 import OwnerSelect from '../components/OwnerSelect.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
 import { contactFullName } from '../contactName.js'
@@ -387,6 +388,7 @@ function LeadForm({ id }) {
 
         <div className="form-actions">
           <button type="submit" className="btn btn-primary" disabled={saving}>
+            <SaveIcon />
             {saving ? 'Saving…' : isEdit ? 'Save changes' : 'Create Lead'}
           </button>
           <Link to={backTo} className="btn">

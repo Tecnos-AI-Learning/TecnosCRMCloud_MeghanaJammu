@@ -763,6 +763,8 @@ search helper, the JST time formatter and the shared field rules
   row (menu icon, app name, Log out icon); the full name is at the top of the opened phone menu
   instead of in the header. The header row still grows (`minmax(var(--header-height), auto)`)
   for larger text, but its items no longer wrap onto two rows.*
+  *Note (2026-12-28, 001 T074, 001 research.md §19): the app's logo (28 px) now stands directly before the
+  app name. The header on a phone is still one row.*
 - **Fits 375 px**: dialogs (`max-width: calc(100vw - 2rem)`), the header (above), and the menu
   overlay.
 - **(e) Where the phone menu opens** *(added 2026-12-23, before phase 6)*: directly below the
@@ -796,6 +798,9 @@ search helper, the JST time formatter and the shared field rules
     table (`.visually-hidden`) and the hidden header row of a phone card table are
     `position: absolute`; without a positioned table box they can sit outside the scrolling box
     and make the whole page scroll sideways at 768 px.
+    *Note (2026-12-28, developer, 001 T076): `.board-box` gets `position: relative` too, for the
+    same reason: the cards' hidden text for screen readers ("Account: ", "Amount: ", ...) then stays
+    inside the box that scrolls.*
   - **Text sizes (T082)**: `.field-hint`, `.form-hint`, `.field-error` and `.badge` are written
     as `14px` (not `0.875rem`, which is about 13 px with the 15 px root font).
   - **Found in T083 (phase 7)**: like `.page-header`, the button rows `.header-actions`,

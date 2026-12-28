@@ -24,11 +24,12 @@ export default function Sidebar({ sidebarRef, onEntryChosen }) {
     <nav id="app-sidebar" ref={sidebarRef} className="app-sidebar" aria-label="Main menu">
       <p className="app-sidebar__user">{user?.full_name}</p>
       <ul>
-        {entries.map((entry) => (
+        {entries.map(({ icon: EntryIcon, ...entry }) => (
           <li key={entry.path}>
             {/* end: "Home" (/) is highlighted only on the home page itself. */}
             <NavLink to={entry.path} end={entry.path === '/'}
               onClick={() => onEntryChosen?.(entry.path)}>
+              <EntryIcon size={20} />
               {entry.label}
             </NavLink>
           </li>

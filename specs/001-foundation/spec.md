@@ -481,6 +481,9 @@ log in with the new password.
   opened menu, not in the header, and "Log out" is an icon with "Log out" as its accessible
   name and tooltip. On tablet and PC the header shows the full name (after a small person
   icon) and "Log out" (with an icon). Details: research.md §17.*
+  *Note (2026-12-28, developer, T072–T074): the app's own logo is shown directly before the app
+  name, at every width. It is decoration, not a link. Every menu entry has an icon before its
+  text; the text always stays, and no name changes. Details: research.md §19.*
 - **FR-018**: The sidebar MUST show only sections that exist and that the user may use: "Home" and
   "My Password" for everyone, plus "Users" for administrators. Later features add their own
   entries.
@@ -520,6 +523,13 @@ log in with the new password.
   colour for errors, Delete and "Overdue" is clearly different from the wine red. Text has a
   contrast of at least 4.5:1 against its background. The company logo is not used unless the
   manager allows it. Details: research.md §16.*
+  *Note (2026-12-28, developer, T072–T075): the app has its own logo, "Rising steps" (three rising
+  steps and a dot, in our colours), in the header, on the login page and in the browser tab. It is
+  not the company logo; the rule above for the company logo stays. Icons of one style stand before
+  the text in the menu, on the most used buttons, at the types of Activities, at section headings and
+  in empty lists. They come from a free icon library, only repeat what the text says, and are never
+  shown without the text (except the menu button, and "Log out" on a phone, as in FR-017). No star
+  and no crown is used. Some hints are shorter. Details: research.md §19.*
 
 ### Key Entities
 

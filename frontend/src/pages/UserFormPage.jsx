@@ -10,6 +10,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, goToLogin } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import FieldError from '../components/FieldError.jsx'
+import { SaveIcon } from '../components/Icons.jsx'
 import { statusLabel, USER_TYPE_OPTIONS, userTypeLabel } from '../userLabels.js'
 import NotFoundPage from './NotFoundPage.jsx'
 
@@ -136,6 +137,7 @@ function NewUser() {
         <p className="muted form-hint">At least 8 characters.</p>
         <div className="form-actions">
           <button type="submit" className="btn btn-primary" disabled={saving}>
+            <SaveIcon />
             {saving ? 'Saving…' : 'Create user'}
           </button>
           <Link to="/users" className="btn">
@@ -307,12 +309,11 @@ function EditUser({ id }) {
             error={detailFields.user_type} />
         )}
         {isSelf && (
-          <p className="muted form-hint">
-            If you change your own email, you will be logged out and must log in with the new one.
-          </p>
+          <p className="muted form-hint">Changing your email logs you out.</p>
         )}
         <div className="form-actions">
           <button type="submit" className="btn btn-primary" disabled={busy}>
+            <SaveIcon />
             Save changes
           </button>
         </div>
@@ -321,9 +322,7 @@ function EditUser({ id }) {
       <form className="card form-card" onSubmit={savePassword} noValidate>
         <h2>Set a new password</h2>
         <p className="muted form-hint">
-          {isSelf
-            ? 'You will be logged out and must log in with the new password.'
-            : 'The user will be logged out everywhere and must log in with the new password.'}
+          {isSelf ? 'This logs you out.' : 'This logs the user out everywhere.'}
         </p>
         <TextField id="new_password" label="New password" type="password"
           autoComplete="new-password" value={passwords.new_password}
@@ -335,6 +334,7 @@ function EditUser({ id }) {
           error={passwordFields.new_password_confirm} />
         <div className="form-actions">
           <button type="submit" className="btn btn-primary" disabled={busy}>
+            <SaveIcon />
             Set password
           </button>
         </div>

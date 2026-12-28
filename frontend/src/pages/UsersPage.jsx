@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api.js'
+import { NewIcon } from '../components/Icons.jsx'
 import { statusLabel, userTypeLabel } from '../userLabels.js'
 
 export default function UsersPage() {
@@ -31,6 +32,7 @@ export default function UsersPage() {
       <div className="page-header">
         <h1>Users</h1>
         <Link to="/users/new" className="btn btn-primary">
+          <NewIcon />
           New user
         </Link>
       </div>

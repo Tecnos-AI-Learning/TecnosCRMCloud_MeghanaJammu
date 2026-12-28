@@ -15,15 +15,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api.js'
+import { LeadsIcon, NewIcon } from '../components/Icons.jsx'
 import SearchBox from '../components/SearchBox.jsx'
 import { contactFullName } from '../contactName.js'
 import { formatDateTime } from '../dates.js'
 
 const GROUPS = [
-  { value: 'open', label: 'Open', empty: 'No open Leads. Use "New Lead" to add one.' },
+  { value: 'open', label: 'Open', empty: 'No open Leads.' },
   { value: 'not_a_fit', label: 'Not a fit', empty: 'No Leads are marked Not a fit.' },
   { value: 'converted', label: 'Converted', empty: 'No Leads have been converted yet.' },
-  { value: 'all', label: 'All', empty: 'No Leads yet. Use "New Lead" to add the first one.' },
+  { value: 'all', label: 'All', empty: 'No Leads yet.' },
 ]
 
 export default function LeadsPage() {
@@ -67,6 +68,7 @@ export default function LeadsPage() {
       <div className="page-header">
         <h1>Leads</h1>
         <Link to="/leads/new" className="btn btn-primary">
+          <NewIcon />
           New Lead
         </Link>
       </div>
@@ -87,7 +89,12 @@ export default function LeadsPage() {
       {error && <p className="alert alert-error">{error}</p>}
       {!error && leads === null && <p className="muted">Loading…</p>}
 
-      {leads && leads.length === 0 && !query && <p className="muted">{groupInfo.empty}</p>}
+      {leads && leads.length === 0 && !query && (
+        <p className="muted empty-list">
+          <LeadsIcon size={24} />
+          {groupInfo.empty}
+        </p>
+      )}
       {leads && leads.length === 0 && query && (
         <p className="muted">
           No records match your search.{' '}

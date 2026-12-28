@@ -5,6 +5,7 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import { getToken, takeLoginMessage } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import FieldError from '../components/FieldError.jsx'
+import Logo from '../components/Logo.jsx'
 
 export default function LoginPage() {
   const { login } = useAuth()
@@ -45,6 +46,7 @@ export default function LoginPage() {
   return (
     <div className="center-page">
       <div className="card">
+        <Logo size={48} />
         <h1>Tecnos CRM Cloud</h1>
         <p className="muted">Log in to continue.</p>
 

@@ -23,6 +23,7 @@ import DuplicateWarning, {
   useDuplicateWarning,
 } from '../components/DuplicateWarning.jsx'
 import FieldError from '../components/FieldError.jsx'
+import { SaveIcon } from '../components/Icons.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
 
 const ID_PATTERN = /^[1-9][0-9]*$/
@@ -30,7 +31,7 @@ const ID_PATTERN = /^[1-9][0-9]*$/
 // The editable fields (FR-001), in form order. All are sent as text; "" is stored as empty.
 const TEXT_FIELDS = [
   { name: 'phone', label: 'Phone', type: 'tel' },
-  { name: 'website', label: 'Website', hint: 'https:// is added if you leave it out.' },
+  { name: 'website', label: 'Website', hint: 'https:// is optional.' },
   { name: 'street', label: 'Street' },
   { name: 'city', label: 'City' },
   { name: 'prefecture_state', label: 'Prefecture/State' },
@@ -228,6 +229,7 @@ function AccountForm({ id }) {
 
         <div className="form-actions">
           <button type="submit" className="btn btn-primary" disabled={saving}>
+            <SaveIcon />
             {saving ? 'Saving…' : isEdit ? 'Save changes' : 'Create Account'}
           </button>
           <Link to={backTo} className="btn">

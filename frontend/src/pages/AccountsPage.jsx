@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api.js'
+import { AccountsIcon, NewIcon } from '../components/Icons.jsx'
 import SearchBox from '../components/SearchBox.jsx'
 
 export default function AccountsPage() {
@@ -36,6 +37,7 @@ export default function AccountsPage() {
       <div className="page-header">
         <h1>Accounts</h1>
         <Link to="/accounts/new" className="btn btn-primary">
+          <NewIcon />
           New Account
         </Link>
       </div>
@@ -46,7 +48,10 @@ export default function AccountsPage() {
       {!error && accounts === null && <p className="muted">Loading…</p>}
 
       {accounts && accounts.length === 0 && !query && (
-        <p className="muted">No Accounts yet. Use "New Account" to add the first one.</p>
+        <p className="muted empty-list">
+          <AccountsIcon size={24} />
+          No Accounts yet.
+        </p>
       )}
       {accounts && accounts.length === 0 && query && (
         <p className="muted">

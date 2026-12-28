@@ -106,6 +106,9 @@ US = user story; the number after it is the scenario number in spec.md.
 | Late answers in a second tab, late 401 of a request without a token *(2026-12-23, T069)* | M | M11 (4, 5) |
 | A login in another tab loads this tab again *(2026-12-28, T070)* | M | M12 |
 | Half of a character pair in a full name or password → 422, never 500, not counted *(2026-12-28, T071)* | T | test_unsaveable_text.py |
+| FR-017, FR-024 icons and our own logo *(2026-12-28, T072–T074)* | M | M13 (1–9) |
+| FR-024 shorter hints *(2026-12-28, T075)* | M | M13 (10) |
+| FR-024 the line under page headings in the built version; 003 FR-038 the board at 768 px *(2026-12-28, T076)* | M | M13 (11, 12) |
 
 ## Manual browser checks
 
@@ -223,3 +226,35 @@ tab still goes to Login, and they must log in again.
   4. Log out in tab 2 and choose a menu entry in tab 1: the login page.
   5. Tab 1 on the login page, log in in tab 2: tab 1 goes to Home.
   6. A normal login in one tab does not load the page a second time.
+
+- **M13 Icons, logo and shorter hints** *(added 2026-12-28, T072–T075, research.md §19)*:
+  1. Browser tab: the logo (wine red square, white steps, amber dot). If the old sign is still there, close the
+     tab and open the app in a new one.
+  2. Login page: the logo above "Tecnos CRM Cloud", and the line under the name as before.
+  3. Header at 375, 768 and 1280 px: a white logo directly before the app name, in one row; nothing is cut
+     off. A click on the logo does nothing. The menu icon, the person and Log out look and work as before
+     (short M9).
+  4. Menu at 1280 px and on a phone: an icon before every entry, all texts in one line below each other.
+     The current entry is still marked.
+  5. Buttons: a plus on every "New ..." and "Log activity"; a pencil on Edit; a bin on Delete, also of an
+     Activity; a disk on every save button, also while it says "Saving…"; a magnifying glass on Search. The
+     icon is in the middle of the text's height, and the buttons are as tall as Cancel or Clear next to
+     them.
+  6. Without icons: board cards and columns, table rows, page titles, dialogs, Cancel, Clear, Undo, Mark as
+     Won, Mark as Lost, Mark as Not a fit, Reopen, Convert, Done, Not done, Save anyway, Move to.
+  7. An Account's page: icons at Activities, Contacts and Opportunities. Log a Call, a Visit, an Email and a
+     Note: each has its own icon before the type; the form's drop-down has none. The Convert page: icons at
+     Account, Contact and Opportunity.
+  8. Empty lists: a grey icon before "No Contacts yet." (a new Account), and in an empty group of the Leads
+     list. "No records match your search." has no icon.
+  9. Keyboard and sizes: Tab through a record page and a form: only the buttons and links get the focus, never
+     an icon. "Done" and "Show all" still put the focus where they did (009 M5, short). 375, 768 and
+     1280 px: no sideways page scroll; the board at 1280 px still shows all six columns.
+  10. Texts: the Website hint, My Password, and the user page of yourself and of another user (research.md
+      §19 (e)). The empty lists no longer say 'Use "New ..." ...'.
+  11. *(T076)* The built version (`npm run build`, then `npm run preview`): on the Accounts list, one wine red
+      line under "Accounts" and its button, over the full width.
+  12. *(T076)* The board at 768 px: only the board box scrolls sideways, not the page.
+
+  *Result (developer, 2026-12-28)*: items 1 to 10 passed, except the board at 768 px in item 9 (T076,
+  checked again in item 12). Items 11 and 12 passed (developer, 2026-12-28), so **all of M13 passed**.
