@@ -71,6 +71,20 @@ SELECT COUNT(*) FROM users WHERE manager_id IS NOT NULL;
 The numbers of `admin` are now those of Administrator, `standard` those of Sales Rep; the second answer is 0. The
 five lines about records are the same as before. Log in with an old administrator and an old standard user.
 
+**Check the way back** *(2026-12-28, checklist)*, once, **now**, before you make the try-out users of section 3:
+later it would lose their roles and managers for good. The backup of section 1 must exist. Stop the backend.
+
+```powershell
+uv run alembic downgrade 0006
+```
+
+In the MySQL client, the first `SELECT` of section 1 (`user_type`) gives the same numbers as before the update, and so
+do the five lines about records. Then update again and repeat "Check the update":
+
+```powershell
+uv run alembic upgrade head
+```
+
 ## 3. Try-out users
 
 The demo data (010) comes later, so make these once, by hand, after phase 1. Use invented emails, for example
@@ -135,13 +149,18 @@ you are above the limit; this is allowed (US9-7), but a new one is refused.
 | US9-1..9-7 **L** | T lic, conc (9-6) | M8 **L** |
 | Edge cases: owner changes, open forms, delete during the 5 seconds | T wait, owner | M4 |
 | Edge cases: role or team changes | T matrix (next request) | M2, M4 |
+| Edge cases: "Special users" (new role, former CEO, former Administrator, former Sales Manager, no manager, deactivated) | T matrix | M2 |
+| Edge cases: "Links between records" (delete with hidden Opportunities, hidden Contacts; the question counts only visible Contacts; a new Contact on an Account of the team) | T matrix | M4 |
 | Edge cases: several user rules broken; sent together | T users (order) | — |
+| Edge cases: "Two saves that block each other", FR-049 | T wait (14 against 18 and 27; 1213 and 1205 for every save), conc (users) | M4 |
 | FR-001–FR-011 | T users | M1 |
 | FR-012, FR-044 **L** | T conc | — |
 | FR-013–FR-016 | T matrix (`can` = `visible_records`) | M2 |
-| FR-017, FR-018 | T matrix, allowed (matches do not have it) | M4, M5 |
+| FR-017, one test for each exception: 1 | T convert | M5 |
+| FR-017: 2 (Opportunity; My Day belongs to 009 part 2), 3, 4, 5 | T matrix | M4 |
+| FR-017: 6, FR-018 | T matrix, allowed (matches do not have it) | M4, M5 |
 | FR-019 (names) | T matrix | M2 |
-| FR-020–FR-025 | T owner | M3 |
+| FR-020–FR-025 | T owner (the new owner also with an older snapshot, and refused without waiting) | M3 |
 | FR-026–FR-031 | T allowed, page | M4, M6 |
 | FR-032–FR-034 | T convert | M5 |
 | FR-035–FR-038, FR-040 | T wait, `test_unsaveable_text.py` | — |
@@ -184,11 +203,25 @@ keyboard, focus always visible.
   the page, in the list and in the form; save the phone only, then "No Account". Open "Ken Account" as Ken, give it
   to Yui as Mari, then choose Edit and save as Ken → not found, the text stays. The same during the 5 seconds of a
   delete.
+  **A save that must be tried again** (FR-049), at one width. In the MySQL client hold a row, with the id of "Ken
+  Opportunity" for `1`:
+
+  ```sql
+  START TRANSACTION;
+  SELECT id FROM opportunities WHERE id = 1 FOR UPDATE;
+  ```
+
+  As Ken save its form; in other windows move its card on the board, and choose Mark as Lost with a reason and a note.
+  After about 50 seconds each shows "Someone else changed these records at the same moment. Please try again."; what
+  was typed is still there, also in the question for Lost, and the card is in its old column. Type `ROLLBACK;` and
+  save again → works. The same for the user form as Aiko with `SELECT name FROM app_locks WHERE name =
+  'user_changes' FOR UPDATE;`. Always end with `ROLLBACK;`.
 - **M5 Convert and duplicates** (phase 5): as Mari convert "Ken Lead" → the new records are Ken's. As Aiko convert
   another Lead of Ken with "Taro Account" → Ken sees "Account not available" on the new Opportunity. As Ken create
   an Account named "Taro Account" → only the sentence "... Ask your manager."; as Aiko → the Account itself. As Ken
   create a Contact with the email of Taro's Contact → saved without a warning.
 - **M6 Who can do what** (phase 6): from the Users page. Compare with User Story 3 and the tree with the Users page.
+  An Activity has See, Log, Done and Not done, Delete, and no "Change owner".
   Answer the two questions of SC-010 in less than 30 seconds. As Ken by address → no permission. At 375 px each
   row is a card.
 - **M7 Locked forms** (phase 7): "Slow 4G" in DevTools. Lead, Account, Contact, Opportunity (new and edit), user form,

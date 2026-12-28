@@ -76,7 +76,9 @@ All three are declared **before** `/users/{id}`, so their names are never read a
 ```json
 { "roles": ["Sales Rep", "Sales Manager", "CEO", "Administrator"],
   "rights": [ { "record": "Account", "action": "Delete",
-                "values": ["No", "Own and team", "No", "All"] }, … ],
+                "values": ["No", "Own and team", "No", "All"] },
+              { "record": "Activity", "action": "Done and Not done",
+                "values": ["On own records", "On own and team records", "No", "On all records"] }, … ],
   "teams": [ { "manager": { "id": 2, "full_name": "Mari Abe", "is_active": true },
                "sales_reps": [ { "id": 4, "full_name": "Ken Mori", "is_active": true } ] } ],
   "no_manager": [ … ], "ceos": [ … ], "administrators": [ … ] }
@@ -84,6 +86,10 @@ All three are declared **before** `/users/{id}`, so their names are never read a
 
 Values: "No", "Own", "Own and team", "All"; for Create "Yes" and "No". The row "Edit" names what belongs to it
 (for an Opportunity: move, Won, Lost, reopen; for a Lead: Not a fit, reopen, convert).
+
+*(2026-12-28, developer:)* **Activity** has four rows: See, Log, Done and Not done, Delete. It has **no** row
+"Change owner". Values: "On own records", "On own and team records", "No", "On all records". They are worked out
+from the rights of its Account or Opportunity (See from See, the others from Edit), not written in a second table.
 
 **56**: `[ { "license": "CRM Platform", "seats": 4, "used": 3 }, { "license": "Standard", "seats": 5, "used": 4 } ]`
 
@@ -114,11 +120,15 @@ Values: "No", "Own", "Own and team", "All"; for Create "Yes" and "No". The row "
 | nothing, or the present owner | not changed; the owner is not checked |
 | another user, by a Sales Rep | 403 `forbidden`, whoever it is |
 | a user in the choice of 21 | saved |
-| anyone else (inactive, unknown, CEO, other team) | 422 `owner_id`: "Choose an owner from the list." |
+| anyone else (inactive, unknown, CEO, other team) | 422 `owner_id`: "Choose an owner from the list.", without waiting for a change of that user |
 
 On create, `owner_id` is still ignored; the creator is the owner.
 
 ## Errors
+
+`409 try_again` (009) is now the answer of every save when MySQL reports 1213 or 1205 (FR-049): "Someone else
+changed these records at the same moment. Please try again." Convert keeps `convert_try_again` with the same text.
+What the screens do: [research.md §8](../research.md#8-screens).
 
 New codes, all `409`, without `fields`:
 
@@ -138,6 +148,14 @@ New codes, all `409`, without `fields`:
 5. another owner sent, but no right to change owners → 403
 6. state → 409
 7. rules about other fields, chosen Account and new owner → 422, all together
+8. deleting an Account that has Opportunities (14) → 409, by the database at the delete *(2026-12-28, checklist)*
+
+**Creating a record** (11, 16, 24, 36), as today *(2026-12-28, checklist)*: 401, 422 single values, `create` → 403,
+rules about other fields and the chosen Account → 422, possible duplicate → 409. So a CEO gets 403 and nothing about
+duplicates (US6-6).
 
 **Convert** (44): 401, 422 single values, then for the Lead 404 and 403, `create` for each new kind → 403, state →
-409, chosen Account and Contact → 422. **Users** (6, 8): see data-model.md.
+409, chosen Account and Contact → 422.
+
+**Users** (5 to 9, 54 to 56): 401, then 403 for everyone who is not an Administrator, also when a value is wrong or
+the user does not exist; then 6 and 8 in the order of [data-model.md](../data-model.md#rules-when-a-user-is-saved).

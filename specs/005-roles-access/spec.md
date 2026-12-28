@@ -57,6 +57,18 @@ numbers show roughly how many records exist)*:
 - The numbers of Leads, Accounts, Contacts and Opportunities show roughly how many exist, as those of
   Activities do (FR-017).
 
+### Checklist, 2026-12-28
+
+Decided by the developer, or following from a decision that already exists (`checklists/access.md`):
+
+- SC-012: two more reasons for which an old test may change *(developer)*.
+- A save that the database stops because of another save: message, nothing saved, everything typed stays
+  (FR-049). The plan had this already; the spec did not say it.
+- A CEO or an Administrator who gets another role: written out in Edge Cases, "Special users". It follows
+  from FR-002, FR-005 and FR-013.
+- A refused new owner is answered without waiting (FR-023), because the answer must not show whether that
+  user exists.
+
 ## User Scenarios & Testing *(mandatory)*
 
 Until now every active user may do everything with business records. From this feature on, the **role**
@@ -474,11 +486,22 @@ compare the numbers on the Users page.
   to someone else.
 - A Sales Manager who becomes a Sales Rep (after the team has another manager) keeps their own records, and
   the new manager sees them.
+- *(2026-12-28, checklist:)* A CEO or an Administrator who gets another role keeps their own records, and
+  from the next request sees and changes only what the new role allows. As a Sales Rep: only their own
+  records, which the new manager sees too. As a Sales Manager: their own records; the team is empty until
+  Sales Reps get them as manager. A former CEO can change their own records again.
 - A Sales Rep without a manager: only they, a CEO and an Administrator see their records.
 - A deactivated Sales Rep keeps the manager, so the Sales Manager can give their records to others.
 - A Sales Manager or a Sales Rep without a manager also reads "Ask your manager." in the hidden-Account
   sentence of 004. The text stays: they ask their own superior.
 - A company without a CEO, or with several, is allowed.
+
+**Two saves that block each other** *(2026-12-28, checklist)*
+
+- Two people save connected records or users at the same moment, and the database stops one of the saves, or
+  a save waits too long for another one (rare): nothing of it is saved, and the message is "Someone else
+  changed these records at the same moment. Please try again." Everything typed stays, and the user can save
+  again at once (FR-049).
 
 **Links between records with different owners**
 
@@ -582,7 +605,8 @@ compare the numbers on the Users page.
   the field: "Choose an owner from the list." So the answer does not show whether that user exists. Only a
   Sales Rep gets the answer of FR-020 instead, and a CEO may not edit at all (FR-003). The choice asked for
   directly MUST have only the users the asking user may choose: for a Sales Rep only themselves, for a CEO
-  nobody.
+  nobody. *(2026-12-28, checklist:)* A refused owner MUST be answered without waiting for someone else's
+  change of that user.
 - **FR-024**: The present owner MUST always be able to stay, also when inactive or not in the choice. They
   MUST be shown in the choice, with "(inactive)" only when they are inactive. The server MUST tell the
   screen whether the present owner is inactive; the screen MUST NOT conclude it from the choice.
@@ -635,6 +659,13 @@ compare the numbers on the Users page.
   (009).
 - **FR-040**: A new password with a character that cannot be saved MUST be refused with "This text contains a
   character that cannot be saved.", wherever a password is set.
+- **FR-049** *(2026-12-28, checklist)*: When the database stops a save because of another save at the same
+  moment (a deadlock, or a wait that is too long), nothing of it MUST be saved and the answer MUST be "Someone
+  else changed these records at the same moment. Please try again.", never "Something went wrong". This MUST
+  hold for every save of a record, an Activity, a user or a password. The screen MUST show the message, keep
+  everything typed and chosen (also in the questions for Lost, Not a fit and Reopen), and let the user save
+  again. There MUST be no automatic retry. Until now this was so only for Convert (004 FR-018), Activities and
+  the deletes of an Account or Opportunity (009 FR-040).
 
 **Licenses** *(User Story 9, own last build phase, cut first)*
 
@@ -692,8 +723,14 @@ compare the numbers on the Users page.
   Rep may delete an Opportunity and who is in a team.
 - **SC-011**: The rights on "Who can do what" and the decisions of the server are the same in 100% of an
   automated comparison.
-- **SC-012**: All tests of 001 to 004 and 009 still pass, except those that describe the replaced user type
-  or the old rule "every active user may do everything".
+- **SC-012**: All tests of 001 to 004 and 009 still pass. An old test may change only for one of these
+  reasons *(the last two: 2026-12-28, developer)*:
+  - it describes the replaced user type;
+  - it describes the old rule "every active user may do everything";
+  - the new text of a refused owner (FR-023);
+  - the new fields in the answers (FR-017, FR-024, FR-027).
+
+  No expected result may become less strict.
 
 ## Assumptions
 

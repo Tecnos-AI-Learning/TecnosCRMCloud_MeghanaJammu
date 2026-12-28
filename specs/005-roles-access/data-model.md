@@ -50,6 +50,8 @@ The table is in [research.md §2](./research.md#2-one-source-of-the-rules); in t
 ## Rules when a user is saved
 
 Checked for the **result** of the whole request. The first broken rule gives the answer; nothing is saved.
+Before all of them: login (401), then only an Administrator (403), also when a sent value is wrong (US1-17)
+*(2026-12-28, checklist)*.
 
 | Order | Rule | Answer |
 |---|---|---|
@@ -83,7 +85,8 @@ Checked for the **result** of the whole request. The first broken rule gives the
 |---|---|
 | owner choice, manager choice | full name, id |
 | team tree | Sales Managers (each with their Sales Reps), "No manager", CEO, Administrators; in each group full name, id |
-| rights | Lead, Account, Contact, Opportunity, Activity; in each: see, create, edit, change owner, delete |
+| rights: Lead, Account, Contact, Opportunity, in this order | in each: See, Create, Edit, Change owner, Delete |
+| rights: Activity, last *(2026-12-28, developer)* | See, Log, Done and Not done, Delete. **No "Change owner"**: its rights come from its Account or Opportunity and are worked out from them ([research.md §2](./research.md#2-one-source-of-the-rules)) |
 
 ## Messages
 
@@ -96,6 +99,7 @@ Checked for the **result** of the whole request. The first broken rule gives the
 | top (409) | This Sales Manager still has a team. Give the team another manager first. |
 | top (409) | No Standard license is free (5 of 5 used). Deactivate other users with this license first. |
 | user form | There is no active Sales Manager yet. Create one first. |
+| top (409 `try_again`), now for every save *(FR-049)* | Someone else changed these records at the same moment. Please try again. |
 | pages | No manager / No Sales Reps yet. / Account not available / Standard: 4 of 5 used |
 
 Unchanged: "Administrators cannot remove their own access.", "At least one active administrator must remain.",

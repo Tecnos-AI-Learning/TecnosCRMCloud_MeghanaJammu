@@ -58,6 +58,22 @@ snapshots and locks follows the MySQL documentation and the behaviour already te
   - `visible_records(user, kind, query)`: the reach of `read`, as an SQL condition;
   - `allowed(user, kind, record)`: the yes / no values for the screens (§6), made only with `can`;
   - `rights_overview()`: the page "Who can do what", made from the table (US7-5, SC-011).
+- **The rows of an Activity on that page** *(2026-12-28, developer)*. An Activity has no line in the table above
+  and **no "change owner"**, because its rights come from its Account or Opportunity (009 §2). The page shows
+  four rows, worked out from the rights of the record, not written in a second table:
+
+  | Row | From the record's | Sales Rep | Sales Manager | CEO | Administrator |
+  |---|---|---|---|---|---|
+  | See | `read` | On own records | On own and team records | On all records | On all records |
+  | Log | `edit` | On own records | On own and team records | No | On all records |
+  | Done and Not done | `edit` | On own records | On own and team records | No | On all records |
+  | Delete | `edit` | On own records | On own and team records | No | On all records |
+
+  Today `read` and `edit` are the same for an Account and an Opportunity. A test checks this, so one row is
+  right for both; if they ever differ, the test fails and the page needs two rows.
+- **No user, or an inactive one, may do and see nothing**, whatever the role says, as today. Inactive counts
+  only for the user who asks; an inactive **owner** changes nothing about who sees the record.
+  *(2026-12-28, checklist)*
 - **How `can` knows the owner's role and manager**: from `record.owner`, which every record already has.
   No database parameter is needed.
   - OWN: `record.owner_id` is the user.
@@ -76,7 +92,9 @@ snapshots and locks follows the MySQL documentation and the behaviour already te
   - *who may be chosen as a new owner*: `visible_records(user, "user", query)`. This is the only meaning of
     the kind `"user"` from now on, as its only two callers already use it. Rule: the user themselves, plus
     the users within the reach of `change_owner`, and of these only **active users who are not a CEO**. So
-    a Sales Rep gets only themselves, a CEO nobody (FR-021 to FR-023);
+    a Sales Rep gets only themselves, a CEO nobody (FR-021 to FR-023). *(2026-12-28, developer:)* the rule is
+    written only as conditions on the columns of the `users` row itself, never with a subquery (§3). It
+    changes in phase 3; until then `"user"` keeps the old rule;
   - *names* of owners, of people who logged an Activity or converted a Lead: never filtered (FR-019). They
     come with the record and never go through `visible_records`.
 - **An unknown kind is now a programming mistake** (`ValueError`) in `can` and `visible_records`. Until now
@@ -102,10 +120,24 @@ snapshots and locks follows the MySQL documentation and the behaviour already te
   |---|---|---|
   | the record, also `owner_id` | locked read, `populate_existing` | yes |
   | role, manager, status of the **present** owner | `FOR SHARE`, `populate_existing` | yes, and it cannot change before the commit |
-  | role, manager, status of the **new** owner | the same kind of read, through `visible_records("user")` | yes, same |
+  | role, manager, status of the **new** owner | the same kind of read, through `visible_records("user")`, whose conditions are on the locked row itself (below) | yes, same |
+  | the **chosen Account** of 16, 18, 24 and 27 | a normal read through `visible_records("account")`, as today; the foreign key checks at the save that it still exists | **only that it exists**. Whether it is still visible comes from the snapshot: **open question Q2** in [plan.md](./plan.md#open-questions) *(2026-12-28, checklist)* |
   | the role of the user who acts | the login check of this request | as at the start of the request; accepted by the spec (Edge Cases: "may still finish with the old role") |
 
   When the user who acts is also the owner, their role is refreshed too. This is only stricter.
+- **The rule for the new owner** *(2026-12-28, developer)*. `visible_records(user, "user", ...)` adds only
+  conditions on the `users` row that is read:
+
+  | Who asks | Conditions on the row |
+  |---|---|
+  | Sales Rep | `id = me` and `is_active` and `role <> 'CEO'` |
+  | Sales Manager | (`id = me` or (`role = 'Sales Rep'` and `manager_id = me`)) and `is_active` and `role <> 'CEO'` |
+  | Administrator | `is_active` and `role <> 'CEO'` |
+  | CEO, inactive, nobody | none (no row) |
+
+  `me` is the id from the login check, a plain number. **Never a subquery on `users`** such as `id IN (SELECT
+  ...)`: the locked read would then take the row fresh but answer the subquery from the old snapshot, and a user
+  who has just left the team would still be accepted.
 - **The locked read still goes through `visible_records`.** The rule "every read" stays without an
   exception, and `hide` works in the tests. The old snapshot can only hide too much for one moment: the
   user gets 404 and the next try works.
@@ -114,14 +146,24 @@ snapshots and locks follows the MySQL documentation and the behaviour already te
   2. `owner_id` not sent, or equal to the locked record's owner: not changed, nothing is checked (FR-024);
   3. otherwise `require(change_owner)`: 403 for a Sales Rep, whoever was sent (FR-020). This comes before the
      state rules (409) and field rules (422), as US3-8 says;
-  4. the **new** owner is read fresh and locked through `visible_records("user")`. Not found: 422 "Choose an
-     owner from the list."
+  4. the **new** owner is read through `visible_records("user")`, twice with the same conditions: first
+     without a lock, then `FOR SHARE` and fresh. Not found in either: 422 "Choose an owner from the list."
+     *(2026-12-28, checklist:)* the first read is there because a locked read by id waits for the row even when
+     the conditions then refuse it. Someone could so notice that a user outside the choice exists (FR-023).
+     The locked read decides. As above, the old snapshot can only refuse too much for one moment.
 - **The answer is built after the flush and before the commit**, as in 009 §3. Today 13, 18, 27, 29 to 32,
   38, 40 and 41 read the record again after the commit. In that moment someone else may have deleted it (500)
-  or hidden it.
+  or hidden it. *(2026-12-28, checklist:)* the same is true for the creates 11, 16, 24 and 36 and for Convert
+  (44), so they change in the same way.
 - **Tests**: with a session whose snapshot is older (as 003 §9), for an edit and a delete of each kind and
   for one Activity change: the record gets another owner; the owner changes team; the owner becomes CEO. Each
-  gives 404 and nothing is saved. And for the new owner: deactivated, other team or CEO in between gives 422.
+  gives 404 and nothing is saved.
+- **Tests for the new owner** *(2026-12-28, developer)*, phase 3, also with an **older snapshot**: the session of
+  the request has already read the users; then a second session deactivates the new owner, gives them another
+  manager, or makes them CEO, and commits. For Mari and for Aiko (another manager only for Mari), for each
+  of the four kinds: 422, and the owner is unchanged. In the old snapshot the user is still allowed, so the
+  test fails when the rule is a subquery or the read is not locked. One more test: another session holds the
+  row of a user outside the choice; the 422 comes in less than 1 second.
 - **Rejected**: a normal read of the owner after the lock (old snapshot); ending the transaction before the
   lock (a second snapshot, but the owner could still change before the commit); the isolation level READ
   COMMITTED (changes every query of the app).
@@ -163,7 +205,10 @@ FR-012 and FR-044: two Administrators save at the same moment. The rules count o
   request finishes with the old role.
 - **Creating records**: a new record takes a shared lock on its owner's row. The row is locked by a user
   change only from its one UPDATE to the commit, never during the hashing or the waiting in step 3. So a
-  create waits at most for this one short save.
+  create waits at most for this one short save. *(2026-12-28, checklist:)* one exception that exists since 001:
+  My Password (4) makes the new hash while it holds the user's row (001 §18 (f) 1). Until then a create or an
+  edit of that user's records waits, normally less than a second. Requests about hidden records do not
+  wait, because they lock nothing (§5).
 
 ### The full lock order after 005
 
@@ -171,9 +216,25 @@ FR-012 and FR-044: two Administrators save at the same moment. The rules count o
 |---|---|---|
 | 1 | `app_locks`, row `user_changes` | 6, 8 |
 | 2 | `login_attempts` | login (2), 8 (new email), 9 |
-| 3 | Lead → Account → Contact → Opportunity → Activity, in this order | the changes of records |
+| 3 | records: each action in its own order, see the next table *(corrected 2026-12-28, developer)* | the changes of records |
 | 4 | `users`: records take **shared** locks (present owner, new owner, foreign keys); user changes one **exclusive** lock | nearly all |
 | 5 | `password_change_attempts` | 4, 9 |
+
+**The record locks of each action** *(2026-12-28, corrected: the first version said that all actions use the
+order Lead → Account → Contact → Opportunity → Activity. This is true only for 44 and 47 to 50.)*
+
+| Action | Order |
+|---|---|
+| 44 Convert | Lead → its owner → chosen Account (shared) → its owner → chosen Contact (shared) → its owner → the new rows |
+| 47 to 50 Activity | its Account or Opportunity (shared) → the owner → the Activity |
+| 13 edit Account | Account → present owner → new owner |
+| 38 to 41 Lead | Lead → present owner → new owner (38). Never another record |
+| 29 to 32 Opportunity | Opportunity → present owner. Never another record |
+| **18 edit Contact, 27 edit Opportunity** | Contact or Opportunity → present owner → new owner → **when another Account is set: that Account (shared), by the foreign key, at the flush** |
+| **14 delete Account** | **Account** → its owner → by the database, in its own order: its **Contacts**, the converted Leads that link to it, its Activities, and the check of its **Opportunities** |
+| 19 delete Contact | Contact → its owner → by the database: the converted Leads that link to it |
+| 28 delete Opportunity | Opportunity → its owner → by the database: the converted Leads that link to it, its Activities |
+| 11, 16, 24, 36 create | the new row, which nobody else knows → by the foreign keys: the chosen Account (16, 24) and the creator, both shared |
 
 - No transaction uses both 3 and any of 1, 2 or 5. **User changes never lock records.** So a user change and a
   record change can wait for each other only through `users`, and shared locks do not block each other.
@@ -182,19 +243,46 @@ FR-012 and FR-044: two Administrators save at the same moment. The rules count o
   safe for the same reason: whoever waits for a `users` row exclusively holds no record.
 - When a Sales Rep gets a manager, the foreign key also takes a shared lock on the manager's row. Only one
   user change runs at a time, so two of them cannot cross.
-- **What can still happen**: a ring of three or more transactions. MySQL lets a new shared lock wait behind a
+- **What can still happen: two saves of records can go in opposite directions, and rings are possible, with
+  two transactions or with more.** Accepted *(2026-12-28, developer)*: every action below has the safety net
+  409 `try_again` (Convert: `convert_try_again`), and nothing is half saved, because each is one transaction.
+
+  | Pair | Opposite directions? | Result |
+  |---|---|---|
+  | **14 and 18, 14 and 27**, when 18 or 27 sets another Account | **yes**: 14 has the Account and then needs Contacts and Opportunities; 18 and 27 have the Contact or Opportunity and then need the Account | normally one waits. The delete is first: 422 "Choose an Account from the list." The edit is first: the delete then sees the new state (a Contact loses its Account; an Opportunity refuses the delete). Otherwise 409 `try_again` |
+  | **14 and 19** | **yes**, through a converted Lead that links to both, or the Contact itself | one waits, or 409 `try_again`. Possible today, without 005 |
+  | **14 and 28** | **yes**, through a converted Lead that links to both | as 14 and 19 |
+  | 14, 19 or 28 and 44 | yes, but they do not meet: the deletes need only **converted** Leads, and 44 refuses a converted Lead (409) before it locks an Account | one waits |
+  | 18 and 44 | yes: 44 has the Account and needs the Contact, 18 has the Contact and needs the Account. Both take the Account shared, so two alone do not block each other | a ring only with a third save that waits for the same Account (13, 14) |
+  | 47 to 50 and 14, 28 | no: both take the record first | one waits |
+  | 13, 29 to 32, 38 to 41 and any other | no: after their own record they need only shared `users` rows | one waits |
+
+  **How sure this is**: worked out by reading, not run. For 14 against 18 or 27 I found only a wait for exactly
+  two saves, because 14 needs the Contacts that are already in its Account and 18 needs the Account the Contact
+  goes to. A sure ring needs more, for example two such edits and two deletes in a circle. MySQL also locks
+  parts of an index, which I did not work out. So the pair is treated as able to form a ring, and the test
+  accepts both answers.
+- **Also possible: a ring through `users`** with three or more transactions. MySQL lets a new shared lock wait behind a
   waiting exclusive one. Example: a create holds the owner's row and waits for an Account; an Account delete
   holds the Account and waits for the owner's row behind an Administrator, who waits for the create. All
   three must meet on the same user and Account within milliseconds. Between one user change and one record
   change I found no ring.
-- **Two deletes can already cross today**, without 005: an Account and its Contact are deleted at the same
-  moment, and one converted Lead links to both. The database clears the links itself, in its own order. The
-  safety net below now covers the Contact delete (19) too.
 - **Safety net**: every save answers MySQL 1213 and 1205 with the existing `409 try_again`, by putting the
   whole action into `try_again_on_lock_conflict`. New for 4, 6, 8, 9, 11, 13, 16, 18, 19, 24, 27, 29 to 32,
   36, 38 to 41. Already so: 14, 28, 47 to 50; Convert keeps `convert_try_again`. Nothing is saved then.
+  What the user sees: §8, "A save that is refused with `try_again`" (FR-049).
 - **Tests** (`at_once`, repeated): US1-15, US1-16, US9-6; an email change and a login; a create during a
   waiting user change is answered at once.
+- **Tests of the pairs** *(2026-12-28, developer)*, `at_once`, repeated, in `test_hidden_no_wait.py`, phase 2:
+  **14 against 18**, and **14 against 27**, each once with the delete of the **new** Account and once with the
+  delete of the **old** one.
+  - Allowed answers: 18 and 27: 200, 422 `account_id` or 409 `try_again`. 14: 204, 409 `try_again`, and against
+    27 also 409 `account_has_opportunities`. **Never a 500**, and no thread hangs.
+  - **Never half saved**: the edit sends another field too (the phone, the amount). Either all of the edit is
+    saved or nothing. Afterwards no Contact and no Opportunity links to an Account that does not exist, and a
+    refused delete has left the Account, its Contacts' links and its Activities.
+- **Tests of the safety net** *(2026-12-28, checklist)*: for every endpoint that is new in the list above, 1213
+  and 1205 are raised once, as in 009 §3: 409 `try_again`, nothing saved. Another number stays 500.
 
 ## 5. Hidden records without waiting
 
@@ -266,7 +354,9 @@ FR-012 and FR-044: two Administrators save at the same moment. The rules count o
 ## 7. Choice of the new owner
 
 - **Decision**: endpoint 21 and `owners.py` both ask `visible_records(user, "user", ...)` (§2). So the choice
-  and the check cannot differ. `owners.py` gets the one function that does the steps 2 to 4 of §3 for all
+  and the check cannot differ. The rule is only conditions on the `users` row that is read (table in §3), never a
+  subquery on `users`: 21 reads it normally, the check reads it locked, and both use the same conditions
+  *(2026-12-28, developer)*. `owners.py` gets the one function that does the steps 2 to 4 of §3 for all
   four kinds.
 - **The Account and Contact forms use `OwnerSelect.jsx`** instead of their own copies. All three copies have
   the same mistake ("(inactive)" for every owner outside the choice), so it is corrected once.
@@ -306,6 +396,28 @@ FR-012 and FR-044: two Administrators save at the same moment. The rules count o
   `allowed.edit`. The Convert page keeps its 403 of 42 (004 US2-18).
 - **Refused while a page is open** (US5-8): the pages already show the message of a 403 and load the record
   again for Lead and Opportunity. The Account and Contact pages do so too from now on, so the button goes away.
+- **A save that is refused with `try_again`** (FR-049) *(2026-12-28, developer: checked for every form and page,
+  by reading the code)*. The message is always the one of the answer. Nothing was saved, so nothing has to be
+  loaded again before the next try.
+
+  | Where | Message | What was typed | Save again | Change needed |
+  |---|---|---|---|---|
+  | User form: new user, details (6, 8) | top of the page | stays, also the passwords | the button works again | no |
+  | User form: Deactivate, Reactivate (8) | top of the page | the details stay | the button works again | no |
+  | User form: set a password (9); My Password (4) | top of the page | stays | the button works again | no |
+  | Lead, Account, Contact, Opportunity form, new and edit | top of the form | stays, also the chosen Account and owner | the button works again. No link "Open the Lead": this is only for a changed state | no |
+  | the same after "Save anyway" | top; the duplicate warning stays | stays | "Save anyway" again | no |
+  | Record pages: delete | top of the page, after the 5 seconds; the focus goes to the heading | – | Delete again, with its question and 5 seconds | no |
+  | Opportunity's page: Won | top of the page; the record is loaded again, as after every 409 | – | the button again | no |
+  | **Questions for Lost, Not a fit and Reopen**, on the pages and the board | **inside the question, at its top** | **stays** | its button works again | **yes**: `ActionDialog.jsx` closes after every 409 today, so the typed reason and note are lost. With the code `try_again` it stays open, as after a lost connection. Every other 409 still closes it (003 FR-024) |
+  | Board: "Move to", dragging, Won | top of the board; the card stays in its column, counts and totals too; the focus goes to its "Move to" | – | move again | no: `try_again` is not one of the codes that load the board again, and stays so |
+  | Activity: log | in the form, as 009 | stays | the button works again | no |
+  | Activity: Done, Not done, Delete | next to the Activity, as 009 | – | the button again | no |
+  | Convert page | top, with `convert_try_again`, as 004 FR-018 | stays | Convert again | no |
+
+  - With the locked forms (below) the fields must be usable again after this answer too.
+  - A save that waits for another one can take up to MySQL's limit (50 seconds) before this message comes. The
+    button says "Saving…" for so long. This is rare, because every save is short.
 - **Locked while saving** (FR-039): one `<fieldset disabled>` around the fields of the Lead, Account, Contact,
   Opportunity and user forms and My Password, as in 009 §8 (p). The login page is not a save and stays.
   - **A trap**: `focusFirstError` sets the focus at once. At that moment the fields are still disabled, so the
@@ -321,6 +433,8 @@ FR-012 and FR-044: two Administrators save at the same moment. The rules count o
   - 375 px: each row is a card, "Sales Rep: Own", as the other tables of the app (003 §16).
   - Nothing can be chosen on it, so the keyboard needs only the back link and normal scrolling. Row and column
     headings are real `<th>`, so a screen reader reads them.
+  - The rows of an Activity are See, Log, Done and Not done, Delete, with the words of §2 ("On own records", ...).
+    There is no row "Change owner" for it.
 - **Rejected**: disabled buttons with a hint (the spec says "not shown"); hiding buttons with CSS.
 
 ## 9. Old tests
@@ -331,7 +445,8 @@ FR-012 and FR-044: two Administrators save at the same moment. The rules count o
   "Everything is allowed" was the meaning of the old default, and only the Administrator still has it. So the
   tests keep checking exactly what they checked.
 - **Nothing is weakened**:
-  - no test is deleted, and no expected status changes to make a test pass;
+  - no test is deleted, and no expected status changes to make a test pass; the only reasons for a change are the
+    four of SC-012 *(2026-12-28, developer)*;
   - every test about user management names the role of each user, also where the default would do. Otherwise a
     second Administrator could be there by accident, and "last Administrator" would test nothing;
   - `test_standard_user_is_refused` becomes a test for each of the other three roles.
@@ -399,14 +514,15 @@ then the old sentence is right:
 | File | Sentence | Phase |
 |---|---|---|
 | 001 `data-model.md` | `user_type`; self-protection; "with no row locking ... accepted risk" | 1 |
-| 001 `contracts/api.md` | User object, 6, 8; 403 row; the new codes | 1 |
+| 001 `contracts/api.md` | User object, 6, 8; 403 row; the new codes; who uses `try_again` | 1, 2 |
 | 001 `research.md` §7, §14 | `can_manage_users` by user type; the last Administrator without a lock | 1 |
 | 001 `quickstart.md` M4 to M6 | administrator / standard user | 1 |
 | 002 `contracts/api.md` | "everything for active users"; 13, 14, 18, 19; 21; owner text | 2, 3 |
 | 002 `research.md` §1, §2, §9; `data-model.md` | owner choice for everyone; owner text; null for a hidden Account | 3, 4 |
 | 003 `contracts/api.md`, `research.md` §1, §9, `data-model.md` | everyone may do everything; the owner "loaded with a normal query (not locked)"; owner text | 2, 3 |
-| 004 `contracts/api.md`, `research.md` §4, §5, `data-model.md` | inactive owner only; the lock order; owner text | 2, 3, 5 |
-| 009 `research.md` §3, `contracts/api.md` | the older endpoints are not changed; the order of checks | 2 |
+| 003 `research.md` §14, `contracts/api.md` (Errors) | a question closes after every 409: not after `try_again` | 4 |
+| 004 `contracts/api.md`, `research.md` §4, §5, `data-model.md` | inactive owner only; the lock order; "other actions keep today's behaviour" after 1213 and 1205; owner text | 2, 3, 5 |
+| 009 `research.md` §3, `contracts/api.md` | the older endpoints are not changed; the order of checks; "all other actions keep today's behaviour" | 2 |
 | `REVIEW.md` | locked reads of Accounts and Contacts; one more written exception (Contact) | last |
 
 ## 12. Licenses (last phase)
@@ -427,7 +543,7 @@ None.
 
 | # | Point | Solution / recommendation |
 |---|---|---|
-| 1 | SC-012 allows old tests to change only for the user type or "everything is allowed". The new owner text (FR-023) and the new fields of the answers (FR-024, FR-027) also change whole-answer tests | **Open**: extend SC-012 with these two reasons (recommended). The changes are necessary, and the checks stay as strict |
+| 1 | SC-012 allows old tests to change only for the user type or "everything is allowed". The new owner text (FR-023) and the new fields of the answers (FR-024, FR-027) also change whole-answer tests | **Closed** *(2026-12-28, developer: approved)*: SC-012 names these two reasons (also FR-017), and no expected result may become less strict |
 | 2 | Key Entities: "Nothing else changes" about the User. `app_locks` is a new table | no conflict: it holds nothing about users (§4). Named here so that it is not a surprise |
 | 3 | FR-012 needs the last-Administrator text, but after the lock the second Administrator has lost the role | the role is not checked again (§4); the spec's Edge Cases accept it |
 | 4 | 004 §5 locks the Lead's owner last; the shared helper locks it right after the Lead | changed, with a note in 004 (§4) |
@@ -435,3 +551,4 @@ None.
 | 6 | FR-006: what if name **and** status are sent together (only directly)? | it is a save of the details, so the manager is needed |
 | 7 | US1-6: a Sales Manager who becomes a Sales Rep with **themselves** as manager is an active Sales Manager until the save | refused: the rules count for the result (Edge Cases) |
 | 8 | US1-1, SC-004: the migration cannot be tested with pytest, because the tests build the tables without Alembic | a written check with numbers before and after (quickstart), as constitution V allows |
+| 9 | 003 FR-024 names when a question closes or stays open, but not for `try_again` | it stays open (§8): nothing was refused because of the record's state, so it is like a lost connection *(2026-12-28)* |
