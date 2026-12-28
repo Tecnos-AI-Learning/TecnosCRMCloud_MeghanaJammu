@@ -64,6 +64,8 @@ valid (new build order: PROJECT_CONTEXT.md section 4).
   checks that branch). T046 to T052 are then done, and ticked, for the whole feature.
 - `/speckit-converge` runs only at the end of part 2, because it would report phases 4 to 7 as missing. This
   is an exception, for 009 only, to "merged only after a Converged result" at the end of phase 8.
+- *(2026-12-28, developer.)* The merge in two parts now follows constitution 1.1.0, principle I. After part 1,
+  009 is **not done**: it is done only after part 2 is Converged.
 
 ## Rules for every task
 

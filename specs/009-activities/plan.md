@@ -50,14 +50,14 @@ new components
 
 | Principle | How this plan complies | Result |
 |---|---|---|
-| I. Always working, in slices | Migration 0006 only adds a table. Eight build phases with a safe stop after each. Phases 6 and 7 can be cut alone. | Pass |
+| I. Always working, in slices | Migration 0006 only adds a table. Eight build phases with a safe stop after each. Phases 6 and 7 can be cut alone. *(2026-12-28, developer:)* 009 is merged in two parts, as constitution 1.1.0, principle I, allows; the app works without part 2. One open point for the developer before the merge of part 1: the form already names My Day, which comes in part 2 (T047, PROJECT_CONTEXT.md section 6). | Pass |
 | II. Spec first | Spec written, clarified and reviewed (Dec 24); this plan, tasks.md and `/speckit-analyze` before any code. | Pass |
 | III. Security by default | Every endpoint needs a login. The rules for Activities are only in `permissions.py`. ON DELETE CASCADE also reaches Activities the user may not see, as the spec says (FR-012). The panel's content is tied to the login token. SQLAlchemy only. | Pass |
 | IV. Keep it simple | No new library; one table; the quiet rule is a small Python function; "Show all" needs no paging. | Pass |
 | V. Tested against the spec | Coverage table in [quickstart.md](./quickstart.md): every scenario, requirement and success criterion has a test or a manual check. | Pass |
 | VI. Original product | Our own wording from the spec; company style. | Pass |
 | Technical Constraints | The one error format, unchanged. Two new 409 codes without `fields`. | Pass |
-| Workflow | `/speckit-clarify` done. **`/speckit-checklist` is skipped for 009** (developer's decision: most of 009 repeats the patterns of 003 and 004). `/speckit-tasks` and `/speckit-analyze` follow. Independent review before `/speckit-converge`, as in 004. | Pass |
+| Workflow | `/speckit-clarify` done. **`/speckit-checklist` is skipped for 009** (developer's decision: most of 009 repeats the patterns of 003 and 004). `/speckit-tasks` and `/speckit-analyze` follow. Independent review before `/speckit-converge`, as in 004. *(2026-12-28, developer:)* other features are built between part 1 and part 2 (constitution 1.1.0, principle I); each part has its own reviews and tests, and `/speckit-converge` runs after part 2. | Pass |
 
 **Post-design re-check (after Phase 1)**: still Pass. The design added a shared lock on the record, a
 `try_again` answer also for the deletes 14 and 28, and a small list of the four types in the frontend. It
@@ -153,6 +153,8 @@ use it.
     are then done for the whole feature.
   - `/speckit-converge` runs only at the end of part 2, because it would report phases 4 to 7 as missing.
     This is an exception, for 009 only, to the line above. The times for Dec 25 below are no longer valid.
+  - *(2026-12-28, developer.)* The merge in two parts now follows constitution 1.1.0, principle I. After
+    part 1, 009 is **not done**: it is done only after part 2 is Converged.
 
 ### The time on Fri Dec 25
 

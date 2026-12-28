@@ -1,5 +1,19 @@
 <!--
-Sync Impact Report
+Sync Impact Report (2026-12-28)
+- Version change: 1.0.0 → 1.1.0 (MINOR: principle I is expanded; approved by the developer on
+  2026-12-28)
+- Modified principles:
+  - I. Always Working, Built in Slices: new point, a feature may be merged in parts; the point
+    about unfinished features refers to it as its exception
+- Modified sections: Development Workflow (one feature at a time: reference to principle I)
+- Added sections: none
+- Removed sections: none
+- Templates: not modified (they read the constitution at runtime)
+- Other documents updated: CLAUDE.md, PROJECT_CONTEXT.md, specs/009-activities/plan.md,
+  specs/009-activities/tasks.md
+- Deferred TODOs: none
+
+Earlier report (2026-12-21)
 - Version change: (template, unversioned) → 1.0.0
 - Principles defined (first adoption):
   - I. Always Working, Built in Slices
@@ -30,7 +44,10 @@ profiles, roles). It is a training project with a fixed deadline, built one feat
 - When a feature is finished, the whole app MUST still start and work.
 - A later feature MUST NOT break an earlier one. Earlier features' tests MUST still pass.
 - A feature that is not finished MUST be left out (not half-merged), and the app MUST still work
-  without it.
+  without it. Exception: a feature merged in parts (next point).
+- A feature MAY be merged in parts when the developer approves it. Each part MUST be complete in
+  itself, reviewed and tested, and the app MUST work without the later parts. Another feature MAY
+  be built between two parts. The feature is done only after its last part is Converged.
 
 **Why**: with a fixed deadline, we can stop after any feature and still have a working product.
 
@@ -100,7 +117,7 @@ profiles, roles). It is a training project with a fixed deadline, built one feat
 - `/speckit-checklist` MUST be run for large features (such as the foundation and
   opportunities) and MAY be skipped for small ones. The developer decides which size a feature
   is, and `plan.md` records whether the checklist was run or skipped.
-- Only one feature is worked on at a time.
+- Only one feature is worked on at a time. For a feature that is merged in parts, see principle I.
 - Commits, merges and pushes happen ONLY when the developer says so.
 
 ## Governance
@@ -113,4 +130,4 @@ profiles, roles). It is a training project with a fixed deadline, built one feat
 - Every `plan.md` MUST include a Constitution Check against these principles, and
   `/speckit-analyze` MUST treat any conflict with a MUST rule as a critical issue.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-21 | **Last Amended**: 2026-12-21
+**Version**: 1.1.0 | **Ratified**: 2026-12-21 | **Last Amended**: 2026-12-28
