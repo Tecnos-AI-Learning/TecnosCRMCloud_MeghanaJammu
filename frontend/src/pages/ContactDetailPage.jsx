@@ -1,5 +1,6 @@
 // A Contact's page (/contacts/:id; FR-007, US5): every field, the Account (a link to its
-// page), the owner's full name and when it was created and last changed, in Japan time.
+// page, or "Account not available" without a link when account_hidden is true, 005 US2-7), the
+// owner's full name and when it was created and last changed, in Japan time.
 // When opened from an Account's Contacts section, the router state { fromAccountId } makes
 // the back link, and the page shown after "Delete", that Account's page.
 // Rights (005 FR-026): Edit and Delete by contact.allowed from the server. Without the right the
@@ -209,8 +210,10 @@ function ContactDetail({ id }) {
           <Detail
             label="Account"
             value={
-              contact.account && (
+              contact.account ? (
                 <Link to={`/accounts/${contact.account.id}`}>{contact.account.name}</Link>
+              ) : (
+                contact.account_hidden && 'Account not available'
               )
             }
           />

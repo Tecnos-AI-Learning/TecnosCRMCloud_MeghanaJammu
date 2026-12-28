@@ -4,8 +4,9 @@
 //
 // Opening the page (42 GET /api/leads/{id}/convert):
 // - 404, or an id that is not a number: the not-found page with a link to the Leads list;
-// - 403, 409 (converted or Not a fit), a lost connection or a status of 500 or above: the
-//   message with a link to the Lead's page, and no form.
+// - 403: NoPermission with a link to the Lead's page (005 US5-6, FR-028), and no form;
+// - 409 (converted or Not a fit), a lost connection or a status of 500 or above: the message with
+//   a link to the Lead's page, and no form.
 //
 // Account part (FR-012): the visible Accounts whose name matches the Lead's company, as cards
 // with name, city and owner; "Use existing" (any visible Account from a list); "Create new".
@@ -58,6 +59,7 @@ import { HIDDEN_ACCOUNT_SENTENCE } from '../components/DuplicateWarning.jsx'
 import FieldError from '../components/FieldError.jsx'
 import { AccountsIcon, ContactsIcon, OpportunitiesIcon } from '../components/Icons.jsx'
 import NewTabLink from '../components/NewTabLink.jsx'
+import NoPermission from '../components/NoPermission.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
 import { contactFullName } from '../contactName.js'
 
@@ -154,6 +156,7 @@ function LeadConvert({ id }) {
   const [data, setData] = useState(null) // the answer of 42
   const [openError, setOpenError] = useState(null)
   const [notFound, setNotFound] = useState(false)
+  const [noPermission, setNoPermission] = useState(false) // only when the page opens
 
   const [accountChoice, setAccountChoice] = useState('') // '', NEW, LIST or a match
   const [accountListId, setAccountListId] = useState('') // the Account chosen in the list
@@ -207,7 +210,8 @@ function LeadConvert({ id }) {
       .catch((err) => {
         if (cancelled) return
         if (err.status === 404) setNotFound(true)
-        else setOpenError(err.message) // 403, 409, lost connection, 500 and above
+        else if (err.status === 403) setNoPermission(true)
+        else setOpenError(err.message) // 409, lost connection, 500 and above
       })
     return () => {
       cancelled = true
@@ -385,6 +389,7 @@ function LeadConvert({ id }) {
   }
 
   if (notFound) return <NotFound />
+  if (noPermission) return <NoPermission backTo={leadPath} backLabel="the Lead" />
 
   if (!data) {
     return (

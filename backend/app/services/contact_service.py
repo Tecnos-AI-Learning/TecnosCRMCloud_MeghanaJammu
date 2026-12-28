@@ -10,7 +10,8 @@ through `permissions.<function>`, never decided here:
 
 A Contact's `account` in every answer comes from visible_records(user, "account", ...), never
 straight from the Contact.account relationship: an Account the user may not see is shown as
-null (research.md §1). For a list that check is ONE query for all the Accounts of the result.
+null, with `account_hidden` true (research.md §1; 005 research.md §6). For a list that check is
+ONE query for all the Accounts of the result.
 The owner is loaded together with the records (joinedload), so a list needs no query per row.
 """
 
@@ -47,7 +48,8 @@ def _visible_account_names(db: Session, user: User, account_ids: set[int]) -> di
 
 
 def _to_out(user: User, contact: Contact, account_names: dict[int, str]) -> ContactOut:
-    """The Contact object, with `account` set only for a visible Account."""
+    """The Contact object, with `account` set only for a visible Account. account_names: the
+    visible ones, so an account_id that is not in it is a hidden Account (005 FR-017 no. 6)."""
     account = None
     if contact.account_id is not None and contact.account_id in account_names:
         account = AccountChoice(id=contact.account_id, name=account_names[contact.account_id])
@@ -59,6 +61,7 @@ def _to_out(user: User, contact: Contact, account_names: dict[int, str]) -> Cont
         phone=contact.phone,
         job_title=contact.job_title,
         account=account,
+        account_hidden=contact.account_id is not None and account is None,
         owner=RecordOwner.model_validate(contact.owner),
         allowed=permissions.allowed(user, "contact", contact),
         created_at=contact.created_at,

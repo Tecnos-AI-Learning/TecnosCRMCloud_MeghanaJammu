@@ -21,7 +21,8 @@
 //   server error) the old page and the message stay, and the fetch's message is added. A 404,
 //   of the action or of that fetch, shows only the not-found page (deleted by someone else).
 // - A lost connection or a status of 500 or above on Mark as Won or Delete: the message is shown
-//   and the record is not fetched again. (In the dialogs these keep the dialog open; see ActionDialog.)
+//   and the record is not fetched again. (In the dialogs these, and 409 try_again, keep the dialog
+//   open; see ActionDialog.)
 // - Focus: Cancel / Escape in a dialog -> back on the button that opened it; after a success
 //   or a new fetch -> the page heading. Also the page heading (phase 8 review, research §14)
 //   when Mark as Won or Delete fails with a lost connection or a status of 500 or above.
@@ -174,7 +175,7 @@ function OpportunityDetail({ id }) {
   }
 
   // The request of a dialog. The page is busy while it runs; when the dialog stays open after
-  // a failure (422, lost connection, 500 or above) the page is usable again behind it.
+  // a failure (422, try_again, lost connection, 500 or above) the page is usable again behind it.
   function dialogRequest(action) {
     return async (body) => {
       setBusy(true)
@@ -187,7 +188,7 @@ function OpportunityDetail({ id }) {
     }
   }
 
-  // The dialog closed: saved, refused (403, 404, 409) or cancelled.
+  // The dialog closed: saved, refused (403, 404, 409 but not try_again) or cancelled.
   function handleDialogClose({ result, error }) {
     setDialog(null)
     if (result) {

@@ -154,7 +154,8 @@ commas; full-width digits and commas are converted first. Field rules and messag
 All 409s have **no `fields`**: the message is shown at the top of the board, the Opportunity's
 page or the edit form. A Lost or Reopen dialog closes on a 403, 404 or 409 and the board or page
 shows the message; it stays open only for a 422, a lost connection or any status of 500 or
-above (spec FR-024). On
+above (spec FR-024). *(2026-12-28, 005 stop 4b)* It also stays open for `409 try_again`, with the message
+inside it (005 FR-049). On
 the board, `amount_required_for_won` reloads the board only when the card showed an amount
 (research §13).
 

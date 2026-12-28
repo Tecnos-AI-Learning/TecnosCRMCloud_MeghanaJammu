@@ -3,15 +3,13 @@
 // the fresh one that RequireLogin loads from GET /api/me on every page change, so someone who
 // has just lost this right is refused at their next click.
 // The server checks this too: every /api/users endpoint answers 403 for everyone else.
+// Without the right: NoPermission with a link to Home (005 FR-028).
 
 import { useAuth } from '../auth.jsx'
-
-export const NO_PERMISSION_MESSAGE = 'You do not have permission to do this.'
+import NoPermission from './NoPermission.jsx'
 
 export default function RequireAdmin({ children }) {
   const { user } = useAuth()
-  if (!user?.allowed?.manage_users) {
-    return <p className="alert alert-error">{NO_PERMISSION_MESSAGE}</p>
-  }
+  if (!user?.allowed?.manage_users) return <NoPermission backTo="/" backLabel="Home" />
   return children
 }

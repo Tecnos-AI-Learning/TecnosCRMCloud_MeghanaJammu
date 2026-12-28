@@ -33,10 +33,15 @@
 //   the warning goes, field errors shown, focus on the first one; anything else -> the
 //   message at the top, the warning stays and gets the focus back. Both buttons disabled while
 //   a save runs.
+// - 005 (US5-5, US5-7, FR-028): without the right NoPermission and no form. New: user.allowed.create,
+//   asked before the form is mounted, so the form loads nothing. Edit: allowed.edit of the
+//   Lead as loaded (a hidden one is not found first), before its state: the message about a
+//   converted Lead is only for a user with the right. A 403 of the save keeps the form.
 
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api.js'
+import { useAuth } from '../auth.jsx'
 import DuplicateWarning, {
   comparedKey,
   focusFirstError,
@@ -44,6 +49,7 @@ import DuplicateWarning, {
 } from '../components/DuplicateWarning.jsx'
 import FieldError from '../components/FieldError.jsx'
 import { SaveIcon } from '../components/Icons.jsx'
+import NoPermission from '../components/NoPermission.jsx'
 import OwnerSelect from '../components/OwnerSelect.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
 import { contactFullName } from '../contactName.js'
@@ -72,7 +78,11 @@ function NotFound() {
 
 export default function LeadFormPage() {
   const { id } = useParams()
-  if (id === undefined) return <LeadForm key="new" />
+  const { user } = useAuth()
+  if (id === undefined) {
+    if (!user?.allowed?.create?.lead) return <NoPermission backTo="/leads" backLabel="Leads" />
+    return <LeadForm key="new" />
+  }
   if (!ID_PATTERN.test(id)) return <NotFound />
   // key: a different id gives a fresh form.
   return <LeadForm key={id} id={id} />
@@ -169,6 +179,11 @@ function LeadForm({ id }) {
         {error ? <p className="alert alert-error">{error}</p> : <p className="muted">Loading…</p>}
       </section>
     )
+  }
+
+  // The right on the Lead as loaded, before its state; never asked again while the form is open.
+  if (isEdit && !lead.allowed?.edit) {
+    return <NoPermission backTo={`/leads/${id}`} backLabel="the Lead" />
   }
 
   // A converted Lead cannot be changed: the message and a link, no form (spec Edge Cases).

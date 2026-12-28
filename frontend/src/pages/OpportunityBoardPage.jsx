@@ -36,7 +36,8 @@
 //   disabled; only the moving card shows "Moving…". After a success the board is loaded again.
 //   After a refusal it is loaded again only for the error codes in RELOAD_CODES, and for
 //   amount_required_for_won only when the card showed an amount (decided by error code, never
-//   by message text). 403, 422 and a lost connection only show the message.
+//   by message text). 403, 422, 409 try_again and a lost connection only show the message (in an
+//   open Lost or Reopen question try_again is shown there, and the question stays open).
 // - Loading: each load gets a number and an answer older than the newest request is ignored.
 //   The old board stays visible while a reload runs; if it fails, the old board stays and the
 //   message is added. Only the first load shows "Loading…" (or, if it fails, the message
@@ -336,7 +337,8 @@ export default function OpportunityBoardPage() {
   }
 
   // The request of a Lost or Reopen dialog. The board is busy while it runs; when the dialog
-  // stays open after a failure (422, lost connection, 500 or above) the board is free again.
+  // stays open after a failure (422, try_again, lost connection, 500 or above) the board is free
+  // again.
   function dialogRequest(action) {
     const card = dialog.card
     return async (body) => {
@@ -350,7 +352,7 @@ export default function OpportunityBoardPage() {
     }
   }
 
-  // The dialog closed: saved, refused (403, 404, 409) or cancelled.
+  // The dialog closed: saved, refused (403, 404, 409 but not try_again) or cancelled.
   function handleDialogClose({ result, error }) {
     const { card, target } = dialog
     setDialog(null)

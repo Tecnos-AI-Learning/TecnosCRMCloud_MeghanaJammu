@@ -43,6 +43,9 @@ storage, Alembic, the test-database guard (§11) and `api.js` 401 handling (§15
   and the single-Contact answers of create, read and edit (16, 17, 18). In 002 this never
   happens (everything is visible). An edit that does not send `account_id` leaves the
   hidden link unchanged (PATCH changes only the fields sent).
+  *(2026-12-28, 005 stop 4b)* This happens since 005, and `account: null` alone does not say it any more: the
+  Contact also has `account_hidden`, true when it is linked to an Account the user may not see. The screens then
+  show "Account not available" (005 FR-017, FR-018; 005 research §6).
 - **Rationale**: spec FR-015 to FR-017, constitution III, 001 FR-022 and SC-007.
 - **Alternatives**: a per-router dependency such as `require_record_access` (it would hide the
   rule in a second place); filtering in Python after loading (slow, and easy to forget on one
@@ -221,6 +224,11 @@ storage, Alembic, the test-database guard (§11) and `api.js` 401 handling (§15
   - **nothing** only when the Contact had no visible Account and the user left "No Account".
     A link to an Account the user may not see (shown as `account: null`, §1) is then kept.
   Other fields are sent as usual.
+  *(2026-12-28, 005 stop 4b)* **The last point is changed**: a hidden Account is now its own entry, "Account not
+  available", chosen when the form opens. While it is chosen, `account_id` is not sent and the link stays.
+  "No Account" chosen instead sends `null` and removes the link. Nothing is also sent when the Contact had no
+  Account and "No Account" was left. The first two points stay; an Account that became hidden while the form was
+  open is refused like a deleted one.
 - **Account deleted between the check and the save**: the service checks a sent `account_id`
   through `visible_records` and then commits. If the Account is deleted in between, the
   foreign key makes the commit fail with `IntegrityError`; when an `account_id` was set in that
@@ -286,7 +294,8 @@ storage, Alembic, the test-database guard (§11) and `api.js` 401 handling (§15
   Account deleted in the meantime is refused (spec Edge Cases, US2-6). It sends nothing only
   when the Contact had no visible Account and "No Account" was left, so a link to an Account
   the user may not see (shown as `account: null`, §1, from 006) is kept when other fields are
-  saved.
+  saved. *(2026-12-28, 005 stop 4b)* Such a link is now kept by the entry "Account not available"; "No
+  Account" removes it (§9).
 - **Back to the Account page after deleting a Contact** (spec US5-1): the Account's Contacts
   section opens a Contact with router state `{ fromAccountId }`, and the Contact page's delete
   uses it. Accepted rare path: after Account → Contact → Edit → Save → Delete, the user lands on

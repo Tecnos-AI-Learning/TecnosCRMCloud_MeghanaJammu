@@ -237,11 +237,12 @@ close after `try_again`.
 
 ### 4b. No permission, "Account not available", questions that stay open
 
-- [ ] T058 [US5] New `frontend/src/components/NoPermission.jsx`, used by `RequireAdmin.jsx`, the four form pages and `LeadConvertPage.jsx`; a hidden record gives "not found" first (US5-5 to US5-7, FR-028, §8)
-- [ ] T059 [US2] `account_hidden` in `backend/app/schemas/contact.py` and `backend/app/services/contact_service.py`. Tests in `backend/tests/test_allowed.py`: in 15 to 18; **not** in the matches of the duplicate warning, 42 and 43. Whole answers in `backend/tests/test_contacts.py` (reason 4) (US2-7, FR-017 no. 6, §6)
-- [ ] T060 [US2] "Account not available" in `ContactDetailPage.jsx`, `ContactsPage.jsx` and as the chosen entry in `ContactFormPage.jsx` (`frontend/src/pages/`); `account_id` is sent only when changed (US2-7, US2-8, FR-018)
-- [ ] T061 [US5] `frontend/src/components/ActionDialog.jsx`: stays open after the code `try_again`, with the message at its top and everything typed; every other 409 still closes it. Check the other rows of the table of §8, "A save that is refused with `try_again`", by reading (FR-049)
-- [ ] T062 [P] [US5] Dated notes, phase 4 of §11: `specs/002-accounts-contacts/research.md` and `data-model.md` (null for a hidden Account); `specs/003-opportunities/research.md` §14 and `contracts/api.md` Errors (a question stays open after `try_again`)
+- [X] T058 [US5] New `frontend/src/components/NoPermission.jsx`, used by `RequireAdmin.jsx`, the four form pages and `LeadConvertPage.jsx`; a hidden record gives "not found" first (US5-5 to US5-7, FR-028, §8)
+- [X] T059 [US2] `account_hidden` in `backend/app/schemas/contact.py` and `backend/app/services/contact_service.py`. Tests in `backend/tests/test_allowed.py`: in 15 to 18; **not** in the matches of the duplicate warning, 42 and 43. Whole answers in `backend/tests/test_contacts.py` (reason 4) (US2-7, FR-017 no. 6, §6)
+- [X] T060 [US2] "Account not available" in `ContactDetailPage.jsx`, `ContactsPage.jsx` and as the chosen entry in `ContactFormPage.jsx` (`frontend/src/pages/`); what the form sends for the Account: see the note (US2-7, US2-8, FR-018)
+  - *(2026-12-28, developer)* **Corrected**: this task said "`account_id` is sent only when changed". That was against the Edge Case "The Account of Ken's Contact becomes hidden ... while Ken has the Contact's form open" and 002 US2-6; the spec wins. "Account not available" still chosen: `account_id` is not sent, so the link stays. Another Account: its id. "No Account" after a visible or a hidden Account: `null`. Unchanged and visible when the form was opened: its id, as today, so a deleted or newly hidden Account is refused next to the field. No Account before and after: not sent, as today
+- [X] T061 [US5] `frontend/src/components/ActionDialog.jsx`: stays open after the code `try_again`, with the message at its top and everything typed; every other 409 still closes it. Check the other rows of the table of §8, "A save that is refused with `try_again`", by reading (FR-049)
+- [X] T062 [P] [US5] Dated notes, phase 4 of §11: `specs/002-accounts-contacts/research.md` and `data-model.md` (null for a hidden Account); `specs/003-opportunities/research.md` §14 and `contracts/api.md` Errors (a question stays open after `try_again`)
 
 **Stop 4b, end of phase 4.**
 

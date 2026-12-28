@@ -12,10 +12,14 @@
 //   form as it is now with save_anyway true. "Save anyway" refused: 422 -> the warning goes,
 //   field errors shown, focus on the first one; anything else -> the message at the top, the
 //   warning stays and gets the focus back. Both buttons disabled while a save runs.
+// - 005 (US5-5, US5-7, FR-028): without the right NoPermission and no form. New: user.allowed.create,
+//   asked before the form is mounted, so the form loads nothing. Edit: allowed.edit of the
+//   Account as loaded (a hidden one is not found first). A 403 of the save keeps the form.
 
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api.js'
+import { useAuth } from '../auth.jsx'
 import DuplicateWarning, {
   comparedKey,
   focusFirstError,
@@ -23,6 +27,7 @@ import DuplicateWarning, {
 } from '../components/DuplicateWarning.jsx'
 import FieldError from '../components/FieldError.jsx'
 import { SaveIcon } from '../components/Icons.jsx'
+import NoPermission from '../components/NoPermission.jsx'
 import OwnerSelect from '../components/OwnerSelect.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
 
@@ -52,7 +57,13 @@ function formFromAccount(account) {
 
 export default function AccountFormPage() {
   const { id } = useParams()
-  if (id === undefined) return <AccountForm />
+  const { user } = useAuth()
+  if (id === undefined) {
+    if (!user?.allowed?.create?.account) {
+      return <NoPermission backTo="/accounts" backLabel="Accounts" />
+    }
+    return <AccountForm />
+  }
   if (!ID_PATTERN.test(id)) return <RecordNotFound backTo="/accounts" backLabel="Accounts" />
   // key: a different id gives a fresh form.
   return <AccountForm key={id} id={id} />
@@ -111,6 +122,11 @@ function AccountForm({ id }) {
         {error ? <p className="alert alert-error">{error}</p> : <p className="muted">Loading…</p>}
       </section>
     )
+  }
+
+  // The right on the Account as loaded; never asked again while the form is open.
+  if (isEdit && !account.allowed?.edit) {
+    return <NoPermission backTo={`/accounts/${id}`} backLabel="the Account" />
   }
 
   const set = (name) => (value) => setForm((f) => ({ ...f, [name]: value }))

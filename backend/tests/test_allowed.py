@@ -1,7 +1,7 @@
 """`allowed` in the answers (specs/005-roles-access FR-027, research.md §6; contracts/api.md
 "Changed objects"). First part (T030): it costs no query for each row, and it is in every answer of
 the contract. Second part (T057): every value is what the server then does (US5-1 to US5-4, US5-8,
-US5-9, SC-007).
+US5-9, SC-007). Last part (T059): `account_hidden` of a Contact (US2-7, US2-8, FR-017 no. 6, FR-018).
 
 The expected values are written by hand from the table of User Story 3, never read from
 app/permissions.py.
@@ -11,9 +11,10 @@ from datetime import date
 from types import SimpleNamespace
 
 import pytest
-from sqlalchemy import event
+from sqlalchemy import event, select
 
 from app.models import ROLE_ADMINISTRATOR, ROLE_CEO, ROLE_SALES_MANAGER, ROLE_SALES_REP
+from app.models.contact import Contact
 
 
 @pytest.fixture(autouse=True)
@@ -472,3 +473,166 @@ def test_an_activity_without_a_next_action(ask, people, new_record, make_activit
         for end in ("done", "not-done"):
             status, answer = ask(people[viewer], "POST", f"activities/{activity_id}/{end}")
             assert (status, answer["error"]["code"]) == (409, "activity_no_next_action"), viewer
+
+
+# ===========================================================================
+# T059: `account_hidden` of a Contact (contracts "Changed objects")
+
+# Every field of the Contact object. None of them says which Account is hidden.
+CONTACT_FIELDS = {
+    "id", "first_name", "last_name", "email", "phone", "job_title", "account", "account_hidden",
+    "owner", "allowed", "created_at", "updated_at",
+}
+ACCOUNT_REFUSED = {
+    "error": {
+        "code": "validation_error",
+        "message": "Some fields are not valid.",
+        "fields": {"account_id": "Choose an Account from the list."},
+    }
+}
+EMAIL = "ito@example.com"
+
+
+@pytest.fixture
+def kens_contacts(people, make_account, make_contact):
+    """Ken's Contacts: on Ken's own Account, without one, and on an Account of Taro, which only Sato
+    and Aiko see."""
+    ken = people["ken"]
+    own = make_account(owner=ken, name="Kobe Steel")
+    taros = make_account(owner=people["taro"], name="Sun Trading")
+    return SimpleNamespace(
+        own={"id": own.id, "name": "Kobe Steel"},
+        taros={"id": taros.id, "name": "Sun Trading"},
+        on_own=make_contact(owner=ken, account=own).id,
+        without=make_contact(owner=ken).id,
+        on_taros=make_contact(owner=ken, account=taros, last_name="Ito", email=EMAIL).id,
+    )
+
+
+@pytest.fixture
+def saved_contact(db):
+    """saved_contact(id) -> (account_id, phone) as they are in the database now."""
+
+    def _saved(contact_id):
+        db.rollback()  # a new transaction, so it sees what the request saved
+        query = select(Contact.account_id, Contact.phone).where(Contact.id == contact_id)
+        return tuple(db.execute(query).one())
+
+    return _saved
+
+
+def _assert_account(answer, account, hidden):
+    assert (answer["account"], answer["account_hidden"]) == (account, hidden)
+    assert set(answer) == CONTACT_FIELDS
+    if hidden:
+        assert "Sun Trading" not in str(answer)
+
+
+@pytest.mark.parametrize(
+    ("viewer", "is_hidden"), [("ken", True), ("mari", True), ("sato", False), ("aiko", False)]
+)
+def test_the_three_rows_of_account_hidden(ask, people, kens_contacts, viewer, is_hidden):
+    """15, 17 and 18. A CEO may not edit, so not 18 for Sato."""
+    me, k = people[viewer], kens_contacts
+    expected = {
+        k.on_own: (k.own, False),
+        k.without: (None, False),
+        k.on_taros: (None, True) if is_hidden else (k.taros, False),
+    }
+    _, listed = ask(me, "GET", "contacts")
+    assert {contact["id"] for contact in listed} == set(expected)
+    for contact in listed:
+        _assert_account(contact, *expected[contact["id"]])
+    _, section = ask(me, "GET", f"contacts?account_id={k.own['id']}")
+    assert [contact["id"] for contact in section] == [k.on_own]
+    _assert_account(section[0], k.own, False)
+
+    for contact_id, row in expected.items():
+        path = f"contacts/{contact_id}"
+        _assert_account(ask(me, "GET", path)[1], *row)
+        if viewer != "sato":
+            status, answer = ask(me, "PATCH", path, {"job_title": "Buyer"})
+            assert status == 200
+            _assert_account(answer, *row)
+
+
+@pytest.mark.parametrize("viewer", ["ken", "mari", "aiko"])
+def test_account_hidden_of_a_new_contact(ask, people, kens_contacts, viewer):
+    """16. The third row cannot be made here: a hidden Account is refused (below)."""
+    for account in (kens_contacts.own, None):
+        body = {"last_name": "Abe", "account_id": account and account["id"]}
+        status, answer = ask(people[viewer], "POST", "contacts", body)
+        assert status == 201
+        _assert_account(answer, account, False)
+
+
+@pytest.mark.parametrize("viewer", ["ken", "mari"])
+def test_saving_a_contact_with_a_hidden_account(
+    ask, people, kens_contacts, saved_contact, viewer
+):
+    """US2-8: only the phone, then "No Account" or another Account."""
+    me, k = people[viewer], kens_contacts
+    path = f"contacts/{k.on_taros}"
+
+    def save(body, account, hidden):
+        status, answer = ask(me, "PATCH", path, body)
+        assert status == 200
+        _assert_account(answer, account, hidden)
+        _assert_account(ask(me, "GET", path)[1], account, hidden)
+
+    save({"phone": "078-1"}, None, True)
+    assert saved_contact(k.on_taros) == (k.taros["id"], "078-1")
+    save({"account_id": None}, None, False)
+    assert saved_contact(k.on_taros) == (None, "078-1")
+
+    # Aiko links Taro's Account again; then straight to another Account.
+    assert ask(people["aiko"], "PATCH", path, {"account_id": k.taros["id"]})[0] == 200
+    _assert_account(ask(me, "GET", path)[1], None, True)
+    save({"account_id": k.own["id"]}, k.own, False)
+    assert saved_contact(k.on_taros) == (k.own["id"], "078-1")
+
+
+@pytest.mark.parametrize("viewer", ["ken", "mari"])
+def test_the_id_of_a_hidden_account_is_refused(ask, people, kens_contacts, saved_contact, viewer):
+    """FR-018: also when it is the present one, and exactly as an unknown id."""
+    me, k = people[viewer], kens_contacts
+    before = {i: saved_contact(i) for i in (k.on_taros, k.on_own, k.without)}
+    for account_id in (k.taros["id"], 2_000_000_000):
+        body = {"phone": "078-1", "account_id": account_id}
+        for contact_id in before:
+            assert ask(me, "PATCH", f"contacts/{contact_id}", body) == (422, ACCOUNT_REFUSED)
+        new = {"last_name": "Abe", "account_id": account_id}
+        assert ask(me, "POST", "contacts", new) == (422, ACCOUNT_REFUSED)
+    assert {i: saved_contact(i) for i in before} == before
+    assert len(ask(me, "GET", "contacts")[1]) == 3
+
+
+def test_matches_say_nothing_about_a_hidden_account(ask, people, kens_contacts, make_lead):
+    """contracts "Unchanged on purpose", 004 FR-013 and FR-027: the duplicate warning (409 of 16), 42
+    and 43. The Contact that matches really has a hidden Account."""
+    ken, k = people["ken"], kens_contacts
+    lead_id = make_lead(owner=ken, last_name="Ito", company="KK", email=EMAIL).id
+    match = {
+        "id": k.on_taros, "first_name": None, "last_name": "Ito", "email": EMAIL, "account": None
+    }
+    assert ask(ken, "GET", f"contacts/{k.on_taros}")[1]["account_hidden"] is True
+
+    status, warning = ask(ken, "POST", "contacts", {"last_name": "Ito", "email": EMAIL})
+    assert (status, warning["error"]["code"]) == (409, "possible_duplicate")
+    # `hidden_account` is the sentence of an Account create (004 FR-028): never for a Contact.
+    assert warning["error"]["matches"] == {"records": [match], "hidden_account": False}
+
+    status, page = ask(ken, "GET", f"leads/{lead_id}/convert")
+    assert status == 200
+    assert (page["accounts"], page["account_matches"]) == ([k.own], [])
+    assert page["hidden_account"] is False
+
+    answers = [warning, page]
+    for query in ("", f"?account_id={k.own['id']}", f"?account_id={k.taros['id']}"):
+        status, part = ask(ken, "GET", f"leads/{lead_id}/convert/contacts{query}")
+        assert status == 200
+        assert part["email_elsewhere"] == [match], query
+        answers.append(part)
+    for answer in answers:
+        assert "account_hidden" not in str(answer)
+        assert "Sun Trading" not in str(answer)

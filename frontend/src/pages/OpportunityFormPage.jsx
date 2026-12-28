@@ -28,6 +28,9 @@
 //   has a lost reason drop-down and a note (GET /api/choices/lost-reasons), both always sent
 //   and checked by the server with the Mark as Lost rules. A Won one keeps the amount field;
 //   emptying it is refused by the server next to the field.
+// - 005 (US5-5, US5-7, FR-028): without the right NoPermission and no form. New: user.allowed.create,
+//   asked before the form is mounted, so the form loads nothing. Edit: allowed.edit of the
+//   Opportunity as loaded (a hidden one is not found first). A 403 of the save keeps the form.
 
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -35,6 +38,7 @@ import { api } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import FieldError from '../components/FieldError.jsx'
 import { NewIcon, SaveIcon } from '../components/Icons.jsx'
+import NoPermission from '../components/NoPermission.jsx'
 import OwnerSelect from '../components/OwnerSelect.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
 import { loadLostReasons, loadOpenStages } from '../opportunityChoices.js'
@@ -53,10 +57,14 @@ function NotFound() {
 export default function OpportunityFormPage() {
   const { id } = useParams()
   const [searchParams] = useSearchParams()
+  const { user } = useAuth()
   const rawAccountId = searchParams.get('accountId')
   const fromAccountId = rawAccountId && ID_PATTERN.test(rawAccountId) ? rawAccountId : null
 
   if (id === undefined) {
+    if (!user?.allowed?.create?.opportunity) {
+      return <NoPermission backTo="/opportunities" backLabel="Opportunities" />
+    }
     return <OpportunityForm key={`new-${fromAccountId}`} fromAccountId={fromAccountId} />
   }
   if (!ID_PATTERN.test(id)) return <NotFound />
@@ -162,6 +170,11 @@ function OpportunityForm({ id, fromAccountId = null }) {
         {error ? <p className="alert alert-error">{error}</p> : <p className="muted">Loading…</p>}
       </section>
     )
+  }
+
+  // The right on the Opportunity as loaded; never asked again while the form is open.
+  if (isEdit && !opportunity.allowed?.edit) {
+    return <NoPermission backTo={`/opportunities/${id}`} backLabel="the Opportunity" />
   }
 
   const set = (name) => (value) => setForm((f) => ({ ...f, [name]: value }))

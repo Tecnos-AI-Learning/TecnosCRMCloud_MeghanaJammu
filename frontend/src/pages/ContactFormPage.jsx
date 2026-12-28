@@ -5,11 +5,14 @@
 //   pre-selects that Account, but only if it is in the list.
 // - Edit only: the owner (OwnerSelect: a drop-down, or text for a user who may not change it;
 //   005 US4).
-// - Edit: owner_id is sent ONLY when the user changed it. account_id is sent when the user
-//   changed it ("No Account" sends null) AND when it is unchanged and not empty, so a save
-//   with an Account deleted in the meantime is refused next to the Account field (US2-6).
-//   It is left out only when the Contact had no visible Account and "No Account" was left:
-//   a Contact whose Account the user may not see then keeps that link (research.md §9, §13).
+// - An Account the user may not see (account_hidden, 005 FR-018): an extra first entry "Account not
+//   available", chosen when the form opens. "No Account" is a different entry.
+// - Edit: owner_id is sent ONLY when the user changed it. account_id (005 T060, research.md §9, §13):
+//   - "Account not available" still chosen: not sent, so the link stays;
+//   - changed: the id of the other Account, or null for "No Account" (also after a hidden one);
+//   - unchanged and visible when the form was opened: the id is sent, so a save with an Account
+//     deleted or hidden in the meantime is refused next to the Account field (US2-6);
+//   - no Account before and after: not sent.
 // - Field problems are shown next to their field (account_id included); the general message
 //   at the top.
 // - After saving: back to the Account's page when opened with ?accountId= (US3-3), otherwise
@@ -21,10 +24,14 @@
 //   to the same page as a normal save. "Save anyway" refused: 422 -> the warning goes, field
 //   errors shown, focus on the first one; anything else -> the message at the top, the
 //   warning stays and gets the focus back. Both buttons disabled while a save runs.
+// - 005 (US5-5, US5-7, FR-028): without the right NoPermission and no form. New: user.allowed.create,
+//   asked before the form is mounted, so the form loads nothing. Edit: allowed.edit of the
+//   Contact as loaded (a hidden one is not found first). A 403 of the save keeps the form.
 
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api.js'
+import { useAuth } from '../auth.jsx'
 import DuplicateWarning, {
   comparedKey,
   focusFirstError,
@@ -32,11 +39,14 @@ import DuplicateWarning, {
 } from '../components/DuplicateWarning.jsx'
 import FieldError from '../components/FieldError.jsx'
 import { SaveIcon } from '../components/Icons.jsx'
+import NoPermission from '../components/NoPermission.jsx'
 import OwnerSelect from '../components/OwnerSelect.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
 import { contactFullName } from '../contactName.js'
 
 const ID_PATTERN = /^[1-9][0-9]*$/
+// The value of the "Account not available" entry (never sent).
+const ACCOUNT_NOT_AVAILABLE = 'not-available'
 
 // The text fields (FR-006), in form order. "" is stored as empty.
 const TEXT_FIELDS = [
@@ -61,10 +71,16 @@ function formFromContact(contact) {
 export default function ContactFormPage() {
   const { id } = useParams()
   const [searchParams] = useSearchParams()
+  const { user } = useAuth()
   const rawAccountId = searchParams.get('accountId')
   const fromAccountId = rawAccountId && ID_PATTERN.test(rawAccountId) ? rawAccountId : null
 
-  if (id === undefined) return <ContactForm key={`new-${fromAccountId}`} fromAccountId={fromAccountId} />
+  if (id === undefined) {
+    if (!user?.allowed?.create?.contact) {
+      return <NoPermission backTo="/contacts" backLabel="Contacts" />
+    }
+    return <ContactForm key={`new-${fromAccountId}`} fromAccountId={fromAccountId} />
+  }
   if (!ID_PATTERN.test(id)) return <RecordNotFound backTo="/contacts" backLabel="Contacts" />
   // key: a different id gives a fresh form.
   return <ContactForm key={id} id={id} fromAccountId={fromAccountId} />
@@ -76,7 +92,8 @@ function ContactForm({ id, fromAccountId }) {
 
   const [contact, setContact] = useState(null) // edit: the record as loaded
   const [form, setForm] = useState(null)
-  const [accountId, setAccountId] = useState('') // the chosen Account, as text; '' = none
+  // The chosen Account, as text; '' = "No Account"; ACCOUNT_NOT_AVAILABLE = the hidden one.
+  const [accountId, setAccountId] = useState('')
   const [initialAccountId, setInitialAccountId] = useState('')
   const [ownerId, setOwnerId] = useState('') // edit: the chosen owner, as text
   const [accounts, setAccounts] = useState([])
@@ -107,7 +124,9 @@ function ContactForm({ id, fromAccountId }) {
           : null
         setReturnAccountId(fromAccount)
         if (isEdit) {
-          const current = loaded.account ? String(loaded.account.id) : ''
+          let current = ''
+          if (loaded.account) current = String(loaded.account.id)
+          else if (loaded.account_hidden) current = ACCOUNT_NOT_AVAILABLE
           setContact(loaded)
           setForm(formFromContact(loaded))
           setAccountId(current)
@@ -153,6 +172,11 @@ function ContactForm({ id, fromAccountId }) {
     )
   }
 
+  // The right on the Contact as loaded; never asked again while the form is open.
+  if (isEdit && !contact.allowed?.edit) {
+    return <NoPermission backTo={`/contacts/${id}`} backLabel="the Contact" />
+  }
+
   const set = (name) => (value) => setForm((f) => ({ ...f, [name]: value }))
 
   // The Account choices; the current Account is kept as a choice even if the list lacks it.
@@ -170,8 +194,10 @@ function ContactForm({ id, fromAccountId }) {
     const sentKey = currentKey
     const body = { ...form }
     if (isEdit) {
-      // Left out only for "No Account" before and after (keeps a hidden link).
-      if (accountId || initialAccountId) body.account_id = accountId ? Number(accountId) : null
+      // Not sent for "Account not available" (the link stays) and for no Account before and after.
+      if (accountId !== ACCOUNT_NOT_AVAILABLE && (accountId || initialAccountId)) {
+        body.account_id = accountId ? Number(accountId) : null
+      }
       if (ownerId !== String(contact.owner.id)) body.owner_id = Number(ownerId)
     } else if (accountId) {
       body.account_id = Number(accountId)
@@ -226,6 +252,9 @@ function ContactForm({ id, fromAccountId }) {
           <label htmlFor="account_id">Account</label>
           <select id="account_id" value={accountId} onChange={(e) => setAccountId(e.target.value)}
             aria-invalid={Boolean(fields.account_id)}>
+            {contact?.account_hidden && (
+              <option value={ACCOUNT_NOT_AVAILABLE}>Account not available</option>
+            )}
             <option value="">No Account</option>
             {accountOptions.map((a) => (
               <option key={a.id} value={String(a.id)}>

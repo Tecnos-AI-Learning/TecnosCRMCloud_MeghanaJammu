@@ -468,6 +468,8 @@ search helper, the JST time formatter and the shared field rules
     The user can correct, try again or cancel.
   - **`403`, `404` and `409`**: the dialog **closes**; the board shows the message and then
     follows the reload rule below (reload for `404` and the state codes; no reload for `403`).
+    *Note (2026-12-28, 005 stop 4b): not after `409 try_again`. Then the dialog stays open, as after a lost
+    connection (005 FR-049).*
 - **Focus after a keyboard move (tablet and PC)**: after the reload, the focus goes to the moved
   card's "Move to…" button in its new column; if that card is no longer on the board (for
   example deleted), to the heading of the column it was moved to. After a cancel or a refusal
@@ -508,6 +510,7 @@ search helper, the JST time formatter and the shared field rules
     was saved but the reload failed, the card's button on the old board gets the focus. On a
     phone, after a reload, the heading of the shown stage gets the focus. The column headings
     can receive the focus (`tabIndex={-1}`).
+    *Note (2026-12-28, 005 stop 4a): a card without "Move to…" after a reload gives the focus to the heading of its own column.*
   - **One function for every move**: all moves go through `requestMove(card, targetStage)`,
     so phase 5 calls it from a drop. A reload always asks for the view chosen at that moment
     (read when the reload starts), never a value kept in an older function.
@@ -587,6 +590,9 @@ search helper, the JST time formatter and the shared field rules
   - **`403`, `404`, `409`**: the dialog closes. The board shows the message and follows its
     reload rule (§13). The page shows the message, fetches the record again and keeps the
     message visible; for `404` it shows only the not-found page.
+    *Note (2026-12-28, 005 stop 4b): a `409` with the code `try_again` belongs to the first point: the dialog
+    stays open with the message at its top and everything typed. Every other `409` still closes it (005
+    FR-049, 005 research §8).*
 - **While a request runs** *(added 2026-12-23, before phase 3)*: while a Won, Lost, Reopen or
   Delete request is running, the page's action buttons and the dialog's Confirm and Cancel are
   disabled, and Escape does not close the dialog. This prevents double clicks, and a

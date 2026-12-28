@@ -234,4 +234,17 @@ Foundation design decisions (details in `specs/001-foundation/`):
 - Board: when a card has no "Move to" button after a reload, the focus goes to the heading of its column.
 - `test_allowed.py`: each value of `allowed` is compared with the real request, for each role and kind of owner and in every
   state. All passed at once. With two rights broken for one run, 20 tests of this file failed (7 record, 13 Activity).
-- No old test changed. 4072 tests passed, migration 0007, the frontend builds. Review and browser checks are open (developer).
+- No old test changed. 4072 tests passed, migration 0007, the frontend builds. Committed as adb2a6e. The review and the
+  browser checks of stop 4a passed (developer).
+
+## 2026-12-28: 005, stop 4b (no permission, hidden Account, open questions, T058 to T062)
+
+- `NoPermission.jsx`: the four forms, the Convert page and the Users pages show the sentence and one link instead of a form.
+  A hidden record is "not found" first. A save refused with 403 keeps the form and everything typed.
+- A Contact has `account_hidden`, without an extra query. Its page, the list and the form show "Account not available". The
+  matches of the duplicate warning and of the Convert page say nothing about it.
+- T060 was corrected before the code (spec Edge Cases, 002 US2-6): an unchanged visible Account is still sent.
+- The questions for Lost, Not a fit and Reopen stay open after `try_again`; every other 409 still closes them.
+- Tests first: 10 of the 12 new tests failed before the code; the other two check a refusal that was already right. In old
+  tests only one sentence in a comment of `test_role_matrix.py` changed.
+- 4084 tests passed, migration 0007, the frontend builds. Review and browser checks are open (developer).

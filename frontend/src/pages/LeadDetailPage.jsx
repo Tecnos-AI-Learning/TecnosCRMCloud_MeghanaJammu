@@ -19,9 +19,9 @@
 //   buttons cannot be used.
 // - Focus: Cancel / Escape in a dialog -> back on the button that opened it (ActionDialog);
 //   after a success -> the page heading, because that button is gone (the stage changed).
-// - The dialogs stay open with everything typed after a field error, a lost connection or a
-//   status of 500 or above (ActionDialog); after 403, 404 or 409 they close and the answer goes
-//   to handleFailure below (FR-020).
+// - The dialogs stay open with everything typed after a field error, 409 try_again (005 FR-049), a
+//   lost connection or a status of 500 or above (ActionDialog); after 403, 404 or any other 409
+//   they close and the answer goes to handleFailure below (FR-020).
 // - A failed action (US3-7, US4-3, FR-025), as handleFailure of OpportunityDetailPage.jsx:
 //   - 404 (deleted by someone else): only the not-found page with a link to the Leads list;
 //   - 403 or 409 (refused; e.g. converted by someone else): the message at the top, the Lead is
@@ -149,8 +149,8 @@ function LeadDetail({ id }) {
   }
 
   // The request of a dialog (`not-a-fit` or `reopen`). The page is busy while it runs; when
-  // the dialog stays open after a failure (422, lost connection, 500 or above) the page is
-  // usable again behind it.
+  // the dialog stays open after a failure (422, try_again, lost connection, 500 or above) the
+  // page is usable again behind it.
   function dialogRequest(action) {
     return async (body) => {
       setBusy(true)
@@ -163,7 +163,7 @@ function LeadDetail({ id }) {
     }
   }
 
-  // The dialog closed: saved, refused (403, 404, 409) or cancelled.
+  // The dialog closed: saved, refused (403, 404, 409 but not try_again) or cancelled.
   function handleDialogClose({ result, error }) {
     setDialog(null)
     if (result) {

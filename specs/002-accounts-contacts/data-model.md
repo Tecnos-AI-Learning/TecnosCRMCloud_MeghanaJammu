@@ -47,7 +47,7 @@ read with a query through `permissions.visible_records` ([research.md](./researc
 | email | varchar(254), null | NFKC, trimmed; valid email ("Enter a valid email address."); max 254; not unique |
 | phone | varchar(40), null | as accounts.phone |
 | job_title | varchar(100), null | trimmed; max 100 |
-| account_id | integer, null, FK → accounts.id **ON DELETE SET NULL**, **indexed** | an Account the user may see ("Choose an Account from the list.") or empty |
+| account_id | integer, null, FK → accounts.id **ON DELETE SET NULL**, **indexed** | an Account the user may see ("Choose an Account from the list.") or empty. *(2026-12-28, 005 stop 4b)* This is for a value that is sent. The stored one may be an Account the user may not see: the answer then has `account: null` and `account_hidden: true`, and an edit without `account_id` keeps the link |
 | owner_id | integer, not null, FK → users.id, **indexed** | OwnedMixin; as accounts.owner_id |
 | created_at | datetime(6), not null | TimestampMixin |
 | updated_at | datetime(6), not null | TimestampMixin |

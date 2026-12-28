@@ -485,7 +485,7 @@ def test_records_of_others_on_a_visible_account_are_not_shown(
 
 def test_a_hidden_account_of_a_visible_record(ask, world, make_contact, make_opportunity):
     """US2-7 and exceptions 2 and 6 of FR-017: no id and no name of Taro's Account. (The field
-    `account_hidden` of a Contact comes in phase 4.)"""
+    `account_hidden` of a Contact is tested in test_allowed.py.)"""
     w = world()
     ken, account_id = w.people["Ken"], w.ids["account"]["Taro"]
     account = SimpleNamespace(id=account_id)

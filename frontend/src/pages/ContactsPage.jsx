@@ -2,7 +2,8 @@
 // sorted by last name, first name by the server. The full name links to the Contact's page,
 // the Account name to the Account's page. The search box sends the trimmed text as ?q=
 // (first name, last name or "First Last"); an empty search shows the full list. "New Contact"
-// only when the server says that the user may create one (005 FR-026).
+// only when the server says that the user may create one (005 FR-026). An Account the user may not
+// see (account_hidden) is "Account not available", with no link (005 US2-7).
 
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -91,6 +92,7 @@ export default function ContactsPage() {
                   </td>
                   <td data-label="Account" className="cell-text">
                     {c.account && <Link to={`/accounts/${c.account.id}`}>{c.account.name}</Link>}
+                    {c.account_hidden && <span className="muted">Account not available</span>}
                   </td>
                   <td data-label="Job title" className="cell-text">
                     {c.job_title}
