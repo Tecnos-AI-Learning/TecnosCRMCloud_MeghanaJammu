@@ -178,6 +178,10 @@ A salesperson removes an Account or a Contact that was entered by mistake or is 
 > Contact's question is "Delete <name>?". See `specs/004-leads/spec.md` (User Story 8, FR-037 to
 > FR-040).
 
+> **Note (2026-12-24, 009)**: from 009 on, deleting an Account also deletes its Activities, whoever
+> logged them, and the Account's delete question always ends with "Its Activities will be deleted
+> too." (without a number). See `specs/009-activities/spec.md` (User Story 1, FR-012, FR-013).
+
 **Independent Test**: delete a Contact, then delete an Account (with and without linked
 Contacts), and check the lists and the Account's page.
 
@@ -333,6 +337,8 @@ Every logged-in user finds Accounts and Contacts in the sidebar.
   with "Undo" (`specs/004-leads/spec.md` FR-037, FR-038); the confirmation still says how many
   Contacts will lose their Account. On an Account's page that shows an Opportunity, the refusal
   of 003 FR-015 comes at once, without the confirmation (004 FR-039).*
+  *Note (2026-12-24, 009): the Account's Activities are deleted with it, and the confirmation always
+  ends with "Its Activities will be deleted too." (`specs/009-activities/spec.md` FR-012, FR-013).*
 - **FR-005**: The Accounts list MUST show the Accounts the user may see, sorted by name (ignoring
   upper/lower case), with at least name, industry, phone, city and owner, each row linking to the
   Account's page.
@@ -492,5 +498,7 @@ Every logged-in user finds Accounts and Contacts in the sidebar.
   (008), importing or exporting records, merging duplicates, account hierarchies (parent
   companies), a Contact belonging to more than one Account, activity history, and any Salesforce
   names or design.
+  *Note (2026-12-24, 009): Activities (calls, visits, emails and notes) on Accounts and
+  Opportunities now come with 009 (`specs/009-activities/spec.md`).*
 - Dependencies: 001 Foundation (login, users, layout, central permission check, error format,
   owner column for business records).

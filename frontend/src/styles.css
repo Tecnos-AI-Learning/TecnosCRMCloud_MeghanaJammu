@@ -1077,6 +1077,135 @@ h1[tabindex="-1"]:focus {
   flex: 0 0 auto;
 }
 
+/* ---- Activities section and form (009 T023, research.md §8, §12) ----
+   Plain list at every width, no table. Long words wrap anywhere, so nothing widens the page at
+   375 / 768 / 1280 px. Every text is 14 px or more (written in px: the root font is 15 px). */
+
+/* The heading gets the focus after a delete (tabindex="-1"): no ring, it is not something to
+   press. Only this h2: the board's column headings keep their ring. */
+.activities-section__heading:focus {
+  outline: none;
+}
+
+/* During the wait of the record's delete the section is inert; its links look so too. */
+.activities-section[inert] a {
+  opacity: 0.6;
+}
+
+.activity-list {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.activity {
+  margin-bottom: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+
+/* "Show all" by keyboard puts the focus on the first new Activity: a ring shows where. No ring
+   for a mouse click on the text (:focus-visible). */
+.activity:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+.activity__head,
+.activity__line {
+  margin: 0;
+}
+
+.activity__line {
+  font-size: 14px;
+}
+
+/* The line breaks of the text are kept (US5-2). */
+.activity__text {
+  margin: 0.35rem 0;
+  white-space: pre-wrap;
+}
+
+.activity__foot {
+  margin-top: 0.5rem;
+}
+
+.activity__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.activity__button {
+  padding: 0.25rem 0.75rem;
+  font-size: 14px;
+}
+
+/* "Done" and "Not done" are equally wide, so "Delete" never moves under the mouse. */
+.activity__mark-button {
+  min-width: 7rem;
+}
+
+/* The mark of a finished follow-up: 14 px, as tall as its line. */
+.done-mark {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0 0.45rem;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--color-brand-dark);
+  background: var(--color-brand-soft);
+  border-radius: 999px;
+}
+
+/* A message directly above the buttons it belongs to. */
+.activity-message {
+  margin: 0 0 0.5rem;
+}
+
+.activity-form {
+  position: relative; /* keeps the hidden legend inside the form */
+  max-width: 720px;
+  margin-bottom: 1rem;
+  padding: 1rem;
+}
+
+/* A fieldset without the browser's frame; min-width: 0, so its content never widens it. */
+.activity-form__fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* During a save and the wait of the record's delete the fields look like the disabled buttons. */
+.activity-form__fields:disabled .form-field {
+  opacity: 0.6;
+}
+
+/* Two fields next to each other on a tablet and PC, one column on a phone (below). */
+.activity-form__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 1rem;
+}
+
+/* "This follow-up will appear in …'s My Day." A long name wraps. */
+.activity-form__my-day {
+  margin: 0 0 1rem;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.activity-form__actions {
+  margin-top: 0;
+}
+
 /* Phone: up to 767 px. frontend/src/screen.js uses the same limit: change both together. */
 @media (max-width: 767.98px) {
   /* Phone: header above, the page over the full width (003 US9-8, US9-9, research.md §15,
@@ -1168,6 +1297,11 @@ h1[tabindex="-1"]:focus {
 
   .detail-grid dd {
     margin-bottom: 0.6rem;
+  }
+
+  /* The Activity form (009): one column. */
+  .activity-form__row {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   /* Lists: every row of a table INSIDE A TABLE BOX becomes a card, each cell labelled from

@@ -24,6 +24,13 @@ wrong value type can never become a 500.
 research.md §2), in the same way: each Any check accepts any JSON value. The Lead lists are
 imported under LEAD_* names, so they never replace the Opportunity's OPEN_STAGES and
 STAGE_NAMES used above.
+
+009 adds the Activity rules after them (specs/009-activities/data-model.md "Messages",
+research.md §5): the rules that need only the one value. The rules with two fields (next
+action and due date together, due date not before the date) are in the service.
+
+2026-12-28 (009 research.md §5): step 2 also refuses half of a character pair (saveable_text),
+so no text field can give a 500 for it. 001 uses saveable_text too (001 research.md §18 (h)).
 """
 
 import re
@@ -34,8 +41,10 @@ from urllib.parse import urlsplit
 
 from email_validator import EmailNotValidError, validate_email
 
+from app import clock
 from app.errors import INVALID_EMAIL_MESSAGE
 from app.models.account import INDUSTRIES
+from app.models.activity import ACTIVITY_TYPES
 from app.models.lead import NOT_A_FIT_REASONS
 from app.models.lead import OPEN_STAGES as LEAD_OPEN_STAGES
 from app.models.lead import SOURCES as LEAD_SOURCES
@@ -65,6 +74,7 @@ WEBSITE_MESSAGE = "Enter a web address starting with http:// or https://."
 PHONE_MESSAGE = "Phone may contain only digits, spaces and + - ( )."
 POSTAL_CODE_MESSAGE = "Postal code may contain only letters, digits, spaces and hyphens."
 EMAIL_MESSAGE = INVALID_EMAIL_MESSAGE  # "Enter a valid email address."
+UNSAVEABLE_TEXT_MESSAGE = "This text contains a character that cannot be saved."
 
 # Dash characters that NFKC leaves alone: katakana long-vowel mark, minus sign, and
 # U+2010 to U+2015 (hyphen, non-breaking hyphen, figure dash, en dash, em dash, bar).
@@ -91,11 +101,23 @@ def _nfkc(value: str) -> str:
     return unicodedata.normalize("NFKC", value)
 
 
+def saveable_text(value: str) -> str:
+    """The text unchanged, or ValueError when it has no UTF-8 form: it contains half of a
+    character pair, such as "\\ud83d" in JSON. Neither MySQL nor bcrypt can take such a text
+    (009 research.md §5). A whole emoji is fine."""
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        raise ValueError(UNSAVEABLE_TEXT_MESSAGE) from None
+    return value
+
+
 def _trim_or_none(value: str | None) -> str | None:
-    """Steps 2 and 3: trim; empty -> None."""
+    """Steps 2 and 3: trim; empty -> None. Every text field comes through here, so it also
+    refuses a text that cannot be saved."""
     if value is None:
         return None
-    value = value.strip()
+    value = saveable_text(value.strip())
     return value or None
 
 
@@ -332,21 +354,18 @@ def amount(value: Any) -> int | None:
     return number
 
 
-def expected_close_date(value: Any) -> date:
-    """YYYY-MM-DD text only (research.md §6), a date that exists, year 2000-2100.
-
-    null / "" -> "Expected close date is required."; anything else that is not such a
-    date (other text, a number, true / false, a list, an object) -> "Enter a valid date."
-    Pydantic's own date parsing is not used: it also accepts other forms, such as a number
-    of seconds.
+def _date_or_none(value: Any) -> date | None:
+    """The date part shared by the expected close date (003) and both dates of an Activity
+    (009): YYYY-MM-DD text, a date that exists, year 2000-2100. null, "" and only spaces ->
+    None, so each field decides if it is required; anything else -> "Enter a valid date.".
     """
     if value is None:
-        raise ValueError(DATE_REQUIRED_MESSAGE)
+        return None
     if not isinstance(value, str):
         raise ValueError(DATE_INVALID_MESSAGE)
     text = value.strip()
     if not text:
-        raise ValueError(DATE_REQUIRED_MESSAGE)
+        return None
     if not _DATE_RE.fullmatch(text):
         raise ValueError(DATE_INVALID_MESSAGE)
     try:
@@ -355,6 +374,20 @@ def expected_close_date(value: Any) -> date:
         raise ValueError(DATE_INVALID_MESSAGE) from None
     if not DATE_YEAR_MIN <= result.year <= DATE_YEAR_MAX:
         raise ValueError(DATE_INVALID_MESSAGE)
+    return result
+
+
+def expected_close_date(value: Any) -> date:
+    """YYYY-MM-DD text only (research.md §6), a date that exists, year 2000-2100.
+
+    null / "" -> "Expected close date is required."; anything else that is not such a
+    date (other text, a number, true / false, a list, an object) -> "Enter a valid date."
+    Pydantic's own date parsing is not used: it also accepts other forms, such as a number
+    of seconds.
+    """
+    result = _date_or_none(value)
+    if result is None:
+        raise ValueError(DATE_REQUIRED_MESSAGE)
     return result
 
 
@@ -472,3 +505,55 @@ def is_not_a_fit_reason(value: Any) -> bool:
     reasons; False for anything else, also for a number, true / false, a list, an object or
     null (used by the services after the state rules, research.md §2)."""
     return isinstance(value, str) and value in NOT_A_FIT_REASONS
+
+
+# ===========================================================================
+# 009 Activities (data-model.md activities.*, "Messages"; research.md §5)
+
+ACTIVITY_TEXT_MAX = 4000
+NEXT_ACTION_MAX = 255
+
+ACTIVITY_TYPE_MESSAGE = "Choose a type from the list."
+ACTIVITY_TEXT_REQUIRED_MESSAGE = "Text is required."
+ACTIVITY_DATE_REQUIRED_MESSAGE = "Date is required."
+ACTIVITY_DATE_FUTURE_MESSAGE = "Date cannot be in the future."
+
+
+def activity_type(value: Any) -> str:
+    """data-model.md activities.type: Call, Visit, Email or Note. Anything else, also null or
+    a value that is not text -> "Choose a type from the list." (FR-003)."""
+    if isinstance(value, str) and value in ACTIVITY_TYPES:
+        return value
+    raise ValueError(ACTIVITY_TYPE_MESSAGE)
+
+
+def activity_text(value: Any) -> str:
+    """data-model.md activities.text: trimmed; required; at most 4,000. Anything that is not
+    text (null, a number, true / false, a list, an object) -> "Text is required."."""
+    if not isinstance(value, str):
+        raise ValueError(ACTIVITY_TEXT_REQUIRED_MESSAGE)
+    return _required(value, ACTIVITY_TEXT_REQUIRED_MESSAGE, "Text", ACTIVITY_TEXT_MAX)
+
+
+def activity_date(value: Any) -> date:
+    """data-model.md activities.activity_date: a real date from the year 2000 to today in
+    Japan (FR-004). null / "" -> "Date is required."."""
+    result = _date_or_none(value)
+    if result is None:
+        raise ValueError(ACTIVITY_DATE_REQUIRED_MESSAGE)
+    if result > clock.today_jst():
+        raise ValueError(ACTIVITY_DATE_FUTURE_MESSAGE)
+    return result
+
+
+def next_action(value: str | None) -> str | None:
+    """data-model.md activities.next_action: trimmed; empty -> None; at most 255. Declared
+    str | None in the request models (not Any), as lost_note."""
+    return _optional(value, "Next action", NEXT_ACTION_MAX)
+
+
+def due_date(value: Any) -> date | None:
+    """data-model.md activities.due_date: a real date up to the year 2100, or None for null /
+    "" (FR-006). It may be before today. Whether it is needed, and that it is not before the
+    Activity's date, is checked in the service (two fields)."""
+    return _date_or_none(value)

@@ -73,6 +73,9 @@ given by the developer on 2026-12-23.)
   moment. Please try again." The Convert page shows it at the top and keeps everything chosen and
   typed. There is no automatic retry. Every other server failure stays "Something went wrong,
   please try again.", and other actions keep their behaviour (FR-018, Edge Cases).
+  *Note (2026-12-24, 009): from 009 on, deleting an Account or an Opportunity also gives this message
+  after a deadlock or a lock wait timeout, because its Activities are deleted with it
+  (`specs/009-activities/spec.md` FR-040). Convert does not change.*
 - Correction (2026-12-23, developer, `/speckit-analyze` review): opening the Convert page without
   the right to edit the Lead shows "You do not have permission to do this." with a link to the
   Lead's page, and no form (User Story 2 scenario 18, FR-023).
@@ -504,6 +507,9 @@ hidden, and one whose Opportunities section failed to load.
    Undo" for 5 seconds, the focus is on "Undo", the page's other action buttons are disabled, and
    nothing is sent yet; after 5 seconds the delete is sent and everything continues as without the
    undo.
+   *Note (2026-12-24, 009): the question of an Account and of an Opportunity now ends with "Its
+   Activities will be deleted too."; the wait and "Undo" do not change
+   (`specs/009-activities/spec.md` FR-013). The questions of a Contact and a Lead stay as they are.*
 2. **Given** the wait, **When** the user chooses "Undo", **Then** nothing is deleted, the line
    disappears, the buttons work again and the focus goes back to "Delete".
 3. **Given** the wait, **When** the user opens another page, refreshes, closes the tab or logs out,

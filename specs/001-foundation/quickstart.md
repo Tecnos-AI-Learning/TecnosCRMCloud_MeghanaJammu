@@ -104,6 +104,8 @@ US = user story; the number after it is the scenario number in spec.md.
 | A row that gets a new failure during the cleanup is kept *(2026-12-23, T069)* | T | test_attempt_cleanup.py |
 | A login email longer than 254 characters after lower-casing → 422, never 500 *(2026-12-23, T069)* | T | test_login.py |
 | Late answers in a second tab, late 401 of a request without a token *(2026-12-23, T069)* | M | M11 (4, 5) |
+| A login in another tab loads this tab again *(2026-12-28, T070)* | M | M12 |
+| Half of a character pair in a full name or password → 422, never 500, not counted *(2026-12-28, T071)* | T | test_unsaveable_text.py |
 
 ## Manual browser checks
 
@@ -209,3 +211,15 @@ tab still goes to Login, and they must log in again.
      and never stays on "Loading…". Then set "No throttling" again.
   5. Click "Accounts" and at once Log out, with "Slow 4G": you stay on the login page. Then
      set "No throttling" again.
+- **M12 A login in another tab** *(added 2026-12-28, T070, research.md §18 (g))*. Two tabs of the same
+  browser, both logged in as user A:
+  1. Tab 1 on an Account's page. In tab 2 log out: tab 1 does not load again. Log in as user B in tab 2:
+     tab 1 loads again by itself and shows B's name in the header. It loads only once.
+  2. The same with an open form with typed text in tab 1: the page loads again, the text is lost
+     (accepted).
+  3. Tab 1 on the page of a test record. Log out in tab 2 and type B's login there, but do not send it yet.
+     Tab 1: Delete and confirm. Within the 5 seconds choose "Log in" in tab 2: tab 1 loads again, and the
+     record is still there.
+  4. Log out in tab 2 and choose a menu entry in tab 1: the login page.
+  5. Tab 1 on the login page, log in in tab 2: tab 1 goes to Home.
+  6. A normal login in one tab does not load the page a second time.

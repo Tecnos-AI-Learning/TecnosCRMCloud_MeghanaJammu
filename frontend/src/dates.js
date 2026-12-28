@@ -31,3 +31,18 @@ export function formatDate(value) {
   const [year, month, day] = match.slice(1).map(Number)
   return DATE_ONLY_FORMAT.format(new Date(Date.UTC(year, month - 1, day)))
 }
+
+const TODAY_FORMAT = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Tokyo',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+})
+
+// Today in Japan as "2026-12-28", whatever the computer's own time zone. It only fills in the
+// date of a new Activity; the server decides what "today" is (009 research.md §8).
+export function todayInJapan() {
+  const parts = {}
+  for (const { type, value } of TODAY_FORMAT.formatToParts(new Date())) parts[type] = value
+  return `${parts.year}-${parts.month}-${parts.day}`
+}

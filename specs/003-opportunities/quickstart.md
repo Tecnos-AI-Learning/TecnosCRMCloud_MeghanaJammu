@@ -368,6 +368,8 @@ end of this file.
   other: the not-found page.
   *(2026-12-24, developer, from 004)* The delete is sent 5 seconds after the confirmation, with
   "Undo" (004 quickstart M12).
+  *(2026-12-28, from 009)* The question is now "Delete <name>? Its Activities will be deleted
+  too.", also when the Opportunity has no Activities (009 FR-013, 009 quickstart M4).
 - **M10 Account page (US4-3, US4-6, US5, SC-001)**: an Account with Opportunities shows them
   below Contacts (open first, each by date) with name, stage, amount, date, owner, and
   "Overdue" on an open one with a past expected close date; one with none
@@ -377,7 +379,9 @@ end of this file.
   move them to another Account first.", and the Account, its Contacts (still linked to it) and
   its Opportunities are unchanged. *(2026-12-24, developer, from 004:)* when the page shows an
   Opportunity, this refusal comes at once, without the question and without the wait (004
-  FR-039). Move
+  FR-039). *(2026-12-28, from 009:)* when an Account is deleted, the question ends with "Its
+  Activities will be deleted too."; when it is refused, no Activity is deleted (009 FR-012,
+  FR-013). Move
   that Opportunity to another Account and delete the first Account: deleted as in 002 (its
   Contacts kept). **Timing (SC-001)**: start the stopwatch when you press "New Opportunity" on
   the fully shown Account's page; fill in name, amount and expected close date and save; stop it

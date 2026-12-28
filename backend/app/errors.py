@@ -86,6 +86,14 @@ CONVERT_TRY_AGAIN = (
     "convert_try_again",
     "Someone else changed these records at the same moment. Please try again.",
 )
+# 009: a deadlock or lock wait timeout outside Convert (app/db_errors.py), 409 without "fields"
+# (specs/009-activities/contracts/api.md "Errors"; FR-040).
+TRY_AGAIN = (
+    "try_again",
+    "Someone else changed these records at the same moment. Please try again.",
+)
+# 009: Done or Not done on an Activity without a next action (FR-016), 409 without "fields".
+ACTIVITY_NO_NEXT_ACTION = ("activity_no_next_action", "This Activity has no next action.")
 # possible_duplicate has one message per kind of record, and the only "matches" part.
 POSSIBLE_DUPLICATE_CODE = "possible_duplicate"
 POSSIBLE_DUPLICATE_ACCOUNT_MESSAGE = "This Account may already exist:"

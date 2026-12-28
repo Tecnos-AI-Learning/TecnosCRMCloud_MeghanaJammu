@@ -12,7 +12,7 @@ A sales CRM web app (leads, accounts, contacts, opportunities, users, profiles, 
 
 - Spec first: no code for a feature until its `spec.md`, `plan.md` and `tasks.md` exist and the developer has reviewed them.
 - Use the Spec Kit skills in order: `/speckit-specify` → `/speckit-clarify` → `/speckit-plan` → `/speckit-checklist` → `/speckit-tasks` → `/speckit-analyze` → `/speckit-implement` → `/speckit-converge`.
-- One feature at a time. The app must still work after each feature is finished.
+- One feature at a time. The app must still work after each feature is finished. *(2026-12-28, developer:)* exception: a feature that is merged in parts (constitution, principle I).
 - Commit, merge and push only when the developer says so.
 - Use our own name, look and wording. Do not use Salesforce names, logos or design.
 

@@ -551,6 +551,9 @@ search helper, the JST time formatter and the shared field rules
   event) counts as Cancel. Used by the board and the Opportunity's page. **Won uses
   `window.confirm`**, like Delete in 002. **Delete asks `window.confirm("Delete <name>?")`**
   with the Opportunity's name (spec FR-004).
+  *Note (2026-12-28, from 009): the question is now "Delete <name>? Its Activities will be deleted
+  too.", always and without a number (009 FR-013, 009 research.md §11). Delete does not wait for
+  the Activities section.*
 - **Focus in the dialogs** (spec FR-023 keyboard use):
   - when a dialog opens, the focus goes to its **first field**: the lost reason drop-down in the
     LostDialog, the stage choice in the ReopenDialog (also on the board, where a stage is

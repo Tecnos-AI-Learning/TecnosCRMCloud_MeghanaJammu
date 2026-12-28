@@ -10,6 +10,7 @@ a path that does not exist yet would answer 404, not 401, so it cannot be listed
 23, 24, 26-28; phase 3: 30-32; phase 4: 25 and 29), so all of 23-34 are listed now.
 004 adds its endpoints (35 to 45) the same way: phase 1 added 45, phase 2 added 35-39,
 phase 3 added 40 and 41, phase 4 added 42-44, so all of 35-45 are listed now.
+009 adds its endpoints (46 to 53) the same way: phase 2 added 46-48.
 test_every_api_route_is_listed fails as soon as an endpoint exists without being listed
 here (SC-003 "checked against the full list").
 """
@@ -105,6 +106,17 @@ PROTECTED_ENDPOINTS = [
     ("GET", "/api/leads/1/convert/contacts", None),
     ("GET", "/api/leads/1/convert/contacts?account_id=1", None),
     ("POST", "/api/leads/1/convert", {"account_choice": "new", "contact_choice": "new"}),
+    # 009 phase 2 (T012): Activities, endpoints 46-48.
+    ("GET", "/api/activities", None),
+    (
+        "POST",
+        "/api/activities",
+        {"account_id": 1, "type": "Call", "activity_date": "2026-12-01", "text": "Called."},
+    ),
+    ("DELETE", "/api/activities/1", None),
+    # 009 phase 3 (T025): Done and Not done, endpoints 49 and 50.
+    ("POST", "/api/activities/1/done", None),
+    ("POST", "/api/activities/1/not-done", None),
 ]
 
 

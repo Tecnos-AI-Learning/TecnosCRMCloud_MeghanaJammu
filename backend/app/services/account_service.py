@@ -13,6 +13,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from app import permissions
+from app.db_errors import try_again_on_lock_conflict
 from app.errors import ACCOUNT_HAS_OPPORTUNITIES, NOT_FOUND, AppError
 from app.models.account import Account
 from app.models.opportunity import ACCOUNT_FK_NAME
@@ -113,13 +114,18 @@ def delete_account(db: Session, user: User, account_id: int) -> None:
     deleted. The foreign key (ON DELETE RESTRICT) refuses the delete, which becomes
     409 account_has_opportunities; nothing changes (the whole statement is refused, so the
     Contacts stay linked). No Opportunity is read here (research.md §10). Any other
-    IntegrityError is raised unchanged (500)."""
-    account = get_account(db, user, account_id, "delete")
-    db.delete(account)
-    try:
-        db.commit()
-    except IntegrityError as exc:
-        db.rollback()
-        if is_opportunity_account_fk_error(exc):
-            raise AppError(409, *ACCOUNT_HAS_OPPORTUNITIES) from None
-        raise
+    IntegrityError is raised unchanged (500).
+
+    009 (FR-012, FR-040): the database deletes its Activities in the same statement (ON DELETE
+    CASCADE). A deadlock or lock wait timeout (1213, 1205) -> 409 try_again. The refusal above
+    is decided first, inside."""
+    with try_again_on_lock_conflict(db):
+        account = get_account(db, user, account_id, "delete")
+        db.delete(account)
+        try:
+            db.commit()
+        except IntegrityError as exc:
+            db.rollback()
+            if is_opportunity_account_fk_error(exc):
+                raise AppError(409, *ACCOUNT_HAS_OPPORTUNITIES) from None
+            raise

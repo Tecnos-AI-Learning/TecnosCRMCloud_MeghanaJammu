@@ -7,7 +7,7 @@
 //   of an old login never ends a new one. This also holds for a request sent without a
 //   token: its 401 is handled only if still no token is stored.
 
-const TOKEN_KEY = 'tecnos_crm_token'
+export const TOKEN_KEY = 'tecnos_crm_token' // exported for the storage event in auth.jsx
 const LOGIN_MESSAGE_KEY = 'tecnos_crm_login_message'
 const LOGIN_PATH = '/auth/login'
 const GENERAL_ERROR_MESSAGE = 'Something went wrong, please try again.'

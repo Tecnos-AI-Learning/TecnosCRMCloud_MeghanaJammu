@@ -435,6 +435,11 @@ Account (possible since 002) would break Opportunities.
 > only then sends the delete; "Undo", or leaving the page during the wait, deletes nothing. See
 > `specs/004-leads/spec.md` (User Story 8, FR-037 to FR-039).
 
+> **Note (2026-12-24, 009)**: from 009 on, deleting an Opportunity or an Account also deletes its
+> Activities, whoever logged them, and the delete question of both pages always ends with "Its
+> Activities will be deleted too." (without a number). An Account with Opportunities still cannot
+> be deleted. See `specs/009-activities/spec.md` (User Story 1, FR-012, FR-013).
+
 **Independent Test**: delete an Opportunity from its page; try to delete an Account with an open
 Opportunity, one with only a closed Opportunity, and one with none; with automated tests that
 make the central check refuse, check the order of the delete checks.
@@ -639,6 +644,9 @@ menu on a phone, and "Move to" by touch.
    any page after login, **Then** the page as a whole never scrolls sideways, all text can be read
    without zooming, nothing is cut off or covered, and every button, link and field can be
    reached and used (by touch on a phone or tablet).
+   *Note (2026-12-24, 009; corrected 2026-12-28): from part 2 of 009 on, on tablet and PC the floating "Quiet deals" panel may be
+   over a part of the page while the user scrolls; everything can still be scrolled free of it and
+   used (`specs/009-activities/spec.md` FR-034).*
 2. **Given** a phone, **When** the user opens any list (Users, Accounts, Contacts, Opportunities,
    and the Contacts and Opportunities sections of an Account's page), **Then** each row is shown
    as a small card with labelled values (for example "Stage: Proposal") instead of a wide table,
@@ -805,6 +813,9 @@ menu on a phone, and "Move to" by touch.
   <name>?" (with the Opportunity's name). Deletion is permanent and does not affect its Account.
   *Note (2026-12-24, 004): after the question is confirmed, the delete is sent only after a
   5-second wait with "Undo" (`specs/004-leads/spec.md` FR-037, FR-038).*
+  *Note (2026-12-24, 009): the question is now "Delete <name>? Its Activities will be deleted too.",
+  and the Opportunity's Activities are deleted with it (`specs/009-activities/spec.md` FR-012,
+  FR-013).*
 - **FR-005**: The Opportunities list MUST show every Opportunity the user may see, open and closed:
   open Opportunities first, then closed ones, each group sorted by expected close date (earliest
   first; ties per Edge Cases), with at least name, Account, stage, amount, expected close date and
@@ -867,6 +878,9 @@ menu on a phone, and "Move to" by touch.
   *Note (2026-12-24, 004): this server rule does not change. On the Account's page, when the page
   shows at least one Opportunity, the refusal is shown at once, without the question and without
   the wait; otherwise it comes after the 5-second wait (`specs/004-leads/spec.md` FR-039).*
+  *Note (2026-12-24, 009): this rule does not change. When an Account without Opportunities is
+  deleted, its Activities are deleted with it; its Contacts are still kept
+  (`specs/009-activities/spec.md` FR-012).*
 
 **Won, Lost, reopen**
 
@@ -1051,6 +1065,10 @@ menu on a phone, and "Move to" by touch.
   menu button's accessible name and tooltip (it shows an icon). On a phone the header is one row
   (menu icon, app name, Log out icon); the user's full name is at the top of the opened phone
   menu instead of in the header.*
+  *Note (2026-12-24, 009): the lists of My Day, the Activities section and the "Quiet deals" panel are
+  plain lists, not tables. On a phone each entry is one block in one column, without table labels
+  (`specs/009-activities/research.md` §9). All other rules above apply to them. (2026-12-28: the
+  Activities section exists from part 1 of 009; My Day and the panel come from part 2 of 009.)*
 
 ### Key Entities
 

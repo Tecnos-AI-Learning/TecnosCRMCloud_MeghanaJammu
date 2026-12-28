@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, PlainSerializer, field_validator
 
 from app.errors import INVALID_EMAIL_MESSAGE
 from app.models.user import USER_TYPES, normalize_email
+from app.schemas.fields import saveable_text
 from app.security import validate_password
 
 FULL_NAME_MAX = 100
@@ -45,7 +46,7 @@ class UserOut(BaseModel):
 
 
 def _check_full_name(value: str) -> str:
-    value = value.strip()
+    value = saveable_text(value.strip())
     if not 1 <= len(value) <= FULL_NAME_MAX:
         raise ValueError(FULL_NAME_MESSAGE)
     return value

@@ -66,7 +66,7 @@ Numbers continue from 002's 10–22.
 | 25 | `GET /api/opportunities/board?view=all\|mine` | `require(read, "opportunity")` + `visible_records`; Accounts as in 23 | 200 Board | US2-1..5, US2-15, FR-020..FR-022, FR-025, FR-030 |
 | 26 | `GET /api/opportunities/{id}` | `visible_records` (else 404) + `require(read, …, record)` | 200 Opportunity | US1-11, FR-002 |
 | 27 | `PATCH /api/opportunities/{id}` | locked read through `visible_records` (else 404) + `require(edit, …, record)`; `account_id` / `owner_id` checks | 200 Opportunity | US1-9, US3-9..13, US3-17, US3-18, US6-2, US6-3, FR-003, FR-019 |
-| 28 | `DELETE /api/opportunities/{id}` | locked read through `visible_records` (else 404) + `require(delete, …, record)` | 204 | US4-1, US4-7, FR-004 |
+| 28 | `DELETE /api/opportunities/{id}` | locked read through `visible_records` (else 404) + `require(delete, …, record)`. *(2026-12-24, from 009)* Before it the same read without a lock, so a hidden Opportunity gives 404 at once and is never locked | 204. *(2026-12-24, from 009)* Its Activities are deleted too. A database deadlock or lock wait timeout gives 409 `try_again`, nothing changes (009 FR-012, FR-040) | US4-1, US4-7, FR-004 |
 | 29 | `POST /api/opportunities/{id}/move` | as 27, action `edit` | 200 Opportunity | US2-6..8, FR-023 |
 | 30 | `POST /api/opportunities/{id}/won` | as 27, action `edit` | 200 Opportunity | US3-1, US3-2, US3-14, FR-016 |
 | 31 | `POST /api/opportunities/{id}/lost` | as 27, action `edit` | 200 Opportunity | US3-3, US3-4, US3-14, FR-017 |
@@ -112,7 +112,9 @@ column "Permission check" lists the calls each endpoint MUST make; endpoints may
   of them is kept unless the user changed that field (spec Edge Cases); while the Account
   shows "Account not available", `account_id` is not sent. `opened_stage` not one of the six
   stages → 422 "Choose a stage from the list." (API only; the screen always sends a valid one).
-- **28 delete**: no body. The screen asks "Delete <name>?" first (spec FR-004).
+- **28 delete**: no body. The screen asks "Delete <name>?" first (spec FR-004). *(2026-12-24, from 009:)*
+  the question is now "Delete <name>? Its Activities will be deleted too." (009 FR-012; the screen
+  changes in 009 phase 2b).
 - **29 move**: `{"stage"}` (an open stage). The stage the board showed is not sent: between
   open stages only open / closed is checked, and of two moves the later one wins.
 - **30 won**: no body (an empty body or `{}`).

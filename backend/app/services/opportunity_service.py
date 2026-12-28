@@ -24,6 +24,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from app import clock, permissions
+from app.db_errors import try_again_on_lock_conflict
 from app.errors import (
     ALREADY_CLOSED,
     NOT_FOUND,
@@ -393,7 +394,13 @@ def update_opportunity(
 
 def delete_opportunity(db: Session, user: User, opportunity_id: int) -> None:
     """Delete one Opportunity for good (US4-1, FR-004). The locked read makes a row deleted
-    by someone else in the meantime a 404 (research.md §9). Its Account is not changed."""
-    opportunity = get_locked(db, user, opportunity_id, "delete")
-    db.delete(opportunity)
-    db.commit()
+    by someone else in the meantime a 404 (research.md §9). Its Account is not changed.
+
+    009 (FR-012, FR-039, FR-040; 009 research.md §3): the database deletes its Activities in the
+    same statement (ON DELETE CASCADE). The first read has no lock, so a hidden Opportunity gives
+    404 at once and is never locked. 1213 or 1205 -> 409 try_again."""
+    with try_again_on_lock_conflict(db):
+        get_opportunity(db, user, opportunity_id, "delete")
+        opportunity = get_locked(db, user, opportunity_id, "delete")
+        db.delete(opportunity)
+        db.commit()

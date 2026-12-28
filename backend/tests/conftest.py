@@ -17,7 +17,16 @@ from app import clock as app_clock
 from app import permissions, security
 from app.config import ConfigError, get_settings
 from app.database import get_db
-from app.models import USER_TYPE_STANDARD, Account, Base, Contact, Lead, Opportunity, User
+from app.models import (
+    USER_TYPE_STANDARD,
+    Account,
+    Activity,
+    Base,
+    Contact,
+    Lead,
+    Opportunity,
+    User,
+)
 from tests.db_guard import check_test_database
 
 
@@ -226,6 +235,47 @@ def make_lead(db, make_user):
 
 
 @pytest.fixture
+def make_activity(db, make_user, make_account):
+    """Create and save an Activity: make_activity(owner=None, account=None, opportunity=None, ...).
+
+    It belongs to the given Account or Opportunity, or to a new Account when none is given;
+    both is an error, because the database does not check it (009 research.md §1). The owner
+    (the user who logged it) defaults to a new user. Defaults: type "Call", text "Test Activity
+    <n>", the date 2026-12-21 (the day of the `clock` fixture, never the PC's real date), no
+    next action, not done. Every value is saved exactly as given, without the field rules, so
+    tests can use old dates and set is_done, created_at and updated_at (009 T005, FR-045).
+    """
+    counter = itertools.count(1)
+
+    def _make_activity(
+        owner: User | None = None,
+        account: Account | None = None,
+        opportunity: Opportunity | None = None,
+        **fields,
+    ) -> Activity:
+        if account is not None and opportunity is not None:
+            raise ValueError("An Activity belongs to one Account or one Opportunity, not both.")
+        if account is None and opportunity is None:
+            account = make_account()
+        n = next(counter)
+        fields.setdefault("type", "Call")
+        fields.setdefault("activity_date", date(2026, 12, 21))
+        fields.setdefault("text", f"Test Activity {n}")
+        activity = Activity(
+            owner_id=(owner or make_user()).id,
+            account_id=account.id if account is not None else None,
+            opportunity_id=opportunity.id if opportunity is not None else None,
+            **fields,
+        )
+        db.add(activity)
+        db.commit()
+        db.refresh(activity)
+        return activity
+
+    return _make_activity
+
+
+@pytest.fixture
 def bulk_insert(db):
     """bulk_insert(Model, rows): insert many rows with ONE insert statement, then commit
     (used by the SC-002 timing test). Each row is a dict of column values."""
@@ -348,6 +398,7 @@ ID_COLUMNS = {
     "user": User.id,
     "opportunity": Opportunity.id,
     "lead": Lead.id,  # 004 T008
+    "activity": Activity.id,  # 009 T005
 }
 
 
