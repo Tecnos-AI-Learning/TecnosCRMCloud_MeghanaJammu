@@ -5,6 +5,8 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import permissions
+from app.db_errors import try_again_on_lock_conflict
 from app.errors import (
     CURRENT_PASSWORD_INCORRECT_MESSAGE,
     INVALID_CREDENTIALS,
@@ -15,6 +17,7 @@ from app.errors import (
     AppError,
 )
 from app.models.user import User, normalize_email
+from app.schemas.user import LoggedInUser, UserOut
 from app.security import DUMMY_PASSWORD_HASH, create_token, hash_password, verify_password
 from app.services import attempt_limits, login_throttle, password_change_throttle
 
@@ -71,6 +74,13 @@ def login(db: Session, email: str, password: str) -> tuple[str, datetime, User]:
     return token, expires_at, user
 
 
+def logged_in_user(user: User) -> LoggedInUser:
+    """The User object with `allowed`, for the login (2) and GET /api/me (3) (005 FR-027)."""
+    return LoggedInUser(
+        **dict(UserOut.model_validate(user)), allowed=permissions.allowed_for_user(user)
+    )
+
+
 def _lock_user_row(db: Session, user_id: int) -> None:
     """Lock the users row before the user's password_change_attempts row, always in this
     order (research.md §18 (b), lock order): inserting that row checks its foreign key on
@@ -114,7 +124,17 @@ def change_own_password(db: Session, user: User, current_password: str, new_pass
     token_version is NOT changed, so the user's current login (and any other) keeps working,
     also while blocked. new_password has already passed validate_password (ChangeOwnPassword
     schema), so a refused new password never gets here and never counts.
+    409 try_again: MySQL stopped it because of another save at the same moment (1213 or 1205);
+        nothing is saved, also not the count (005 FR-049).
     """
+    with try_again_on_lock_conflict(db):
+        _change_own_password(db, user, current_password, new_password)
+
+
+def _change_own_password(
+    db: Session, user: User, current_password: str, new_password: str
+) -> None:
+    """The whole action of change_own_password, which has the description."""
     user_id = user.id
     # What the current password is checked against; compared again under the lock.
     checked_hash = user.password_hash

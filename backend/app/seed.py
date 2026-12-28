@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from app.config import ConfigError, get_settings
 from app.database import SessionLocal, get_engine
 from app.errors import INVALID_EMAIL_MESSAGE
-from app.models.user import USER_TYPE_ADMIN, User, normalize_email
+from app.models.user import ROLE_ADMINISTRATOR, User, normalize_email
 from app.security import hash_password, validate_password
 
 ALREADY_DONE_MESSAGE = "Setup was already done: users already exist. Nothing was changed."
@@ -87,7 +87,7 @@ def main(argv: list[str] | None = None) -> int:
                 full_name=full_name,
                 email=email,
                 password_hash=hash_password(password),
-                user_type=USER_TYPE_ADMIN,
+                role=ROLE_ADMINISTRATOR,
                 is_active=True,
             )
         )

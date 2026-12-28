@@ -8,7 +8,7 @@ from pydantic_core import PydanticCustomError
 
 from app.models.user import normalize_email
 from app.schemas.fields import saveable_text
-from app.schemas.user import EMAIL_MAX, ApiDateTime, UserOut
+from app.schemas.user import EMAIL_MAX, ApiDateTime, LoggedInUser
 from app.security import validate_password
 
 
@@ -42,7 +42,7 @@ class LoginResponse(BaseModel):
     access_token: str
     token_type: Literal["bearer"] = "bearer"
     expires_at: ApiDateTime
-    user: UserOut
+    user: LoggedInUser
 
 
 class ChangeOwnPassword(BaseModel):

@@ -18,7 +18,7 @@ from app import permissions, security
 from app.config import ConfigError, get_settings
 from app.database import get_db
 from app.models import (
-    USER_TYPE_STANDARD,
+    ROLE_ADMINISTRATOR,
     Account,
     Activity,
     Base,
@@ -67,6 +67,8 @@ def TestSession(test_engine):
 def db(test_engine, TestSession):
     """A session on the test database; every table is emptied first."""
     with test_engine.begin() as conn:
+        # 005: MySQL refuses to delete a manager before their Sales Reps.
+        conn.execute(User.__table__.update().values(manager_id=None))
         for table in reversed(Base.metadata.sorted_tables):
             conn.execute(table.delete())
     session = TestSession()
@@ -94,7 +96,13 @@ def client(db, TestSession):
 
 @pytest.fixture
 def make_user(db):
-    """Create and save a user: make_user(user_type="admin", password="...", ...)."""
+    """Create and save a user: make_user(role=ROLE_SALES_REP, manager=mari, password="...", ...).
+
+    005 (specs/005-roles-access/research.md §9): the default is an ADMINISTRATOR, the only role
+    that may still do everything. A test that is about a right, or about user management, names
+    the role. Values are saved exactly as given: a Sales Rep without a manager is a user from
+    before 005.
+    """
     counter = itertools.count(1)
 
     def _make_user(
@@ -102,7 +110,8 @@ def make_user(db):
         full_name: str | None = None,
         email: str | None = None,
         password: str = "correct-password",
-        user_type: str = USER_TYPE_STANDARD,
+        role: str = ROLE_ADMINISTRATOR,
+        manager: User | None = None,
         is_active: bool = True,
         token_version: int = 0,
     ) -> User:
@@ -111,7 +120,8 @@ def make_user(db):
             full_name=full_name or f"Test User {n}",
             email=(email or f"user{n}@example.com").strip().lower(),
             password_hash=security.hash_password(password),
-            user_type=user_type,
+            role=role,
+            manager_id=manager.id if manager is not None else None,
             is_active=is_active,
             token_version=token_version,
         )

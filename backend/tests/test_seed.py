@@ -53,7 +53,7 @@ def test_creates_one_active_administrator_when_no_users_exist(run_seed, db):
     admin = users[0]
     assert admin.full_name == "Aiko Tanaka"
     assert admin.email == "aiko@example.com"
-    assert admin.user_type == "admin"
+    assert (admin.role, admin.manager_id) == ("Administrator", None)
     assert admin.is_active is True
     assert admin.password_hash != PASSWORD
     assert verify_password(PASSWORD, admin.password_hash)
@@ -64,11 +64,11 @@ def test_the_created_administrator_can_log_in(run_seed, client):
     run_seed(["--name", "Aiko Tanaka", "--email", "aiko@example.com"])
     response = client.post("/api/auth/login", json={"email": "aiko@example.com", "password": PASSWORD})
     assert response.status_code == 200
-    assert response.json()["user"]["user_type"] == "admin"
+    assert response.json()["user"]["role"] == "Administrator"
 
 
 def test_refuses_when_a_user_already_exists(run_seed, make_user, db):
-    existing = make_user(email="first@example.com", user_type="admin")
+    existing = make_user(email="first@example.com", role="Administrator")
     before = (existing.full_name, existing.email, existing.password_hash, existing.updated_at)
 
     code, output, prompts = run_seed(["--name", "Someone Else", "--email", "other@example.com"])

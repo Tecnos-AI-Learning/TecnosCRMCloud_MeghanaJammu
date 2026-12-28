@@ -11,6 +11,7 @@ a path that does not exist yet would answer 404, not 401, so it cannot be listed
 004 adds its endpoints (35 to 45) the same way: phase 1 added 45, phase 2 added 35-39,
 phase 3 added 40 and 41, phase 4 added 42-44, so all of 35-45 are listed now.
 009 adds its endpoints (46 to 53) the same way: phase 2 added 46-48.
+005 adds its endpoints (54 to 56) the same way: phase 1 added 54.
 test_every_api_route_is_listed fails as soon as an endpoint exists without being listed
 here (SC-003 "checked against the full list").
 """
@@ -37,11 +38,13 @@ PROTECTED_ENDPOINTS = [
         "POST",
         "/api/users",
         {"full_name": "Ken Sato", "email": "ken@example.com", "password": "starting-password",
-         "user_type": "standard"},
+         "role": "Sales Rep", "manager_id": 1},
     ),
     ("GET", "/api/users/1", None),
     ("PATCH", "/api/users/1", {"full_name": "Changed"}),
     ("PUT", "/api/users/1/password", {"new_password": "brand-new-pass"}),
+    # 005 phase 1 (T009): the choices of the user form, endpoint 54.
+    ("GET", "/api/users/form-choices", None),
     # 002 phase 1 (T010): drop-down lists, endpoints 20, 21, 22.
     ("GET", "/api/choices/accounts", None),
     ("GET", "/api/choices/owners", None),

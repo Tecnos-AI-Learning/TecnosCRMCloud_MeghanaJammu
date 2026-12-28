@@ -31,6 +31,11 @@ NOT_FOUND = ("not_found", "The requested item was not found.")
 EMAIL_TAKEN = ("email_taken", "This email is already used by another user.")
 CANNOT_REMOVE_OWN_ACCESS = ("cannot_remove_own_access", "Administrators cannot remove their own access.")
 LAST_ADMIN = ("last_admin", "At least one active administrator must remain.")
+# 005 FR-008: deactivate a Sales Manager who has Sales Reps, or give them another role; 409.
+MANAGER_HAS_TEAM = (
+    "manager_has_team",
+    "This Sales Manager still has a team. Give the team another manager first.",
+)
 VALIDATION_ERROR = ("validation_error", "Some fields are not valid.")
 LOGIN_BLOCKED_CODE = "login_blocked"  # message is built from LOGIN_BLOCK_MINUTES (T028)
 # 2026-12-23, review fix (b): My Password blocked; message built from LOGIN_BLOCK_MINUTES too.
@@ -87,7 +92,7 @@ CONVERT_TRY_AGAIN = (
     "Someone else changed these records at the same moment. Please try again.",
 )
 # 009: a deadlock or lock wait timeout outside Convert (app/db_errors.py), 409 without "fields"
-# (specs/009-activities/contracts/api.md "Errors"; FR-040).
+# (specs/009-activities/contracts/api.md "Errors"; FR-040). 005 FR-049: also for user changes.
 TRY_AGAIN = (
     "try_again",
     "Someone else changed these records at the same moment. Please try again.",

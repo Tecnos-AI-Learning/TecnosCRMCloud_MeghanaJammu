@@ -4,10 +4,12 @@ Every decision about what a user may do lives here:
   (a) can / require: may this user read, create, edit or delete this kind of record?
   (b) visible_records: which records of this kind may this user see in lists?
   (c) can_manage_users: may this user manage users?
+  (d) allowed_for_user: the yes / no values the screens get for the logged-in user (005 FR-027).
 
-In feature 001 every active user may do everything with business records and see all of
-them; only active administrators may manage users. Profiles (005) and Roles (006) change
-only this file. Every later list endpoint MUST pass its query through visible_records.
+Since 001 every active user may do everything with business records and see all of them. 005
+phase 1 changes only (c), which asks for the role Administrator, and adds (d); the rules about
+records by role come in its phase 2, only in this file. Every later list endpoint MUST pass its
+query through visible_records.
 
 009: an Activity has no rule of its own. Its rights follow the Account or Opportunity it
 belongs to (specs/009-activities/research.md §2), so 005 changes only the rules of those two.
@@ -20,9 +22,11 @@ from app.errors import FORBIDDEN, AppError
 from app.models.account import Account
 from app.models.activity import Activity
 from app.models.opportunity import Opportunity
-from app.models.user import USER_TYPE_ADMIN, User
+from app.models.user import ROLE_ADMINISTRATOR, User
 
 ACTIONS = frozenset({"read", "create", "edit", "delete"})
+# The kinds of business record with a "New ..." button.
+RECORD_KINDS = ("lead", "account", "contact", "opportunity")
 
 
 def can(user: User | None, action: str, object_type: str, record=None) -> bool:
@@ -80,8 +84,19 @@ def visible_records(user: User | None, object_type: str, query):
 
 
 def can_manage_users(user: User | None) -> bool:
-    """May the user list, create and edit users? Only active administrators in 001."""
-    return bool(user is not None and user.is_active and user.user_type == USER_TYPE_ADMIN)
+    """May the user see the Users pages and use any user action? Only active Administrators
+    (005 FR-004)."""
+    return bool(user is not None and user.is_active and user.role == ROLE_ADMINISTRATOR)
+
+
+def allowed_for_user(user: User | None) -> dict:
+    """`allowed` of the logged-in user (005 FR-027, research.md §6): what the menu and the
+    "New ..." buttons ask for. It has no rule of its own, only the answers of the functions
+    above, called through this module's own name."""
+    return {
+        "manage_users": can_manage_users(user),
+        "create": {kind: can(user, "create", kind) for kind in RECORD_KINDS},
+    }
 
 
 def hidden_account_named(db, user: User | None, name) -> bool:

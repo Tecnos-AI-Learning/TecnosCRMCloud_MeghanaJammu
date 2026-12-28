@@ -8,6 +8,7 @@ import pytest
 
 from app import security
 from app.config import get_settings
+from app.models import ROLE_ADMINISTRATOR, ROLE_SALES_MANAGER, ROLE_SALES_REP
 
 NOT_AUTHENTICATED = {"error": {"code": "not_authenticated", "message": "Please log in."}}
 SESSION_EXPIRED = {
@@ -23,17 +24,25 @@ def _me(client, headers=None):
 
 
 def test_me_works_with_a_valid_token(client, make_user, auth_header, clock):
-    user = make_user(full_name="Aiko Tanaka", email="aiko@example.com")
+    mari = make_user(full_name="Mari Abe", role=ROLE_SALES_MANAGER)
+    user = make_user(
+        full_name="Aiko Tanaka", email="aiko@example.com", role=ROLE_SALES_REP, manager=mari
+    )
     response = _me(client, auth_header(user))
     assert response.status_code == 200
     assert response.json() == {
         "id": user.id,
         "full_name": "Aiko Tanaka",
         "email": "aiko@example.com",
-        "user_type": "standard",
+        "role": "Sales Rep",
+        "manager": {"id": mari.id, "full_name": "Mari Abe"},
         "is_active": True,
         "created_at": "2026-12-21T09:00:00Z",
         "updated_at": "2026-12-21T09:00:00Z",
+        "allowed": {
+            "manage_users": False,
+            "create": {"lead": True, "account": True, "contact": True, "opportunity": True},
+        },
     }
 
 
@@ -141,8 +150,11 @@ def _login(client, email, password):
 
 
 def _admin_and_user(make_user, auth_header):
-    admin = make_user(full_name="Aiko Tanaka", email="aiko@example.com", user_type="admin")
-    ken = make_user(full_name="Ken Sato", email="ken@example.com")
+    admin = make_user(full_name="Aiko Tanaka", email="aiko@example.com", role=ROLE_ADMINISTRATOR)
+    mari = make_user(full_name="Mari Abe", email="mari@example.com", role=ROLE_SALES_MANAGER)
+    ken = make_user(
+        full_name="Ken Sato", email="ken@example.com", role=ROLE_SALES_REP, manager=mari
+    )
     return auth_header(admin), ken, auth_header(ken)
 
 
@@ -211,12 +223,12 @@ def test_reactivation_does_not_bring_old_logins_back(client, make_user, auth_hea
     "body",
     [
         {"full_name": "Kenji Sato"},
-        {"user_type": "admin"},
+        {"role": ROLE_ADMINISTRATOR},
         {"email": "KEN@Example.com"},  # the same email in another letter case: no change
         {"is_active": True},  # already active
         {},
     ],
-    ids=["name", "type", "same email", "already active", "nothing"],
+    ids=["name", "role", "same email", "already active", "nothing"],
 )
 def test_changes_that_keep_the_users_logins(client, make_user, auth_header, db, body):
     admin_headers, ken, ken_headers = _admin_and_user(make_user, auth_header)
@@ -231,7 +243,7 @@ def test_deactivating_an_inactive_user_again_does_not_raise_the_version(
     client, make_user, auth_header, db
 ):
     admin_headers, _, _ = _admin_and_user(make_user, auth_header)
-    yui = make_user(is_active=False, token_version=3)
+    yui = make_user(role=ROLE_SALES_REP, is_active=False, token_version=3)
     client.patch(f"/api/users/{yui.id}", json={"is_active": False}, headers=admin_headers)
     assert _reload(db, yui).token_version == 3
 
@@ -239,7 +251,7 @@ def test_deactivating_an_inactive_user_again_does_not_raise_the_version(
 def test_administrator_setting_their_own_password_ends_their_own_login(
     client, make_user, auth_header, db
 ):
-    admin = make_user(email="aiko@example.com", user_type="admin")
+    admin = make_user(email="aiko@example.com", role=ROLE_ADMINISTRATOR)
     headers = auth_header(admin)
 
     response = client.put(
@@ -255,7 +267,7 @@ def test_administrator_setting_their_own_password_ends_their_own_login(
 def test_administrator_changing_their_own_email_ends_their_own_login(
     client, make_user, auth_header, db
 ):
-    admin = make_user(email="aiko@example.com", user_type="admin")
+    admin = make_user(email="aiko@example.com", role=ROLE_ADMINISTRATOR)
     headers = auth_header(admin)
 
     response = client.patch(
@@ -269,7 +281,7 @@ def test_administrator_changing_their_own_email_ends_their_own_login(
 
 
 def test_administrator_changing_their_own_name_stays_logged_in(client, make_user, auth_header):
-    admin = make_user(user_type="admin")
+    admin = make_user(role=ROLE_ADMINISTRATOR)
     headers = auth_header(admin)
     client.patch(f"/api/users/{admin.id}", json={"full_name": "New Name"}, headers=headers)
     assert _me(client, headers).json()["full_name"] == "New Name"

@@ -7,17 +7,27 @@ Lead's STAGES would replace it. Import the Lead lists from app.models.lead.
 
 from app.models.account import INDUSTRIES, Account
 from app.models.activity import Activity
+from app.models.app_lock import AppLock
 from app.models.base import AttemptWindowMixin, Base, OwnedMixin, TimestampMixin, UTCDateTime
 from app.models.contact import Contact
 from app.models.lead import Lead
 from app.models.login_attempt import LoginAttempt
 from app.models.opportunity import LOST_REASONS, STAGES, Opportunity
 from app.models.password_change_attempt import PasswordChangeAttempt
-from app.models.user import USER_TYPE_ADMIN, USER_TYPE_STANDARD, USER_TYPES, User, normalize_email
+from app.models.user import (
+    ROLE_ADMINISTRATOR,
+    ROLE_CEO,
+    ROLE_SALES_MANAGER,
+    ROLE_SALES_REP,
+    ROLES,
+    User,
+    normalize_email,
+)
 
 __all__ = [
     "Account",
     "Activity",
+    "AppLock",
     "AttemptWindowMixin",
     "Base",
     "Contact",
@@ -28,11 +38,13 @@ __all__ = [
     "Opportunity",
     "OwnedMixin",
     "PasswordChangeAttempt",
+    "ROLES",
+    "ROLE_ADMINISTRATOR",
+    "ROLE_CEO",
+    "ROLE_SALES_MANAGER",
+    "ROLE_SALES_REP",
     "STAGES",
     "TimestampMixin",
-    "USER_TYPES",
-    "USER_TYPE_ADMIN",
-    "USER_TYPE_STANDARD",
     "UTCDateTime",
     "User",
     "normalize_email",

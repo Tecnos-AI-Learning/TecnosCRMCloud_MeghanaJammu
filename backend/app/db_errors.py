@@ -3,7 +3,8 @@
 
 is_lock_conflict and its numbers were in services/lead_convert.py until 009. Lead Convert keeps
 its own answer (409 convert_try_again); the Activities (47-50, 53) and the deletes of an Account
-(14) and an Opportunity (28) use try_again_on_lock_conflict (409 try_again).
+(14) and an Opportunity (28) use try_again_on_lock_conflict (409 try_again). 005 (FR-049,
+research.md §4): also My Password (4), create user (6), edit user (8) and set password (9).
 """
 
 from collections.abc import Iterator

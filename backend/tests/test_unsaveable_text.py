@@ -13,7 +13,17 @@ import pytest
 from sqlalchemy import func, select
 from starlette.testclient import TestClient
 
-from app.models import Account, Activity, Contact, Lead, LoginAttempt, Opportunity, User
+from app.models import (
+    ROLE_ADMINISTRATOR,
+    ROLE_SALES_MANAGER,
+    Account,
+    Activity,
+    Contact,
+    Lead,
+    LoginAttempt,
+    Opportunity,
+    User,
+)
 from app.models.password_change_attempt import PasswordChangeAttempt
 from app.schemas import fields
 
@@ -209,12 +219,12 @@ def test_a_login_email_with_half_a_pair_is_refused_and_not_counted(send, db):
 
 
 def test_a_full_name_with_half_a_pair_is_refused(send, db, make_user, auth_header):
-    admin = make_user(user_type="admin", full_name="Aiko Tanaka")
+    admin = make_user(role=ROLE_ADMINISTRATOR, full_name="Aiko Tanaka")
     new_user = {
         "full_name": "Ken \ud83d",
         "email": "ken@example.com",
         "password": PASSWORD,
-        "user_type": "standard",
+        "role": ROLE_SALES_MANAGER,
     }
     _assert_refused(send("POST", "/api/users", new_user, auth_header(admin)), "full_name")
     edit = {"full_name": "Aiko \ud83d"}
@@ -226,7 +236,7 @@ def test_a_full_name_with_half_a_pair_is_refused(send, db, make_user, auth_heade
 
 
 def test_a_full_name_with_a_whole_emoji_is_saved(send, make_user, auth_header):
-    admin = make_user(user_type="admin")
+    admin = make_user(role=ROLE_ADMINISTRATOR)
     response = send(
         "PATCH", f"/api/users/{admin.id}", {"full_name": EMOJI}, auth_header(admin)
     )
@@ -238,10 +248,10 @@ def test_a_full_name_with_a_whole_emoji_is_saved(send, make_user, auth_header):
 def test_a_user_email_with_half_a_pair_is_no_server_error(
     send, db, make_user, auth_header, method
 ):
-    admin = make_user(user_type="admin")
+    admin = make_user(role=ROLE_ADMINISTRATOR)
     body = {"email": "ken\ud83d@example.com"}
     if method == "POST":
-        body |= {"full_name": "Ken Mori", "password": PASSWORD, "user_type": "standard"}
+        body |= {"full_name": "Ken Mori", "password": PASSWORD, "role": ROLE_SALES_MANAGER}
         response = send("POST", "/api/users", body, auth_header(admin))
     else:
         response = send("PATCH", f"/api/users/{admin.id}", body, auth_header(admin))
@@ -251,13 +261,13 @@ def test_a_user_email_with_half_a_pair_is_no_server_error(
 
 
 def test_new_passwords_with_half_a_pair_are_no_server_error(send, make_user, auth_header):
-    admin = make_user(user_type="admin", email="aiko@example.com")
+    admin = make_user(role=ROLE_ADMINISTRATOR, email="aiko@example.com")
     bad = "correct-\ud83d"
     new_user = {
         "full_name": "Ken Mori",
         "email": "ken@example.com",
         "password": bad,
-        "user_type": "standard",
+        "role": ROLE_SALES_MANAGER,
     }
     requests = [
         ("POST", "/api/users", new_user, "password"),

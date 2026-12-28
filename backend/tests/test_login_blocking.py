@@ -6,7 +6,7 @@ moment, and the locked re-check after the password check.
 
 from datetime import timedelta
 
-from app.models import LoginAttempt
+from app.models import ROLE_ADMINISTRATOR, ROLE_SALES_MANAGER, ROLE_SALES_REP, LoginAttempt
 from app.services import auth_service, login_throttle
 
 PASSWORD = "correct-password"
@@ -157,11 +157,17 @@ def test_inactive_user_with_the_correct_password_counts_as_a_failure(client, mak
 
 
 def _admin_headers(make_user, auth_header):
-    return auth_header(make_user(email="admin@example.com", user_type="admin"))
+    return auth_header(make_user(email="admin@example.com", role=ROLE_ADMINISTRATOR))
+
+
+def _sales_rep(make_user):
+    """Ken, a Sales Rep with a correct manager, so an administrator can save the details."""
+    mari = make_user(email="mari@example.com", role=ROLE_SALES_MANAGER)
+    return make_user(email="ken@example.com", role=ROLE_SALES_REP, manager=mari)
 
 
 def test_admin_setting_a_password_lifts_the_block(client, make_user, auth_header, db, clock):
-    ken = make_user(email="ken@example.com")
+    ken = _sales_rep(make_user)
     headers = _admin_headers(make_user, auth_header)
     _fail(client, "ken@example.com", 5)
     assert _login(client, "ken@example.com", PASSWORD).status_code == 429
@@ -176,7 +182,7 @@ def test_admin_setting_a_password_lifts_the_block(client, make_user, auth_header
 
 
 def test_admin_setting_a_password_clears_failed_attempts(client, make_user, auth_header, db, clock):
-    ken = make_user(email="ken@example.com")
+    ken = _sales_rep(make_user)
     headers = _admin_headers(make_user, auth_header)
     _fail(client, "ken@example.com", 4)
 
@@ -188,7 +194,7 @@ def test_admin_setting_a_password_clears_failed_attempts(client, make_user, auth
 
 
 def test_email_change_clears_the_old_emails_row(client, make_user, auth_header, db, clock):
-    ken = make_user(email="ken@example.com")
+    ken = _sales_rep(make_user)
     headers = _admin_headers(make_user, auth_header)
     _fail(client, "ken@example.com", 5)
     _fail(client, "kenji@example.com", 2)  # failures already on the new email stay
@@ -206,7 +212,7 @@ def test_email_change_clears_the_old_emails_row(client, make_user, auth_header, 
 def test_deactivation_and_reactivation_leave_the_row_unchanged(
     client, make_user, auth_header, db, clock
 ):
-    ken = make_user(email="ken@example.com")
+    ken = _sales_rep(make_user)
     headers = _admin_headers(make_user, auth_header)
     _fail(client, "ken@example.com", 5)
     before = _row(db, "ken@example.com")

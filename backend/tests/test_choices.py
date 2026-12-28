@@ -4,14 +4,14 @@ and from 003: /stages and /lost-reasons (003 endpoints 33, 34; FR-007, FR-017)."
 
 import pytest
 
-from app.models import USER_TYPE_ADMIN, USER_TYPE_STANDARD
+from app.models import ROLE_ADMINISTRATOR, ROLE_SALES_REP
 
 
-@pytest.mark.parametrize("caller_type", [USER_TYPE_STANDARD, USER_TYPE_ADMIN])
+@pytest.mark.parametrize("caller_role", [ROLE_SALES_REP, ROLE_ADMINISTRATOR])
 def test_owners_lists_active_users_sorted_by_full_name(
-    client, make_user, auth_header, caller_type
+    client, make_user, auth_header, caller_role
 ):
-    caller = make_user(full_name="Mika Caller", user_type=caller_type)
+    caller = make_user(full_name="Mika Caller", role=caller_role)
     zed = make_user(full_name="Zed Yamada")
     aiko = make_user(full_name="aiko Tanaka")
     ken = make_user(full_name="Ken Sato")
