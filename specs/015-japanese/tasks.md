@@ -33,9 +33,10 @@ done by the developer, not by the chat. Phases 7, 8 and the final phase have sto
 
 **A page is opened once.** The task of a page does all of this together:
 
-1. Every text through `t`, constants outside a component with `mark` (contracts/texts.md). Its Japanese goes into
-   `frontend/src/i18n/ja.json`, with the word table of the spec.
-2. Fixed lists through `tw`. The words go into `lists`; the same task takes them out of "not yet" in `backend/tests/test_texts.py`.
+1. Every text through `t`. Every English text that goes into a constant, the state or the login storage gets `mark`, also the
+   S-texts (contracts/texts.md, rule 8). The Japanese goes into `frontend/src/i18n/ja.json`, with the word table of the spec.
+2. Fixed lists through `tw`, with the group names of contracts/texts.md. The words go into `lists`; the same task takes them out of
+   "not yet" in `backend/tests/test_texts.py`.
 3. **Messages**: every place that shows a message gets `tm`. The state keeps English.
 4. The file leaves "not yet" in `frontend/scripts/texts.mjs`, and `npm run texts:check` passes.
 
@@ -46,7 +47,8 @@ done by the developer, not by the chat. Phases 7, 8 and the final phase have sto
   `data-stage-heading` and the ids of the board stay English (FR-016).
 - A different English text. A sentence in **"Built from pieces"** becomes one entry with exactly the English shown there (SC-005).
 
-**Texts that are also messages of the server** (S-texts). They get `tm`, stand only in `server`, and get their Japanese in phase 5:
+**Texts that are also messages of the server** (S-texts). They get `mark` where they are written and `tm` where they are shown, stand
+only in `server`, and get their Japanese in phase 5. Only `api.js:13` has no `mark` (015 does not change `api.js`):
 `api.js:13`, `NoPermission.jsx:10`, `RecordNotFound.jsx:7`, `ActivityForm.jsx:30`, `AccountDetailPage.jsx:55`,
 `LeadFormPage.jsx:63-67`, `LeadConvertPage.jsx:67, 68, 70, 71, 72`, `OpportunityFormPage.jsx:52`, `OpportunityBoardPage.jsx:298`.
 
@@ -62,8 +64,11 @@ page; each one is ticked off by eye.
 **Independent test**: User Story 1, "Independent Test".
 
 - [ ] T001 [US5] New `frontend/scripts/texts.mjs` and `frontend/package.json` (`texts:check`, `texts:prove`, `texts:list`, `prebuild`; no package): the check of §7 with `parseSync` of Vite, the exceptions with reasons (class names, paths, stored values, the prop `backLabel`; `api.js:13`), the list "not yet" of files and the S-texts, and `texts:list` (FR-019, FR-020, FR-021, US5-1, US5-2, §7)
-- [ ] T002 [US5] `texts:prove` in `frontend/scripts/texts.mjs`, before the functions exist: small samples with a forgotten text of each kind; each entry taken away once is named; a file in "not yet" without an open text fails. For `translate.js`: 15, another number, "1,000"; a label in the length message; a name "Won", "{count}", "$&"; a missing entry gives English; the first language (`ja`, `ja-JP`, `en` first and `ja` second, remembered `en` with a Japanese browser, unknown value, storage that throws) (FR-004, FR-011, FR-012, FR-018, SC-002, US1-6, US1-8, US2-5, US3-4, US5-2, US5-3, EC "cannot remember the language")
-- [ ] T003 [P] [US5] New `backend/tests/test_texts.py`, first part: collect the messages with `ast`; the fixed lists and `rights_overview()` against `lists` in both directions; the field labels against `labels`; the list "not yet" of messages and lists; each entry taken away in memory is named (FR-010, FR-019, SC-002, US5-1, US5-2, §7)
+  - Every English text in a constant, the state or the login storage needs `mark`, also the S-texts; `mark` accepts an entry in `texts` or in `server` (or an open S-text). `api.js:13` is the only exception, with its reason
+  - It fails when a marked constant is shown without `t` or `tm`, also when it is imported from another file
+  - It fails when a file that is not in "not yet" any more imports `formatDate`, `formatDateTime` or `contactFullName` directly; `language.jsx` is the only exception
+- [ ] T002 [US5] `texts:prove` in `frontend/scripts/texts.mjs`, before the functions exist: small samples with a forgotten text of each kind, also a marked constant shown without `t` or `tm` (in its own file and imported) and a finished file that imports `formatDate`, `formatDateTime` or `contactFullName` directly; each entry taken away once is named; a file in "not yet" without an open text fails. For `translate.js`: 15, another number, "1,000"; a label in the length message; a name "Won", "{count}", "$&"; a missing entry gives English; the first language (`ja`, `ja-JP`, `en` first and `ja` second, remembered `en` with a Japanese browser, unknown value, storage that throws) (FR-004, FR-011, FR-012, FR-018, SC-002, US1-6, US1-8, US2-5, US3-4, US5-2, US5-3, EC "cannot remember the language")
+- [ ] T003 [P] [US5] New `backend/tests/test_texts.py`, first part: collect the messages with `ast`; the fixed lists and `rights_overview()` against `lists` in both directions; the field labels against `labels`; the list "not yet" with its four parts (messages, fixed lists, field labels, the words of "Who can do what"); each entry taken away in memory is named (FR-010, FR-019, SC-002, US5-1, US5-2, §7)
 - [ ] T004 [US5] New `frontend/src/i18n/ja.json` with its six empty sections (§1). Run `texts:prove` and `test_texts.py` **once now** and write in "Results" which were red and why
 - [ ] T005 [US1] New `frontend/src/i18n/translate.js`, without React: `t`, `tm`, `tw`, `mark`, the first language (§1, §3, §5). `t` without values leaves `{name}` in the text. `tm` looks in `texts` and in `server` (FR-004, FR-011 to FR-013, FR-018)
 - [ ] T006 [US1] New `frontend/src/i18n/language.jsx` (provider, `useLanguage()`) and `frontend/src/main.jsx`: the choice in `tecnos_crm_language`, written only by a click, in `try / catch`; its own "storage" listener for the other tabs; `lang` of the page before the first text and at every switch (FR-003, FR-005, FR-006, US1-3, US1-7, §4, §5)
@@ -83,7 +88,7 @@ page; each one is ticked off by eye.
   npm run build
   ```
 
-  Expected: all pass; the pages of phases 2 to 4 are in "not yet"; `git status` shows no changed old test
+  Expected: all pass; the pages of phases 2 to 4 are in "not yet"; in `test_texts.py` all four parts may still be open: messages, fixed lists, field labels, the words of "Who can do what"; `git status` shows no changed old test
 - [ ] T012 [US4] **(developer)** Short look, before the commit. **Points 1 and 2 must work before phase 2 starts**:
   1. Login page: type an email and a password, choose 日本語 → Japanese at once, both fields are still filled (US1-1, US4-5).
   2. Two tabs with the login page, text typed in the first; switch in the second → the first follows at once and keeps the text (US4-6).
@@ -111,13 +116,13 @@ page; each one is ticked off by eye.
   - Built from pieces: `HomePage.jsx:10` → "Welcome, {name}"
   - The check cannot see: `MyPasswordPage.jsx:20` `label` (translated by the caller, 76 to 81)
 - [ ] T018 [US2] `frontend/src/pages/UsersPage.jsx`, `frontend/src/userLabels.js` ("Active", "Inactive" marked). Messages: 50 (FR-008 to FR-010, US2-1, US2-2)
-  - The check cannot see: 80 `u.role` → `tw`; 88 `statusLabel(...)` → `t`. Typed: 74, 77, 83
-- [ ] T019 [US2] `frontend/src/pages/UserFormPage.jsx`. Messages: 134, 404, 405 and `FieldError` 61, 96, 120. The two sentences for the login page (335, 380) stay English in the storage (FR-007 to FR-010, US2-2, US3-3, §2)
+  - The check cannot see: 80 `u.role` → `tw` (`roles`); 88 `statusLabel(...)` → `t`. Typed: 74, 77, 83
+- [ ] T019 [US2] `frontend/src/pages/UserFormPage.jsx`. Messages: 134, 214, 404, 405 and `FieldError` 61, 96, 120. The two sentences for the login page (335, 380) stay English in the storage, with `mark` (FR-007 to FR-010, US2-2, US3-3, §2)
   - Built from pieces: 350 → "Deactivate {name}? They will be logged out and cannot log in until reactivated."; 383 → "Password set. {name} has been logged out and must log in with the new password.", **kept in the state as text and values**; 464 → "This user is {status}.", divided at `{status}`, so the bold status stays
-  - The check cannot see: 92 `option.name`, 398 and 419 `target.role` → `tw`; 400, 464 `statusLabel` → `t`; 52 `label`. Typed: 111, 396
+  - The check cannot see: 92 `option.name`, 398 and 419 `target.role` → `tw` (`roles`); 400, 464 `statusLabel` → `t`; 52 `label`. Typed: 111, 396
 - [ ] T020 [US2] `frontend/src/pages/AccessOverviewPage.jsx`, `frontend/src/styles.css` (table heads and badges on one line in Japanese, the row names may wrap). Messages: 37 (FR-010, US2-4, §10)
-  - Built from pieces: 72 → "{record}: {action}", both words from `lists`; 137 → "{name} (inactive)"
-  - The check cannot see: 63 `role`, 75 `roles[index]` (`data-label`), 76 `value` → `tw`; 121 `title` (109 to 111)
+  - Built from pieces: 72 → "{record}: {action}", the words from `rights_records` and `rights_actions`; 137 → "{name} (inactive)"
+  - The check cannot see: 63 `role`, 75 `roles[index]` (`data-label`) → `tw` (`roles`); 76 `value` → `tw` (`rights_values`); 121 `title` (109 to 111)
 - [ ] T021 [US2] **Stop 2** (`test_texts.py` too, because this phase changes its "not yet" list; *2026-12-29, developer*):
 
   ```powershell
@@ -129,7 +134,7 @@ page; each one is ticked off by eye.
   npm run build
   ```
 
-  Expected: all pass; "not yet" has only the files of phases 3 and 4, and in `test_texts.py` no list that this phase translated
+  Expected: all pass; "not yet" has only the files of phases 3 and 4. In `test_texts.py` may still be open: messages, field labels, and the fixed lists without `roles`; the words of "Who can do what" are done
 - [ ] T022 [US2] **(developer)** Short look, before the commit, in Japanese as Aiko:
   1. Home and Users: all Japanese, roles and statuses too (US2-1, US2-2).
   2. "Who can do what" at 768 px: no role broken in the middle (US2-4).
@@ -152,6 +157,7 @@ page; each one is ticked off by eye.
   - The check cannot see: `ActionDialog.jsx:139` `title`, 154 `confirmLabel` (translated by the calling dialog)
 - [ ] T026 [US2] `frontend/src/components/DuplicateWarning.jsx`. Messages: 123 (FR-009, FR-012, FR-014, US2-10)
   - Built from pieces: 89 → "City: {city}"; 90 → "Owner: {name}"; 102 → "Account:" before the link
+  - The check cannot see: 133 `HIDDEN_ACCOUNT_SENTENCE` → `t` (`mark` in 22; the check names it as a marked constant)
   - Names: 97, 111 → `personName`. Typed: 88, 103, 112. The constant 22 is also used by `LeadConvertPage.jsx:458`
 - [ ] T027 [US2] `frontend/src/components/NotAFitDialog.jsx`, `frontend/src/components/LeadReopenDialog.jsx`: the lists `lead_stages` and `not_a_fit_reasons`. Messages: `listError` and `FieldError` 68, 75 and 65 (FR-010, US2-2, US4-3)
   - Built from pieces: `LeadReopenDialog.jsx:68` → "Reopen this Lead in {stage}? Its reason and note will be cleared.", with `tw` for the stage
@@ -159,7 +165,7 @@ page; each one is ticked off by eye.
 - [ ] T028 [US2] `frontend/src/pages/AccountsPage.jsx`, `frontend/src/pages/AccountFormPage.jsx`: the list `industries`. Messages: `AccountsPage.jsx:52`; `AccountFormPage.jsx:129, 190` and `FieldError` 208, 221, 261 (FR-008 to FR-010, US2-1 to US2-3, US3-1)
   - Built from pieces: `AccountFormPage.jsx:187` → "← Back to the Account", "← Back to Accounts"; 189 → "Edit {name}"
   - The check cannot see: `AccountsPage.jsx:90` `a.industry`, `AccountFormPage.jsx:204` `name` → `tw`; 212 `f.label`, `f.hint` → `t`. Typed: `AccountsPage.jsx:87, 93, 96, 99`
-- [ ] T029 [US2] `frontend/src/pages/AccountDetailPage.jsx`: also the group of the Opportunity stages in `lists`, because the page shows them. Messages: 186, 205, 383, 478; the S-text 55 (FR-008 to FR-012, US2-1, US2-2, US2-5, US3-2, US3-5)
+- [ ] T029 [US2] `frontend/src/pages/AccountDetailPage.jsx`: also the group `opportunity_stages` in `lists`, because the page shows them. Messages: 186, 205, 383, 478; the S-text 55 (FR-008 to FR-012, US2-1, US2-2, US2-5, US3-2, US3-5)
   - Built from pieces, 71 to 79, four whole sentences: "Delete {name}? Its Activities will be deleted too."; "Delete {name}? Its Contacts will be kept without an Account. Its Activities will be deleted too."; "Delete {name}? 1 Contact will be kept without an Account. Its Activities will be deleted too."; "Delete {name}? {count} Contacts will be kept without an Account. Its Activities will be deleted too."
   - The check cannot see: 259 `account.industry`, 508 `o.stage` → `tw`; 533 `label`; 335 `children`. Names: 409 → `personName`. Dates: 282, 283, 514
 - [ ] T030 [US2] `frontend/src/pages/ContactsPage.jsx`, `frontend/src/pages/ContactFormPage.jsx`. Messages: `ContactsPage.jsx:55`; `ContactFormPage.jsx:177, 252` and `FieldError` 275, 314. The order of the fields stays (FR-008, FR-009, FR-014, US2-1, US2-10, US2-12, US3-1)
@@ -170,18 +176,18 @@ page; each one is ticked off by eye.
   - The check cannot see: 136, 150 `back.label` → `t` (47, 48); 238 `label`. Names: 92, 165. Dates: 227, 228
 - [ ] T032 [US2] `frontend/src/pages/LeadsPage.jsx`, `frontend/src/pages/LeadFormPage.jsx`: the list `lead_sources`. Messages: `LeadsPage.jsx:94`; `LeadFormPage.jsx:186, 309` and `FieldError` 296, 339, 353, 377, 384, 394; the S-texts 63 to 67 with `tm`, also 205 (FR-008 to FR-010, FR-013, FR-014, US2-1 to US2-3, US2-6, US2-10, US2-12, US3-1)
   - Built from pieces: `LeadFormPage.jsx:201, 304` → "← Back to the Lead", "← Back to Leads"; 203, 306 → "Edit {name}"
-  - The check cannot see: `LeadFormPage.jsx:335` `s` (source), 349 `s` (stage), 359 `lead.stage`, 373 `r` → `tw`; 292 `label`, 313 `linkAfterError.label` → `t`; `LeadsPage.jsx:137` `lead.stage`, 141 the reason → `tw`; 86 `g.label`, 100 `groupInfo.empty` → `t`. Names: `LeadsPage.jsx:131`, `LeadFormPage.jsx:203, 306`. Typed: `LeadsPage.jsx:134, 156`
-  - The same word, another meaning: "Converted" is a group and a stage, and the head of a date (`LeadsPage.jsx:121, 145`); use a context if one word does not fit all
+  - The check cannot see: `LeadFormPage.jsx:335` `s` (source), 349 `s` (stage), 359 `lead.stage`, 373 `r` → `tw`; 292 `label`, 313 `linkAfterError.label` → `t`; `LeadsPage.jsx:137` `lead.stage`, 141 the reason → `tw`; 86 `g.label`, 100 `groupInfo.empty` → `t`. Names: `LeadsPage.jsx:131`, `LeadFormPage.jsx:203, 306`. Dates: `LeadsPage.jsx:146`. Typed: `LeadsPage.jsx:134, 156`
+  - The same word, another meaning: "Converted" is a group and a stage, and the head of a date (`LeadsPage.jsx:121, 145`); use a context (`contexts`) if one word does not fit all; it is the example of contracts/texts.md
 - [ ] T033 [US2] `frontend/src/pages/LeadDetailPage.jsx`, with everything except the name of the linked Contact (T061). Messages: 210, 235. The "Deleting" bar as in T031 (FR-008 to FR-010, FR-014, US2-1, US2-2, US2-10, US2-17, US3-5, US4-4)
   - Built from pieces: 185 → "Delete {name}?"
   - The check cannot see: 314 `lead.stage`, 317 the reason, 326 `lead.source` → `tw`; 384 `label`. Names: 184, 243. Dates: 332, 333, 337. Typed: 378 `link.name` (Account, Opportunity)
 - [ ] T034 [US2] `frontend/src/pages/LeadConvertPage.jsx`. Messages: 404, 429, 532 and `FieldError` 501, 515, 516, 588, 626, 627, 655, 669, 679; the S-texts 67, 68, 70 to 72 (FR-008 to FR-012, FR-014, US2-1, US2-5, US2-10, US3-1, US3-2)
   - Built from pieces: 440 → "Convert {name}"; 471 → "City: {city}"; 472 → "Owner: {name}"; 511 → "A new Account named {name}."; 598 → "A new Contact for {name}."; 613 → ", Account: " before the link
-  - The check cannot see: 659 "New" is a stage → `tw`; 433 `top.link.label` → `t` (100, 154). Names: 415 (used in 440, 598), 555, 583, 609 → `personName`. Typed: 443, 444, 470, 497, 556, 584, 615
-- [ ] T035 [US2] **Stop 3**: the commands of stop 2, with `test_texts.py`. Expected: all pass; "not yet" has only the files of phase 4, and in `test_texts.py` no list that this phase translated
+  - The check cannot see: 458 `HIDDEN_ACCOUNT_SENTENCE` (from `DuplicateWarning.jsx`) and 529 `CHOOSE_ACCOUNT_FIRST` → `t` (marked constants); 659 "New" is a stage → `tw` (`opportunity_stages`); 433 `top.link.label` → `t` (100, 154). Names: 415 (used in 440, 598), 555, 583, 609 → `personName`. Typed: 443, 444, 470, 497, 556, 584, 615
+- [ ] T035 [US2] **Stop 3**: the commands of stop 2, with `test_texts.py`. Expected: all pass; "not yet" has only the files of phase 4. In `test_texts.py` may still be open: messages, field labels, and of the fixed lists only `lost_reasons` and `activity_types`
 - [ ] T036 [US2] **(developer)** Short look, before the commit, in Japanese as Ken:
   1. A new Contact 健 / 佐藤 → 佐藤 健 in the list, as the heading and in the question for deleting (Cancel) (US2-10).
-  2. Save a Lead with a source and a stage, switch to English → the English words (US2-2, US2-3).
+  2. Save a Lead 健 / 佐藤 with a source and a stage, switch to English → the English words (US2-2, US2-3).
   3. Half-filled Lead form, save without a last name, switch → the typed text and the messages stay (US4-1). These messages are still English until phase 5.
   4. Delete that Contact, switch during the 5 seconds, press Undo → it is still there (US4-4).
   5. Open the Convert page of a Lead at 375 px: Japanese, nothing cut off (US2-8).
@@ -195,13 +201,13 @@ page; each one is ticked off by eye.
 **Independent test**: User Story 2 on the pages of this phase.
 
 - [ ] T037 [US2] `texts:prove` in `frontend/scripts/texts.mjs`, red first: "1 Opportunity" and "{count} Opportunities"; "Reopen this Opportunity in {stage}? ..." with the Japanese stage; "Email" as a field, an Activity type and a Lead source gives three times the right word. Red ones into "Results" (FR-011, FR-013, US2-6)
-- [ ] T038 [US2] `frontend/src/components/LostDialog.jsx`, `frontend/src/components/ReopenDialog.jsx`, `frontend/src/components/MoveToMenu.jsx` (the button in Japanese is short: 移動…): the list of lost reasons. Messages: `listError` and `FieldError` `LostDialog.jsx:66, 73`, `ReopenDialog.jsx:79` (FR-008 to FR-011, US2-2, US4-3, §10)
+- [ ] T038 [US2] `frontend/src/components/LostDialog.jsx`, `frontend/src/components/ReopenDialog.jsx`, `frontend/src/components/MoveToMenu.jsx` (the button in Japanese is short: 移動…): the list `lost_reasons`. Messages: `listError` and `FieldError` `LostDialog.jsx:66, 73`, `ReopenDialog.jsx:79` (FR-008 to FR-011, US2-2, US4-3, §10)
   - Built from pieces: `ReopenDialog.jsx:25` → "Reopen this Opportunity in {stage}? Its closed date, lost reason and note will be cleared."; 27 → "Reopen this Opportunity in {stage}? Its closed date will be cleared."; `MoveToMenu.jsx:58` → "Move {name} to"
   - The check cannot see: `LostDialog.jsx:62` `r`; `ReopenDialog.jsx:75` `name`; `MoveToMenu.jsx:62` `stage` → `tw`
-- [ ] T039 [US2] `frontend/src/components/ActivityForm.jsx`: `formFailure` gives a list of messages, each shown with `tm`, in English still with one space between them. Messages: 163 and `FieldError` 123, 128, 135, 142, 147; the S-text 30 (FR-007, FR-009, US3-1, US4-2, §2)
+- [ ] T039 [US2] `frontend/src/components/ActivityForm.jsx`: the list `activity_types`. `formFailure` gives a list of messages, each shown with `tm`, in English still with one space between them. Messages: 163 and `FieldError` 123, 128, 135, 142, 147; the S-text 30 (FR-007, FR-009, FR-010, FR-013, US2-2, US3-1, US4-2, §2)
   - Built from pieces: 155 → "This follow-up will appear in {name}'s My Day."
   - The check cannot see: 119 `type` → `tw`; 167 `notFoundLink.label` → `t`
-- [ ] T040 [US2] `frontend/src/components/ActivitiesSection.jsx`: the list of Activity types. Messages: 395, 496 (FR-008 to FR-013, US2-1, US2-2, US2-6, US3-2)
+- [ ] T040 [US2] `frontend/src/components/ActivitiesSection.jsx` (the words of `activity_types` are there since T039). Messages: 395, 496 (FR-008 to FR-013, US2-1, US2-2, US2-6, US3-2)
   - Built from pieces: 233 → "{name} (inactive)"; 445 → "Show all ({count})"; 475 → "Opportunity:" before the link; 484 → "Next action:"; 485 → "(due {date})"; 489 → "Logged by {name}"
   - The check cannot see: 470 `activity.type` → `tw` (`TYPE_ICONS` keeps the English key). Dates: 471, 485. Typed: 477, 481, 484
 - [ ] T041 [US2] `frontend/src/pages/OpportunitiesPage.jsx`, `frontend/src/pages/OpportunityFormPage.jsx`. Messages: `OpportunitiesPage.jsx:62`; `OpportunityFormPage.jsx:178, 274` and `FieldError` 290, 318, 338, 356, 363, 372, 381, 389; the S-text 52 (FR-008 to FR-012, US2-1 to US2-3, US3-1)
@@ -213,7 +219,7 @@ page; each one is ticked off by eye.
 - [ ] T043 [US2] `frontend/src/pages/OpportunityBoardPage.jsx`, `frontend/src/styles.css` (cards and column heads in Japanese). Messages: 477, 501 (FR-008 to FR-011, US2-1, US2-2, US2-8, US3-2, §10)
   - Built from pieces: 95 → "1 Opportunity", "{count} Opportunities"; 298 → two whole S-texts "Reopen this Opportunity before marking it as Won." and "Reopen this Opportunity before marking it as Lost.", chosen by the stage and kept in English in the state; 426, 430, 434, 439 → "Account: ", "Amount: ", "Expected close date: ", "Owner: " before the value
   - The check cannot see: 513 `c.stage`, 531 `column.stage` → `tw`; 491 `v.label` → `t`. Dates: 435. Typed: 423, 427, 440, 444
-- [ ] T044 [US2] **Stop 4**: the commands of stop 2, with `test_texts.py`. Expected: all pass; the list of files in "not yet" is empty, only the S-texts are open; in `test_texts.py` only messages of the server are open, no fixed list
+- [ ] T044 [US2] **Stop 4**: the commands of stop 2, with `test_texts.py`. Expected: all pass; the list of files in "not yet" is empty, only the S-texts are open. In `test_texts.py` may still be open: messages and field labels; no fixed list and no word of "Who can do what"
 - [ ] T045 [US2] **(developer)** Short look, before the commit, in Japanese as Ken:
   1. The board at 1280 and 375 px: stages, cards and buttons fit; drag one card to the next stage (US2-2, US2-8).
   2. Two tabs: in the first open the question for Lost with a reason and a note; switch in the second → the question stays, in the new language, with both (US4-3).
@@ -232,9 +238,9 @@ page; each one is ticked off by eye.
 - [ ] T046 [US5] `backend/tests/test_texts.py`, second part, first: the messages of Pydantic for the kinds of fields the request models have, an unknown kind fails; `technical`: an entry passes, a message taken out of it is named, an entry without a reason is named; the numbers and labels of the length message. Run it once; red ones into "Results" (FR-009, FR-019, SC-002, US5-5, US5-6, §7)
 - [ ] T047 [US3] `frontend/src/i18n/ja.json`, `server` and `labels`: Japanese for all messages of `backend/app`, with the S-texts, the two "String should ..." messages of §7 and the places for numbers (FR-009, FR-011, FR-017, US3-1 to US3-4, US3-6)
 - [ ] T048 [US5] `frontend/src/i18n/ja.json`, `technical`: the messages of the table in §7, each with the reason why no screen can cause it. Not sure → translate it (FR-009, US5-5, US5-6, EC "Technical messages")
-- [ ] T049 [US5] `backend/tests/test_texts.py` and `frontend/scripts/texts.mjs`: both lists "not yet" are deleted, with the code that reads them (FR-018, FR-019, US5-1, US5-2)
+- [ ] T049 [US5] `backend/tests/test_texts.py` and `frontend/scripts/texts.mjs`: both lists "not yet" are deleted, with the code that reads them. The proof for "not yet" in `texts:prove` goes together with the list. From now on `mark` needs an entry in `texts` or in `server`, also for the S-texts; `api.js:13` stays the only text without `mark`, with its reason (FR-018, FR-019, US5-1, US5-2)
 - [ ] T050 [US3] Search for places without `tm`, with the Grep tool in `frontend/src`: `.message`, `alert`, `role="alert"`, `FieldError`, `setError`, `setNotice`, `setMessages`, `setTop`, `failure`. Compare with "Messages" in T009 to T043. The number of places and every one that was missing go into "Results" (FR-007, FR-009, US3-2, US4-2)
-- [ ] T051 [P] [US5] Dated notes "English and Japanese since 015": `specs/001-foundation/spec.md` (632), `specs/002-accounts-contacts/spec.md` (517), `specs/003-opportunities/spec.md` (1173), `specs/004-leads/spec.md` (967), `specs/009-activities/spec.md` (1026): "Only English wording is needed"; `specs/005-roles-access/spec.md` (760): the names of the roles are English in the data, shown in both languages (spec, "Connected effects")
+- [ ] T051 [P] [US5] Dated notes "English and Japanese since 015": `specs/001-foundation/spec.md` (632), `specs/002-accounts-contacts/spec.md` (517), `specs/003-opportunities/spec.md` (1173), `specs/004-leads/spec.md` (967), `specs/009-activities/spec.md` (1026): "Only English wording is needed"; `specs/005-roles-access/spec.md` (760): the names of the roles are English in the data, shown in both languages. Also `specs/004-leads/spec.md` (119, 120), the name of a Lead is "First Last": in Japanese the last name comes first (FR-014) (spec, "Connected effects")
 - [ ] T052 [US5] **Stop 5**, then `npm run texts:list` as the last step of the phase:
 
   ```powershell
@@ -247,7 +253,7 @@ page; each one is ticked off by eye.
   npm run texts:list
   ```
 
-  Expected: all pass without any "not yet"; `specs/015-japanese/word-list.md` exists and has every section of §7 (FR-020, US5-1)
+  Expected: all pass without any "not yet", none of the four parts of `test_texts.py` is open; `specs/015-japanese/word-list.md` exists and has every section of §7 (FR-020, US5-1)
 - [ ] T053 [US3] **(developer)** Short look, before the commit, in Japanese:
   1. Login with a wrong password → Japanese; switch → the message changes (US3-3, US4-2).
   2. A Contact with a wrong email and a phone of 300 characters → messages at the top and next to the fields, with the number (US3-1, US3-4).
@@ -270,7 +276,7 @@ page; each one is ticked off by eye.
 - [ ] T056 [US2] `backend/app/services/search.py`: a second helper for the names of a person, built with SQLAlchemy; `name_contains` does not change (FR-014a, §8)
 - [ ] T057 [US2] `backend/app/services/contact_service.py` (144) and `backend/app/services/lead_service.py` (211): the new helper, after `visible_records`; the company as today. T054 is green (FR-014a, US2-13, US2-14)
 - [ ] T058 [US2] The unchanged old tests: `uv run pytest tests/test_search.py tests/test_contacts.py tests/test_leads.py` (SC-005, FR-016)
-- [ ] T059 [P] [US2] Dated notes: `specs/002-accounts-contacts/spec.md` FR-013 (416) and `contracts/api.md` 15 (51); `specs/004-leads/spec.md` FR-007 (648) and `contracts/api.md` 35 (51): the search also finds "Last First", and a full-width space (spec, "Connected effects")
+- [ ] T059 [P] [US2] Dated notes: `specs/002-accounts-contacts/spec.md` FR-013 (416) and `contracts/api.md`, "Query parameters", `q` (72); `specs/004-leads/spec.md` FR-007 (648) and `contracts/api.md`, "Query parameters", `q` (90); not in the rows of the endpoint tables: the search also finds "Last First", and a full-width space (spec, "Connected effects")
 - [ ] T060 [US2] New `frontend/src/components/ContactLink.jsx`: the table of §9; its effect is the one that may depend on the language; a late answer and a second switch send and change nothing (FR-014b, US2-15 to US2-17, EC "An answer arrives after a switch")
 - [ ] T061 [US2] `frontend/src/pages/LeadDetailPage.jsx` (342 to 345): the Contact through `ContactLink`; nothing else in this file changes. "Not available" sends no request (FR-014b, US2-15 to US2-17)
 - [ ] T062 [US2] **Stop 6**, with the **full suite**:
@@ -286,7 +292,7 @@ page; each one is ticked off by eye.
   ```
 
   Expected: all pass (4384 old tests and the new ones); the diff shows only `search.py`, `contact_service.py`, `lead_service.py` and the two new test files (FR-016, SC-005)
-- [ ] T063 [US2] **(developer)** Short look, before the commit, after a restart of the backend, in Japanese as Ken:
+- [ ] T063 [US2] **(developer)** Short look, before the commit, after a restart of the backend, in Japanese as Ken. First convert another Lead with a new Contact 健 佐藤 (for point 3):
   1. Search in Contacts for 佐藤 健, then 健 佐藤 → found both times (US2-13).
   2. The same in Leads with a full-width space (US2-13).
   3. A converted Lead: the Contact is 佐藤 健; switch to English → 健 佐藤 (US2-15).
@@ -337,7 +343,7 @@ page; each one is ticked off by eye.
   ```
 
   Expected: `0007 (head)`, no failed test, 0 texts without Japanese
-- [ ] T080 `PROJECT_CONTEXT.md` (the 015 row of section 6, at most 600 characters; build order; "Finished features"), `PROJECT_HISTORY.md` (a few lines at the end, with the date), `README.md` (015 done; the order of 007, 008 and 011 as in `PROJECT_CONTEXT.md`; the commands `texts:check` and `texts:list`). Check that contracts/texts.md is still right for the later features (FR-021)
+- [ ] T080 `PROJECT_CONTEXT.md` (the 015 row of section 6, at most 600 characters; build order; "Finished features"), `PROJECT_HISTORY.md` (a few lines at the end, with the date), `README.md` (015 done; the order of 007, 008 and 011 as in `PROJECT_CONTEXT.md`; the commands `texts:check` and `texts:list`). `REVIEW.md`: one rule under "Always check": every new text has both languages and passes both checks (`texts:check`, `test_texts.py`) (FR-021). Check that contracts/texts.md is still right for the later features
 - [ ] T081 `/speckit-converge`. New tasks are done and it runs again until it says Converged; then "Converged" goes into the 015 row
 - [ ] T082 **(developer)** The pull request
 - [ ] T083 **(developer)** The merge into `main`. 013 starts only after it

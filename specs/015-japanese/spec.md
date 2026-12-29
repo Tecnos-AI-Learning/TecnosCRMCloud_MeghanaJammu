@@ -354,6 +354,7 @@ by reading (kana), new features on any page.
   are English" in the Assumptions of **005**, need dated notes.
 - **002** FR-013 and **004** FR-007 (the search by name) need dated notes: the search also finds "Last First", and
   a full-width space between the names (FR-014a).
+- **004**, below the table of the Lead stages (the name of a Lead is "First Last"), needs a dated note: in Japanese the last name comes first (FR-014).
 - Every page is checked in Japanese at 375, 768 and 1280 px: buttons, tables, the board and the header.
 - **008** (AI assistant) answers in the chosen language. **007**, **010** and **013** use the same words.
 

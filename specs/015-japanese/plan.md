@@ -100,8 +100,16 @@ frontend/
     ├── components/ActivitiesSection, ActivityForm, LostDialog, ReopenDialog, MoveToMenu    # (4)
     └── styles.css                            # the switch (1), rules for Japanese (1–4)
 
-No change: api.js, auth.jsx, useDelayedDelete.js, FormFields, RequireAdmin, activityTypes.js, leadChoices.js,
-opportunityChoices.js (no text of their own, or only stored values).
+No change, and why:
+- api.js: it HAS one English text (line 13) and passes on the messages of the server. Both stay English on purpose, because
+  they go into the state and into the login storage; tm translates them where they are shown
+- auth.jsx: only an error for programmers; its "storage" listener reacts only to the login token
+- components/RequireAdmin: gives "Home" to NoPermission, which has the whole translated sentences
+- activityTypes.js, leadChoices.js, opportunityChoices.js: only stored values, translated where they are shown
+- useDelayedDelete.js, components/FormFields, App.jsx, screen.js: no text on the screen
+- money.js: ¥1,200,000 is the same in both languages
+- components/Icons, components/Logo: only decoration, without a text
+- index.html: only the app name; the provider sets lang before the first text
 
 backend/
 ├── app/services/search.py, contact_service.py, lead_service.py     # the search (6)
@@ -120,7 +128,8 @@ The checks exist from phase 1. What is not translated yet is in an open list, "n
 
 - **Frontend**: a list of **files**, because 94 texts stand in more than one file. A file leaves the list in the task that opens
   it; a file in the list without any open text is an error. Next to it, the few texts that are also messages of the server.
-- **Backend**: the messages and the fixed lists. One that is in the list **and** has Japanese is an error.
+- **Backend**: four parts: the messages, the fixed lists, the field labels, and the words of "Who can do what". One that is in the
+  list **and** has Japanese is an error. Which part may still be open at which stop: research §7.
 
 Both may only get shorter. At the end of phase 5 they are deleted.
 

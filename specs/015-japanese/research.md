@@ -25,8 +25,8 @@ Node (frontend check) and Python (backend test) can both read it. It has six sec
 | `texts` | texts written in the frontend |
 | `server` | messages of the server, some with places for numbers |
 | `labels` | the 18 field labels inside the message about the length |
-| `lists` | the words of each fixed list, one group for each list |
-| `contexts` | the same English word with another meaning, for example "Email" or "Note" as a field and as an activity type (FR-013) |
+| `lists` | the words of each fixed list, one group for each list; the names of all groups are in one table in [contracts/texts.md](./contracts/texts.md). "Email" and "Note" as activity types are here (FR-013) |
+| `contexts` | the same English word with another meaning outside a list, for example "Converted" as a stage and as the head of a date (FR-013) |
 | `technical` | messages that may stay English, each with its reason (FR-009) |
 
 - Places for numbers and names look like `{count}` or `{name}`. They are filled **in one step**, so a name such as
@@ -44,7 +44,7 @@ Four functions, used everywhere:
 | `t(text, values)` | a text written in the frontend |
 | `tm(message)` | a message that is kept in the state of a page or came from the server |
 | `tw(list, word)` | a word of a fixed list, or a word with a context |
-| `mark(text)` | marks a text in a constant outside a component. It returns the English text; `t` translates it when it is shown |
+| `mark(text)` | marks every English text that goes into a constant, into the state or into the login storage, also a text that is also a message of the server. It returns the English text; `t` or `tm` translates it when it is shown |
 
 **Why**: the pages stay readable, the English texts cannot change by accident (FR-015), and a missing entry shows the
 English text by itself (FR-018).
@@ -179,6 +179,11 @@ text that somebody forgot is found too, not only a missing entry. It looks at:
 - text in JSX, and the attributes `aria-label`, `title`, `placeholder`, `alt`, `data-label` and own ones such as `label`
 - `window.confirm`, constants and helper files, texts with `${...}`
 - values shown directly: `.message` without `tm`; stage, role, source, industry, reason or activity type without `tw`
+- **marked constants**: `mark` needs an entry in `texts` or in `server`. A marked constant that is shown without `t` or `tm` is
+  an error, also when another file imports it (for example `HIDDEN_ACCOUNT_SENTENCE`). Only `api.js:13` is an English message
+  without `mark`: 015 does not change `api.js`, and the text reaches the pages only as `err.message`
+- **direct imports**: a file that is not in "not yet" any more and imports `formatDate`, `formatDateTime` or `contactFullName`
+  itself is an error, because its dates and names would stay English. Only `i18n/language.jsx` may import them
 
 It also fails for: an entry that nobody uses, places that differ between English and Japanese, an empty Japanese text, the
 same key twice, and one of the four forbidden words of FR-017.
@@ -200,6 +205,16 @@ to 5 and 7 (2, 3 and 4 change its "not yet" list); the full suite only in phase 
   test does not know makes it fail.
 - It calls `rights_overview()` and compares every row name and word.
 - Field labels come from the calls that build the length message.
+- **Its list "not yet"** has four parts: **messages**, **fixed lists**, **field labels** and **the words of "Who can do what"**.
+  An open entry that already has Japanese is an error, so each part only gets shorter:
+
+| After phase | Messages | Fixed lists | Field labels | Words of "Who can do what" |
+|---|---|---|---|---|
+| 1 | open | all eight open | open | open |
+| 2 | open | open, without `roles` | open | done |
+| 3 | open | only `lost_reasons` and `activity_types` | open | done |
+| 4 | open | done | open | done |
+| 5 | done | done | done | done; the list "not yet" is deleted |
 
 ### Technical messages (FR-009)
 
@@ -223,7 +238,8 @@ that the test does not know makes it fail. An entry in `technical` without a rea
 
 In memory, without changing a file, **each** entry is taken away once, and the check must name exactly that text:
 `texts:prove` does it for screens, `test_texts.py` for messages and fixed lists. `texts:prove` also runs the check on small
-samples with a forgotten text of each kind, and tests the translation itself: numbers, a name "Won", a name "{count}", a
+samples with a forgotten text of each kind (also a marked constant that is shown without `t` or `tm`, and a finished file that
+imports a date or name function directly), and tests the translation itself: numbers, a name "Won", a name "{count}", a
 missing entry, the first language.
 
 ### The list for the developer (FR-020)

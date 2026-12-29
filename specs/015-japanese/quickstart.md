@@ -39,11 +39,15 @@ The users of [005 quickstart, section 3](../005-roles-access/quickstart.md): **K
 **Sato** (CEO), **Aiko** (Administrator). Only invented names. As Ken, once
 (5 as Taro, a Sales Rep of another team):
 
-1. A Contact and a Lead, both first name 健, last name 佐藤; the Lead with the company "Won".
+1. A Contact and a Lead, both first name 健, last name 佐藤; the Contact with an email (for the duplicate warning), the Lead with
+   the company "Won".
 2. A Contact and a Lead with only the last name 鈴木.
 3. An Account named "Other", with one Activity of each type.
 4. Two more Leads, converted, each with a new Contact 健 佐藤. As Aiko, give the Contact of the **second** one to Taro.
 5. As Taro, a Contact and a Lead with the first name 一郎 and the last name 田中.
+6. On the Account "Other", two Opportunities: an open one with the amount 1200000, and a closed one, marked as Lost with a reason
+   and a note (for its reason on the page and for the question for Reopen).
+7. A Lead marked as Not a fit, with a reason and a note (the same for a Lead).
 
 ## 4. Browser checks
 
