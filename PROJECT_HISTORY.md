@@ -290,4 +290,14 @@ Foundation design decisions (details in `specs/001-foundation/`):
   duplicate warning still win; they get the focus after the render.
 - Checked in Edge with a slow fake server and invented data: the position of every element is the same as before at 375, 768
   and 1280 px (also Activity form and Convert page); locking, focus and typed values in all forms at 375 and 1280 px.
-- No backend change. The review and the browser checks M7 and M4 are open (developer).
+- No backend change. Stops 7a and 7b are committed as fd6258e. Their review and the browser checks M7 and "try again" of M4
+  passed (developer), so phase 7 is done.
+
+## 2026-12-29: 005, licenses left for later, T078
+
+- Decision of the developer: the licenses (User Story 9, T074 to T077) are not part of 005. Nothing else needs them, and 015
+  Japanese is more important. They are built last, after 014, with their own small spec (016), from the texts of 005.
+- Accepted: an id with more than 4300 digits in an address gets 422, not 404 (005 research §5).
+- Browser check M7 corrected: "Save anyway" is checked with a wrong postal code, not with an empty name.
+- T078: `REVIEW.md` has the written exceptions of 005 FR-017, the rule about waiting, the one lock for user changes, and where
+  rules about roles may be. The sentences were compared with the code. Only documents changed, so no tests were run.

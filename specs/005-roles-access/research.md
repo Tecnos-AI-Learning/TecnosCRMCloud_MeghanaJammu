@@ -328,6 +328,8 @@ order Lead → Account → Contact → Opportunity → Activity. This is true on
     `account_id` or `contact_id` now goes to the service like every whole number, so it gets the same answer as an unknown
     one, also the error at the Contact. 24 and 27 still refuse it with the rules for one value (step 2 of "Order of
     checks", 003), so there it is 422 before a 403 or 404. That shows nothing about any record.
+  - *(2026-12-29, developer)* **Accepted**: an id with more than 4300 digits in an address gets 422, not 404, because
+    Python does not read such a long number. It shows nothing about any record and is never a server error.
 - **Accepted (FR-036)** *(2026-12-28, developer, Q3: a general rule)*: a save or delete of a **visible** record can
   wait for someone else's save of a record that is linked to it, or is just being linked to it, also when that other
   record is hidden. The wait shows only that something is linked. Examples: 19 and a converted Lead; 14 and an

@@ -140,7 +140,7 @@ committed by itself.
 | 5 | **Convert and duplicates** (US6) | CEO as owner; the rest is mostly tests | `test_role_convert`; M5 | yes | needed: small, and a mistake here would show hidden records |
 | 6 | **"Who can do what"** (US7) | 55 and the page | `test_who_can_do_what`; M6 | yes | useful for the demo; could be cut **second** |
 | 7 | **Safe answers** (US8), the rest | too large ids, locked forms, password text, waiting tests for all endpoints | `test_hidden_no_wait`, `test_unsaveable_text`; M7 | yes | tests needed; the locked forms could be cut **third** |
-| 8 | **Licenses** (US9) | §12 | `test_licenses`; M8 | yes | cut **first**, without changing anything else |
+| 8 | **Licenses** (US9) | §12 | `test_licenses`; M8 | yes | cut **first**, without changing anything else. *(2026-12-29, developer)* Left for later, not part of 005: spec.md, User Story 9 |
 | – | **Final phase** (not a story) | `REVIEW.md`, both report-only reviews, fixes, full suite, M9, `/speckit-converge` | all | done, then merge | needed, never skipped |
 
 - **Phases 2, 3 and 4 are never merged without each other.** They stay on the branch until phase 4 and the final

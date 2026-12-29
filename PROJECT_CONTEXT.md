@@ -46,7 +46,7 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
 | 9 | 010 Demo data and full check | later |
 | 10 | 009 part 2 (My Day, quiet panel, edit, move, final phase), then **010 is run again** | later |
 | 11 | 012 Stage bar | later |
-| 12 | 014 Log stage changes automatically, and the licenses of 005 if they were left out | later |
+| 12 | 014 Log stage changes automatically, then 016 Licenses (`specs/016-licenses`) | later |
 
 When there is time left on Jan 1, 009 part 2 is built before 010.
 
@@ -67,7 +67,7 @@ When there is time left on Jan 1, 009 part 2 is built before 010.
 
 ### Features that are not finished
 
-**005 Roles and access** (required). All decisions are in `specs/005-roles-access/spec.md`. Four fixed roles, not editable in the app: Sales Rep, Sales Manager, CEO, Administrator. Licenses with a seat limit are the last part of 005 and its first part to be cut.
+**005 Roles and access** (required). All decisions are in `specs/005-roles-access/spec.md`. Four fixed roles, not editable in the app: Sales Rep, Sales Manager, CEO, Administrator. Licenses with a seat limit are left for later and are not part of 005 *(2026-12-29, developer)*: see 016.
 
 **015 Japanese switch** (`specs/015-japanese`, its own small spec, right after 005, so later screens come in both languages from the start) *(2026-12-28, developer)*. It is a must.
 - A switch "EN / 日本語" in the header and on the login page. The browser remembers the choice.
@@ -98,7 +98,7 @@ When there is time left on Jan 1, 009 part 2 is built before 010.
 - A setup command fills a separate demo database, never the normal or the test database, and refuses to run on any other one. It can be reset and run again.
 - All dates are counted back from the day it runs, so quiet, overdue and recently closed deals are always right. It is run again on Jan 4 or 5.
 - It is also run again after My Day and the panel (009 part 2) are built. They are then checked with the demo data and with each role.
-- It creates one CEO, two Sales Managers and four Sales Reps, plus an Administrator, each rep with their own Leads, Accounts, Contacts, Opportunities and Activities. A few deals have a realistic history for the AI summary. These users use 4 of 4 CRM Platform seats (Administrator, CEO, two Sales Managers) and 4 of 5 Standard seats (four Sales Reps).
+- It creates one CEO, two Sales Managers and four Sales Reps, plus an Administrator, each rep with their own Leads, Accounts, Contacts, Opportunities and Activities. A few deals have a realistic history for the AI summary. Seats count only when 016 is built *(2026-12-29, developer)*; these users then use 4 of 4 CRM Platform seats (Administrator, CEO, two Sales Managers) and 4 of 5 Standard seats (four Sales Reps).
 - Every demo Activity must have **exactly one record**: an Account or an Opportunity, never both and never none. The database does not check this (only the app's service does), so the setup command must do it itself, and its tests check it.
 - All company and person names are invented; no real companies.
 - The password for the demo users is typed in the terminal when it runs. It is never stored in code or documents.
@@ -120,6 +120,10 @@ When there is time left on Jan 1, 009 part 2 is built before 010.
 
 **014 Log stage changes automatically** (`specs/014-stage-log`, its own small spec). Until then the app logs nothing automatically.
 
+**016 Licenses with a seat limit** (`specs/016-licenses`, its own small spec, built last, after 014) *(2026-12-29, developer)*
+- The role decides the license; a license gives no rights. CRM Platform has 4 seats (Administrator, CEO, Sales Manager), Standard has 5 seats (Sales Rep). Only active users use a seat.
+- The rules are already written in `specs/005-roles-access/spec.md`, User Story 9. The new spec starts from them; its folder is created only then.
+
 ### Connected effects to settle in each spec
 
 - **005**: all points are settled in `specs/005-roles-access/spec.md`, each one checked against it on 2026-12-28. The points of the reviews of 009 part 1: 1 = FR-035, 2 = FR-037, 3 = FR-016, 4 = FR-038, 5 = FR-036 (accepted), 6 = FR-039, 7 = FR-040. Endpoints 27, 29 to 32, 38 to 41 and 44 never wait for a hidden record: FR-036. The effects of 005 on 008, 009 part 2, 010 and 013 are in its Assumptions, "Connected effects".
@@ -133,7 +137,7 @@ When there is time left on Jan 1, 009 part 2 is built before 010.
 
 ### Cut order, planned additions, out of scope
 
-**If we run late, cut in this order** (nothing is cut now): (1) photo to fields (008), (2) moving the quiet panel (009), (3) editing an Activity (009; delete it and log it again). Logging, Done, My Day and the panel itself are not cut. Inside 005, the licenses are cut first (005 plan). **Tests and browser checks are never skipped to save time.**
+**If we run late, cut in this order** (nothing is cut now): (1) photo to fields (008), (2) moving the quiet panel (009), (3) editing an Activity (009; delete it and log it again). Logging, Done, My Day and the panel itself are not cut. The licenses are no longer part of 005; they are built last (016). **Tests and browser checks are never skipped to save time.**
 
 **Planned additions (only if time is left, after the demo data and full check):**
 - Linking Contacts to an Opportunity (which people take part in a deal): out of scope in 003's spec; a possible later addition.
@@ -191,8 +195,8 @@ One row for each step, at most 600 characters, without phases or findings. The s
 | 004 Leads + lead conversion | Done, Converged. Branch `004-leads`, pull request #3 (2f17dbd, Dec 24). 1987 tests passed. Open: M13 (first-time user), SC-003 by hand. Details: PROJECT_HISTORY.md |
 | 009 Activities, part 1 | Part 1 done, 009 is **not done**. Branch `009-activities`, pull request #4 (e8ea41a, Dec 28). 2514 tests passed, migration 0006. Open: part 2 (phases 4 to 8), T046 to T052, `/speckit-converge`, M13. Details: PROJECT_HISTORY.md |
 | Icons and app logo (001, T072 to T076) | Done. Branch `001-icons-logo`, pull request #5 (838d048, Dec 28). No backend change, so the tests were not run again; the frontend builds. Details: PROJECT_HISTORY.md |
-| 005 Roles and access | **Now.** Branch `005-roles-access`, pushed up to stop 4a. **Phases 1 to 6 are done**, review and browser checks passed: roles and managers, who sees and does what, new owner, screens, Convert by role, "Who can do what". **Phase 7 is built** (too large ids, password text, waiting tests, locked forms), review open, not committed. Licenses are built last and cut first; User Stories 2 to 5 are merged only together. **Next**: review and browser checks of stop 7b, then phase 8. Details: PROJECT_HISTORY.md |
-| 007, 008, 010, 011, 012, 013, 014, 015 | Not started (006 is not used, see section 4) |
+| 005 Roles and access | **Now.** Branch `005-roles-access`. **Phases 1 to 7 are done**, reviews and browser checks passed: roles and managers, who sees and does what, new owner, screens, Convert by role, "Who can do what", safe answers, locked forms. 4379 tests passed, migration 0007. Licenses are left for later (016). User Stories 2 to 5 are merged only together. **Next**: the final phase, both reviews (T079, T080). Details: PROJECT_HISTORY.md |
+| 007, 008, 010, 011, 012, 013, 014, 015, 016 | Not started (006 is not used, see section 4) |
 
 **001 review findings (Dec 22)**: all five fixed (001 T064 to T068, `research.md` §18): login blocking counted atomically, a limit on wrong current passwords, the logout race, settings of at least 1, expired attempt rows deleted.
 

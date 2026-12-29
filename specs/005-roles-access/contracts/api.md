@@ -63,6 +63,8 @@ Numbers 51 to 53 are reserved by 009 part 2.
 All three are declared **before** `/users/{id}`, so their names are never read as an id. They go into
 `PROTECTED_ENDPOINTS` and the list of administrator endpoints in the tests.
 
+*(2026-12-29, developer)* Endpoint 56 and the code `no_free_license` are left for later and are not part of 005 (spec.md, User Story 9).
+
 **54**
 
 ```json

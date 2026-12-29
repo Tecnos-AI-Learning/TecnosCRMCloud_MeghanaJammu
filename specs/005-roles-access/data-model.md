@@ -69,6 +69,8 @@ Before all of them: login (401), then only an Administrator (403), also when a s
 - Another role removes the manager without being asked. `manager_id: null` is fine for every other role.
 - A changed role or manager does not change `token_version`: the login stays (FR-005).
 - An inactive Sales Manager cannot have a team, so rule 6 also covers a changed role of an inactive user.
+- *(2026-12-29, developer)* Rule 8, the rows "license" and "used seats" and the message "No Standard license is free ..."
+  below are left for later and are not part of 005 (spec.md, User Story 9).
 
 ## Not stored, worked out
 

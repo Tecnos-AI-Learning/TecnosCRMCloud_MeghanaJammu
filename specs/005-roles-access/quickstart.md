@@ -112,6 +112,7 @@ Four roles at once: a normal window, a private window, and the same in a second 
 
 **Licenses (phase 8)**: Aiko, Mari, Jun and Sato use 4 of 4 CRM Platform seats. With other active administrators
 you are above the limit; this is allowed (US9-7), but a new one is refused.
+*(2026-12-29, developer)* Left for later, not part of 005 (spec.md, User Story 9).
 
 ## 4. Coverage
 
@@ -119,6 +120,7 @@ you are above the limit; this is allowed (US9-7), but a new one is refused.
 `test_user_concurrency.py`, `owner` = `test_new_owner.py`, `allowed` = `test_allowed.py`, `convert` =
 `test_role_convert.py`, `page` = `test_who_can_do_what.py`, `wait` = `test_hidden_no_wait.py`, `lic` =
 `test_licenses.py`. **M** = check below. **L** = license phase.
+*(2026-12-29, developer)* Everything marked **L** is left for later and is not part of 005.
 
 | Spec item | Test | Manual |
 |---|---|---|
@@ -236,10 +238,12 @@ keyboard, focus always visible.
   row is a card.
 - **M7 Locked forms** (phase 7): "Slow 4G" in DevTools. Lead, Account, Contact, Opportunity (new and edit), user form,
   My Password: during "Saving..." no field can be changed. Refused save (empty name; backend stopped): everything
-  typed is there and can be changed. New Account with a duplicate name: the focus goes to the warning; "Save
-  anyway" with an empty name: the focus goes to the name. *(2026-12-28, developer)* Press Enter in a field with the
+  typed is there and can be changed. New Account with a duplicate name: the focus goes to the warning. Then type the
+  postal code `123/4567` (the warning stays) and click "Save anyway": the focus goes to the postal code *(corrected
+  2026-12-29, developer: with an empty name this is not possible, because changing the name removes the warning)*. *(2026-12-28, developer)* Press Enter in a field with the
   backend stopped: after the message the focus is in the same field again.
 - **M8 Licenses** **L** (phase 8): the Users page shows both lines. Fill the Standard seats and create one more →
-  the message; deactivate one → it works. A name can be changed above the limit.
-- **M9 Full round** (last phase): M1 to M8 once more in short, and the old checks that now depend on the role: 001 M4
+  the message; deactivate one → it works. A name can be changed above the limit. *(2026-12-29, developer)* Left for later, not
+  part of 005.
+- **M9 Full round** (last phase): M1 to M7 *(2026-12-29, developer: without M8)* once more in short, and the old checks that now depend on the role: 001 M4
   to M6, 003 M9 and M10, 004 M12, 009 M4 and M5.

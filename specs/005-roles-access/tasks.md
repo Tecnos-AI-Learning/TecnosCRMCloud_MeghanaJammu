@@ -324,6 +324,8 @@ close after `try_again`.
 ## Phase 8: Licenses (US9)
 
 > **Decision point (developer)**: build it, or cut it (**first**) with a dated note in the spec. Nothing else needs it.
+> *(2026-12-29, developer)* **Decided: left for later.** T074 to T077 stay unticked and are not part of 005. They are built last,
+> after 014, with their own spec in `specs/016-licenses` (spec.md, note at User Story 9). Next after stop 7b: the final phase.
 
 **Goal**: the role decides the license, and each license has a fixed number of seats. **Independent test**: User Story 9.
 
@@ -341,13 +343,13 @@ close after `try_again`.
 
 ## Final phase (needed, never skipped)
 
-- [ ] T078 `REVIEW.md`: locked reads of Accounts and Contacts through the helper, one more written exception ("Account not available" on a Contact), the one lock for user changes (§11, last row)
+- [X] T078 `REVIEW.md`: locked reads of Accounts and Contacts through the helper, one more written exception ("Account not available" on a Contact), the one lock for user changes (§11, last row)
 - [ ] T079 `/code-review high` in its own chat, **report only**, no fixes. Areas: (1) rights and hidden records: `permissions.py`, every list, choice and message; (2) locks and fresh data: `record_access.py`, `owners.py`, `lead_convert.py`, `activity_service.py`; (3) user rules and migration: `user_service.py`, `user_lock.py`, `0007_roles.py`; (4) screens: `frontend/src/`
 - [ ] T080 `/security-review` in its own chat, **report only**, no fixes, with the same four areas
 - [ ] T081 One chat for the fixes: the developer sorts the findings of T079 and T080 first; when a rule changes, `spec.md` and `research.md` come before the code. A test for each fixed mistake
-- [ ] T082 The full suite, `npm run build`, `uv run alembic check`; the list of all changed old tests with their reasons, over all phases (SC-012); a search for role names outside `permissions.py`, `models/user.py`, `user_service.py` and `licenses.py` (FR-047); our own names and texts (FR-048)
+- [ ] T082 The full suite, `npm run build`, `uv run alembic check`; the list of all changed old tests with their reasons, over all phases (SC-012); a search for role names outside `permissions.py`, `models/user.py`, `user_service.py` and `backend/app/seed.py` (FR-047); our own names and texts (FR-048). *(2026-12-29, developer)* `seed.py` is new in this list, because the setup command makes the first Administrator; `licenses.py` does not exist in 005
 - [ ] T083 **(developer)** Restart the backend, press Ctrl+F5, then M9, as each role
-- [ ] T084 `/speckit-converge` in its own chat: "Converged", or new tasks here, then again
+- [ ] T084 `/speckit-converge` in its own chat: "Converged", or new tasks here, then again. *(2026-12-29, developer)* Phase 8 (T074 to T077) is not part of 005, so it is not remaining work
 - [ ] T085 `PROJECT_CONTEXT.md` (sections 4 and 6), `PROJECT_HISTORY.md` (at the end, with the date), `README.md` (005 done), and the boxes of this file
 - [ ] T086 **(developer)** The pull request and the merge, only after T084 says "Converged"
 - [ ] T087 **(developer)** After the merge: delete the backup file `before-0007.sql` (quickstart section 1)

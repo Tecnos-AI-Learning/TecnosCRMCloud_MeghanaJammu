@@ -21,6 +21,7 @@ Features, built one at a time so the app works after each one, in this order:
 15. My Day and the panel for quiet deals (009, part 2)
 16. Stage bar on Leads and Opportunities (012)
 17. Automatic log of stage changes (014)
+18. Licenses with a seat limit (016)
 
 ## Tech stack
 

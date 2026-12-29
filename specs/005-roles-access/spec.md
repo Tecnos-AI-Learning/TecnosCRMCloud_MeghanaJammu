@@ -414,6 +414,11 @@ hidden record in another save, and that send wrong values directly.
 
 ### User Story 9 - Licenses with a seat limit (Priority: P3, own last build phase, cut first)
 
+> *(2026-12-29, developer)* **Left for later, not part of 005.** Nothing else needs the licenses, and 015 Japanese is
+> more important. This story, FR-041 to FR-046, the seat part of SC-008 and T074 to T077 no longer belong to 005. 005 is
+> reviewed, converged and merged without them. They are built last, after 014, with their own small spec in
+> `specs/016-licenses`, which starts from the texts here.
+
 The role decides which license a user has. Each license has a fixed number of seats. A license gives or
 removes no rights.
 
@@ -661,6 +666,7 @@ compare the numbers on the Users page.
 - **FR-037**: Logging, deleting, Done and Not done of an Activity MUST check the right before waiting for
   any other save, and again at the moment of saving.
 - **FR-038**: An id that is too large MUST be answered like an unknown one, for every kind of record.
+  *(2026-12-29, developer)* One accepted difference, for more than 4300 digits: research.md §5, "Too large ids".
 - **FR-039**: The fields of the forms of 001 to 004 MUST be locked while a save runs, as in the Activity form
   (009).
 - **FR-040**: A new password with a character that cannot be saved MUST be refused with "This text contains a
@@ -674,6 +680,8 @@ compare the numbers on the Users page.
   the deletes of an Account or Opportunity (009 FR-040).
 
 **Licenses** *(User Story 9, own last build phase, cut first)*
+
+*(2026-12-29, developer)* Left for later, not part of 005: see the note at User Story 9.
 
 - **FR-041**: The role MUST decide the license; nobody MUST be able to choose it: CRM Platform with 4 seats
   for Administrator, CEO and Sales Manager; Standard with 5 seats for Sales Rep. The limits MUST be fixed. A
@@ -722,7 +730,7 @@ compare the numbers on the Users page.
   would refuse because of the role.
 - **SC-008**: With two changes at the same moment, there is always at least one active Administrator, no
   Sales Rep with an inactive or wrong manager, and (User Story 9) no seat taken twice, in every repetition of
-  the tests.
+  the tests. *(2026-12-29, developer)* The seat part is left for later: see the note at User Story 9.
 - **SC-009**: A request about a hidden record that someone else is saving is answered in less than 1 second
   in 100% of tested cases.
 - **SC-010**: An Administrator finds out in less than 30 seconds, starting on the Users page, whether a Sales
@@ -775,7 +783,8 @@ assistant (008), the Activities page (013), demo data (010).
 - **013** (Activities page), **010** (demo data) and **009 part 2** (My Day, panel) use the same permission
   check. My Day of a CEO will show only the records the CEO owns; Done and Not done are not shown to them.
 - **010**: the planned demo users (one Administrator, one CEO, two Sales Managers, four Sales Reps) use 4 of 4
-  CRM Platform seats and 4 of 5 Standard seats.
+  CRM Platform seats and 4 of 5 Standard seats. *(2026-12-29, developer)* The seats count only when the licenses are
+  built: see the note at User Story 9.
 
 **For the plan** (points of the reviews of 009 part 1; the numbers are those of the contracts)
 
