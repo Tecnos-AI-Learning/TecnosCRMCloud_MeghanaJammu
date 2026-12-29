@@ -6,7 +6,7 @@ The field rules come from app/schemas/fields.py (spec FR-022, data-model.md "Mes
 from pydantic import BaseModel, StrictBool, field_validator
 
 from app.schemas import fields
-from app.schemas.choices import AccountChoice, OwnerChoice
+from app.schemas.choices import AccountChoice, RecordOwner
 from app.schemas.user import NOT_EMPTY_MESSAGE, ApiDateTime
 
 
@@ -57,10 +57,21 @@ class ContactUpdate(_ContactFields):
         return value
 
 
+class ContactAllowed(BaseModel):
+    """What the user may do with this Contact, made by permissions.allowed (005 FR-027)."""
+
+    edit: bool
+    delete: bool
+    change_owner: bool
+
+
 class ContactOut(BaseModel):
     """The Contact object. `account` is built by contact_service from what
     permissions.visible_records(user, "account", ...) returns: null when the Contact has no
-    Account or the user may not see it (research.md §1). Times as in AccountOut."""
+    Account or the user may not see it (research.md §1). `account_hidden` tells the two apart:
+    true only when there is an Account the user may not see (005 FR-017 no. 6, FR-018); it never
+    says which one. Only here, never in the matches (lead.py ContactMatch, ContactOfAccount).
+    Times as in AccountOut."""
 
     id: int
     first_name: str | None
@@ -69,6 +80,8 @@ class ContactOut(BaseModel):
     phone: str | None
     job_title: str | None
     account: AccountChoice | None
-    owner: OwnerChoice
+    account_hidden: bool
+    owner: RecordOwner
+    allowed: ContactAllowed
     created_at: ApiDateTime
     updated_at: ApiDateTime

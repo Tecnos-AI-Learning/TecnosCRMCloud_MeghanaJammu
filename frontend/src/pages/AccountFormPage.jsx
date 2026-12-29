@@ -1,10 +1,9 @@
 // Create an Account (/accounts/new) or edit one (/accounts/:id/edit) (US1-1 to US1-3, US1-5,
 // US1-7, US6-2, US6-7, US6-8; FR-001, FR-003, FR-022).
 // - Industry comes from GET /api/choices/industries, plus an empty choice.
-// - Edit only: the owner drop-down from GET /api/choices/owners (active users). owner_id is
-//   sent ONLY when the user picked a different owner, so saving other fields never re-checks
-//   or changes the owner (research.md §9). A current owner who is not in the list
-//   (deactivated) stays selected, labelled "<full name> (inactive)".
+// - Edit only: the owner (OwnerSelect: a drop-down, or text for a user who may not change it;
+//   005 US4). owner_id is sent ONLY when the user picked a different owner, so saving other
+//   fields never changes the owner.
 // - Field problems are shown next to their field; the general message at the top.
 // - Cancel goes back without saving.
 // - 004 (T065; US5, FR-026, FR-027; research.md §8, §12): on create only, a 409
@@ -13,17 +12,27 @@
 //   form as it is now with save_anyway true. "Save anyway" refused: 422 -> the warning goes,
 //   field errors shown, focus on the first one; anything else -> the message at the top, the
 //   warning stays and gets the focus back. Both buttons disabled while a save runs.
+// - 005 (US5-5, US5-7, FR-028): without the right NoPermission and no form. New: user.allowed.create,
+//   asked before the form is mounted, so the form loads nothing. Edit: allowed.edit of the
+//   Account as loaded (a hidden one is not found first). A 403 of the save keeps the form.
+// - 005 (US8-5, FR-039): the fields are locked while a save runs, and the focus goes back to the field it
+//   was in (FormFields.jsx).
+// - 005 (T081, research.md §8): when the user has left the form before the answer comes, the answer does
+//   nothing (`mounted`): it never takes the user away from the next page.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api.js'
+import { useAuth } from '../auth.jsx'
 import DuplicateWarning, {
   comparedKey,
-  focusFirstError,
   useDuplicateWarning,
 } from '../components/DuplicateWarning.jsx'
 import FieldError from '../components/FieldError.jsx'
+import FormFields from '../components/FormFields.jsx'
 import { SaveIcon } from '../components/Icons.jsx'
+import NoPermission from '../components/NoPermission.jsx'
+import OwnerSelect from '../components/OwnerSelect.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
 
 const ID_PATTERN = /^[1-9][0-9]*$/
@@ -52,7 +61,13 @@ function formFromAccount(account) {
 
 export default function AccountFormPage() {
   const { id } = useParams()
-  if (id === undefined) return <AccountForm />
+  const { user } = useAuth()
+  if (id === undefined) {
+    if (!user?.allowed?.create?.account) {
+      return <NoPermission backTo="/accounts" backLabel="Accounts" />
+    }
+    return <AccountForm />
+  }
   if (!ID_PATTERN.test(id)) return <RecordNotFound backTo="/accounts" backLabel="Accounts" />
   // key: a different id gives a fresh form.
   return <AccountForm key={id} id={id} />
@@ -66,28 +81,28 @@ function AccountForm({ id }) {
   const [form, setForm] = useState(isEdit ? null : emptyForm())
   const [ownerId, setOwnerId] = useState('') // edit: the chosen owner, as text
   const [industries, setIndustries] = useState([])
-  const [owners, setOwners] = useState([])
   const [notFound, setNotFound] = useState(false)
   const [error, setError] = useState(null)
   const [fields, setFields] = useState({})
   const [saving, setSaving] = useState(false)
+  const mounted = useRef(true) // false after the form was left
   // 004 duplicate warning (create only): the compared field of an Account is its name.
   const currentKey = comparedKey([form?.name ?? ''])
   const duplicate = useDuplicateWarning(currentKey)
 
   useEffect(() => {
+    mounted.current = true
     let cancelled = false
     const loads = [api.get('/choices/industries')]
-    if (isEdit) loads.push(api.get(`/accounts/${id}`), api.get('/choices/owners'))
+    if (isEdit) loads.push(api.get(`/accounts/${id}`))
     Promise.all(loads)
-      .then(([industryList, loaded, ownerList]) => {
+      .then(([industryList, loaded]) => {
         if (cancelled) return
         setIndustries(industryList)
         if (isEdit) {
           setAccount(loaded)
           setForm(formFromAccount(loaded))
           setOwnerId(String(loaded.owner.id))
-          setOwners(ownerList)
         }
       })
       .catch((err) => {
@@ -97,6 +112,7 @@ function AccountForm({ id }) {
       })
     return () => {
       cancelled = true
+      mounted.current = false
     }
   }, [id, isEdit])
 
@@ -115,16 +131,12 @@ function AccountForm({ id }) {
     )
   }
 
-  const set = (name) => (value) => setForm((f) => ({ ...f, [name]: value }))
-
-  // The owner choices: active users, plus the current owner if they are not among them.
-  let ownerOptions = owners.map((o) => ({ id: o.id, label: o.full_name }))
-  if (account && !owners.some((o) => o.id === account.owner.id)) {
-    ownerOptions = [
-      { id: account.owner.id, label: `${account.owner.full_name} (inactive)` },
-      ...ownerOptions,
-    ]
+  // The right on the Account as loaded; never asked again while the form is open.
+  if (isEdit && !account.allowed?.edit) {
+    return <NoPermission backTo={`/accounts/${id}`} backLabel="the Account" />
   }
+
+  const set = (name) => (value) => setForm((f) => ({ ...f, [name]: value }))
 
   // saveAnyway: the warning's "Save anyway" (create only): what the form shows now, with
   // save_anyway true. The form's own save button always checks again.
@@ -142,8 +154,9 @@ function AccountForm({ id }) {
       const saved = isEdit
         ? await api.patch(`/accounts/${id}`, body)
         : await api.post('/accounts', body)
-      navigate(`/accounts/${saved.id}`)
+      if (mounted.current) navigate(`/accounts/${saved.id}`)
     } catch (err) {
+      if (!mounted.current) return
       setSaving(false)
       // The warning only, never a second time as a message at the top.
       if (!isEdit && err.code === 'possible_duplicate') {
@@ -156,7 +169,7 @@ function AccountForm({ id }) {
         duplicate.clear()
       } else if (err.status === 422) {
         duplicate.clear()
-        focusFirstError(FIELD_ORDER, err.fields)
+        duplicate.focusFirstError(FIELD_ORDER, err.fields)
       } else {
         duplicate.focusBox() // the warning and the typing stay (research.md §12 (c))
       }
@@ -177,50 +190,47 @@ function AccountForm({ id }) {
       {error && <p className="alert alert-error">{error}</p>}
 
       <form className="card form-card" onSubmit={handleSubmit} noValidate>
-        <TextField id="name" label="Account name" value={form.name} onChange={set('name')}
-          error={fields.name} />
+        <FormFields locked={saving}>
+          <TextField id="name" label="Account name" value={form.name} onChange={set('name')}
+            error={fields.name} />
 
-        <div className="form-field">
-          <label htmlFor="industry">Industry</label>
-          <select id="industry" value={form.industry} onChange={(e) => set('industry')(e.target.value)}
-            aria-invalid={Boolean(fields.industry)}>
-            <option value="">(none)</option>
-            {industries.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </select>
-          <FieldError message={fields.industry} />
-        </div>
-
-        {TEXT_FIELDS.map((f) => (
-          <TextField key={f.name} id={f.name} label={f.label} type={f.type} hint={f.hint}
-            value={form[f.name]} onChange={set(f.name)} error={fields[f.name]} />
-        ))}
-
-        <div className="form-field">
-          <label htmlFor="description">Description</label>
-          <textarea id="description" rows={4} value={form.description}
-            onChange={(e) => set('description')(e.target.value)}
-            aria-invalid={Boolean(fields.description)} />
-          <FieldError message={fields.description} />
-        </div>
-
-        {isEdit && (
           <div className="form-field">
-            <label htmlFor="owner_id">Owner</label>
-            <select id="owner_id" value={ownerId} onChange={(e) => setOwnerId(e.target.value)}
-              aria-invalid={Boolean(fields.owner_id)}>
-              {ownerOptions.map((o) => (
-                <option key={o.id} value={String(o.id)}>
-                  {o.label}
+            <label htmlFor="industry">Industry</label>
+            <select id="industry" value={form.industry} onChange={(e) => set('industry')(e.target.value)}
+              aria-invalid={Boolean(fields.industry)}>
+              <option value="">(none)</option>
+              {industries.map((name) => (
+                <option key={name} value={name}>
+                  {name}
                 </option>
               ))}
             </select>
-            <FieldError message={fields.owner_id} />
+            <FieldError message={fields.industry} />
           </div>
-        )}
+
+          {TEXT_FIELDS.map((f) => (
+            <TextField key={f.name} id={f.name} label={f.label} type={f.type} hint={f.hint}
+              value={form[f.name]} onChange={set(f.name)} error={fields[f.name]} />
+          ))}
+
+          <div className="form-field">
+            <label htmlFor="description">Description</label>
+            <textarea id="description" rows={4} value={form.description}
+              onChange={(e) => set('description')(e.target.value)}
+              aria-invalid={Boolean(fields.description)} />
+            <FieldError message={fields.description} />
+          </div>
+
+          {isEdit && (
+            <OwnerSelect
+              currentOwner={account.owner}
+              canChange={account.allowed.change_owner}
+              value={ownerId}
+              onChange={(value) => setOwnerId(value)}
+              error={fields.owner_id}
+            />
+          )}
+        </FormFields>
 
         {!isEdit && duplicate.warning && (
           <DuplicateWarning kind="account" warning={duplicate.warning} boxRef={duplicate.boxRef}

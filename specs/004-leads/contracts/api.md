@@ -3,7 +3,8 @@
 Base path `/api`, JSON, `Authorization: Bearer <token>` on every endpoint (`get_current_user`).
 Errors use 001's one format, with one optional part `matches` for `possible_duplicate` only
 (see Errors). Times are UTC with a `Z`; dates `YYYY-MM-DD`; amounts whole yen. "Who" means any
-active logged-in user as long as the central permission check allows it (as in 003).
+active logged-in user as long as the central permission check allows it (as in 003). *(2026-12-28, 005 build
+phase 2)* The role, the team and the owner of the record now decide it.
 
 ## Objects
 
@@ -27,6 +28,9 @@ active logged-in user as long as the central permission check allows it (as in 0
 Each `converted_*`: `null` = "—" (never created or deleted later); `{"available": false}` =
 "Not available" (exists, the user may not see it; no id, no name); `{"available": true, "id",
 "name"}` = a link (FR-022). For a Lead that is not converted all four `converted_*` are `null`.
+
+*(2026-12-28, 005 build phase 3)* In the Lead, not in the summary and not in `converted_by`, `owner` also has
+`is_active`: `false` when the owner is inactive.
 
 **Lead summary** (35): `id, first_name, last_name, company, stage, email, phone, owner,
 not_a_fit_reason, created_at, converted_at`.
@@ -67,6 +71,14 @@ Numbers continue from 003's 23–34.
 /api/opportunities`) keep exactly their answers after the create split of build phase 4,
 including `422 account_id` "Choose an Account from the list." when the chosen Account is deleted
 between the check and the insert (16, 24).
+
+*(2026-12-28, 005 build phase 2)* 38–41 and 44 look for the Lead twice: first without a lock, then locked
+and with its fresh owner (each time 404, then 403). In 44 the chosen Account and Contact are read in the
+same way, so a hidden one is never locked and never waited for. 11, 16, 19, 24, 36 and 38–41 have one more
+answer, `409 try_again`.
+
+*(2026-12-28, 005 build phase 5)* 44: the new records belong to the converting user when the Lead's owner is inactive
+**or a CEO** (005 FR-032).
 
 Endpoints 14, 19 and 28 (deletes) keep their answers; the database now also clears a converted
 Lead's link (ON DELETE SET NULL). All of 35–45 go into `PROTECTED_ENDPOINTS`. Routes `/convert`
@@ -153,6 +165,7 @@ Nine new codes (all `409`, without `fields`; `possible_duplicate` has `matches`)
 | 409 | `lead_already_open` | Reopen of an open Lead | This Lead is already open. |
 | 409 | `lead_reopen_before_convert` | Convert (42, 43, 44) of a Not a fit Lead | Reopen this Lead before converting it. |
 | 409 | `convert_try_again` | Convert (44): MySQL 1213 (deadlock) or 1205 (lock wait timeout) at any statement, also the commit; rolled back, nothing saved; no automatic retry; other errors stay `500` *(decided 2026-12-23, spec FR-018)* | Someone else changed these records at the same moment. Please try again. |
+| 409 | `try_again` | *(2026-12-28, 005 build phase 2)* 36, 38–41: MySQL 1213 or 1205; rolled back, nothing saved | Someone else changed these records at the same moment. Please try again. |
 | 409 | `possible_duplicate` | create (11, 16, 36) without `save_anyway` and with a match | This Account may already exist: / This Contact may already exist: / This Lead may already exist: |
 
 `possible_duplicate` is the **only** error with the extra part `matches`:
@@ -177,14 +190,16 @@ not see. The screen shows the fixed sentence for it. Everything else: as in 003 
 3. the Lead through `visible_records` (locked read for 38–41, 44) → `404`;
 4. `permissions.require` → `403`; for 42 and 43: `edit` on the Lead (nothing about Accounts or
    Contacts is read before); for 44: `edit` on the Lead, then `create` for each new kind; for
-   creates (11, 16, 36): `create`;
+   creates (11, 16, 36): `create`. *(2026-12-28, 005 build phase 3)* For 38 then: another owner sent by a user who
+   may not change owners → `403`;
 5. state rules → `409`;
 6. rules that depend on the record, another field or a chosen value → `422`: email or phone;
    Not a fit reason and "Other" note; `owner_id`; for 44 the locked, fresh Account and Contact;
-   for 16 the chosen Account;
+   for 16 the chosen Account. *(2026-12-28, 005 build phase 3)* `owner_id` must be a user in the choice (21); the
+   present owner sent again counts as "not changed";
 7. for creates only: the duplicate check → `409 possible_duplicate` (skipped with
    `save_anyway: true`);
 8. for 44 only, at any step from 3 to the commit: MySQL 1213 or 1205 → rollback, `409
-   convert_try_again`.
+   convert_try_again`. *(2026-12-28, 005 build phase 2)* The other saves give `409 try_again` in this case.
 
 Creates have no step 3 or 5.

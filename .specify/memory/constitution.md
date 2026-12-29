@@ -1,5 +1,18 @@
 <!--
-Sync Impact Report (2026-12-28)
+Sync Impact Report (2026-12-28, second change)
+- Version change: 1.1.0 → 1.1.1 (PATCH: wording only, no rule changed; approved by the developer
+  on 2026-12-28)
+- Modified principles:
+  - III. Security by Default: "Until profiles and roles are built" is now "Until roles and access
+    (005) are built"
+- Modified sections: introduction ("users, profiles, roles" is now "users, roles")
+- Added sections: none
+- Removed sections: none
+- Templates: not modified (they read the constitution at runtime)
+- Other documents updated: PROJECT_CONTEXT.md
+- Deferred TODOs: none
+
+Earlier report (2026-12-28)
 - Version change: 1.0.0 → 1.1.0 (MINOR: principle I is expanded; approved by the developer on
   2026-12-28)
 - Modified principles:
@@ -33,7 +46,7 @@ Earlier report (2026-12-21)
 # Tecnos CRM Cloud Constitution
 
 Tecnos CRM Cloud is a sales CRM web app (leads, accounts, contacts, opportunities, users,
-profiles, roles). It is a training project with a fixed deadline, built one feature at a time.
+roles). It is a training project with a fixed deadline, built one feature at a time.
 
 ## Core Principles
 
@@ -66,7 +79,7 @@ profiles, roles). It is a training project with a fixed deadline, built one feat
 - Every API endpoint MUST require a logged-in user, except login and health.
 - Every business record (lead, account, contact, opportunity, etc.) MUST have an owner (a user).
 - All reads and writes of business records MUST go through one central permission-check layer.
-  Until profiles and roles are built, this layer allows everything. Later security features MUST
+  Until roles and access (005) are built, this layer allows everything. Later security features MUST
   plug into this layer without rewriting screens or endpoints.
 - Database access MUST go through SQLAlchemy. SQL MUST NOT be built from strings.
 - Secrets MUST live only in `.env` files, which are never committed. `.env.example` MUST hold
@@ -130,4 +143,4 @@ profiles, roles). It is a training project with a fixed deadline, built one feat
 - Every `plan.md` MUST include a Constitution Check against these principles, and
   `/speckit-analyze` MUST treat any conflict with a MUST rule as a critical issue.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-21 | **Last Amended**: 2026-12-28
+**Version**: 1.1.1 | **Ratified**: 2026-12-21 | **Last Amended**: 2026-12-28

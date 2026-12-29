@@ -6,7 +6,6 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.deps import get_current_user
-from app.models.account import Account
 from app.models.user import User
 from app.schemas.account import AccountCreate, AccountOut, AccountUpdate
 from app.services import account_service
@@ -19,7 +18,7 @@ def list_accounts(
     q: str | None = None,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
-) -> list[Account]:
+) -> list[AccountOut]:
     """10: the Accounts the user may see, sorted by name; with ?q= only names containing
     the text."""
     return account_service.list_accounts(db, user, q)
@@ -28,7 +27,7 @@ def list_accounts(
 @router.post("", response_model=AccountOut, status_code=status.HTTP_201_CREATED)
 def create_account(
     body: AccountCreate, user: User = Depends(get_current_user), db: Session = Depends(get_db)
-) -> Account:
+) -> AccountOut:
     """11: a new Account, owned by the caller."""
     return account_service.create_account(db, user, body)
 
@@ -36,9 +35,9 @@ def create_account(
 @router.get("/{account_id}", response_model=AccountOut)
 def get_account(
     account_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)
-) -> Account:
+) -> AccountOut:
     """12: one Account."""
-    return account_service.get_account(db, user, account_id, "read")
+    return account_service.to_out(user, account_service.get_account(db, user, account_id, "read"))
 
 
 @router.patch("/{account_id}", response_model=AccountOut)
@@ -47,7 +46,7 @@ def update_account(
     body: AccountUpdate,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
-) -> Account:
+) -> AccountOut:
     """13: change the fields sent, including the owner."""
     return account_service.update_account(db, user, account_id, body)
 

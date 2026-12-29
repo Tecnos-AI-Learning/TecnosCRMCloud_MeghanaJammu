@@ -5,13 +5,15 @@ contracts/api.md endpoints 23, 24, 26, 27, 28; research.md §1, §2, §8, §9, �
 Every decision about who may do what is asked of the central module (app/permissions.py)
 through `permissions.<function>`, never decided here:
 - lists: require(read) and visible_records BEFORE the Account filter, search and sorting;
-- one record: visible_records (no row -> 404), then require(action, record) -> 403;
+- one record: services/record_access.py. 404 not_found when it is hidden, then 403; for a change
+  the record is locked and both are asked again with fresh data (005 FR-036);
 - create: require(create); the owner is always the caller.
 
-Every change (edit and delete here; move, Won, Lost and reopen in opportunity_stages.py) reads
-the row with the LOCKED, FRESH read of get_locked(): SELECT ... FOR UPDATE
-(only the opportunities row) with populate_existing, then checks the state and saves in the
-same transaction (research.md §9).
+Every change (edit and delete here; move, Won, Lost and reopen in opportunity_stages.py) starts
+with get_locked(), then checks the state and saves in the same transaction (research.md §9).
+Since 005 (its research.md §3 to §5): a first read without a lock, so a hidden Opportunity is
+never waited for; then the row FOR UPDATE and its owner, both fresh. The answer is built after
+the flush and before the commit, and MySQL 1213 or 1205 is 409 try_again.
 
 An Opportunity's `account` in every answer comes from visible_records(user, "account", ...),
 ONE query per list (visible_account_names); an Account the user may not see is null.
@@ -27,7 +29,6 @@ from app import clock, permissions
 from app.db_errors import try_again_on_lock_conflict
 from app.errors import (
     ALREADY_CLOSED,
-    NOT_FOUND,
     REOPENED_BY_SOMEONE_ELSE,
     VALIDATION_ERROR,
     AppError,
@@ -42,14 +43,14 @@ from app.models.opportunity import (
 )
 from app.models.user import User
 from app.schemas import fields
-from app.schemas.choices import AccountChoice, OwnerChoice
+from app.schemas.choices import AccountChoice, OwnerChoice, RecordOwner
 from app.schemas.opportunity import (
     OpportunityCreate,
     OpportunityOut,
     OpportunitySummary,
     OpportunityUpdate,
 )
-from app.services import owners
+from app.services import owners, record_access
 from app.services.search import name_contains
 
 WON_AMOUNT_MESSAGE = "A Won Opportunity must have an amount."
@@ -64,7 +65,9 @@ MYSQL_CHILD_ROW_ERROR = 1452  # cannot add or update a child row (parent missing
 
 def visible_account_names(db: Session, user: User, account_ids: set[int]) -> dict[int, str]:
     """{id: name} of the given Accounts that the user may see, in ONE query (research.md §1).
-    Shared by the list, one record and the board (board_service.py)."""
+    Shared by the list, one record and the board (board_service.py). A number that cannot be an id
+    is left out, as an unknown one (005 FR-038)."""
+    account_ids = {id_ for id_ in account_ids if fields.is_id(id_)}
     if not account_ids:
         return {}
     query = permissions.visible_records(
@@ -88,7 +91,7 @@ def _amount(opportunity: Opportunity) -> int | None:
 
 
 def _summary_values(
-    opportunity: Opportunity, account_names: dict[int, str], today: date
+    user: User, opportunity: Opportunity, account_names: dict[int, str], today: date
 ) -> dict:
     account = None
     if opportunity.account_id in account_names:
@@ -107,21 +110,25 @@ def _summary_values(
         "closed_date": opportunity.closed_date,
         "is_overdue": is_overdue(opportunity, today),
         "owner": OwnerChoice.model_validate(opportunity.owner),
+        "allowed": permissions.allowed(user, "opportunity", opportunity),
     }
 
 
 def to_summary(
-    opportunity: Opportunity, account_names: dict[int, str], today: date
+    user: User, opportunity: Opportunity, account_names: dict[int, str], today: date
 ) -> OpportunitySummary:
     """One list row, or one board card (board_service.py)."""
-    return OpportunitySummary(**_summary_values(opportunity, account_names, today))
+    return OpportunitySummary(**_summary_values(user, opportunity, account_names, today))
 
 
 def to_out(db: Session, user: User, opportunity: Opportunity) -> OpportunityOut:
-    """The answer for one Opportunity (24, 26, 27, 29-32)."""
+    """The answer for one Opportunity (24, 26, 27, 29-32). Its owner also has is_active, which a
+    list row and a card do not have (005 FR-024)."""
     account_names = visible_account_names(db, user, {opportunity.account_id})
+    values = _summary_values(user, opportunity, account_names, clock.today_jst())
+    values["owner"] = RecordOwner.model_validate(opportunity.owner)
     return OpportunityOut(
-        **_summary_values(opportunity, account_names, clock.today_jst()),
+        **values,
         currency_code=opportunity.currency_code,
         lost_reason=opportunity.lost_reason,
         lost_note=opportunity.lost_note,
@@ -162,8 +169,8 @@ def is_account_missing_error(exc: IntegrityError) -> bool:
 def _account_gone_or_raise(db: Session, exc: IntegrityError, account_id_sent: bool):
     """Roll back; then 422 account_id when the chosen Account was deleted in between (1452
     naming ACCOUNT_FK_NAME while account_id was sent), otherwise raise `exc` unchanged.
-    Shared by _commit and create_opportunity, whose INSERT runs at the flush (004
-    research.md §4, correction B)."""
+    Shared by _commit, and by create_opportunity and update_opportunity, which write at the
+    flush (004 research.md §4, correction B; 005 research.md §3)."""
     db.rollback()
     if account_id_sent and is_account_missing_error(exc):
         raise _account_error() from None
@@ -214,80 +221,60 @@ def list_opportunities(
             db, user, {o.account_id for o in opportunities}
         )
     today = clock.today_jst()
-    return [to_summary(o, account_names, today) for o in opportunities]
+    return [to_summary(user, o, account_names, today) for o in opportunities]
 
 
 def get_opportunity(db: Session, user: User, opportunity_id: int, action: str) -> Opportunity:
     """One Opportunity, for reading: 404 when the user may not see it (or it does not
     exist), then require(action) -> 403 (contracts/api.md "Order of checks")."""
-    query = permissions.visible_records(
-        user, "opportunity", select(Opportunity).where(Opportunity.id == opportunity_id)
-    )
-    opportunity = db.scalar(query.options(joinedload(Opportunity.owner)))
-    if opportunity is None:
-        raise AppError(404, *NOT_FOUND)
-    permissions.require(user, action, "opportunity", opportunity)
-    return opportunity
+    return record_access.find(db, user, "opportunity", opportunity_id, action)
 
 
 def get_locked(db: Session, user: User, opportunity_id: int, action: str) -> Opportunity:
-    """One Opportunity, for a change: the locked, fresh read (research.md §9).
-
-    - with_for_update(of=Opportunity): SELECT ... FOR UPDATE locks only the opportunities
-      row and reads the latest committed row (not the transaction's older snapshot, which
-      the login check already fixed); a second request on the same row waits for this one.
-    - populate_existing: the ORM object really gets those values, not an older copy that
-      the session may already hold.
-    404 when not visible (also when deleted by someone else), then require(action) -> 403.
-    The owner is loaded afterwards with a normal query (not locked)."""
-    query = permissions.visible_records(
-        user, "opportunity", select(Opportunity).where(Opportunity.id == opportunity_id)
-    )
-    query = query.with_for_update(of=Opportunity).execution_options(populate_existing=True)
-    opportunity = db.scalar(query)
-    if opportunity is None:
-        raise AppError(404, *NOT_FOUND)
-    permissions.require(user, action, "opportunity", opportunity)
-    return opportunity
+    """One Opportunity, for a change (27 to 32): locked and fresh, never waiting for a hidden
+    one."""
+    return record_access.get_locked(db, user, "opportunity", opportunity_id, action)
 
 
 # ---------------------------------------------------------------------------
 # Changes
 
 
-def create_opportunity(db: Session, user: User, data: OpportunityCreate) -> Opportunity:
+def create_opportunity(db: Session, user: User, data: OpportunityCreate) -> OpportunityOut:
     """A new Opportunity owned by the caller (US1-1, US1-2, US6-1). The simple field rules
     are already checked by the request model; here: the currency (field amount) and the
-    chosen Account (visible, research.md §1)."""
-    permissions.require(user, "create", "opportunity")
-    errors: dict[str, str] = {}
-    if "currency_code" in data.model_fields_set and not fields.check_currency(
-        data.currency_code
-    ):
-        errors["amount"] = fields.CURRENCY_MESSAGE
-    try:
-        _check_account(db, user, data.account_id)
-    except AppError as exc:
-        errors.update(exc.fields)
-    if errors:
-        raise _field_error(errors)
+    chosen Account (visible, research.md §1).
+    005 (FR-049): the answer is built before the commit, as for an edit; 409 try_again."""
+    with try_again_on_lock_conflict(db):
+        permissions.require(user, "create", "opportunity")
+        errors: dict[str, str] = {}
+        if "currency_code" in data.model_fields_set and not fields.check_currency(
+            data.currency_code
+        ):
+            errors["amount"] = fields.CURRENCY_MESSAGE
+        try:
+            _check_account(db, user, data.account_id)
+        except AppError as exc:
+            errors.update(exc.fields)
+        if errors:
+            raise _field_error(errors)
 
-    try:
-        opportunity = add_opportunity(
-            db,
-            name=data.name,
-            account_id=data.account_id,
-            stage=data.stage,
-            amount=data.amount,
-            expected_close_date=data.expected_close_date,
-            description=data.description,
-            owner_id=user.id,
-        )
-        db.commit()
-    except IntegrityError as exc:
-        _account_gone_or_raise(db, exc, account_id_sent=True)
-    db.refresh(opportunity)
-    return opportunity
+        try:
+            opportunity = add_opportunity(
+                db,
+                name=data.name,
+                account_id=data.account_id,
+                stage=data.stage,
+                amount=data.amount,
+                expected_close_date=data.expected_close_date,
+                description=data.description,
+                owner_id=user.id,
+            )
+            answer = to_out(db, user, opportunity)
+            db.commit()
+        except IntegrityError as exc:
+            _account_gone_or_raise(db, exc, account_id_sent=True)
+    return answer
 
 
 def add_opportunity(
@@ -334,62 +321,72 @@ def _check_state(opportunity: Opportunity, data: OpportunityUpdate, sent: set[st
 
 def update_opportunity(
     db: Session, user: User, opportunity_id: int, data: OpportunityUpdate
-) -> Opportunity:
+) -> OpportunityOut:
     """Change only the fields sent (US1-9, US3-9..US3-13, US3-17, US3-18, US6-2, FR-003,
-    FR-019). Order: locked read (404, 403), state (409), then the rules that depend on the
-    record or on another field and the chosen values (422, all reported together)."""
-    opportunity = get_locked(db, user, opportunity_id, "edit")
-    sent = set(data.model_fields_set)
-    _check_state(opportunity, data, sent)
+    FR-019). Order: locked read (404, 403), the right to change the owner (403, 005), state
+    (409), then the rules that depend on the record or on another field and the chosen values
+    (422, all reported together).
 
-    errors: dict[str, str] = {}
-    if "currency_code" in sent and not fields.check_currency(data.currency_code):
-        errors["amount"] = fields.CURRENCY_MESSAGE
-    elif opportunity.stage == "Won" and "amount" in sent and data.amount is None:
-        errors["amount"] = WON_AMOUNT_MESSAGE
+    005 (FR-036, FR-049): the answer is built after the flush and before the commit. The foreign
+    key now refuses an Account deleted since _check_account at the flush."""
+    with try_again_on_lock_conflict(db):
+        opportunity = get_locked(db, user, opportunity_id, "edit")
+        sent = set(data.model_fields_set)
+        account_id_sent = "account_id" in sent
+        owners.require_change_owner(user, "opportunity", opportunity, data.owner_id)
+        _check_state(opportunity, data, sent)
 
-    is_lost = opportunity.stage == "Lost"
-    if is_lost:
-        # The reason and note rules use the values AFTER the edit: the value sent, or the
-        # saved one when the field was not sent (research.md §8, FR-017).
-        reason = data.lost_reason if "lost_reason" in sent else opportunity.lost_reason
-        note = data.lost_note if "lost_note" in sent else opportunity.lost_note
-        if not fields.is_lost_reason(reason):
-            errors["lost_reason"] = fields.LOST_REASON_MESSAGE
-        elif reason == "Other" and not note:
-            errors["lost_note"] = fields.LOST_NOTE_REQUIRED_MESSAGE
+        errors: dict[str, str] = {}
+        if "currency_code" in sent and not fields.check_currency(data.currency_code):
+            errors["amount"] = fields.CURRENCY_MESSAGE
+        elif opportunity.stage == "Won" and "amount" in sent and data.amount is None:
+            errors["amount"] = WON_AMOUNT_MESSAGE
 
-    if "account_id" in sent:
+        is_lost = opportunity.stage == "Lost"
+        if is_lost:
+            # The reason and note rules use the values AFTER the edit: the value sent, or the
+            # saved one when the field was not sent (research.md §8, FR-017).
+            reason = data.lost_reason if "lost_reason" in sent else opportunity.lost_reason
+            note = data.lost_note if "lost_note" in sent else opportunity.lost_note
+            if not fields.is_lost_reason(reason):
+                errors["lost_reason"] = fields.LOST_REASON_MESSAGE
+            elif reason == "Other" and not note:
+                errors["lost_note"] = fields.LOST_NOTE_REQUIRED_MESSAGE
+
+        if account_id_sent:
+            try:
+                _check_account(db, user, data.account_id)
+            except AppError as exc:
+                errors.update(exc.fields)
+        new_owner = None
         try:
-            _check_account(db, user, data.account_id)
+            new_owner = owners.check_new_owner(db, user, opportunity, data.owner_id)
         except AppError as exc:
             errors.update(exc.fields)
-    new_owner = None
-    if "owner_id" in sent:
+        if errors:
+            raise _field_error(errors)
+
+        for name in ("name", "account_id", "amount", "expected_close_date", "description"):
+            if name in sent:
+                setattr(opportunity, name, getattr(data, name))
+        if "stage" in sent:  # open at both moments (checked above)
+            opportunity.stage = data.stage
+        if new_owner is not None:
+            opportunity.owner = new_owner
+        if is_lost:
+            if "lost_reason" in sent:
+                opportunity.lost_reason = data.lost_reason
+            if "lost_note" in sent:
+                opportunity.lost_note = data.lost_note
+        # currency_code stays JPY; closed_date is never changed by an edit (FR-003, FR-013).
+
         try:
-            new_owner = owners.check_new_owner(db, user, data.owner_id)
-        except AppError as exc:
-            errors.update(exc.fields)
-    if errors:
-        raise _field_error(errors)
-
-    for name in ("name", "account_id", "amount", "expected_close_date", "description"):
-        if name in sent:
-            setattr(opportunity, name, getattr(data, name))
-    if "stage" in sent:  # open at both moments (checked above)
-        opportunity.stage = data.stage
-    if new_owner is not None:
-        opportunity.owner = new_owner
-    if is_lost:
-        if "lost_reason" in sent:
-            opportunity.lost_reason = data.lost_reason
-        if "lost_note" in sent:
-            opportunity.lost_note = data.lost_note
-    # currency_code stays JPY; closed_date is never changed by an edit (FR-003, FR-013).
-
-    _commit(db, account_id_sent="account_id" in sent)
-    db.refresh(opportunity)
-    return opportunity
+            db.flush()
+        except IntegrityError as exc:
+            _account_gone_or_raise(db, exc, account_id_sent)
+        answer = to_out(db, user, opportunity)
+        _commit(db, account_id_sent)
+    return answer
 
 
 def delete_opportunity(db: Session, user: User, opportunity_id: int) -> None:
@@ -397,10 +394,9 @@ def delete_opportunity(db: Session, user: User, opportunity_id: int) -> None:
     by someone else in the meantime a 404 (research.md §9). Its Account is not changed.
 
     009 (FR-012, FR-039, FR-040; 009 research.md §3): the database deletes its Activities in the
-    same statement (ON DELETE CASCADE). The first read has no lock, so a hidden Opportunity gives
-    404 at once and is never locked. 1213 or 1205 -> 409 try_again."""
+    same statement (ON DELETE CASCADE). A hidden Opportunity gives 404 at once and is never
+    locked (get_locked). 1213 or 1205 -> 409 try_again."""
     with try_again_on_lock_conflict(db):
-        get_opportunity(db, user, opportunity_id, "delete")
         opportunity = get_locked(db, user, opportunity_id, "delete")
         db.delete(opportunity)
         db.commit()

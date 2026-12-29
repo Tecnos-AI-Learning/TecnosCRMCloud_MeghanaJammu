@@ -5,12 +5,16 @@ FR-029, FR-030; contracts/api.md endpoints 35-39; research.md §2, §3, §10). P
 Every decision about who may do what is asked of the central module (app/permissions.py)
 through `permissions.<function>`, never decided here:
 - list: require(read) and visible_records BEFORE the group, the search and the sorting;
-- one record: visible_records (no row -> 404), then require(action, record) -> 403;
+- one record: services/record_access.py. 404 not_found when it is hidden, then 403; for a change
+  the record is locked and both are asked again with fresh data (005 FR-036);
 - create: require(create); the owner is always the caller.
 
 Every change of an existing Lead (edit and delete here; Not a fit and Reopen in
-services/lead_stages.py; Convert in phase 4) reads the row with the LOCKED, FRESH read of
-get_locked(), a copy of opportunity_service.get_locked (research.md §3).
+services/lead_stages.py; Convert in services/lead_convert.py) starts with get_locked()
+(research.md §3). Since 005 (its research.md §3 to §5): a first read without a lock, so a hidden
+Lead is never waited for; then the row FOR UPDATE and its owner, both fresh. For every save here
+and in the two other files the answer is built after the flush and before the commit. MySQL 1213 or
+1205 is 409 try_again (Convert: its own code convert_try_again).
 
 The three links of a converted Lead come from visible_records, ONE query per kind, and only
 for a converted Lead (research.md §10): null ("—"), {"available": false} ("Not available") or
@@ -21,11 +25,11 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
 from app import permissions
+from app.db_errors import try_again_on_lock_conflict
 from app.errors import (
     LEAD_CONVERTED,
     LEAD_NOT_A_FIT,
     LEAD_REOPENED_BY_SOMEONE_ELSE,
-    NOT_FOUND,
     VALIDATION_ERROR,
     AppError,
 )
@@ -35,7 +39,7 @@ from app.models.lead import CONVERTED, GROUPS, NEW, NOT_A_FIT, OPEN_STAGES, Lead
 from app.models.opportunity import Opportunity
 from app.models.user import User
 from app.schemas import fields
-from app.schemas.choices import OwnerChoice
+from app.schemas.choices import OwnerChoice, RecordOwner
 from app.schemas.lead import (
     LeadCreate,
     LeadOut,
@@ -44,7 +48,7 @@ from app.schemas.lead import (
     LinkHidden,
     LinkShown,
 )
-from app.services import duplicates, owners
+from app.services import duplicates, owners, record_access
 from app.services.search import name_contains
 
 # The fields of a Lead that an edit copies as they were sent (the stage, owner, reason and
@@ -91,7 +95,7 @@ def _link(db: Session, user: User, object_type: str, model, record_id: int | Non
 
 
 def to_out(db: Session, user: User, lead: Lead) -> LeadOut:
-    """The answer for one Lead (36, 37, 38)."""
+    """The answer for one Lead (36 to 38, 40, 41, 44)."""
     converted = lead.stage == CONVERTED
     converted_by = None
     account = contact = opportunity = None
@@ -127,7 +131,8 @@ def to_out(db: Session, user: User, lead: Lead) -> LeadOut:
         is_open=is_open(lead.stage),
         not_a_fit_reason=lead.not_a_fit_reason,
         not_a_fit_note=lead.not_a_fit_note,
-        owner=OwnerChoice.model_validate(lead.owner),
+        owner=RecordOwner.model_validate(lead.owner),
+        allowed=permissions.allowed(user, "lead", lead),
         created_at=lead.created_at,
         updated_at=lead.updated_at,
         converted_at=lead.converted_at if converted else None,
@@ -222,74 +227,58 @@ def list_leads(
 def get_lead(db: Session, user: User, lead_id: int, action: str) -> Lead:
     """One Lead, for reading: 404 when the user may not see it (or it does not exist), then
     require(action) -> 403 (contracts/api.md "Order of checks")."""
-    query = permissions.visible_records(user, "lead", select(Lead).where(Lead.id == lead_id))
-    lead = db.scalar(query.options(joinedload(Lead.owner)))
-    if lead is None:
-        raise AppError(404, *NOT_FOUND)
-    permissions.require(user, action, "lead", lead)
-    return lead
+    return record_access.find(db, user, "lead", lead_id, action)
 
 
 def get_locked(db: Session, user: User, lead_id: int, action: str) -> Lead:
-    """One Lead, for a change: the locked, fresh read (research.md §3; a copy of
-    opportunity_service.get_locked, 003 research.md §9).
-
-    - with_for_update(of=Lead): SELECT ... FOR UPDATE locks only the leads row and reads the
-      latest committed row (not the transaction's older snapshot, which the login check
-      already fixed); a second request on the same row waits for this one.
-    - populate_existing: the ORM object really gets those values, not an older copy that the
-      session may already hold.
-    404 when not visible (also when deleted by someone else), then require(action) -> 403.
-    The owner is loaded afterwards with a normal query (not locked)."""
-    query = permissions.visible_records(user, "lead", select(Lead).where(Lead.id == lead_id))
-    query = query.with_for_update(of=Lead).execution_options(populate_existing=True)
-    lead = db.scalar(query)
-    if lead is None:
-        raise AppError(404, *NOT_FOUND)
-    permissions.require(user, action, "lead", lead)
-    return lead
+    """One Lead, for a change (38 to 41, and Convert): locked and fresh, never waiting for a
+    hidden one."""
+    return record_access.get_locked(db, user, "lead", lead_id, action)
 
 
 # ---------------------------------------------------------------------------
 # Changes
 
 
-def create_lead(db: Session, user: User, data: LeadCreate) -> Lead:
+def create_lead(db: Session, user: User, data: LeadCreate) -> LeadOut:
     """A new Lead in stage New, owned by the caller (US1-1, US1-2, US6-1, FR-001). The simple
     field rules are already checked by the request model; here, after require(create): an
     email or a phone number (contracts/api.md "Order of checks" step 6); then, phase 5 (T059),
     the duplicate check (step 7, 409 possible_duplicate), skipped with save_anyway. The row is
-    built field by field, so save_anyway is never stored."""
-    permissions.require(user, "create", "lead")
-    errors = _email_or_phone_errors(data.email, data.phone)
-    if errors:
-        raise _field_error(errors)
-    if not data.save_anyway:
-        duplicates.check_lead(
-            db,
-            user,
+    built field by field, so save_anyway is never stored.
+    005 (FR-049): the answer is built before the commit, as for an edit; 409 try_again."""
+    with try_again_on_lock_conflict(db):
+        permissions.require(user, "create", "lead")
+        errors = _email_or_phone_errors(data.email, data.phone)
+        if errors:
+            raise _field_error(errors)
+        if not data.save_anyway:
+            duplicates.check_lead(
+                db,
+                user,
+                first_name=data.first_name,
+                last_name=data.last_name,
+                company=data.company,
+                email=data.email,
+            )
+
+        lead = Lead(
             first_name=data.first_name,
             last_name=data.last_name,
             company=data.company,
+            job_title=data.job_title,
             email=data.email,
+            phone=data.phone,
+            source=data.source,
+            description=data.description,
+            stage=NEW,
+            owner_id=user.id,
         )
-
-    lead = Lead(
-        first_name=data.first_name,
-        last_name=data.last_name,
-        company=data.company,
-        job_title=data.job_title,
-        email=data.email,
-        phone=data.phone,
-        source=data.source,
-        description=data.description,
-        stage=NEW,
-        owner_id=user.id,
-    )
-    db.add(lead)
-    db.commit()
-    db.refresh(lead)
-    return lead
+        db.add(lead)
+        db.flush()
+        answer = to_out(db, user, lead)
+        db.commit()
+    return answer
 
 
 def _check_state(lead: Lead, data: LeadUpdate, sent: set[str]) -> None:
@@ -310,63 +299,70 @@ def _check_state(lead: Lead, data: LeadUpdate, sent: set[str]) -> None:
         raise AppError(409, *LEAD_REOPENED_BY_SOMEONE_ELSE)
 
 
-def update_lead(db: Session, user: User, lead_id: int, data: LeadUpdate) -> Lead:
+def update_lead(db: Session, user: User, lead_id: int, data: LeadUpdate) -> LeadOut:
     """Change only the fields sent (US1-3..US1-8, US3-4, US3-5, US6-2, FR-005, FR-019).
-    Order: locked read (404, 403), state (409), then the rules on the values AFTER the edit
-    (the value sent, or the saved one when the field was not sent), all 422 reported
-    together: email or phone; for a Not a fit Lead its reason and note; the new owner.
-    For any other Lead, not_a_fit_reason and not_a_fit_note are ignored."""
-    lead = get_locked(db, user, lead_id, "edit")
-    sent = set(data.model_fields_set)
-    _check_state(lead, data, sent)
+    Order: locked read (404, 403), the right to change the owner (403, 005), state (409), then
+    the rules on the values AFTER the edit (the value sent, or the saved one when the field was
+    not sent), all 422 reported together: email or phone; for a Not a fit Lead its reason and
+    note; the new owner.
+    For any other Lead, not_a_fit_reason and not_a_fit_note are ignored.
 
-    def after(name):
-        return getattr(data, name) if name in sent else getattr(lead, name)
+    005 (FR-036, FR-049): the answer is built after the flush and before the commit."""
+    with try_again_on_lock_conflict(db):
+        lead = get_locked(db, user, lead_id, "edit")
+        sent = set(data.model_fields_set)
+        owners.require_change_owner(user, "lead", lead, data.owner_id)
+        _check_state(lead, data, sent)
 
-    errors = _email_or_phone_errors(after("email"), after("phone"))
+        def after(name):
+            return getattr(data, name) if name in sent else getattr(lead, name)
 
-    is_not_a_fit = lead.stage == NOT_A_FIT
-    if is_not_a_fit:
-        reason = after("not_a_fit_reason")
-        note = after("not_a_fit_note")
-        if not fields.is_not_a_fit_reason(reason):
-            errors["not_a_fit_reason"] = fields.NOT_A_FIT_REASON_MESSAGE
-        elif reason == "Other" and not note:
-            errors["not_a_fit_note"] = fields.NOT_A_FIT_NOTE_REQUIRED_MESSAGE
+        errors = _email_or_phone_errors(after("email"), after("phone"))
 
-    new_owner = None
-    if "owner_id" in sent:
+        is_not_a_fit = lead.stage == NOT_A_FIT
+        if is_not_a_fit:
+            reason = after("not_a_fit_reason")
+            note = after("not_a_fit_note")
+            if not fields.is_not_a_fit_reason(reason):
+                errors["not_a_fit_reason"] = fields.NOT_A_FIT_REASON_MESSAGE
+            elif reason == "Other" and not note:
+                errors["not_a_fit_note"] = fields.NOT_A_FIT_NOTE_REQUIRED_MESSAGE
+
+        new_owner = None
         try:
-            new_owner = owners.check_new_owner(db, user, data.owner_id)
+            new_owner = owners.check_new_owner(db, user, lead, data.owner_id)
         except AppError as exc:
             errors.update(exc.fields)
-    if errors:
-        raise _field_error(errors)
+        if errors:
+            raise _field_error(errors)
 
-    for name in _PLAIN_FIELDS:
-        if name in sent:
-            setattr(lead, name, getattr(data, name))
-    if "stage" in sent:  # open at both moments (checked above)
-        lead.stage = data.stage
-    if new_owner is not None:
-        lead.owner = new_owner
-    if is_not_a_fit:
-        if "not_a_fit_reason" in sent:
-            lead.not_a_fit_reason = data.not_a_fit_reason
-        if "not_a_fit_note" in sent:
-            lead.not_a_fit_note = data.not_a_fit_note
+        for name in _PLAIN_FIELDS:
+            if name in sent:
+                setattr(lead, name, getattr(data, name))
+        if "stage" in sent:  # open at both moments (checked above)
+            lead.stage = data.stage
+        if new_owner is not None:
+            lead.owner = new_owner
+        if is_not_a_fit:
+            if "not_a_fit_reason" in sent:
+                lead.not_a_fit_reason = data.not_a_fit_reason
+            if "not_a_fit_note" in sent:
+                lead.not_a_fit_note = data.not_a_fit_note
 
-    db.commit()
-    db.refresh(lead)
-    return lead
+        db.flush()
+        answer = to_out(db, user, lead)
+        db.commit()
+    return answer
 
 
 def delete_lead(db: Session, user: User, lead_id: int) -> None:
     """Delete an open or Not a fit Lead for good (US4-1, FR-024). The locked read makes a Lead
     deleted by someone else a 404; a converted Lead -> 409 lead_converted (US4-2). Only
-    "converted or not" is checked (spec Edge Cases)."""
-    lead = get_locked(db, user, lead_id, "delete")
-    if lead.stage == CONVERTED:
-        raise AppError(409, *LEAD_CONVERTED)
-    db.delete(lead)
-    db.commit()
+    "converted or not" is checked (spec Edge Cases). 005 (FR-049): 1213 or 1205 -> 409
+    try_again."""
+    with try_again_on_lock_conflict(db):
+        lead = get_locked(db, user, lead_id, "delete")
+        if lead.stage == CONVERTED:
+            raise AppError(409, *LEAD_CONVERTED)
+        db.delete(lead)
+        db.commit()

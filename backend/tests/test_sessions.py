@@ -8,6 +8,9 @@ import pytest
 
 from app import security
 from app.config import get_settings
+from app.models import ROLE_ADMINISTRATOR, ROLE_SALES_MANAGER, ROLE_SALES_REP, User
+from app.schemas.user import UserUpdate
+from app.services import auth_service, user_service
 
 NOT_AUTHENTICATED = {"error": {"code": "not_authenticated", "message": "Please log in."}}
 SESSION_EXPIRED = {
@@ -23,17 +26,25 @@ def _me(client, headers=None):
 
 
 def test_me_works_with_a_valid_token(client, make_user, auth_header, clock):
-    user = make_user(full_name="Aiko Tanaka", email="aiko@example.com")
+    mari = make_user(full_name="Mari Abe", role=ROLE_SALES_MANAGER)
+    user = make_user(
+        full_name="Aiko Tanaka", email="aiko@example.com", role=ROLE_SALES_REP, manager=mari
+    )
     response = _me(client, auth_header(user))
     assert response.status_code == 200
     assert response.json() == {
         "id": user.id,
         "full_name": "Aiko Tanaka",
         "email": "aiko@example.com",
-        "user_type": "standard",
+        "role": "Sales Rep",
+        "manager": {"id": mari.id, "full_name": "Mari Abe"},
         "is_active": True,
         "created_at": "2026-12-21T09:00:00Z",
         "updated_at": "2026-12-21T09:00:00Z",
+        "allowed": {
+            "manage_users": False,
+            "create": {"lead": True, "account": True, "contact": True, "opportunity": True},
+        },
     }
 
 
@@ -141,8 +152,11 @@ def _login(client, email, password):
 
 
 def _admin_and_user(make_user, auth_header):
-    admin = make_user(full_name="Aiko Tanaka", email="aiko@example.com", user_type="admin")
-    ken = make_user(full_name="Ken Sato", email="ken@example.com")
+    admin = make_user(full_name="Aiko Tanaka", email="aiko@example.com", role=ROLE_ADMINISTRATOR)
+    mari = make_user(full_name="Mari Abe", email="mari@example.com", role=ROLE_SALES_MANAGER)
+    ken = make_user(
+        full_name="Ken Sato", email="ken@example.com", role=ROLE_SALES_REP, manager=mari
+    )
     return auth_header(admin), ken, auth_header(ken)
 
 
@@ -211,12 +225,12 @@ def test_reactivation_does_not_bring_old_logins_back(client, make_user, auth_hea
     "body",
     [
         {"full_name": "Kenji Sato"},
-        {"user_type": "admin"},
+        {"role": ROLE_ADMINISTRATOR},
         {"email": "KEN@Example.com"},  # the same email in another letter case: no change
         {"is_active": True},  # already active
         {},
     ],
-    ids=["name", "type", "same email", "already active", "nothing"],
+    ids=["name", "role", "same email", "already active", "nothing"],
 )
 def test_changes_that_keep_the_users_logins(client, make_user, auth_header, db, body):
     admin_headers, ken, ken_headers = _admin_and_user(make_user, auth_header)
@@ -231,7 +245,7 @@ def test_deactivating_an_inactive_user_again_does_not_raise_the_version(
     client, make_user, auth_header, db
 ):
     admin_headers, _, _ = _admin_and_user(make_user, auth_header)
-    yui = make_user(is_active=False, token_version=3)
+    yui = make_user(role=ROLE_SALES_REP, is_active=False, token_version=3)
     client.patch(f"/api/users/{yui.id}", json={"is_active": False}, headers=admin_headers)
     assert _reload(db, yui).token_version == 3
 
@@ -239,7 +253,7 @@ def test_deactivating_an_inactive_user_again_does_not_raise_the_version(
 def test_administrator_setting_their_own_password_ends_their_own_login(
     client, make_user, auth_header, db
 ):
-    admin = make_user(email="aiko@example.com", user_type="admin")
+    admin = make_user(email="aiko@example.com", role=ROLE_ADMINISTRATOR)
     headers = auth_header(admin)
 
     response = client.put(
@@ -255,7 +269,7 @@ def test_administrator_setting_their_own_password_ends_their_own_login(
 def test_administrator_changing_their_own_email_ends_their_own_login(
     client, make_user, auth_header, db
 ):
-    admin = make_user(email="aiko@example.com", user_type="admin")
+    admin = make_user(email="aiko@example.com", role=ROLE_ADMINISTRATOR)
     headers = auth_header(admin)
 
     response = client.patch(
@@ -269,7 +283,62 @@ def test_administrator_changing_their_own_email_ends_their_own_login(
 
 
 def test_administrator_changing_their_own_name_stays_logged_in(client, make_user, auth_header):
-    admin = make_user(user_type="admin")
+    admin = make_user(role=ROLE_ADMINISTRATOR)
     headers = auth_header(admin)
     client.patch(f"/api/users/{admin.id}", json={"full_name": "New Name"}, headers=headers)
     assert _me(client, headers).json()["full_name"] == "New Name"
+
+
+# ---------------------------------------------------------------------------
+# An administrator's change during a login with the old password (005 T081; research.md §18 F4, (i) A)
+
+
+def _set_password(session, user_id, admin_id):
+    user_service.set_password(session, user_id, "set-by-admin")
+
+
+def _change_email(session, user_id, admin_id):
+    user_service.update_user(
+        session, session.get(User, admin_id), user_id, UserUpdate(email="kenji@example.com")
+    )
+
+
+def _deactivate(session, user_id, admin_id):
+    user_service.update_user(session, session.get(User, admin_id), user_id, UserUpdate(is_active=False))
+
+
+@pytest.mark.parametrize(
+    "admin_change",
+    [_set_password, _change_email, _deactivate],
+    ids=["set-password", "change-email", "deactivate"],
+)
+def test_a_login_during_an_administrators_change_has_already_ended(
+    client, db, make_user, monkeypatch, TestSession, admin_change
+):
+    admin_id = make_user(email="aiko@example.com", role=ROLE_ADMINISTRATOR).id
+    ken = make_user(email="ken@example.com")
+    ken_id = ken.id
+    real_verify = auth_service.verify_password
+
+    def verify_while_an_administrator_changes_the_user(password, password_hash):
+        with TestSession() as other:
+            admin_change(other, ken_id, admin_id)  # commits
+        return real_verify(password, password_hash)
+
+    monkeypatch.setattr(auth_service, "verify_password", verify_while_an_administrator_changes_the_user)
+    response = _login(client, "ken@example.com", PASSWORD)
+
+    assert response.status_code == 200  # the old password was right when it was read (F4)
+    assert _reload(db, ken).token_version == 1
+    login_headers = {"Authorization": f"Bearer {response.json()['access_token']}"}
+    me = _me(client, login_headers)
+    assert (me.status_code, me.json()) == (401, SESSION_ENDED)
+
+    if admin_change is _deactivate:
+        # An inactive user is refused with any token. Only the reactivation shows that this login
+        # has really ended.
+        with TestSession() as other:
+            aiko = other.get(User, admin_id)
+            user_service.update_user(other, aiko, ken_id, UserUpdate(is_active=True))
+        me = _me(client, login_headers)
+        assert (me.status_code, me.json()) == (401, SESSION_ENDED)

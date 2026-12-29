@@ -103,6 +103,9 @@ active logged-in user may do everything with Leads, because the central permissi
 allows everything. 005 Roles and access makes it stricter without changing anything in this
 feature.
 
+*Note (2026-12-28, developer, 005): 005 now does this (`specs/005-roles-access/spec.md` FR-002,
+FR-013), and the screens hide what the user may not use (FR-026).*
+
 **Lead stages used throughout this spec** (fixed, in this order):
 
 | Stage | Kind | How it is reached |
@@ -235,6 +238,8 @@ then delete one of the created records and check the converted Lead's links.
 10. **Given** a Lead owned by Ken (active), **When** Aiko converts it, **Then** Ken owns the new
     Account, Contact and Opportunity; **When** the Lead's owner is inactive at that moment,
     **Then** Aiko owns them.
+    *Note (2026-12-28, developer, 005): an owner who became CEO is treated like an inactive one
+    (`specs/005-roles-access/spec.md` FR-032).*
 11. **Given** a conversion where any part cannot be saved (for example the chosen Account was
     deleted in the meantime, a field is refused, or the server fails), **When** the user converts,
     **Then** no Account, Contact or Opportunity is created, the Lead stays exactly as it was, and
@@ -262,6 +267,8 @@ then delete one of the created records and check the converted Lead's links.
 18. *(Added 2026-12-23, analyze review.)* **Given** a user whom the central permission check
     refuses the right to edit the Lead, **When** they open its Convert page, **Then** the page
     shows "You do not have permission to do this." with a link to the Lead's page, and no form.
+    *Note (2026-12-28, developer, 005): with the role CEO this can now also be checked in the
+    browser (`specs/005-roles-access/spec.md` User Story 5, scenario 6).*
 19. *(Added 2026-12-23, analyze review.)* **Given** the Convert page, **When** loading the page
     fails (lost connection or server error), **Then** it shows the message and a link to the
     Lead's page, and no form; **When** loading the Contact part fails (when the page opens or
@@ -432,9 +439,13 @@ visitor is refused.
    user as owner and saves, **Then** the new owner is saved and shown; an inactive or unknown user
    is refused with "Choose an active user as owner."; editing other fields keeps the owner; an
    inactive current owner is shown as their full name followed by "(inactive)" in the choice.
+   *Note (2026-12-28, developer, 005): the choice depends on the role, and the text becomes "Choose
+   an owner from the list." (`specs/005-roles-access/spec.md` FR-020 to FR-024).*
 3. **Given** an active logged-in user, **When** they read, create, edit, mark as Not a fit,
    reopen, convert, delete, list or search Leads, **Then** the central permission check is asked
    first, and in this feature it allows the action and shows all Leads.
+   *Note (2026-12-28, developer, 005): ended by 005: the role decides
+   (`specs/005-roles-access/spec.md` FR-002, FR-013).*
 4. **Given** the central permission check refuses an action (as it will under 005), **When** a
    user tries it (Mark as Not a fit and Reopen count as edits), **Then** it is refused with "You do
    not have permission to do this." and nothing changes.
@@ -700,6 +711,10 @@ hidden, and one whose Opportunities section failed to load.
 - **FR-017**: The new Account, Contact and Opportunity MUST be owned by the Lead's owner, even if
   another user converts; if the Lead's owner is inactive at that moment, by the user who converts.
   This is an exception to 002 FR-014 and 003 FR-028, only for Convert.
+  *Note (2026-12-28, developer, 005): this stays. Accepted: the Lead's owner may see "Account not
+  available" when the converting user chose an Account the owner may not see
+  (`specs/005-roles-access/spec.md` FR-033). An owner who is a CEO is treated like an inactive one
+  (FR-032).*
 - **FR-018**: A conversion MUST be saved completely or not at all: if any part is refused or
   fails, no record MUST be created, the Lead MUST stay as it was, and the Convert page MUST show
   the reason and keep everything the user chose and typed. Of two conversions of the same Lead at
@@ -746,6 +761,8 @@ hidden, and one whose Opportunities section failed to load.
 - **FR-021**: A converted Lead MUST be kept and be read-only: no edit, owner change, reopen,
   convert or delete, and its page MUST NOT offer them. A conversion cannot be undone; the created
   records can be deleted by hand with the normal rules, and the Lead stays Converted.
+  *Note (2026-12-28, developer, 005): a Sales Rep may not delete Accounts or Opportunities, so a
+  Sales Manager or an Administrator does this (`specs/005-roles-access/spec.md` FR-002).*
 - **FR-022**: On a converted Lead's page, each of the three links MUST be shown as the record's
   name with a link when the user may see it; as "Not available", without name or link, when it
   exists and the user may not see it; and as "—" when it was never created or was deleted later.
@@ -803,6 +820,8 @@ hidden, and one whose Opportunities section failed to load.
   ignoring any owner sent; a user who may edit the Lead (open or Not a fit) may change it to any
   active user; an inactive or unknown user MUST be refused with "Choose an active user as owner.";
   an inactive current owner MUST be shown as their full name followed by "(inactive)".
+  *Note (2026-12-28, developer, 005): "any active user" ends: the role decides who may be chosen,
+  and the refusal text changes (`specs/005-roles-access/spec.md` FR-020 to FR-024).*
 - **FR-030**: Every read, create, edit, Mark as Not a fit, Reopen, Convert and delete of a Lead,
   every list, group, search and duplicate check, and every record used or created by a conversion
   MUST go through the central permission check from 001 before anything is shown or changed. A
@@ -812,6 +831,8 @@ hidden, and one whose Opportunities section failed to load.
 - **FR-031**: In this feature the central permission check MUST keep its 001 behaviour: allow
   everything for active logged-in users and refuse everyone else. No permission rule for Leads
   may live outside it.
+  *Note (2026-12-28, developer, 005): ended by 005: the role decides
+  (`specs/005-roles-access/spec.md` FR-002, FR-013).*
 - **FR-032**: Every Leads page and request MUST require a logged-in active user, with the
   refusals of 001.
 - **FR-033**: Automated tests MUST cover refused and hidden records for every Leads action, list
@@ -936,6 +957,9 @@ hidden, and one whose Opportunities section failed to load.
   and email (FR-027).
 - The Convert page shows all its choices even when the user lacks a create right; the refusal
   comes on converting. Hiding buttons the user may not use is part of 005.
+  *Note (2026-12-28, developer, 005): no role may edit a Lead but not create the new records, so
+  this case no longer exists (`specs/005-roles-access/spec.md` FR-002). Buttons are hidden
+  (FR-026).*
 - A successful conversion needs no extra success message: the Lead's page shows the Converted
   stage, who and when, and the links.
 - The undo is frontend only (PROJECT_CONTEXT.md, section 4): nothing is stored about the wait,

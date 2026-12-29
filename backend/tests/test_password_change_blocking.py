@@ -11,7 +11,14 @@ from datetime import timedelta
 import pytest
 
 from app import security
-from app.models import LoginAttempt, PasswordChangeAttempt, User
+from app.models import (
+    ROLE_ADMINISTRATOR,
+    ROLE_SALES_MANAGER,
+    ROLE_SALES_REP,
+    LoginAttempt,
+    PasswordChangeAttempt,
+    User,
+)
 from app.schemas.user import UserUpdate
 from app.services import auth_service, password_change_throttle, user_service
 
@@ -37,7 +44,15 @@ WRONG_CURRENT = {
 
 @pytest.fixture
 def user(make_user):
-    return make_user(full_name="Ken Sato", email="ken@example.com", password=PASSWORD)
+    # With a correct manager, so an administrator can change the email.
+    mari = make_user(email="mari@example.com", role=ROLE_SALES_MANAGER)
+    return make_user(
+        full_name="Ken Sato",
+        email="ken@example.com",
+        password=PASSWORD,
+        role=ROLE_SALES_REP,
+        manager=mari,
+    )
 
 
 @pytest.fixture
@@ -173,7 +188,7 @@ def test_an_administrators_change_while_the_correct_password_is_checked_wins(
     client, db, user, headers, make_user, clock, monkeypatch, TestSession, admin_change
 ):
     user_id = user.id
-    admin_id = make_user(email="admin@example.com", user_type="admin").id
+    admin_id = make_user(email="admin@example.com", role=ROLE_ADMINISTRATOR).id
     before = user.password_hash
     real_verify = auth_service.verify_password
 
@@ -342,7 +357,7 @@ def test_a_successful_change_clears_the_count(client, db, user, headers, clock):
 def test_an_administrators_new_password_lifts_the_block(
     client, db, user, headers, make_user, auth_header, clock
 ):
-    admin_headers = auth_header(make_user(email="admin@example.com", user_type="admin"))
+    admin_headers = auth_header(make_user(email="admin@example.com", role=ROLE_ADMINISTRATOR))
     _wrong(client, headers, 5)
     assert _change(client, headers, PASSWORD).status_code == 429
 
@@ -362,7 +377,7 @@ def test_an_administrators_new_password_lifts_the_block(
 def test_email_change_and_deactivation_leave_the_row_unchanged(
     client, db, user, headers, make_user, auth_header, clock
 ):
-    admin_headers = auth_header(make_user(email="admin@example.com", user_type="admin"))
+    admin_headers = auth_header(make_user(email="admin@example.com", role=ROLE_ADMINISTRATOR))
     _wrong(client, headers, 5)
     before = _row(db, PasswordChangeAttempt, user.id)
     expected = (before.failed_count, before.window_started_at, before.blocked_until)

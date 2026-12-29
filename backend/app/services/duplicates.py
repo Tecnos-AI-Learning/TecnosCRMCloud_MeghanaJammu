@@ -33,6 +33,7 @@ from app.models.contact import Contact
 from app.models.lead import OPEN_STAGES, Lead
 from app.models.user import User
 from app.schemas.choices import AccountChoice, OwnerChoice
+from app.schemas.fields import is_id
 from app.schemas.lead import AccountMatch, ContactMatch, LeadMatch
 
 
@@ -99,7 +100,9 @@ def is_contact_match(row, *, first_name, last_name, email, account_id: int | Non
 
 
 def visible_account_names(db: Session, user: User, account_ids: set[int]) -> dict[int, str]:
-    """{id: name} of the given Accounts that the user may see, in ONE query."""
+    """{id: name} of the given Accounts that the user may see, in ONE query. A number that cannot
+    be an id is left out, as an unknown one (005 FR-038)."""
+    account_ids = {id_ for id_ in account_ids if is_id(id_)}
     if not account_ids:
         return {}
     query = permissions.visible_records(

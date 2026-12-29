@@ -22,7 +22,7 @@ Uses 001's `OwnedMixin` (`owner_id`) and `TimestampMixin` (`created_at`, `update
 | lost_reason | varchar(30), null | one of `LOST_REASONS` while Lost; null otherwise |
 | lost_note | varchar(1000), null | trimmed; max 1,000; required when the reason is "Other"; null unless Lost |
 | description | text, null | trimmed; max 4,000 (checked by the API) |
-| owner_id | integer, not null, FK → users.id, indexed | OwnedMixin; the creator; changeable to an active user |
+| owner_id | integer, not null, FK → users.id, indexed | OwnedMixin; the creator; changeable to an active user. *(2026-12-28, 005 build phase 3)* Only to a user in the choice of the person who saves (005 FR-020 to FR-023) |
 | created_at | datetime(6), not null | TimestampMixin |
 | updated_at | datetime(6), not null | TimestampMixin; changes on every save, move, Won, Lost and reopen |
 
@@ -96,7 +96,7 @@ Both are served by `GET /api/choices/stages` and `GET /api/choices/lost-reasons`
 | lost_reason | missing, `null`, not in the list | "Choose a lost reason." |
 | lost_note | over 1,000 | "Note must be at most 1,000 characters." |
 | lost_note | empty while the reason is "Other" | "Write a note to explain the reason." |
-| owner_id (edit) | inactive, unknown, not visible | "Choose an active user as owner." |
+| owner_id (edit) | inactive, unknown, not visible | "Choose an active user as owner." *(2026-12-28, 005 build phase 3)* Now "Choose an owner from the list.", also for a CEO and everyone else outside the choice |
 | owner_id (edit) | `null` | "This field cannot be empty." (as in 002) |
 | view (board query) | not `all` or `mine` | "Choose All or My Opportunities." |
 

@@ -11,10 +11,12 @@
 // - Columns: name (a link to the Lead's page), company, stage, email, phone, owner; "Not a fit"
 //   adds the reason, "Converted" the converted time (JST). The table sits in a table box and
 //   every cell has a data-label, so on a phone each row is a card (003 FR-038).
+// - "New Lead" only when the server says that the user may create one (005 FR-026).
 
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api.js'
+import { useAuth } from '../auth.jsx'
 import { LeadsIcon, NewIcon } from '../components/Icons.jsx'
 import SearchBox from '../components/SearchBox.jsx'
 import { contactFullName } from '../contactName.js'
@@ -28,6 +30,7 @@ const GROUPS = [
 ]
 
 export default function LeadsPage() {
+  const { user } = useAuth()
   const [group, setGroup] = useState('open')
   const [query, setQuery] = useState('')
   const [leads, setLeads] = useState(null) // null while loading
@@ -67,10 +70,12 @@ export default function LeadsPage() {
     <section>
       <div className="page-header">
         <h1>Leads</h1>
-        <Link to="/leads/new" className="btn btn-primary">
-          <NewIcon />
-          New Lead
-        </Link>
+        {user?.allowed?.create?.lead && (
+          <Link to="/leads/new" className="btn btn-primary">
+            <NewIcon />
+            New Lead
+          </Link>
+        )}
       </div>
 
       <div className="board-toolbar">

@@ -1,12 +1,17 @@
 // A Contact's page (/contacts/:id; FR-007, US5): every field, the Account (a link to its
-// page), the owner's full name and when it was created and last changed, in Japan time.
+// page, or "Account not available" without a link when account_hidden is true, 005 US2-7), the
+// owner's full name and when it was created and last changed, in Japan time.
 // When opened from an Account's Contacts section, the router state { fromAccountId } makes
 // the back link, and the page shown after "Delete", that Account's page.
+// Rights (005 FR-026): Edit and Delete by contact.allowed from the server. Without the right the
+// button is not there.
 // A failed Delete (004 US4-3, FR-025, research.md §11): 404 (deleted by someone else) shows
 // the not-found page with the link to the Contacts list; every other failure (refused, lost
 // connection, server error) shows the message at the top of the page, above the name
 // (role="alert"), and puts the focus on the page heading. The message goes away when Delete is
-// chosen again or another page opens.
+// chosen again or another page opens. After a 403 (not after another failure) the Contact is also
+// fetched again (005 US5-8): the old page and the message stay, the buttons are locked until the
+// answer; 404 -> the not-found page, another failure of that fetch -> its message is added.
 // Delete (004 phase 6, T069: 004 US8-1..US8-3, US8-5, US8-6, FR-037, FR-038, FR-040): the
 // question is "Delete <name>?"; after it is confirmed, the delete waits 5 seconds with
 // "Deleting <name>… Undo" (useDelayedDelete, UndoBar) and only then is sent. During the wait and
@@ -46,26 +51,44 @@ function ContactDetail({ id }) {
   const [contact, setContact] = useState(null)
   const [error, setError] = useState(null)
   const [notFound, setNotFound] = useState(false)
-  const [deleteError, setDeleteError] = useState(null)
+  const [messages, setMessages] = useState([]) // the top message area
+  const mounted = useRef(true)
   const headingRef = useRef(null)
   // The wait and the running delete: Edit and Delete cannot be used meanwhile.
   const delayedDelete = useDelayedDelete({ headingRef })
   const locked = delayedDelete.active
 
   // A failed delete (004 FR-025).
-  function handleDeleteFailure(err) {
+  async function handleDeleteFailure(err) {
     if (err.status === 404) {
       setNotFound(true) // deleted by someone else in the meantime (US5-5, 004 FR-025)
       return
     }
-    // e.g. 403 from the central permission check, a lost connection or a server error:
-    // the message at the top, the focus on the heading.
-    setDeleteError(err.message)
+    // Every other failure, e.g. a lost connection or a server error: the message at the top, the
+    // focus on the heading.
+    setMessages([err.message])
+    if (err.status === 403) {
+      // The rights changed while the page was open: the old page stays visible while the Contact
+      // is fetched again, so a button without its right goes away (005 US5-8).
+      try {
+        const fresh = await api.get(`/contacts/${id}`)
+        if (mounted.current) setContact(fresh)
+      } catch (fetchErr) {
+        if (!mounted.current) return
+        if (fetchErr.status === 404) {
+          setNotFound(true)
+          return
+        }
+        // The old page and the refusal message stay; the fetch's message is added.
+        setMessages((current) => [...current, fetchErr.message])
+      }
+      if (!mounted.current) return // the page was left meanwhile
+    }
     headingRef.current?.focus()
   }
 
   function handleDelete() {
-    setDeleteError(null) // a new action clears the last message
+    setMessages([]) // a new action clears the last message
     const name = contactFullName(contact)
     if (!window.confirm(`Delete ${name}?`)) return // US5-2, 004 FR-040; Cancel: nothing
     const contactId = contact.id // the Contact whose question was confirmed
@@ -78,13 +101,15 @@ function ContactDetail({ id }) {
           // Back to the Account's page when opened from its Contacts section (US5-1).
           if (stillHere()) navigate(fromAccountId ? `/accounts/${fromAccountId}` : '/contacts')
         } catch (err) {
-          if (stillHere()) handleDeleteFailure(err) // 004 US8-6
+          // Awaited: the buttons stay locked until the record is here again (005 US5-8).
+          if (stillHere()) await handleDeleteFailure(err) // 004 US8-6
         }
       },
     })
   }
 
   useEffect(() => {
+    mounted.current = true
     let cancelled = false
     api
       .get(`/contacts/${id}`)
@@ -98,6 +123,7 @@ function ContactDetail({ id }) {
       })
     return () => {
       cancelled = true
+      mounted.current = false
     }
   }, [id])
 
@@ -114,15 +140,23 @@ function ContactDetail({ id }) {
     )
   }
 
+  // The rights from the server (005 FR-026). Without the right the button is not there.
+  const canEdit = contact.allowed?.edit
+  const canDelete = contact.allowed?.delete
+
   return (
     <section>
       <p>
         <Link to={back.to}>{back.label}</Link>
       </p>
 
-      {deleteError && (
+      {messages.length > 0 && (
         <div className="alert alert-error top-message" role="alert">
-          {deleteError}
+          {messages.map((text, i) => (
+            <p key={i} className="alert-line">
+              {text}
+            </p>
+          ))}
         </div>
       )}
 
@@ -130,29 +164,35 @@ function ContactDetail({ id }) {
         <h1 ref={headingRef} tabIndex={-1}>
           {contactFullName(contact)}
         </h1>
-        <div className="header-actions">
-          <Link
-            to={`/contacts/${contact.id}/edit`}
-            className="btn btn-primary"
-            aria-disabled={locked || undefined}
-            onClick={(event) => {
-              if (locked) event.preventDefault()
-            }}
-          >
-            <EditIcon />
-            Edit
-          </Link>
-          <button
-            type="button"
-            className="btn btn-danger"
-            ref={delayedDelete.deleteButtonRef}
-            onClick={handleDelete}
-            disabled={locked}
-          >
-            <DeleteIcon />
-            Delete
-          </button>
-        </div>
+        {(canEdit || canDelete) && (
+          <div className="header-actions">
+            {canEdit && (
+              <Link
+                to={`/contacts/${contact.id}/edit`}
+                className="btn btn-primary"
+                aria-disabled={locked || undefined}
+                onClick={(event) => {
+                  if (locked) event.preventDefault()
+                }}
+              >
+                <EditIcon />
+                Edit
+              </Link>
+            )}
+            {canDelete && (
+              <button
+                type="button"
+                className="btn btn-danger"
+                ref={delayedDelete.deleteButtonRef}
+                onClick={handleDelete}
+                disabled={locked}
+              >
+                <DeleteIcon />
+                Delete
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {delayedDelete.phase === 'waiting' && (
@@ -170,8 +210,10 @@ function ContactDetail({ id }) {
           <Detail
             label="Account"
             value={
-              contact.account && (
+              contact.account ? (
                 <Link to={`/accounts/${contact.account.id}`}>{contact.account.name}</Link>
+              ) : (
+                contact.account_hidden && 'Account not available'
               )
             }
           />

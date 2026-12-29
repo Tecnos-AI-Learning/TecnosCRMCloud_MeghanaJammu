@@ -1,21 +1,28 @@
-// The owner drop-down of an edit form (003 research.md §14; US6-3, FR-028). The choices are the
-// active users from GET /api/choices/owners (full names only). A current owner who is not
-// among them is shown first as "<full name> (inactive)", so a deactivated owner is kept.
+// The owner of a record in the four edit forms (003 research.md §14; 005 US4, FR-020 to FR-025,
+// research.md §7). A form for a new record has no owner field.
+// - canChange (`allowed.change_owner` of the record) false: the owner as text, and the choices are
+//   not requested.
+// - Otherwise a drop-down with the users whom this user may choose (GET /api/choices/owners, full
+//   names only). A present owner who is not among them is shown first, so they can always stay.
+// - "(inactive)" comes only from `is_active` of the present owner, never from the choices: a CEO or
+//   someone of another team is not in them either.
+// - If the choices cannot be loaded, the present owner stays chosen, the message is shown at this
+//   field and the rest of the form works.
 // onChange(value, changed): value is the chosen user id as text; changed tells the form whether
-// it differs from the current owner (the form sends owner_id only then).
-// e.g. <OwnerSelect currentOwner={opportunity.owner} value={ownerId}
-//        onChange={(value, changed) => ...} error={fields.owner_id} />
-// The 002 Account and Contact forms keep their own copy of this drop-down.
+// it differs from the present owner (the form sends owner_id only then).
+// e.g. <OwnerSelect currentOwner={lead.owner} canChange={lead.allowed.change_owner}
+//        value={ownerId} onChange={(value, changed) => ...} error={fields.owner_id} />
 
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import FieldError from './FieldError.jsx'
 
-export default function OwnerSelect({ currentOwner, value, onChange, error }) {
+export default function OwnerSelect({ currentOwner, canChange, value, onChange, error }) {
   const [owners, setOwners] = useState(null) // null until loaded
   const [loadError, setLoadError] = useState(null)
 
   useEffect(() => {
+    if (!canChange) return undefined
     let cancelled = false
     api
       .get('/choices/owners')
@@ -28,15 +35,23 @@ export default function OwnerSelect({ currentOwner, value, onChange, error }) {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [canChange])
+
+  const currentLabel = currentOwner.full_name + (currentOwner.is_active === false ? ' (inactive)' : '')
+
+  if (!canChange) {
+    return (
+      <div className="form-field">
+        <span className="form-label">Owner</span>
+        <p className="form-static">{currentLabel}</p>
+      </div>
+    )
+  }
 
   let options = (owners ?? []).map((o) => ({ id: o.id, label: o.full_name }))
   if (!options.some((o) => o.id === currentOwner.id)) {
-    // "(inactive)" only once the list is known: while it loads, or if it failed, the
-    // current owner is the only choice and shown with the plain name.
-    const label =
-      owners === null ? currentOwner.full_name : `${currentOwner.full_name} (inactive)`
-    options = [{ id: currentOwner.id, label }, ...options]
+    // Also while the list loads, or if it failed: then the present owner is the only choice.
+    options = [{ id: currentOwner.id, label: currentLabel }, ...options]
   }
 
   function handleChange(event) {

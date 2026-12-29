@@ -11,11 +11,13 @@
 //   Cancel are disabled and Escape does nothing (no double clicks, no "cancelled" action that
 //   is saved anyway). Then, by the answer:
 //   - success: the dialog closes and onClose({ result }) gets the saved Opportunity;
-//   - 403, 404, 409: the dialog closes and onClose({ error }) hands the error to the caller,
-//     which shows the message and decides about a reload and the focus;
-//   - 422, a lost connection (network_error), any status of 500 or above, or anything else:
-//     the dialog STAYS OPEN with everything typed; field errors are shown next to their
-//     fields (fieldErrors, given to children), any other message at the top of the dialog.
+//   - 403, 404 and every 409 except try_again: the dialog closes and onClose({ error }) hands the
+//     error to the caller, which shows the message and decides about a reload and the focus;
+//   - 422, 409 try_again (two saves blocked each other and nothing was saved; 005 FR-049), a lost
+//     connection (network_error), any status of 500 or above, or anything else: the dialog STAYS
+//     OPEN with everything typed and its buttons work again; field errors are shown next to their
+//     fields (fieldErrors, given to children), any other message at the top of the dialog. The
+//     focus goes to the first field with an error, else to the first field.
 // - listError: the message when the dialog's own list (lost reasons, stages) could not be
 //   loaded; shown at the top. The caller mounts a new dialog for each opening, so opening it
 //   again asks for the list again.
@@ -28,8 +30,13 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 
-// Answers after which the dialog closes and the caller takes over (FR-024).
+// Answers after which the dialog closes and the caller takes over (FR-024). Decided by the CODE
+// for try_again: the same question can be sent again (005 FR-049).
 const CLOSING_STATUSES = new Set([403, 404, 409])
+
+function closesTheDialog(err) {
+  return CLOSING_STATUSES.has(err.status) && err.code !== 'try_again'
+}
 
 export default function ActionDialog({
   title,
@@ -102,7 +109,7 @@ export default function ActionDialog({
       close()
       onClose({ result })
     } catch (err) {
-      if (CLOSING_STATUSES.has(err.status)) {
+      if (closesTheDialog(err)) {
         close()
         onClose({ error: err })
         return

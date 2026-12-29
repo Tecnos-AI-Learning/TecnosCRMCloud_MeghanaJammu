@@ -30,6 +30,7 @@ export function comparedKey(values) {
 export function useDuplicateWarning(currentKey) {
   const [warning, setWarning] = useState(null) // { message, records, hiddenAccount, key }
   const [focusRequest, setFocusRequest] = useState(0)
+  const [wrongField, setWrongField] = useState(null) // { id }, a new object for each request
   const boxRef = useRef(null)
   const keyRef = useRef(currentKey)
   keyRef.current = currentKey
@@ -43,6 +44,12 @@ export function useDuplicateWarning(currentKey) {
   useEffect(() => {
     if (focusRequest > 0 && boxRef.current) boxRef.current.focus()
   }, [focusRequest])
+
+  // The focus on a wrong field, after the render: until then the fields are still disabled (005
+  // research.md §8), and a disabled field cannot get the focus.
+  useEffect(() => {
+    if (wrongField) document.getElementById(wrongField.id)?.focus()
+  }, [wrongField])
 
   // Show the warning of a 409 possible_duplicate answer for the values sent (`sentKey`).
   // Nothing is shown when a compared field changed while the request was running.
@@ -63,16 +70,15 @@ export function useDuplicateWarning(currentKey) {
   const clear = useCallback(() => setWarning(null), [])
   const focusBox = useCallback(() => setFocusRequest((n) => n + 1), [])
 
+  // After a refused "Save anyway" with field errors: the focus on the first field with an error, in
+  // the order of the form (each field's id is its name).
+  const focusFirstError = useCallback((order, fields) => {
+    setWrongField({ id: order.find((name) => fields?.[name]) ?? order[0] })
+  }, [])
+
   // Never shown for other values than the checked ones, also before the effect above ran.
   const shown = warning && warning.key === currentKey ? warning : null
-  return { warning: shown, boxRef, show, clear, focusBox }
-}
-
-// After a refused "Save anyway" with field errors: the focus on the first field with an
-// error, in the order of the form (each field's id is its name).
-export function focusFirstError(order, fields) {
-  const name = order.find((n) => fields?.[n]) ?? order[0]
-  document.getElementById(name)?.focus()
+  return { warning: shown, boxRef, show, clear, focusBox, focusFirstError }
 }
 
 function MatchLine({ kind, record }) {

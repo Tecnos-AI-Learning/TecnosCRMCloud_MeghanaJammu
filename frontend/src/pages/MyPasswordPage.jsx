@@ -2,9 +2,12 @@
 // - The current password is checked by the API; a wrong one is shown next to its field.
 // - The new password is typed twice and compared here; the API receives it once.
 // - The user stays logged in afterwards (the API does not end any login).
+// - 005 (US8-5, FR-039): the fields are locked while a save runs, and the focus goes back to the field it
+//   was in (FormFields.jsx).
 
 import { useState } from 'react'
 import FieldError from '../components/FieldError.jsx'
+import FormFields from '../components/FormFields.jsx'
 import { SaveIcon } from '../components/Icons.jsx'
 import { api } from '../api.js'
 
@@ -69,15 +72,17 @@ export default function MyPasswordPage() {
       {notice && <p className="alert alert-success">{notice}</p>}
 
       <form className="card form-card" onSubmit={handleSubmit} noValidate>
-        <PasswordField id="current_password" label="Current password"
-          autoComplete="current-password" value={form.current_password}
-          onChange={set('current_password')} error={fields.current_password} />
-        <PasswordField id="new_password" label="New password" autoComplete="new-password"
-          value={form.new_password} onChange={set('new_password')} error={fields.new_password} />
-        <PasswordField id="new_password_confirm" label="New password again"
-          autoComplete="new-password" value={form.new_password_confirm}
-          onChange={set('new_password_confirm')} error={fields.new_password_confirm} />
-        <p className="muted form-hint">At least 8 characters. You stay logged in.</p>
+        <FormFields locked={saving}>
+          <PasswordField id="current_password" label="Current password"
+            autoComplete="current-password" value={form.current_password}
+            onChange={set('current_password')} error={fields.current_password} />
+          <PasswordField id="new_password" label="New password" autoComplete="new-password"
+            value={form.new_password} onChange={set('new_password')} error={fields.new_password} />
+          <PasswordField id="new_password_confirm" label="New password again"
+            autoComplete="new-password" value={form.new_password_confirm}
+            onChange={set('new_password_confirm')} error={fields.new_password_confirm} />
+          <p className="muted form-hint">At least 8 characters. You stay logged in.</p>
+        </FormFields>
         <div className="form-actions">
           <button type="submit" className="btn btn-primary" disabled={saving}>
             <SaveIcon />

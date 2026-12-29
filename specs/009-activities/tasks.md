@@ -46,6 +46,8 @@ not by user story). Every task has its story label, except the tasks of phase 8.
    All backend tests pass (001–004 included, SC-011) and the frontend builds. Then update the **009 row
    in `PROJECT_CONTEXT.md` section 6** (phase done, number of tests, browser checks open), report, and
    **stop**. Do not commit.
+   *(2026-12-28, developer:)* The status row in `PROJECT_CONTEXT.md` no longer gets phase details (at most 600
+   characters, no phases or findings). The details of a finished step go to the end of `PROJECT_HISTORY.md`.
 5. The developer does the phase's **numbered browser checks**: only what this phase changed. The full
    round over all pages is in phase 8.
 6. The app works after every phase (constitution I). **No task outside phase 6 needs phase 6, and no

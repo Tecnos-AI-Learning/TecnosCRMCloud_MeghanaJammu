@@ -53,7 +53,7 @@ def test_health_when_database_down_shows_no_technical_details(client, database_d
 
 
 def test_health_body_holds_no_user_data(client, make_user):
-    make_user(full_name="Hidden Person", email="hidden.person@example.com", user_type="admin")
+    make_user(full_name="Hidden Person", email="hidden.person@example.com", role="Administrator")
     response = client.get("/api/health")
     body = response.json()
     assert set(body) == {"status", "database"}

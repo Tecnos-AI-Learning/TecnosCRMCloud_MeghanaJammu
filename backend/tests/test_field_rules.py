@@ -7,6 +7,17 @@ from app.models import INDUSTRIES
 from app.schemas import fields
 
 # ---------------------------------------------------------------------------
+# Ids (005 FR-038)
+
+NO_IDS = [0, -1, 2_147_483_648, 10**400, True, False, "5", 5.0, None, [5], {"id": 5}]
+
+
+def test_only_a_whole_number_that_mysql_can_hold_is_an_id():
+    assert fields.is_id(1) and fields.is_id(2_147_483_647)
+    assert [value for value in NO_IDS if fields.is_id(value)] == []
+
+
+# ---------------------------------------------------------------------------
 # Maximum lengths, with the label in the message
 
 

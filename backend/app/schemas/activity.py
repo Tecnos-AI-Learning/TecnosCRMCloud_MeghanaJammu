@@ -10,10 +10,10 @@ lost_note. The rules with two fields (next action and due date) are in activity_
 from datetime import date
 from typing import Any, NamedTuple
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
+from pydantic import BaseModel, Field, ValidationInfo, field_validator
 
 from app.schemas import fields
-from app.schemas.choices import OwnerChoice
+from app.schemas.choices import OwnerChoice, RecordOwner
 from app.schemas.user import ApiDateTime
 
 RECORD_MESSAGE = "Choose one Account or one Opportunity."
@@ -75,13 +75,6 @@ class ActivityCreate(BaseModel):
         return one_record(info.data.get("account_id"), info.data.get("opportunity_id"))
 
 
-class RecordOwner(OwnerChoice):
-    """The owner of an Activity's record, for "This follow-up will appear in …'s My Day."
-    (FR-019). Only 009 sends is_active; the 002-004 answers do not change (research.md §12)."""
-
-    is_active: bool
-
-
 class ActivityRecord(BaseModel):
     """The one Account or Opportunity an Activity belongs to."""
 
@@ -91,10 +84,16 @@ class ActivityRecord(BaseModel):
     owner: RecordOwner
 
 
-class ActivityOut(BaseModel):
-    """The Activity object (46, 47; later 49, 50, 53). logged_by is its owner."""
+class ActivityAllowed(BaseModel):
+    """What the user may do with this Activity, made by permissions.allowed from the rights of its
+    record (005 FR-027). edit is Done and Not done."""
 
-    model_config = ConfigDict(from_attributes=True)
+    edit: bool
+    delete: bool
+
+
+class ActivityValues(BaseModel):
+    """The Activity itself, the same for every user. logged_by is its owner."""
 
     id: int
     type: str
@@ -107,6 +106,12 @@ class ActivityOut(BaseModel):
     record: ActivityRecord
     created_at: ApiDateTime
     updated_at: ApiDateTime
+
+
+class ActivityOut(ActivityValues):
+    """The Activity object (46, 47, 49, 50; later 53), as one user gets it."""
+
+    allowed: ActivityAllowed
 
 
 class RecordActivities(BaseModel):

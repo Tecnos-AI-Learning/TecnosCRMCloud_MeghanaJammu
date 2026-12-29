@@ -93,6 +93,21 @@ def length_message(label: str, max_len: int) -> str:
     return f"{label} must be at most {max_len:,} characters."
 
 
+# The largest id MySQL's INT column can hold.
+_ID_MAX = 2_147_483_647
+
+
+# ---------------------------------------------------------------------------
+# Ids (005 FR-038)
+
+
+def is_id(value: Any) -> bool:
+    """Can this value be the id of a record or a user? Only a whole number from 1 to MySQL's INT
+    maximum; true / false (a kind of int in Python) is none. The one check for the whole app: any
+    other number is answered as an unknown id, and never gets to the database (005 research.md §5)."""
+    return isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= _ID_MAX
+
+
 # ---------------------------------------------------------------------------
 # Building blocks
 
@@ -282,8 +297,6 @@ AMOUNT_MAX = 999_999_999_999
 AMOUNT_MAX_DIGITS = 12  # len(str(AMOUNT_MAX))
 DATE_YEAR_MIN = 2000
 DATE_YEAR_MAX = 2100
-# The largest id MySQL's INT column can hold; a larger whole number cannot be an Account.
-_ID_MAX = 2_147_483_647
 
 OPPORTUNITY_NAME_REQUIRED_MESSAGE = "Opportunity name is required."
 ACCOUNT_CHOICE_MESSAGE = "Choose an Account from the list."
@@ -412,9 +425,7 @@ def account_id(value: Any) -> int:
     list or an object -> "Choose an Account from the list." Whether the Account exists and
     may be seen is checked in the service (research.md §1, §2). A number outside MySQL's
     INT range cannot be an Account id, so it gets the same message here."""
-    if isinstance(value, bool) or not isinstance(value, int):
-        raise ValueError(ACCOUNT_CHOICE_MESSAGE)
-    if not 1 <= value <= _ID_MAX:
+    if not is_id(value):
         raise ValueError(ACCOUNT_CHOICE_MESSAGE)
     return value
 

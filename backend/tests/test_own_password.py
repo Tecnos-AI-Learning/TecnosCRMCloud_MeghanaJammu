@@ -8,7 +8,7 @@ the counted rows never depend on the PC's real time (2026-12-23, T069)."""
 import pytest
 from sqlalchemy import select
 
-from app.models import LoginAttempt
+from app.models import ROLE_ADMINISTRATOR, ROLE_SALES_REP, LoginAttempt
 
 PASSWORD = "correct-password"
 NEW_PASSWORD = "brand-new-password"
@@ -44,7 +44,9 @@ def _change(client, headers, current, new):
 
 @pytest.fixture
 def user(make_user):
-    return make_user(full_name="Ken Sato", email="ken@example.com", password=PASSWORD)
+    return make_user(
+        full_name="Ken Sato", email="ken@example.com", password=PASSWORD, role=ROLE_SALES_REP
+    )
 
 
 @pytest.fixture
@@ -67,7 +69,7 @@ def test_correct_current_password_changes_it_and_keeps_the_login(client, db, use
 
 
 def test_works_for_an_administrator_too(client, make_user, auth_header):
-    admin = make_user(email="aiko@example.com", user_type="admin")
+    admin = make_user(email="aiko@example.com", role=ROLE_ADMINISTRATOR)
     headers = auth_header(admin)
 
     assert _change(client, headers, PASSWORD, NEW_PASSWORD).status_code == 204

@@ -87,6 +87,7 @@ def test_log_with_only_the_text(client, db, me, headers, make_user, make_account
             "name": "Kobe Steel",
             "owner": {"id": ken.id, "full_name": "Ken Mori", "is_active": True},
         },
+        "allowed": {"edit": True, "delete": True},
     }
     assert getattr(saved, f"{kind}_id") == record.id
     assert (saved.account_id is None) != (saved.opportunity_id is None)

@@ -77,6 +77,9 @@ Refusals and their codes: [research.md §3](./research.md#3-every-change-of-a-le
 | Contact (if "Create new") | first name, last name, job title, email, phone of the Lead (at the save); `account_id` = the conversion's Account | same |
 | Opportunity (if `opportunity` sent) | name, expected close date, amount from the page; stage New (passed to `add_opportunity`, which takes the stage as an argument); JPY; description = the Lead's | same |
 
+*(2026-12-28, 005 build phase 5)* **Owner**: a Lead's owner who is a CEO now counts like an inactive one, so the new
+records belong to the converting user (005 FR-032).
+
 Existing Accounts and Contacts used by Convert are never changed (FR-016). The Lead's values are
 copied as they are, without a second check by the field rules: they passed the same rules when
 the Lead was saved (`leads.company` 255 = an Account name; the person fields as a Contact's).
@@ -103,7 +106,7 @@ the Lead was saved (`leads.company` 255 = an Account name; the person fields as 
 | `contact_id` (44) | Choose a Contact from the list. |
 | *(2026-12-24, developer, analyze A10)* `account_id` (44, `existing` without `account_id`) / `contact_id` (44, `existing` without `contact_id`, or with a new Account) | Choose an Account from the list. / Choose a Contact from the list. (an id sent with `new` is ignored) |
 | `opportunity.name`, `opportunity.expected_close_date`, `opportunity.amount` (44) | 003's Opportunity messages |
-| `owner_id` | Choose an active user as owner. |
+| `owner_id` | Choose an active user as owner. *(2026-12-28, 005 build phase 3)* Now: Choose an owner from the list. |
 | — (44, `409 convert_try_again`, no `fields`) | Someone else changed these records at the same moment. Please try again. *(decided 2026-12-23)* |
 
 The fixed hidden-Account sentence (shown by the screen when `hidden_account` is true): "An

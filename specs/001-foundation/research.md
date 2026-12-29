@@ -110,6 +110,8 @@ Each decision lists what was chosen, why, and what else was considered.
     feature (005) replaces this.
   The `require_user_admin` dependency calls `can_manage_users`, so user management also goes
   through this one module.
+  *Note (2026-12-28, 005, phase 1): `can_manage_users` now asks for the role Administrator instead of the user type
+  (`specs/005-roles-access/spec.md` FR-004). The screens get the answer from the server as `allowed.manage_users`.*
 - **Rationale**: FR-022 (a) actions, (b) list visibility, (c) user management, and SC-007.
   Profiles and roles later change only this file. Every later feature's list endpoint must pass
   its query through `visible_records`.
@@ -208,6 +210,9 @@ Each decision lists what was chosen, why, and what else was considered.
   is hard to write, for a very unlikely case.
 - **Where**: this is a data-safety rule, not a permission rule, so it lives in the service and
   not in `permissions.py`. Who may manage users at all is still decided by `can_manage_users`.
+- *Note (2026-12-28, 005, phase 1)*: the count now looks at the role Administrator. The accepted risk above has ended: create
+  and edit of a user take one lock (a row in `app_locks`) before they read, and `test_user_concurrency.py` tests two
+  administrators at the same moment (`specs/005-roles-access/research.md` §4).
 
 ## 15. Frontend handling of 401
 
@@ -567,6 +572,8 @@ decisions approved by the developer on 2026-12-23. Spec notes at FR-016 and Edge
 - **F4**: a login at the same moment as an administrator's change (new password, new email or
   deactivation) can still receive a token. That token belongs to the old `token_version`, so
   the user's next click ends it with "You have been logged out. Please log in again.".
+  *(2026-12-29, developer)* The sentence "That token belongs to the old `token_version`" was not true in the
+  code until now; see (i), A.
 - **F7**: the settings have no upper limit (for example a very large `JWT_EXPIRE_MINUTES`).
   They are set by the person who runs the server; the lower limit ((d)) only prevents a
   broken app.
@@ -594,7 +601,8 @@ decisions approved by the developer on 2026-12-23. Spec notes at FR-016 and Edge
 - **Only removed** (a logout in another tab): nothing new. The next request goes to the login page.
 - **Accepted**: text typed in the old tab is lost. A new login of the *same* user also loads the other tabs
   again, because every login has a new token. A page that the browser shows again with Back (back / forward
-  cache) may have missed the event; its next page change shows the right user, as before.
+  cache) may have missed the event; its next page change shows the right user, as before. *(2026-12-29,
+  developer: no longer accepted, such a page loads again; see (i), C.)*
 - **What stays**: the check of the token directly before a delayed delete (004 research §13 (e)). It also
   covers the moment between the login and the reload. M10 and M11 still hold; in M11 (4) tab A now loads
   again by itself.
@@ -614,6 +622,29 @@ decisions approved by the developer on 2026-12-23. Spec notes at FR-016 and Edge
 - **Not counted**: the request model refuses the text before the login or the password change starts, so
   neither `login_attempts` nor `password_change_attempts` changes. The answer is the same for every email.
 - **Already `422` before, not changed**: emails (login, Users) and new passwords (endpoints 4, 6 and 9).
+  *(2026-12-28, 005 FR-040, build phase 7)* New passwords are changed now: they get the text of `saveable_text`
+  too, before the two length rules. The rule is in `validate_password`, so it also counts for the setup command.
+
+### (i) After the reviews of 005 (005 T081)
+
+*(Added 2026-12-29, developer. Three mistakes that are older than 005, found by its two reviews.)*
+
+- **A. The login token gets the `token_version` that belongs to the checked password.** `login` made the token
+  after its commit. The commit makes SQLAlchemy load the user again, so a login with the old password during an
+  administrator's change (new password, new email, deactivation) got the **new** `token_version` and stayed
+  valid. **Decision**: the token is made before the commit, from the values read before the password check. The
+  answer stays `200`; such a token has already ended with the next request (F4, accepted).
+- **B. The database adds 1 to `token_version`** (`User.token_version + 1`), in `set_password` and in
+  `update_user`. Before, Python added 1 to a value read earlier. `set_password` does not use the lock for user
+  changes, so of two changes at the same moment one increase could be lost, and a login made between them stayed
+  valid. An email change together with a deactivation still adds exactly 1. The lock order ((b)) does not change.
+- **C. A page shown again with Back loads again.** When the browser shows a page from its memory (event
+  `pageshow` with `persisted` true), `auth.jsx` calls `window.location.reload()`: the page may have missed a
+  login or a logout in another tab ((g)). **No loop**: after a reload the page comes from the server, and
+  `persisted` is false. Accepted: text typed on that page before it was left is lost.
+- **Alternatives**: refusing the login of A (one more read and one more answer, for the same result); the lock
+  for user changes in `set_password` (it would wait for unrelated changes, 005 research §4); for C, comparing
+  the token (the page may also show old data).
 
 ## 19. Icons, our own logo, shorter hints
 

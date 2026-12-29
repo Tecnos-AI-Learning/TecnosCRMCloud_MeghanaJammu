@@ -1,14 +1,17 @@
 // The Accounts list (/accounts; US1-4, US4, FR-005, FR-013): the Accounts the user may see,
 // sorted by name by the server, each name linking to the Account's page. The search box
-// sends the trimmed text as ?q=; an empty search shows the full list.
+// sends the trimmed text as ?q=; an empty search shows the full list. "New Account" only when the
+// server says that the user may create one (005 FR-026).
 
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api.js'
+import { useAuth } from '../auth.jsx'
 import { AccountsIcon, NewIcon } from '../components/Icons.jsx'
 import SearchBox from '../components/SearchBox.jsx'
 
 export default function AccountsPage() {
+  const { user } = useAuth()
   const [accounts, setAccounts] = useState(null)
   const [error, setError] = useState(null)
   const [query, setQuery] = useState('')
@@ -36,10 +39,12 @@ export default function AccountsPage() {
     <section>
       <div className="page-header">
         <h1>Accounts</h1>
-        <Link to="/accounts/new" className="btn btn-primary">
-          <NewIcon />
-          New Account
-        </Link>
+        {user?.allowed?.create?.account && (
+          <Link to="/accounts/new" className="btn btn-primary">
+            <NewIcon />
+            New Account
+          </Link>
+        )}
       </div>
 
       <SearchBox label="Search Accounts by name" value={query} onSearch={setQuery} />

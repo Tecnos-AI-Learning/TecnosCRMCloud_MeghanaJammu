@@ -144,6 +144,10 @@ active logged-in user may do everything with Opportunities, because the central 
 still allows everything. Later features (005 Profiles, 006 Roles) make it stricter without
 changing anything in this feature.
 
+*Note (2026-12-28, developer, 005): 005 Roles and access now does this
+(`specs/005-roles-access/spec.md` FR-002, FR-013). The screens hide what the user may not use, also
+"Move to" and dragging (FR-026).*
+
 **Stages used throughout this spec** (fixed, in this order):
 
 | Stage | Probability | Kind |
@@ -536,10 +540,15 @@ column, count, total and action respects it; check that a logged-out visitor is 
    not exist, **Then** nothing is saved and "Choose an active user as owner." is shown next to the
    owner field. The owner choice lists only active users, sorted by full name; if the current
    owner is inactive, they are shown in the choice as their full name followed by "(inactive)".
+   *Note (2026-12-28, developer, 005): in scenarios 2 and 3 the choice depends on the role, and the
+   text becomes "Choose an owner from the list." (`specs/005-roles-access/spec.md` FR-020 to
+   FR-024).*
 4. **Given** an active logged-in user, **When** they read, create, edit, delete, move, mark as Won
    or Lost, reopen or list Opportunities, or open the board or an Account's Opportunities section,
    **Then** the central permission check is asked first, and in this feature it allows the action
    and shows all Opportunities.
+   *Note (2026-12-28, developer, 005): ended by 005: the role decides. A Sales Rep and a CEO may not
+   delete Opportunities (`specs/005-roles-access/spec.md` FR-002, FR-013).*
 5. **Given** the central permission check refuses an action (as it will under 005 / 006), **When**
    a user tries that action (including a move, Won, Lost or reopen, which count as edits), **Then**
    it is refused with "You do not have permission to do this." in the standard error format, and
@@ -950,6 +959,8 @@ menu on a phone, and "Move to" by touch.
   move to Won or Lost is marking as Won or Lost, with the same confirmation or lost reason question
   (FR-016, FR-017); FR-019 applies. Every board action MUST be possible with the keyboard
   alone, without drag and drop.
+  *Note (2026-12-28, developer, 005): only for a user who may edit the Opportunity; otherwise the
+  card has no "Move to" and cannot be dragged (`specs/005-roles-access/spec.md` FR-026).*
 - **FR-024**: If a move is refused because the Opportunity was deleted, closed or reopened by
   someone else since the board was shown (User Story 2, scenario 13), or a move to Won is refused
   for a missing amount while the card showed an amount (someone else emptied it), the reason MUST
@@ -998,6 +1009,8 @@ menu on a phone, and "Move to" by touch.
   *Note (2026-12-23, 004): one exception, only for Convert: an Opportunity created by converting a
   Lead is owned by the Lead's owner, or by the converting user if that owner is inactive
   (`specs/004-leads/spec.md` FR-017).*
+  *Note (2026-12-28, developer, 005): "any active user" ends: the role decides who may be chosen,
+  and the refusal text changes (`specs/005-roles-access/spec.md` FR-020 to FR-024).*
 - **FR-029**: Every read, create, edit, delete, move, Won, Lost and reopen of an Opportunity MUST be
   decided by the central permission check from 001 before anything is shown or changed (moves,
   Won, Lost and reopen count as edits). A refusal MUST return "You do not have permission to do
@@ -1010,6 +1023,8 @@ menu on a phone, and "Move to" by touch.
 - **FR-031**: In this feature the central permission check MUST keep its 001 behaviour: allow
   everything and show all records to every active logged-in user; refuse everyone else. No
   permission rule for Opportunities may live outside that one check.
+  *Note (2026-12-28, developer, 005): ended by 005: the role decides
+  (`specs/005-roles-access/spec.md` FR-002, FR-013).*
 - **FR-032**: Every Opportunities page and request (board, list, page, form and actions) MUST
   require a logged-in active user, with the same refusals as 001 (FR-014, FR-020 there).
 

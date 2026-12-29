@@ -49,8 +49,7 @@ def create_lead(
     db: Session = Depends(get_db),
 ) -> LeadOut:
     """36: a new Lead in stage New, owned by the caller."""
-    lead = lead_service.create_lead(db, user, body)
-    return lead_service.to_out(db, user, lead)
+    return lead_service.create_lead(db, user, body)
 
 
 @router.get("/{lead_id}", response_model=LeadOut)
@@ -70,8 +69,7 @@ def update_lead(
     db: Session = Depends(get_db),
 ) -> LeadOut:
     """38: change the fields sent; opened_stage is the stage the form showed (FR-019)."""
-    lead = lead_service.update_lead(db, user, lead_id, body)
-    return lead_service.to_out(db, user, lead)
+    return lead_service.update_lead(db, user, lead_id, body)
 
 
 @router.delete("/{lead_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -91,8 +89,7 @@ def mark_not_a_fit(
     db: Session = Depends(get_db),
 ) -> LeadOut:
     """40: Mark as Not a fit with {not_a_fit_reason, not_a_fit_note}."""
-    lead = lead_stages.mark_not_a_fit(db, user, lead_id, body)
-    return lead_service.to_out(db, user, lead)
+    return lead_stages.mark_not_a_fit(db, user, lead_id, body)
 
 
 @router.post("/{lead_id}/reopen", response_model=LeadOut)
@@ -103,8 +100,7 @@ def reopen(
     db: Session = Depends(get_db),
 ) -> LeadOut:
     """41: Reopen in the open stage {stage}; the reason and note are cleared."""
-    lead = lead_stages.reopen(db, user, lead_id, body)
-    return lead_service.to_out(db, user, lead)
+    return lead_stages.reopen(db, user, lead_id, body)
 
 
 @router.get("/{lead_id}/convert", response_model=ConvertData)
@@ -135,5 +131,4 @@ def convert(
     db: Session = Depends(get_db),
 ) -> LeadOut:
     """44: convert the Lead, all or nothing; the answer is the converted Lead."""
-    lead = lead_convert.convert(db, user, lead_id, body)
-    return lead_service.to_out(db, user, lead)
+    return lead_convert.convert(db, user, lead_id, body)

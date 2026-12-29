@@ -239,7 +239,7 @@ def test_not_a_fit_lead_fields_and_owner_can_be_edited(
     assert response.status_code == 200, response.text
     body = response.json()
     assert (body["stage"], body["company"]) == ("Not a fit", "Osaka Foods")
-    assert body["owner"] == {"id": new_owner.id, "full_name": "Ken Mori"}
+    assert body["owner"] == {"id": new_owner.id, "full_name": "Ken Mori", "is_active": True}
     # Reason and note not sent: kept.
     assert (body["not_a_fit_reason"], body["not_a_fit_note"]) == ("No reply", "Old note")
 

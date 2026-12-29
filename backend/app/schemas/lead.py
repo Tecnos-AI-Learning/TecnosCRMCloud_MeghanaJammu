@@ -21,7 +21,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, StrictBool, ValidationInfo, field_validator
 
 from app.schemas import fields
-from app.schemas.choices import AccountChoice, OwnerChoice
+from app.schemas.choices import AccountChoice, OwnerChoice, RecordOwner
 from app.schemas.user import NOT_EMPTY_MESSAGE, ApiDateTime
 
 
@@ -137,13 +137,13 @@ _CHOICES = ("new", "existing")
 
 
 def _chosen_id(value: Any, message: str) -> int:
-    """A record id from the list: the same rule as 003's account_id (a JSON whole number from
-    1 to MySQL's INT maximum; true, "5", 5.0, null, a list or an object refused), with the
-    given message."""
-    try:
-        return fields.account_id(value)
-    except ValueError:
-        raise ValueError(message) from None
+    """A record id from the list: a JSON whole number (true, "5", 5.0, null, a list or an object
+    refused), with the given message. A number that cannot be an id, such as a too large one, is
+    refused in the service exactly as an unknown id (005 FR-038): for an unknown Account that
+    also refuses the chosen Contact (research.md §4)."""
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(message)
+    return value
 
 
 class ConvertOpportunity(BaseModel):
@@ -298,6 +298,16 @@ class LinkHidden(BaseModel):
     available: Literal[False] = False
 
 
+class LeadAllowed(BaseModel):
+    """What the user may do with this Lead, made by permissions.allowed (005 FR-027): only rights,
+    so also true for a Lead that is already converted."""
+
+    edit: bool
+    delete: bool
+    change_owner: bool
+    convert: bool
+
+
 class LeadOut(BaseModel):
     """The Lead object (36, 37, 38, 40, 41; later 44). Each converted_* is null ("—"),
     LinkHidden ("Not available") or LinkShown (a link). For a Lead that is not converted,
@@ -316,7 +326,8 @@ class LeadOut(BaseModel):
     is_open: bool
     not_a_fit_reason: str | None
     not_a_fit_note: str | None
-    owner: OwnerChoice
+    owner: RecordOwner
+    allowed: LeadAllowed
     created_at: ApiDateTime
     updated_at: ApiDateTime
     converted_at: ApiDateTime | None

@@ -46,8 +46,7 @@ def create_opportunity(
     db: Session = Depends(get_db),
 ) -> OpportunityOut:
     """24: a new Opportunity, owned by the caller."""
-    opportunity = opportunity_service.create_opportunity(db, user, body)
-    return opportunity_service.to_out(db, user, opportunity)
+    return opportunity_service.create_opportunity(db, user, body)
 
 
 # Declared BEFORE /{opportunity_id}, so "board" is never read as an id (research.md §12).
@@ -80,8 +79,7 @@ def update_opportunity(
     db: Session = Depends(get_db),
 ) -> OpportunityOut:
     """27: change the fields sent; opened_stage is the stage the form showed (FR-019)."""
-    opportunity = opportunity_service.update_opportunity(db, user, opportunity_id, body)
-    return opportunity_service.to_out(db, user, opportunity)
+    return opportunity_service.update_opportunity(db, user, opportunity_id, body)
 
 
 @router.delete("/{opportunity_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -101,8 +99,7 @@ def move(
     db: Session = Depends(get_db),
 ) -> OpportunityOut:
     """29: move an open Opportunity to the open stage {stage} (from the board)."""
-    opportunity = opportunity_stages.move(db, user, opportunity_id, body)
-    return opportunity_service.to_out(db, user, opportunity)
+    return opportunity_stages.move(db, user, opportunity_id, body)
 
 
 @router.post("/{opportunity_id}/won", response_model=OpportunityOut)
@@ -110,8 +107,7 @@ def mark_won(
     opportunity_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ) -> OpportunityOut:
     """30: Mark as Won. No body (an empty body or {}; anything sent is ignored)."""
-    opportunity = opportunity_stages.mark_won(db, user, opportunity_id)
-    return opportunity_service.to_out(db, user, opportunity)
+    return opportunity_stages.mark_won(db, user, opportunity_id)
 
 
 @router.post("/{opportunity_id}/lost", response_model=OpportunityOut)
@@ -122,8 +118,7 @@ def mark_lost(
     db: Session = Depends(get_db),
 ) -> OpportunityOut:
     """31: Mark as Lost with {lost_reason, lost_note}."""
-    opportunity = opportunity_stages.mark_lost(db, user, opportunity_id, body)
-    return opportunity_service.to_out(db, user, opportunity)
+    return opportunity_stages.mark_lost(db, user, opportunity_id, body)
 
 
 @router.post("/{opportunity_id}/reopen", response_model=OpportunityOut)
@@ -134,5 +129,4 @@ def reopen(
     db: Session = Depends(get_db),
 ) -> OpportunityOut:
     """32: Reopen in the open stage {stage}."""
-    opportunity = opportunity_stages.reopen(db, user, opportunity_id, body)
-    return opportunity_service.to_out(db, user, opportunity)
+    return opportunity_stages.reopen(db, user, opportunity_id, body)

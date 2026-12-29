@@ -4,17 +4,20 @@
 // text as ?q= (part of the name); an empty search shows the full list.
 // The table sits in a table box and every cell has a data-label, so on a phone each row is
 // shown as a card (styles.css). An Account the user may not see is "Account not available",
-// with no link. A link goes back to the board (/opportunities; US2-16, FR-005).
+// with no link. A link goes back to the board (/opportunities; US2-16, FR-005). "New Opportunity"
+// only when the server says that the user may create one (005 FR-026).
 
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api.js'
+import { useAuth } from '../auth.jsx'
 import { NewIcon, OpportunitiesIcon } from '../components/Icons.jsx'
 import SearchBox from '../components/SearchBox.jsx'
 import { formatDate } from '../dates.js'
 import { formatYen } from '../money.js'
 
 export default function OpportunitiesPage() {
+  const { user } = useAuth()
   const [opportunities, setOpportunities] = useState(null)
   const [error, setError] = useState(null)
   const [query, setQuery] = useState('')
@@ -42,10 +45,12 @@ export default function OpportunitiesPage() {
     <section>
       <div className="page-header">
         <h1>Opportunities</h1>
-        <Link to="/opportunities/new" className="btn btn-primary">
-          <NewIcon />
-          New Opportunity
-        </Link>
+        {user?.allowed?.create?.opportunity && (
+          <Link to="/opportunities/new" className="btn btn-primary">
+            <NewIcon />
+            New Opportunity
+          </Link>
+        )}
       </div>
 
       <p>

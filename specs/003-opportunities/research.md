@@ -33,6 +33,13 @@ search helper, the JST time formatter and the shared field rules
   - **Chosen values**: `account_id` must be found by `visible_records(user, "account", …)`;
     `owner_id` goes through 002's `owners.check_new_owner` (active, visible user). Both give
     `422` field errors, not permission errors.
+- *(2026-12-28, 005 build phase 2)* **The rules are no longer "everything for active users"**: the role, the
+  team and the owner of the record decide, still only in `permissions.py` (005 research §2). One record is
+  now loaded by `services/record_access.py`, with the same two questions in the same order; for a change
+  they are asked again after the lock (005 research §5).
+- *(2026-12-28, 005 build phase 3)* **The chosen owner**: another owner needs the right `change_owner` (else
+  `403`, before the state rules) and must be in the choice of the user (else `422` "Choose an owner from the
+  list."). The present owner sent again is not checked (005 research §3, §7).
 - **No `Account.opportunities` collection**: an Account's Opportunities are always read with a
   query through `visible_records` (as 002 did for Contacts).
 - **Rationale**: spec FR-029 to FR-031, US6, SC-006; constitution III.
@@ -284,6 +291,12 @@ search helper, the JST time formatter and the shared field rules
   A locking read (`FOR UPDATE`) always reads the latest committed row. `populate_existing`
   makes sure the ORM object really carries those values and not an older copy from the
   identity map.
+- *(2026-12-28, 005 build phase 2)* **Two things changed.** (1) The owner is no longer loaded with a normal
+  query: right after the Opportunity the owner's row is read fresh with a shared lock, and the right is
+  asked again, because it now depends on the owner's role and manager. (2) Before the locked read there is
+  one without a lock, so a hidden Opportunity gives 404 without waiting. Both are in
+  `services/record_access.py`, which `get_locked` calls. The answer is built before the commit, and MySQL
+  1213 or 1205 gives `409 try_again` (005 research §3 to §5).
 - **Delete** uses the same locked read, so a row deleted by someone else in the meantime gives
   `404`, not a silent "0 rows deleted".
 - **Test**: one test gives the API a session whose snapshot is older than another user's change:
@@ -455,6 +468,8 @@ search helper, the JST time formatter and the shared field rules
     The user can correct, try again or cancel.
   - **`403`, `404` and `409`**: the dialog **closes**; the board shows the message and then
     follows the reload rule below (reload for `404` and the state codes; no reload for `403`).
+    *Note (2026-12-28, 005 stop 4b): not after `409 try_again`. Then the dialog stays open, as after a lost
+    connection (005 FR-049).*
 - **Focus after a keyboard move (tablet and PC)**: after the reload, the focus goes to the moved
   card's "Move to…" button in its new column; if that card is no longer on the board (for
   example deleted), to the heading of the column it was moved to. After a cancel or a refusal
@@ -495,6 +510,7 @@ search helper, the JST time formatter and the shared field rules
     was saved but the reload failed, the card's button on the old board gets the focus. On a
     phone, after a reload, the heading of the shown stage gets the focus. The column headings
     can receive the focus (`tabIndex={-1}`).
+    *Note (2026-12-28, 005 stop 4a): a card without "Move to…" after a reload gives the focus to the heading of its own column.*
   - **One function for every move**: all moves go through `requestMove(card, targetStage)`,
     so phase 5 calls it from a drop. A reload always asks for the view chosen at that moment
     (read when the reload starts), never a value kept in an older function.
@@ -543,6 +559,7 @@ search helper, the JST time formatter and the shared field rules
   owner drop-down logic exists twice in 002 (Account and Contact forms); 003 moves it into one
   component, `components/OwnerSelect.jsx`, used by the Opportunity form. The 002 forms keep
   their own copy (unchanged), so 002 is not touched for this.
+  *Note (2026-12-28, 005): since 005 phase 3 all four edit forms use `OwnerSelect`; there is no copy.*
 - **Dialogs**: one shared **LostDialog** (reason drop-down, none chosen at first, and a note) and
   one shared **ReopenDialog** (open stage choice; the warning "Reopen this Opportunity in
   <stage>? Its closed date will be cleared." / "… closed date, lost reason and note will be
@@ -573,6 +590,9 @@ search helper, the JST time formatter and the shared field rules
   - **`403`, `404`, `409`**: the dialog closes. The board shows the message and follows its
     reload rule (§13). The page shows the message, fetches the record again and keeps the
     message visible; for `404` it shows only the not-found page.
+    *Note (2026-12-28, 005 stop 4b): a `409` with the code `try_again` belongs to the first point: the dialog
+    stays open with the message at its top and everything typed. Every other `409` still closes it (005
+    FR-049, 005 research §8).*
 - **While a request runs** *(added 2026-12-23, before phase 3)*: while a Won, Lost, Reopen or
   Delete request is running, the page's action buttons and the dialog's Confirm and Cancel are
   disabled, and Escape does not close the dialog. This prevents double clicks, and a
@@ -597,6 +617,7 @@ search helper, the JST time formatter and the shared field rules
   board, or back to the Account's page when the page was opened from the Account's section
   (router state `{ fromAccountId }`, as 002's Contacts); a delete that fails because the
   Opportunity is already gone shows the not-found page.
+  *Note (2026-12-28, 005 stop 4a): a refused Delete (403, 409) now also fetches the record again.*
 - **The edit form after a refusal**: `already_closed` / `reopened_by_someone_else` → the message,
   everything typed kept, a link to the Opportunity's page; `404` → the message, everything
   typed kept, a link to the board. The form never reloads by itself.

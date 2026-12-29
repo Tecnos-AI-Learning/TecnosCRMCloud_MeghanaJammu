@@ -3,7 +3,8 @@
 // An answer of GET /api/me is used only if the stored token is still the one the request was
 // sent with (2026-12-23, research.md §18 (c)): a late answer from before a logout (or from
 // an older login) never puts a user back.
-// A login in another tab loads this tab again (2026-12-28, research.md §18 (g)).
+// A login in another tab loads this tab again (2026-12-28, research.md §18 (g)). So does a page that the
+// browser shows again from its memory (2026-12-29, research.md §18 (i) C).
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { api, clearToken, getToken, setToken, TOKEN_KEY } from './api.js'
@@ -52,6 +53,17 @@ export function AuthProvider({ children }) {
     }
     window.addEventListener('storage', handleStorage)
     return () => window.removeEventListener('storage', handleStorage)
+  }, [])
+
+  // With Back or Forward the browser can show a page again from its memory. That page got no "storage"
+  // event while it was away, so it could still show the user of an older login: load it again.
+  // No loop: a page that was really loaded gets "pageshow" with persisted false.
+  useEffect(() => {
+    function handlePageShow(event) {
+      if (event.persisted) window.location.reload()
+    }
+    window.addEventListener('pageshow', handlePageShow)
+    return () => window.removeEventListener('pageshow', handlePageShow)
   }, [])
 
   const login = useCallback(async (email, password) => {

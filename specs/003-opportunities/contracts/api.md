@@ -7,6 +7,8 @@ dates are `YYYY-MM-DD`; amounts are whole yen as JSON numbers.
 
 "Who" means: any active logged-in user **as long as the central permission check allows it**. In
 003 it allows everything for active users; 005 restricts it in `permissions.py` only.
+*(2026-12-28, 005 build phase 2)* It no longer allows everything: the role, the team and the owner of
+the record decide ([005 research.md §2](../../005-roles-access/research.md#2-one-source-of-the-rules)).
 
 ## Objects
 
@@ -36,6 +38,8 @@ dates are `YYYY-MM-DD`; amounts are whole yen as JSON numbers.
 
 - `account` is `null` **only** when the user may not see that Account (every Opportunity has
   one); the screen shows "Account not available", with no link.
+- *(2026-12-28, 005 build phase 3)* In the Opportunity, not in the summary, `owner` also has `is_active`: `false`
+  when the owner is inactive.
 - `amount` is `null` when empty; `0` is a real amount.
 - `is_overdue` is decided by the server with today in JST.
 
@@ -142,6 +146,7 @@ commas; full-width digits and commas are converted first. Field rules and messag
 | 409 | `reopen_before_won` | Won on a Lost Opportunity | Reopen this Opportunity before marking it as Won. |
 | 409 | `reopen_before_lost` | Lost on a Won Opportunity | Reopen this Opportunity before marking it as Lost. |
 | 409 | `amount_required_for_won` | Won on an open Opportunity with no amount | Enter an amount before marking this Opportunity as Won. |
+| 409 | `try_again` | *(2026-12-28, 005 build phase 2)* 24, 27–32: a deadlock or lock wait timeout of the database; nothing is saved | Someone else changed these records at the same moment. Please try again. |
 | 409 | `account_has_opportunities` | delete of an Account (14) that any Opportunity uses (refused by the foreign key) | This Account has Opportunities. Delete them or move them to another Account first. |
 | 422 | `validation_error` | field rules (fields and messages in data-model.md) | Some fields are not valid. |
 | 500 | `internal_error` | anything unexpected, including the database being down | Something went wrong, please try again. |
@@ -149,7 +154,8 @@ commas; full-width digits and commas are converted first. Field rules and messag
 All 409s have **no `fields`**: the message is shown at the top of the board, the Opportunity's
 page or the edit form. A Lost or Reopen dialog closes on a 403, 404 or 409 and the board or page
 shows the message; it stays open only for a 422, a lost connection or any status of 500 or
-above (spec FR-024). On
+above (spec FR-024). *(2026-12-28, 005 stop 4b)* It also stays open for `409 try_again`, with the message
+inside it (005 FR-049). On
 the board, `amount_required_for_won` reloads the board only when the card showed an amount
 (research §13).
 
@@ -159,13 +165,17 @@ the board, `amount_required_for_won` reloads the board only when the card showed
 2. simple field rules of the body (the request model) → `422`;
 3. the record through `visible_records` (locked read for 27–32 and 28) → `404`;
 4. `permissions.require` → `403`;
+   *(2026-12-28, 005 build phase 2)* for 27–32 steps 3 and 4 are done twice: first without a lock, so a
+   hidden Opportunity or a refused user never waits, then on the locked row with its fresh owner;
+   *(2026-12-28, 005 build phase 3)* then, for 27, another owner sent by a user who may not change owners → `403`;
 5. state rules → `409`;
 6. rules that depend on the record or on another field, and chosen values → `422`:
    - 24 / 27: `currency_code` (field `amount`), a Won Opportunity's emptied amount (field
      `amount`), a Lost one's reason and "Other" note (checked against the values after the
      edit: the value sent, or the saved one when not sent), `account_id` (visible Account),
      `owner_id` (active, visible user); and the Account deleted before the commit → `422`
-     `account_id`;
+     `account_id`. *(2026-12-28, 005 build phase 3)* `owner_id` must be a user in the choice (21), else "Choose
+     an owner from the list."; the present owner sent again counts as "not changed";
    - 30: the amount → `409 amount_required_for_won` (a state-like refusal, top-level message);
    - 31: `lost_reason` → `422` "Choose a lost reason."; "Other" without a note → `422`
      `lost_note`.

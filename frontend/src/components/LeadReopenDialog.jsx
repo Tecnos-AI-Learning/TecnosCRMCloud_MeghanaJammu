@@ -1,5 +1,5 @@
 // The Reopen question on a Lead's page (004 US3-3, FR-009, FR-020; research.md §11), on the
-// unchanged ActionDialog, as 003's ReopenDialog. Nothing page-specific lives here.
+// shared ActionDialog, as 003's ReopenDialog. Nothing page-specific lives here.
 // - An open-stage choice inside a .form-field (New, Contacted, Qualified from
 //   GET /api/choices/lead-lists), none chosen at first. If the stages cannot be loaded, the
 //   message is shown inside the dialog; the next opening asks again (leadChoices.js).

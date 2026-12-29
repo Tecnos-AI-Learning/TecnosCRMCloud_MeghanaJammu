@@ -1,12 +1,14 @@
 # Tecnos CRM Cloud
 
-A sales CRM web app (leads, accounts, contacts, opportunities, users, profiles, roles), built with spec-driven development using GitHub Spec Kit.
+A sales CRM web app (leads, accounts, contacts, opportunities, users, roles), built with spec-driven development using GitHub Spec Kit.
 
 ## Read first
 
-- **Plan, schedule, build order and current status:** `PROJECT_CONTEXT.md`. Read it before starting any work, and update its status section when a step is finished.
+- **Plan, schedule, build order and current status:** `PROJECT_CONTEXT.md`. Read it before starting any work, and update its status section when a step is finished: a row has at most 600 characters, without phases or findings. When a step is finished, add its details in a few lines at the end of `PROJECT_HISTORY.md`, under a heading with the date.
+- **History of finished steps:** `PROJECT_HISTORY.md`. Read it only when you need it.
 - **Project rules:** `.specify/memory/constitution.md`. It wins over everything else here.
 - **Feature documents:** `specs/<number>-<feature>/` (`spec.md`, `plan.md`, `tasks.md`).
+- **Older features:** read only the sections that the prompt names. Search with Grep when another older rule matters.
 
 ## How we work
 
@@ -20,3 +22,4 @@ A sales CRM web app (leads, accounts, contacts, opportunities, users, profiles, 
 
 - Windows 11, PowerShell 5.1: no `&&` and no `<` redirection, so run each command on its own line.
 - Secrets go only in `.env` files, which are never committed. `.env.example` holds placeholders.
+- Searching: a hook blocks shell commands that search whole folders (`grep -r`, `Select-String -Recurse`), because they could read `.env`. Use the Grep, Glob and Read tools from the start. Never work around the hook.

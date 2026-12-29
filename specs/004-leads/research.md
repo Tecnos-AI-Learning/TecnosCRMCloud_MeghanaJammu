@@ -59,6 +59,7 @@ Endpoint numbers are those of [contracts/api.md](./contracts/api.md).
   edit (38), delete (39), Not a fit (40), Reopen (41) and Convert (44). Not a fit, Reopen and
   Convert count as `edit` (FR-010, FR-023). The two Convert page reads (42, 43) use the normal
   read (`visible_records`, else 404) and also `require(edit)` (§6), without a lock.
+  *(2026-12-28, 005 build phase 2)* It is no longer a copy: both functions call `services/record_access.py`.
 - **The edit form sends `opened_stage`**, the stage it showed when it opened (as 003 research §8).
   `stage` and `owner_id` are sent only when the user changed them. State rules at the save
   (FR-019), all `409` without `fields`:
@@ -135,6 +136,10 @@ Endpoint numbers are those of [contracts/api.md](./contracts/api.md).
   `populate_existing`), so
   "active" is the latest committed value and the owner cannot be deactivated before the commit.
   Active → the owner; inactive → the converting user.
+  *(2026-12-28, 005 build phase 2)* The owner is now locked and read fresh right after the Lead, by
+  `lead_service.get_locked`, so there is no second read here.
+  *(2026-12-28, 005 build phase 5)* **A CEO now counts like an inactive owner**: the records belong to the Lead's
+  owner when that owner may create such records (`permissions.may_own_new`), else to the converting user (005 FR-032).
 - **Existing Account and Contact** are read again inside the transaction, **locked and fresh**
   (`visible_records(...)` + `with_for_update(read=True, of=Account)` or `of=Contact` +
   `populate_existing`; *corrected 2026-12-23, plan review F:* each locked read locks only its
@@ -150,6 +155,10 @@ Endpoint numbers are those of [contracts/api.md](./contracts/api.md).
   A shared lock (`read=True`) is enough because Convert never changes them (FR-016); it keeps
   them from being deleted or moved until the commit, and two conversions using the same Account
   do not wait for each other.
+  *(2026-12-28, 005 build phase 2)* Each is now first read **without** a lock, so a hidden one is never
+  locked and never waited for; after the lock its owner is read fresh and the right to see it is asked
+  again. When the Account is refused, the Contact is not read at all. `services/record_access.py` does
+  this (005 research §5). The answer of 44 is built before the commit.
 - **Order of checks** (contracts/api.md): 401 → 422 simple fields of the body → 404 (Lead) →
   403 (`edit` on the Lead, then `create` for each new kind: Account if new, Contact if new,
   Opportunity if asked) → 409 state → 422 chosen values (Account, Contact) → write. **All
@@ -181,9 +190,12 @@ Endpoint numbers are those of [contracts/api.md](./contracts/api.md).
   locks on rows Convert already holds (the Account, the owner) or on rows it created.
   *(Corrected 2026-12-23, analyze:)* with one exception: the converting user's `users` row gets
   a shared lock from the foreign key check of `converted_by_id` (and of every `owner_id` when the
-  Lead's owner is inactive), which Convert did not lock before. This cannot form a cycle, for
+  Lead's owner is inactive; *2026-12-28, 005 build phase 5:* or a CEO), which Convert did not lock before. This cannot form a cycle, for
   the reason under "Against user changes" below; if MySQL still reports one, the safety net
   answers `convert_try_again`.
+  *(2026-12-28, 005 build phase 2)* **The order is now Lead → its owner → Account → its owner → Contact → its
+  owner**, then the inserts: each owner's row is locked right after its record, not last (005 research §4,
+  "The full lock order after 005").
 - **Against an Account delete (14)**: the delete takes the Account first, then (in the same
   statement) the Account's Contacts (SET NULL), the converted Leads that link to it (SET NULL)
   and the Opportunity check. The Lead being converted is not converted yet (its links are empty),
@@ -207,7 +219,9 @@ Endpoint numbers are those of [contracts/api.md](./contracts/api.md).
   Contact by two Leads: shared locks, no wait, no cycle.
 - **Against user changes** (001 lock order `login_attempts` → `users` →
   `password_change_attempts`): those transactions never take a Lead, Account or Contact lock, so
-  Convert taking `users` last cannot form a cycle.
+  Convert taking `users` last cannot form a cycle. *(2026-12-28, 005 build phase 2)* `users` is no longer
+  last, but the reason stays: whoever waits for a `users` row exclusively holds no record. A ring with three
+  or more transactions is possible and accepted; the safety net answers it (005 research §4).
 - **Safety net** *(decided 2026-12-23, was Q1)*: if MySQL still reports a deadlock (1213) or a
   lock wait timeout (1205) at any statement of Convert, also in the commit, the transaction is
   rolled back (nothing saved) and the answer is `409 convert_try_again` "Someone else changed
@@ -217,7 +231,8 @@ Endpoint numbers are those of [contracts/api.md](./contracts/api.md).
   creates) keep today's behaviour (spec FR-018, Edge Cases). *(2026-12-24, from 009: no longer for
   the deletes of an Account (14) and an Opportunity (28): they now also delete Activities, and
   answer both errors with `409 try_again`; 009 research.md §3. `is_lock_conflict` moved to
-  `app/db_errors.py`.)* **Tests**: raise each error once
+  `app/db_errors.py`.)* *(2026-12-28, 005 build phase 2: no longer for any save: all others answer both errors
+  with `409 try_again`.)* **Tests**: raise each error once
   (a `pymysql` `OperationalError(1213, …)` and `(1205, …)` wrapped in SQLAlchemy's
   `OperationalError`), once from the Lead's locked read or an `add_…` step and once from
   `db.commit()`: each gives 409 `convert_try_again`, nothing created, the Lead unchanged; another
@@ -377,6 +392,7 @@ Endpoint numbers are those of [contracts/api.md](./contracts/api.md).
 - **FR-025 (phase 2)**: the Account and Contact pages get the Opportunity page's delete handling:
   404 → the not-found page; anything else → the message at the top and the focus on the page
   heading (`tabIndex={-1}` heading ref).
+  *Note (2026-12-28, 005 stop 4a): after a 403 both pages also fetch the record again (005 §8).*
 - *(2026-12-24, developer.)* **Not a fit edit form before phase 3**: until phase 3 (T039), the
   edit form of a Not a fit Lead shows the stage as text and has no reason or note fields (it
   edits the other fields and the owner only). Phase 3 adds the reason and note.

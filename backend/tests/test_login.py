@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.models import USER_TYPE_ADMIN, LoginAttempt
+from app.models import ROLE_ADMINISTRATOR, LoginAttempt
 from app.security import DUMMY_PASSWORD_HASH
 from app.services import auth_service
 
@@ -17,7 +17,7 @@ def _login(client, email, password):
 
 
 def test_correct_login_returns_token_expiry_and_user(client, make_user, clock):
-    user = make_user(full_name="Aiko Tanaka", email="aiko@example.com", user_type=USER_TYPE_ADMIN)
+    user = make_user(full_name="Aiko Tanaka", email="aiko@example.com", role=ROLE_ADMINISTRATOR)
 
     response = _login(client, "aiko@example.com", PASSWORD)
 
@@ -30,10 +30,15 @@ def test_correct_login_returns_token_expiry_and_user(client, make_user, clock):
         "id": user.id,
         "full_name": "Aiko Tanaka",
         "email": "aiko@example.com",
-        "user_type": "admin",
+        "role": "Administrator",
+        "manager": None,
         "is_active": True,
         "created_at": "2026-12-21T09:00:00Z",
         "updated_at": "2026-12-21T09:00:00Z",
+        "allowed": {
+            "manage_users": True,
+            "create": {"lead": True, "account": True, "contact": True, "opportunity": True},
+        },
     }
     # The token works.
     me = client.get("/api/me", headers={"Authorization": f"Bearer {body['access_token']}"})

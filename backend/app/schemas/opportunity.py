@@ -18,7 +18,7 @@ from typing import Any
 from pydantic import BaseModel, Field, field_validator
 
 from app.schemas import fields
-from app.schemas.choices import AccountChoice, OwnerChoice
+from app.schemas.choices import AccountChoice, OwnerChoice, RecordOwner
 from app.schemas.user import NOT_EMPTY_MESSAGE, ApiDateTime
 
 
@@ -117,6 +117,16 @@ class OpportunityMove(BaseModel):
     _stage = _before("stage", fields.open_stage)
 
 
+class OpportunityAllowed(BaseModel):
+    """What the user may do with this Opportunity, made by permissions.allowed (005 FR-027). Also on
+    the board cards, because they can be dragged."""
+
+    edit: bool
+    delete: bool
+    change_owner: bool
+    log_activity: bool
+
+
 class OpportunitySummary(BaseModel):
     """One row of the list (23) and one board card (25).
 
@@ -135,11 +145,14 @@ class OpportunitySummary(BaseModel):
     closed_date: date | None
     is_overdue: bool
     owner: OwnerChoice
+    allowed: OpportunityAllowed
 
 
 class OpportunityOut(OpportunitySummary):
-    """The Opportunity object (24, 26, 27, 29-32). Times in UTC with a Z, as AccountOut."""
+    """The Opportunity object (24, 26, 27, 29-32). Times in UTC with a Z, as AccountOut. Unlike a
+    list row or a card, it says whether the owner is active (005 FR-024)."""
 
+    owner: RecordOwner
     currency_code: str
     lost_reason: str | None
     lost_note: str | None
