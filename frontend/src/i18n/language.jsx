@@ -4,15 +4,26 @@
 // - The choice is written ONLY by a click (chooseLanguage). Following the browser or another tab writes
 //   nothing, so two tabs can never answer each other in a circle.
 // - The browser can block its storage: then the choice counts until the page is loaded again.
-// e.g. const { t, tm, tw } = useLanguage()
+// - Dates and times follow the language too: pages take formatDate and formatDateTime from here, never from dates.js.
+// e.g. const { t, tm, tw, formatDate } = useLanguage()
 
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { formatDate, formatDateTime } from '../dates.js'
 import ja from './ja.json'
 import { createTranslator, firstLanguage } from './translate.js'
 
 const LANGUAGE_KEY = 'tecnos_crm_language'
 
-const TRANSLATORS = { en: createTranslator('en', ja), ja: createTranslator('ja', ja) }
+// Everything that follows one language.
+function functionsFor(language) {
+  return {
+    ...createTranslator(language, ja),
+    formatDate: (value) => formatDate(value, language),
+    formatDateTime: (iso) => formatDateTime(iso, language),
+  }
+}
+
+const FUNCTIONS = { en: functionsFor('en'), ja: functionsFor('ja') }
 
 function readLanguage() {
   return firstLanguage(
@@ -36,7 +47,7 @@ export function LanguageProvider({ children }) {
   // separate and reacts only to the login token.
   useEffect(() => {
     function handleStorage(event) {
-      if (event.key === LANGUAGE_KEY && Object.hasOwn(TRANSLATORS, event.newValue ?? '')) {
+      if (event.key === LANGUAGE_KEY && Object.hasOwn(FUNCTIONS, event.newValue ?? '')) {
         setLanguage(event.newValue)
       }
     }
@@ -54,7 +65,7 @@ export function LanguageProvider({ children }) {
   }, [])
 
   const value = useMemo(
-    () => ({ language, chooseLanguage, ...TRANSLATORS[language] }),
+    () => ({ language, chooseLanguage, ...FUNCTIONS[language] }),
     [language, chooseLanguage],
   )
 

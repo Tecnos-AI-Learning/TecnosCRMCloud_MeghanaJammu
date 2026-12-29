@@ -306,7 +306,7 @@ field in the answer (FR-016).
 
 | Place | Found | Rule |
 |---|---|---|
-| "Who can do what" at 768 px | the role 営業マネージャー broke in the middle | table heads and badges stay on one line. Doing the same for the row names made the table scroll by 68 px, so they may wrap |
+| "Who can do what" at 768 px | the role 営業マネージャー broke in the middle | table heads and badges stay on one line. Doing the same for the row names made the table scroll by 68 px, so they may wrap. They and the words in the cells wrap between phrases (`word-break: auto-phrase`, Edge and Chrome), because すべて broke in the middle *(2026-12-30, T020)* |
 | Buttons on the board | "フェーズを変更…" broke in two lines | a short word: 移動… |
 | Buttons, headings, labels | a break in the middle of a word | `word-break: keep-all`: a break only between words |
 | Column heads of the board | fit in 140 px on one line | – |
@@ -314,8 +314,8 @@ field in the answer (FR-016).
 | Labels on the phone cards (7rem) | fit; words of more than 7 characters wrap | short words |
 | A very long user name at 768 px | wraps, as today without the switch | – |
 
-Dates: the browser's own `ja-JP` format gives 2026/12/25 and 2026/12/22 10:00, and 00:05 after midnight. Amounts do not
-change. The places are checked with the real pages in the quickstart (B8).
+Dates: the browser's own `ja-JP` format gives 2026/12/25 and 2026/12/22 10:00. Its short form writes 0:05 after midnight, so
+`dates.js` names every part of the time and gets 00:05 *(measured 2026-12-30, T013)*. Amounts do not change. The places are checked with the real pages in the quickstart (B8).
 
 **Rejected**: a smaller font in Japanese (hard to read).
 

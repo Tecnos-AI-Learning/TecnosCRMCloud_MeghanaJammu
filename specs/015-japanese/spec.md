@@ -291,7 +291,9 @@ The developer can be sure that every text has Japanese, now and after each later
 | Amount | 金額 | Decided |
 | Expected close date | 完了予定日 | Decided |
 | Activities | 活動履歴 | Decided |
+| Activity (a single one) | 活動 | Decided |
 | Create | 登録 | Decided |
+| New ... (button and heading of a new record) | …の新規登録 | Decided |
 | Edit | 編集 | Decided |
 | Delete | 削除 | Decided |
 | Save | 保存 | Decided |

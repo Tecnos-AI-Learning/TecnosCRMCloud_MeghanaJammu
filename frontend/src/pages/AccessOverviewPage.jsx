@@ -2,12 +2,15 @@
 // tree, read-only. Everything comes from GET /users/access-overview, in the order of the page: the
 // columns are its `roles`, and every word in the table is made by the server from the table of
 // rights. The headings here are only labels; nothing is decided by a role name.
+// 015: the words of the server are translated with tw, from the lists "roles" and "rights_...".
 
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api.js'
+import { useLanguage } from '../i18n/language.jsx'
 
 export default function AccessOverviewPage() {
+  const { t, tm } = useLanguage()
   const [overview, setOverview] = useState(null)
   const [error, setError] = useState(null)
 
@@ -30,12 +33,12 @@ export default function AccessOverviewPage() {
   return (
     <section>
       <p>
-        <Link to="/users">← Back to Users</Link>
+        <Link to="/users">{t('← Back to Users')}</Link>
       </p>
-      <h1>Who can do what</h1>
+      <h1>{t('Who can do what')}</h1>
 
-      {error && <p className="alert alert-error">{error}</p>}
-      {!error && overview === null && <p className="muted">Loading…</p>}
+      {error && <p className="alert alert-error">{tm(error)}</p>}
+      {!error && overview === null && <p className="muted">{t('Loading…')}</p>}
 
       {overview && (
         <>
@@ -50,17 +53,18 @@ export default function AccessOverviewPage() {
 // One row for each kind of record and action, one column for each role. On a phone each row is a
 // card (003 research.md §16): its heading names the record and the action, the data-label the role.
 function RightsTable({ roles, rights }) {
+  const { t, tw } = useLanguage()
   return (
     <>
-      <h2 id="rights-heading">Rights of each role</h2>
+      <h2 id="rights-heading">{t('Rights of each role')}</h2>
       <div className="table-box">
         <table className="data-table rights-table" aria-labelledby="rights-heading">
           <thead>
             <tr>
-              <th scope="col">Record and action</th>
+              <th scope="col">{t('Record and action')}</th>
               {roles.map((role) => (
                 <th key={role} scope="col">
-                  {role}
+                  {tw('roles', role)}
                 </th>
               ))}
             </tr>
@@ -69,11 +73,14 @@ function RightsTable({ roles, rights }) {
             {rights.map((row) => (
               <tr key={`${row.record} ${row.action}`}>
                 <th scope="row">
-                  {row.record}: {row.action}
+                  {t('{record}: {action}', {
+                    record: tw('rights_records', row.record),
+                    action: tw('rights_actions', row.action),
+                  })}
                 </th>
                 {row.values.map((value, index) => (
-                  <td key={roles[index]} data-label={roles[index]}>
-                    {value}
+                  <td key={roles[index]} data-label={tw('roles', roles[index])}>
+                    {tw('rights_values', value)}
                   </td>
                 ))}
               </tr>
@@ -86,34 +93,35 @@ function RightsTable({ roles, rights }) {
 }
 
 function Teams({ overview }) {
+  const { t, tw } = useLanguage()
   return (
     <div className="related-section team-tree">
-      <h2>Teams</h2>
+      <h2>{t('Teams')}</h2>
       {overview.teams.length > 0 && (
         <>
-          <h3>Sales Managers and their Sales Reps</h3>
+          <h3>{t('Sales Managers and their Sales Reps')}</h3>
           <ul>
             {overview.teams.map(({ manager, sales_reps: salesReps }) => (
               <li key={manager.id}>
-                {nameOf(manager)}
+                <PersonName person={manager} />
                 {salesReps.length > 0 ? (
                   <People people={salesReps} />
                 ) : (
-                  <p className="muted">No Sales Reps yet.</p>
+                  <p className="muted">{t('No Sales Reps yet.')}</p>
                 )}
               </li>
             ))}
           </ul>
         </>
       )}
-      <Group title="No manager" people={overview.no_manager} />
-      <Group title="CEO" people={overview.ceos} />
-      <Group title="Administrators" people={overview.administrators} />
+      <Group title={t('No manager')} people={overview.no_manager} />
+      <Group title={tw('roles', 'CEO')} people={overview.ceos} />
+      <Group title={t('Administrators')} people={overview.administrators} />
     </div>
   )
 }
 
-// A group without anybody is not shown.
+// A group without anybody is not shown. `title` is already translated.
 function Group({ title, people }) {
   if (people.length === 0) return null
   return (
@@ -128,10 +136,16 @@ function People({ people }) {
   return (
     <ul>
       {people.map((person) => (
-        <li key={person.id}>{nameOf(person)}</li>
+        <li key={person.id}>
+          <PersonName person={person} />
+        </li>
       ))}
     </ul>
   )
 }
 
-const nameOf = (person) => person.full_name + (person.is_active ? '' : ' (inactive)')
+// The name as typed; only "(inactive)" is translated.
+function PersonName({ person }) {
+  const { t } = useLanguage()
+  return person.is_active ? person.full_name : t('{name} (inactive)', { name: person.full_name })
+}

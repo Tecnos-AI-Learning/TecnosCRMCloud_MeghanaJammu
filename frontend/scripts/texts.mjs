@@ -30,6 +30,7 @@ const NOT_SHOWN_ATTRIBUTES = {
   htmlFor: 'an id in the page',
   'aria-controls': 'an id in the page',
   'aria-describedby': 'an id in the page',
+  'aria-labelledby': 'an id in the page',
   name: 'the technical name of a field',
   type: 'the kind of a field or button',
   value: 'a stored value; what is shown is the text next to it',
@@ -109,23 +110,9 @@ const SAME_IN_JAPANESE = new Set(['CEO']) // the word table
 // Exceptions one by one, and what is not finished yet.
 
 export const CONFIG = {
-  // Files with texts that are not translated yet (phases 2 to 4). A file leaves this list in the task that opens
+  // Files with texts that are not translated yet (phases 3 and 4). A file leaves this list in the task that opens
   // it; a file without an open text may not be here. Deleted in phase 5.
   notYet: [
-    // Phase 2
-    'components/NewTabLink.jsx',
-    'components/NoPermission.jsx',
-    'components/OwnerSelect.jsx',
-    'components/RecordNotFound.jsx',
-    'components/RequireLogin.jsx',
-    'components/SearchBox.jsx',
-    'pages/AccessOverviewPage.jsx',
-    'pages/HomePage.jsx',
-    'pages/MyPasswordPage.jsx',
-    'pages/NotFoundPage.jsx',
-    'pages/UserFormPage.jsx',
-    'pages/UsersPage.jsx',
-    'userLabels.js',
     // Phase 3
     'components/ActionDialog.jsx',
     'components/DuplicateWarning.jsx',
@@ -243,6 +230,17 @@ export const CONFIG = {
       values: ['Asia/Tokyo', 'UTC', 'medium', 'short', 'numeric', '2-digit'],
       reason: 'settings of the date format',
     },
+    {
+      file: 'pages/MyPasswordPage.jsx',
+      values: ['current_password', 'new_password', 'new_password_confirm'],
+      reason: 'the technical names of the fields',
+    },
+    {
+      file: 'pages/UserFormPage.jsx',
+      values: ['full_name', 'email', 'password', 'password_confirm'],
+      reason: 'the technical names of the fields',
+    },
+    { file: 'pages/UserFormPage.jsx', values: ['text'], reason: 'the kind of a field (type="text")' },
     { file: 'nav.js', values: ['manage_users'], reason: 'the name of a right in the answer of the server' },
     { file: 'screen.js', values: ['(max-width: 767.98px)'], reason: 'a rule for the width of the window' },
     { file: 'useDelayedDelete.js', values: ['idle', 'waiting', 'sending'], reason: 'the states of the wait' },
@@ -256,6 +254,18 @@ export const CONFIG = {
   // Values shown without t, tm or tw: { file, expression, reason }.
   shown: [
     { file: 'components/Header.jsx', expression: 'menuLabel', reason: 'Layout.jsx translates it' },
+    { file: 'components/SearchBox.jsx', expression: 'label', reason: 'the calling page translates it' },
+    { file: 'components/OwnerSelect.jsx', expression: 'o.label', reason: 'the name of a user, as typed (FR-014)' },
+    { file: 'pages/MyPasswordPage.jsx', expression: 'label', reason: 'MyPasswordPage translates it' },
+    { file: 'pages/UserFormPage.jsx', expression: 'label', reason: 'NewUser and EditUser translate it' },
+    {
+      file: 'pages/UserFormPage.jsx',
+      expression: "tw('roles', option.name)",
+      reason: 'the name of a role from the server, not a typed name',
+    },
+    { file: 'pages/UserFormPage.jsx', expression: 'beforeStatus', reason: 'a part of a sentence that went through t' },
+    { file: 'pages/UserFormPage.jsx', expression: 'afterStatus', reason: 'a part of a sentence that went through t' },
+    { file: 'pages/AccessOverviewPage.jsx', expression: 'title', reason: 'Teams translates it' },
   ],
 }
 
@@ -969,6 +979,34 @@ function translationCases({ createTranslator: make, firstLanguage, mark }) {
   ]
 }
 
+// Dates, times and amounts in both languages (FR-015, US2-7): [what, the result, what is expected]. Without a
+// language they are English, so a page that is not opened yet stays as it is.
+function formatCases({ formatDate, formatDateTime }, { formatYen }) {
+  const morning = '2026-12-22T01:00:00Z'
+  const afterMidnight = '2026-12-21T15:05:00Z'
+  return [
+    ['a date', formatDate('2026-12-25', 'ja'), '2026/12/25'],
+    ['a date with one digit', formatDate('2027-01-05', 'ja'), '2027/01/05'],
+    ['a time', formatDateTime(morning, 'ja'), '2026/12/22 10:00 JST'],
+    ['a time after midnight', formatDateTime(afterMidnight, 'ja'), '2026/12/22 00:05 JST'],
+    ...['en', undefined].flatMap((language) => [
+      [`a date, language ${language}`, formatDate('2026-12-25', language), '25 Dec 2026'],
+      [`a date with one digit, language ${language}`, formatDate('2027-01-05', language), '5 Jan 2027'],
+      [`a time, language ${language}`, formatDateTime(morning, language), '22 Dec 2026, 10:00 JST'],
+      [`a time after midnight, language ${language}`, formatDateTime(afterMidnight, language), '22 Dec 2026, 00:05 JST'],
+    ]),
+    ...['en', 'ja'].flatMap((language) =>
+      [null, undefined, '', 'x'].flatMap((value) => [
+        [`no date (${value}), ${language}`, formatDate(value, language), ''],
+        [`no time (${value}), ${language}`, formatDateTime(value, language), ''],
+      ]),
+    ),
+    ['an amount', formatYen(1200000), '¥1,200,000'],
+    ['the amount 0', formatYen(0), '¥0'],
+    ['no amount', formatYen(null), '—'],
+  ]
+}
+
 async function prove() {
   const failed = []
   let passed = 0
@@ -1017,6 +1055,8 @@ async function prove() {
   } catch (error) {
     expect('translate.js', false, error.message)
   }
+  const formats = formatCases(await import('../src/dates.js'), await import('../src/money.js'))
+  for (const [what, got, expected] of formats) expect(`format: ${what}`, got === expected, got)
 
   if (failed.length > 0) {
     console.error(`texts: ${failed.length} proofs failed, ${passed} passed\n${failed.join('\n')}`)

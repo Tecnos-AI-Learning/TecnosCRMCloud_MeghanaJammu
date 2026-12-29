@@ -104,26 +104,26 @@ page; each one is ticked off by eye.
 
 **Independent test**: User Story 2 as Aiko on the pages of this phase.
 
-- [ ] T013 [US2] `texts:prove` in `frontend/scripts/texts.mjs`, red first: dates and times in both languages (2026/12/25, 2026/12/22 10:00 JST, 00:05 after midnight, empty value; English "25 Dec 2026" and "22 Dec 2026, 10:00 JST" as today), amounts ¥1,200,000. Red ones into "Results" (US2-7, FR-015)
-- [ ] T014 [US2] `frontend/src/dates.js` with the language as an optional value (without it English, so pages that are not opened yet stay as they are; `todayInJapan` does not change), and `formatDate`, `formatDateTime` in `frontend/src/i18n/language.jsx` (US2-7, §10)
-- [ ] T015 [US2] Shared parts: `frontend/src/components/NoPermission.jsx`, `RecordNotFound.jsx`, `RequireLogin.jsx`, `SearchBox.jsx`, `NewTabLink.jsx`. Messages: `RequireLogin.jsx:32`; S-texts `NoPermission.jsx:15`, `RecordNotFound.jsx:12` (FR-008, FR-009, US2-1, US3-2)
+- [x] T013 [US2] `texts:prove` in `frontend/scripts/texts.mjs`, red first: dates and times in both languages (2026/12/25, 2026/12/22 10:00 JST, 00:05 after midnight, empty value; English "25 Dec 2026" and "22 Dec 2026, 10:00 JST" as today), amounts ¥1,200,000. Red ones into "Results" (US2-7, FR-015)
+- [x] T014 [US2] `frontend/src/dates.js` with the language as an optional value (without it English, so pages that are not opened yet stay as they are; `todayInJapan` does not change), and `formatDate`, `formatDateTime` in `frontend/src/i18n/language.jsx` (US2-7, §10)
+- [x] T015 [US2] Shared parts: `frontend/src/components/NoPermission.jsx`, `RecordNotFound.jsx`, `RequireLogin.jsx`, `SearchBox.jsx`, `NewTabLink.jsx`. Messages: `RequireLogin.jsx:32`; S-texts `NoPermission.jsx:15`, `RecordNotFound.jsx:12` (FR-008, FR-009, US2-1, US3-2)
   - Built from pieces: `NoPermission.jsx:17`, `RecordNotFound.jsx:14` "← Back to " + `backLabel`. One table of whole, marked sentences in `NoPermission.jsx`, found by `backLabel`, also used by `RecordNotFound.jsx`, so the calling pages do not change: "← Back to Home", "← Back to Accounts", "← Back to Contacts", "← Back to Leads", "← Back to Opportunities", "← Back to the Account", "← Back to the Contact", "← Back to the Lead", "← Back to the Opportunity"
   - The check cannot see: `SearchBox.jsx:30, 35` `label` (the calling page translates it in its own phase)
-- [ ] T016 [US2] `frontend/src/components/OwnerSelect.jsx`. Messages: 72 (through `FieldError`) (FR-008, FR-009, FR-012)
+- [x] T016 [US2] `frontend/src/components/OwnerSelect.jsx`. Messages: 72 (through `FieldError`) (FR-008, FR-009, FR-012)
   - Built from pieces: 40 → "{name} (inactive)"
   - The check cannot see: 46 `currentLabel`, 68 `o.label` are typed names: never `t`
-- [ ] T017 [US2] `frontend/src/pages/HomePage.jsx`, `frontend/src/pages/NotFoundPage.jsx`, `frontend/src/pages/MyPasswordPage.jsx`. Messages: `MyPasswordPage.jsx:71, 72` and `FieldError` 29 (FR-008, FR-009, US2-1, US3-1)
+- [x] T017 [US2] `frontend/src/pages/HomePage.jsx`, `frontend/src/pages/NotFoundPage.jsx`, `frontend/src/pages/MyPasswordPage.jsx`. Messages: `MyPasswordPage.jsx:71, 72` and `FieldError` 29 (FR-008, FR-009, US2-1, US3-1)
   - Built from pieces: `HomePage.jsx:10` → "Welcome, {name}"
   - The check cannot see: `MyPasswordPage.jsx:20` `label` (translated by the caller, 76 to 81)
-- [ ] T018 [US2] `frontend/src/pages/UsersPage.jsx`, `frontend/src/userLabels.js` ("Active", "Inactive" marked). Messages: 50 (FR-008 to FR-010, US2-1, US2-2)
+- [x] T018 [US2] `frontend/src/pages/UsersPage.jsx`, `frontend/src/userLabels.js` ("Active", "Inactive" marked). Messages: 50 (FR-008 to FR-010, US2-1, US2-2)
   - The check cannot see: 80 `u.role` → `tw` (`roles`); 88 `statusLabel(...)` → `t`. Typed: 74, 77, 83
-- [ ] T019 [US2] `frontend/src/pages/UserFormPage.jsx`. Messages: 134, 214, 404, 405 and `FieldError` 61, 96, 120. The two sentences for the login page (335, 380) stay English in the storage, with `mark` (FR-007 to FR-010, US2-2, US3-3, §2)
+- [x] T019 [US2] `frontend/src/pages/UserFormPage.jsx`. Messages: 134, 214, 404, 405 and `FieldError` 61, 96, 120. The two sentences for the login page (335, 380) stay English in the storage, with `mark` (FR-007 to FR-010, US2-2, US3-3, §2)
   - Built from pieces: 350 → "Deactivate {name}? They will be logged out and cannot log in until reactivated."; 383 → "Password set. {name} has been logged out and must log in with the new password.", **kept in the state as text and values**; 464 → "This user is {status}.", divided at `{status}`, so the bold status stays
   - The check cannot see: 92 `option.name`, 398 and 419 `target.role` → `tw` (`roles`); 400, 464 `statusLabel` → `t`; 52 `label`. Typed: 111, 396
-- [ ] T020 [US2] `frontend/src/pages/AccessOverviewPage.jsx`, `frontend/src/styles.css` (table heads and badges on one line in Japanese, the row names may wrap). Messages: 37 (FR-010, US2-4, §10)
+- [x] T020 [US2] `frontend/src/pages/AccessOverviewPage.jsx`, `frontend/src/styles.css` (table heads and badges on one line in Japanese, the row names may wrap). Messages: 37 (FR-010, US2-4, §10)
   - Built from pieces: 72 → "{record}: {action}", the words from `rights_records` and `rights_actions`; 137 → "{name} (inactive)"
   - The check cannot see: 63 `role`, 75 `roles[index]` (`data-label`) → `tw` (`roles`); 76 `value` → `tw` (`rights_values`); 121 `title` (109 to 111)
-- [ ] T021 [US2] **Stop 2** (`test_texts.py` too, because this phase changes its "not yet" list; *2026-12-29, developer*):
+- [x] T021 [US2] **Stop 2** (`test_texts.py` too, because this phase changes its "not yet" list; *2026-12-29, developer*):
 
   ```powershell
   cd backend
@@ -135,7 +135,7 @@ page; each one is ticked off by eye.
   ```
 
   Expected: all pass; "not yet" has only the files of phases 3 and 4. In `test_texts.py` may still be open: messages, field labels, and the fixed lists without `roles`; the words of "Who can do what" are done
-- [ ] T022 [US2] **(developer)** Short look, before the commit, in Japanese as Aiko:
+- [x] T022 [US2] **(developer)** Short look, before the commit, in Japanese as Aiko *(done 2026-12-30: all five points work)*:
   1. Home and Users: all Japanese, roles and statuses too (US2-1, US2-2).
   2. "Who can do what" at 768 px: no role broken in the middle (US2-4).
   3. Edit a user: type a new name, switch → the typed name and the chosen role stay (US4-1).
@@ -372,7 +372,7 @@ Filled in while building.
 | Task | Red | Already green, and why |
 |---|---|---|
 | T004 `texts:prove`, `test_texts.py` | `test_texts.py`, with an empty "not yet": 1 of 11, it named 171 texts without Japanese (84 messages, 47 words of lists, 18 labels, 22 words of "Who can do what"). `texts:prove`: 2, `translate.js` did not exist and `ja.json` was empty. `texts:check`: 22 open places in the frame and on the login page | The other 10 tests and 66 proofs: they test the checks themselves with small samples, and the checks were already written |
-| T013 dates | | |
+| T013 dates | `texts:prove`: 4 of 31, the date, the date with one digit, the time and the time after midnight in Japanese; `dates.js` knew only English | The other 27: English stays as today, also without a language; an empty or wrong value gives an empty text; the amounts are the same in both languages (`money.js` does not change) |
 | T023 names | | |
 | T037 sentences, "Email" | | |
 | T046 technical messages | | |

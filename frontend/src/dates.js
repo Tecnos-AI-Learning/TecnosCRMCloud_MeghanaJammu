@@ -1,5 +1,7 @@
 // Times on screen are always Japan time, whatever the computer's own time zone
 // (research.md §10). The API sends UTC with a Z, e.g. "2026-12-22T01:00:00Z".
+// 015: `language` is 'ja' for the Japanese form; without it the form is English. Pages take both functions from
+// useLanguage(), which gives the language by itself (015 contracts/texts.md, rule 9).
 
 const JST_FORMAT = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Tokyo',
@@ -7,12 +9,23 @@ const JST_FORMAT = new Intl.DateTimeFormat('en-GB', {
   timeStyle: 'short',
 })
 
-// "2026-12-22T01:00:00Z" -> "22 Dec 2026, 10:00 JST". Empty text for a missing value.
-export function formatDateTime(iso) {
+// Every part is named: the short form of the browser would write 0:05 instead of 00:05 after midnight.
+const JST_FORMAT_JA = new Intl.DateTimeFormat('ja-JP', {
+  timeZone: 'Asia/Tokyo',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+
+// "2026-12-22T01:00:00Z" -> "22 Dec 2026, 10:00 JST", in Japanese "2026/12/22 10:00 JST". Empty text for a
+// missing value.
+export function formatDateTime(iso, language) {
   if (!iso) return ''
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
-  return `${JST_FORMAT.format(date)} JST`
+  return `${(language === 'ja' ? JST_FORMAT_JA : JST_FORMAT).format(date)} JST`
 }
 
 // Dates without a time (003: expected close date, closed date) are shown as they are stored,
@@ -24,12 +37,20 @@ const DATE_ONLY_FORMAT = new Intl.DateTimeFormat('en-GB', {
   year: 'numeric',
 })
 
-// "2026-12-25" -> "25 Dec 2026". Empty text for a missing or unreadable value.
-export function formatDate(value) {
+const DATE_ONLY_FORMAT_JA = new Intl.DateTimeFormat('ja-JP', {
+  timeZone: 'UTC',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+})
+
+// "2026-12-25" -> "25 Dec 2026", in Japanese "2026/12/25". Empty text for a missing or unreadable value.
+export function formatDate(value, language) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value ?? '')
   if (!match) return ''
   const [year, month, day] = match.slice(1).map(Number)
-  return DATE_ONLY_FORMAT.format(new Date(Date.UTC(year, month - 1, day)))
+  const format = language === 'ja' ? DATE_ONLY_FORMAT_JA : DATE_ONLY_FORMAT
+  return format.format(new Date(Date.UTC(year, month - 1, day)))
 }
 
 const TODAY_FORMAT = new Intl.DateTimeFormat('en-GB', {

@@ -8,9 +8,11 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api.js'
 import { NewIcon } from '../components/Icons.jsx'
+import { useLanguage } from '../i18n/language.jsx'
 import { statusLabel } from '../userLabels.js'
 
 export default function UsersPage() {
+  const { t, tm, tw } = useLanguage()
   const [users, setUsers] = useState(null)
   const [rolesWithManager, setRolesWithManager] = useState(new Set())
   const [error, setError] = useState(null)
@@ -35,20 +37,20 @@ export default function UsersPage() {
   return (
     <section>
       <div className="page-header">
-        <h1>Users</h1>
+        <h1>{t('Users')}</h1>
         <div className="header-actions">
           <Link to="/users/access-overview" className="btn">
-            Who can do what
+            {t('Who can do what')}
           </Link>
           <Link to="/users/new" className="btn btn-primary">
             <NewIcon />
-            New user
+            {t('New user')}
           </Link>
         </div>
       </div>
 
-      {error && <p className="alert alert-error">{error}</p>}
-      {!error && users === null && <p className="muted">Loading…</p>}
+      {error && <p className="alert alert-error">{tm(error)}</p>}
+      {!error && users === null && <p className="muted">{t('Loading…')}</p>}
 
       {/* Table box and data-label: on a phone each row is a card (003 research.md §16 (d)).
           Role, Status and Edit never break in the middle ("Administrator"). */}
@@ -57,39 +59,39 @@ export default function UsersPage() {
           <table className="data-table">
             <thead>
               <tr>
-                <th>Full name</th>
-                <th>Email</th>
-                <th>Role</th>
-                <th>Manager</th>
-                <th>Status</th>
+                <th>{t('Full name')}</th>
+                <th>{t('Email')}</th>
+                <th>{t('Role')}</th>
+                <th>{t('Manager')}</th>
+                <th>{t('Status')}</th>
                 <th>
-                  <span className="visually-hidden">Actions</span>
+                  <span className="visually-hidden">{t('Actions')}</span>
                 </th>
               </tr>
             </thead>
             <tbody>
               {users.map((u) => (
                 <tr key={u.id} className={u.is_active ? undefined : 'row-inactive'}>
-                  <td data-label="Full name" className="cell-text">
+                  <td data-label={t('Full name')} className="cell-text">
                     {u.full_name}
                   </td>
-                  <td data-label="Email" className="cell-text">
+                  <td data-label={t('Email')} className="cell-text">
                     {u.email}
                   </td>
-                  <td data-label="Role" className="cell-nowrap">
-                    {u.role}
+                  <td data-label={t('Role')} className="cell-nowrap">
+                    {tw('roles', u.role)}
                   </td>
-                  <td data-label="Manager" className="cell-text">
+                  <td data-label={t('Manager')} className="cell-text">
                     {u.manager?.full_name ??
-                      (rolesWithManager.has(u.role) ? <span className="muted">No manager</span> : null)}
+                      (rolesWithManager.has(u.role) ? <span className="muted">{t('No manager')}</span> : null)}
                   </td>
-                  <td data-label="Status" className="cell-nowrap">
+                  <td data-label={t('Status')} className="cell-nowrap">
                     <span className={u.is_active ? 'badge badge-active' : 'badge badge-inactive'}>
-                      {statusLabel(u.is_active)}
+                      {t(statusLabel(u.is_active))}
                     </span>
                   </td>
-                  <td data-label="Actions" className="cell-nowrap">
-                    <Link to={`/users/${u.id}`}>Edit</Link>
+                  <td data-label={t('Actions')} className="cell-nowrap">
+                    <Link to={`/users/${u.id}`}>{t('Edit')}</Link>
                   </td>
                 </tr>
               ))}

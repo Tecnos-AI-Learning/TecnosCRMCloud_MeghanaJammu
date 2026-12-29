@@ -1390,6 +1390,20 @@ label:lang(ja),
   overflow-wrap: anywhere;
 }
 
+/* Heads of tables and badges stay on one line. The row names of "Who can do what" may wrap: on one line they make
+   the table wider than the page at 768 px. */
+.data-table thead th:lang(ja),
+.badge:lang(ja) {
+  white-space: nowrap;
+}
+
+/* The row names and words of "Who can do what" wrap between phrases, not inside a word such as すべて. A browser that
+   does not know auto-phrase wraps as before. */
+.rights-table tbody th:lang(ja),
+.rights-table td:lang(ja) {
+  word-break: auto-phrase;
+}
+
 /* Phone: up to 767 px. frontend/src/screen.js uses the same limit: change both together. */
 @media (max-width: 767.98px) {
   /* Phone: header above, the page over the full width (003 US9-8, US9-9, research.md §15,

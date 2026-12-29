@@ -15,9 +15,11 @@
 
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
+import { useLanguage } from '../i18n/language.jsx'
 import FieldError from './FieldError.jsx'
 
 export default function OwnerSelect({ currentOwner, canChange, value, onChange, error }) {
+  const { t } = useLanguage()
   const [owners, setOwners] = useState(null) // null until loaded
   const [loadError, setLoadError] = useState(null)
 
@@ -37,12 +39,16 @@ export default function OwnerSelect({ currentOwner, canChange, value, onChange, 
     }
   }, [canChange])
 
-  const currentLabel = currentOwner.full_name + (currentOwner.is_active === false ? ' (inactive)' : '')
+  // A typed name, never translated; only "(inactive)" is.
+  const currentLabel =
+    currentOwner.is_active === false
+      ? t('{name} (inactive)', { name: currentOwner.full_name })
+      : currentOwner.full_name
 
   if (!canChange) {
     return (
       <div className="form-field">
-        <span className="form-label">Owner</span>
+        <span className="form-label">{t('Owner')}</span>
         <p className="form-static">{currentLabel}</p>
       </div>
     )
@@ -61,7 +67,7 @@ export default function OwnerSelect({ currentOwner, canChange, value, onChange, 
 
   return (
     <div className="form-field">
-      <label htmlFor="owner_id">Owner</label>
+      <label htmlFor="owner_id">{t('Owner')}</label>
       <select id="owner_id" value={value} onChange={handleChange} aria-invalid={Boolean(error)}>
         {options.map((o) => (
           <option key={o.id} value={String(o.id)}>
