@@ -8,7 +8,9 @@ require_user_admin dependency); this module holds the data-safety rules:
 - token_version goes up by exactly 1 when the email changes and/or the user is
   deactivated (both together: still 1), and when an administrator sets a password
   (data-model.md State changes, research.md §2). Reactivation, a name change and a changed
-  role or manager do not touch it (005 FR-005).
+  role or manager do not touch it (005 FR-005). The database adds the 1 itself (2026-12-29,
+  research.md §18 (i) B): set_password does not wait for the lock of the other user changes, so a
+  number read earlier could lose the increase of a change made meanwhile.
 - login_attempts: setting a password deletes the row for the user's email; an email
   change deletes the row for the OLD email; deactivation and reactivation leave it
   unchanged (research.md §5).
@@ -271,7 +273,7 @@ def update_user(db: Session, actor: User, user_id: int, data: UserUpdate) -> Use
 
         # End all of the user's logins once, for an email change and/or a deactivation.
         if email_changed or deactivating:
-            user.token_version += 1
+            user.token_version = User.token_version + 1  # added by the database, see the top
         if email_changed:
             login_throttle.clear(db, user.email)  # the OLD email's failed attempts and block
             user.email = new_email
@@ -295,7 +297,7 @@ def set_password(db: Session, user_id: int, new_password: str) -> None:
         # a login or My Password.
         login_throttle.clear(db, user.email)
         user.password_hash = new_hash
-        user.token_version += 1
+        user.token_version = User.token_version + 1  # added by the database, see the top
         db.flush()  # writes (and so locks) the users row
         password_change_throttle.clear(db, user.id)
         db.commit()

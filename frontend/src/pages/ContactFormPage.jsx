@@ -29,8 +29,10 @@
 //   Contact as loaded (a hidden one is not found first). A 403 of the save keeps the form.
 // - 005 (US8-5, FR-039): the fields are locked while a save runs, and the focus goes back to the field it
 //   was in (FormFields.jsx).
+// - 005 (T081, research.md §8): when the user has left the form before the answer comes, the answer does
+//   nothing (`mounted`): it never takes the user away from the next page.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api.js'
 import { useAuth } from '../auth.jsx'
@@ -104,6 +106,7 @@ function ContactForm({ id, fromAccountId }) {
   const [error, setError] = useState(null)
   const [fields, setFields] = useState({})
   const [saving, setSaving] = useState(false)
+  const mounted = useRef(true) // false after the form was left
   // 004 duplicate warning (create only): first name, last name, email and Account are compared.
   const currentKey = comparedKey([
     form?.first_name ?? '',
@@ -114,6 +117,7 @@ function ContactForm({ id, fromAccountId }) {
   const duplicate = useDuplicateWarning(currentKey)
 
   useEffect(() => {
+    mounted.current = true
     let cancelled = false
     const loads = [api.get('/choices/accounts')]
     if (isEdit) loads.push(api.get(`/contacts/${id}`))
@@ -146,6 +150,7 @@ function ContactForm({ id, fromAccountId }) {
       })
     return () => {
       cancelled = true
+      mounted.current = false
     }
   }, [id, isEdit, fromAccountId])
 
@@ -209,9 +214,11 @@ function ContactForm({ id, fromAccountId }) {
       const saved = isEdit
         ? await api.patch(`/contacts/${id}`, body)
         : await api.post('/contacts', body)
+      if (!mounted.current) return
       // The same next page after "Save anyway" as after a normal save.
       navigate(returnAccountId ? `/accounts/${returnAccountId}` : `/contacts/${saved.id}`)
     } catch (err) {
+      if (!mounted.current) return
       setSaving(false)
       // The warning only, never a second time as a message at the top.
       if (!isEdit && err.code === 'possible_duplicate') {

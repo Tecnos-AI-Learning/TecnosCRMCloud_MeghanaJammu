@@ -301,3 +301,26 @@ Foundation design decisions (details in `specs/001-foundation/`):
 - Browser check M7 corrected: "Save anyway" is checked with a wrong postal code, not with an empty name.
 - T078: `REVIEW.md` has the written exceptions of 005 FR-017, the rule about waiting, the one lock for user changes, and where
   rules about roles may be. The sentences were compared with the code. Only documents changed, so no tests were run.
+
+## 2026-12-29: 005, both reviews, fixes and full run (T079 to T082)
+
+- `/code-review high` and `/security-review`: five findings, all older than 005 (001 research §18 (i), 005 research §8).
+- A: a login with the old password during an administrator's change got a token that stayed valid. The token is now made before
+  the commit. B: the database adds 1 to `token_version`, so no increase is lost.
+- C: a page shown again with Back loads again. D: a late answer does nothing after the user has left the form. E: Deactivate
+  and Reactivate keep what was typed, decided for each field.
+- 5 new tests for A and B; each failed without its fix. An inactive user is refused with any token, so the test of a
+  deactivation also reactivates the user.
+- C, D and E were checked in Edge with a slow fake server and invented data, C also with a real Back. With the old code 17 of
+  these checks failed.
+- 4384 tests passed, migration 0007, no model differences, the frontend builds. FR-047 and FR-048: nothing found.
+- **Old tests changed on the whole branch** (SC-012), reasons: (1) user type, (2) "everyone may do everything", (3) text of a
+  refused owner, (4) new fields, (5) the fake session.
+  - (1) `conftest`, `test_health`, `test_login_blocking`, `test_own_password`, `test_password_change_blocking`, `test_seed`,
+    `test_unsaveable_text`, `test_users_admin`, `test_access_rules`; (1) and (4) `test_login`, `test_sessions`; (1) and (2)
+    `test_choices`, `test_permissions`.
+  - (3) `test_lead_fields`, `test_record_permissions`; (3) and (4) `test_lead_permissions`, `test_owners`; (3), (4) and (5)
+    `test_opportunities`; (4) and (5) `test_contacts`.
+  - (4) `test_accounts`, `test_activities`, `test_board`, `test_lead_convert`, `test_lead_stages`, `test_leads`.
+  - Outside the five reasons: `test_activity_concurrency`, the approved repair of the test tool (005 research §9). Only new
+    cases: `test_field_rules`, and the new endpoints in the lists of `test_access_rules` and `test_users_admin`.

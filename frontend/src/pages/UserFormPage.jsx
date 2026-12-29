@@ -12,8 +12,10 @@
 // - 005 (US8-5, FR-039): the fields are locked while a save runs, and the focus goes back to the field it
 //   was in (FormFields.jsx).
 //   Edit: `busy` locks both forms, also while Deactivate or Reactivate runs.
+// - 005 (T081, research.md §8): New user: when the user has left the form before the answer comes, the
+//   answer does nothing (`mounted`). Edit: Deactivate and Reactivate keep what was typed (keepTyped).
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, goToLogin } from '../api.js'
 import { useAuth } from '../auth.jsx'
@@ -151,8 +153,10 @@ function NewUser() {
   const [error, setError] = useState(null)
   const [fields, setFields] = useState({})
   const [saving, setSaving] = useState(false)
+  const mounted = useRef(true) // false after the form was left
 
   useEffect(() => {
+    mounted.current = true
     let cancelled = false
     api
       .get('/users/form-choices')
@@ -164,6 +168,7 @@ function NewUser() {
       })
     return () => {
       cancelled = true
+      mounted.current = false
     }
   }, [])
 
@@ -192,8 +197,9 @@ function NewUser() {
         body.manager_id = form.manager_id ? Number(form.manager_id) : null
       }
       await api.post('/users', body)
-      navigate('/users')
+      if (mounted.current) navigate('/users')
     } catch (err) {
+      if (!mounted.current) return
       showApiError(err, setError, setFields)
       setSaving(false)
     }
@@ -250,6 +256,18 @@ function detailsFrom(user) {
   }
 }
 
+// The details form after Deactivate or Reactivate, decided for each field: a field the user has not
+// changed gets the new saved value, and only a really changed one keeps what was typed. saveDetails
+// compares the form with the saved user, so an old role left in the form would look like a change
+// and undo what another administrator has saved meanwhile.
+function keepTyped(details, before, updated) {
+  const old = detailsFrom(before)
+  const fresh = detailsFrom(updated)
+  return Object.fromEntries(
+    Object.keys(fresh).map((name) => [name, details[name] === old[name] ? fresh[name] : details[name]]),
+  )
+}
+
 function EditUser({ id }) {
   const { user: me, refreshUser } = useAuth()
   const [target, setTarget] = useState(null) // the user as last saved
@@ -291,9 +309,9 @@ function EditUser({ id }) {
     setPasswordFields({})
   }
 
-  function saved(updated, message) {
+  function saved(updated, message, newDetails) {
     setTarget(updated)
-    setDetails(detailsFrom(updated))
+    setDetails(newDetails)
     setNotice(message)
     setBusy(false)
   }
@@ -317,7 +335,7 @@ function EditUser({ id }) {
         goToLogin('Your email was changed. Please log in with the new email.')
         return
       }
-      saved(updated, 'Changes saved.')
+      saved(updated, 'Changes saved.', detailsFrom(updated))
       if (isSelf) refreshUser().catch(() => {}) // show the new name in the header
     } catch (err) {
       showApiError(err, setError, setDetailFields)
@@ -337,7 +355,9 @@ function EditUser({ id }) {
     startAction()
     try {
       const updated = await api.patch(`/users/${target.id}`, { is_active: isActive })
-      saved(updated, isActive ? 'User reactivated.' : 'User deactivated.')
+      const message = isActive ? 'User reactivated.' : 'User deactivated.'
+      // `details` is still what the form shows: its fields are locked while this runs.
+      saved(updated, message, keepTyped(details, target, updated))
     } catch (err) {
       setError(err.message) // e.g. last_admin, manager_has_team
       setBusy(false)

@@ -69,8 +69,12 @@ def login(db: Session, email: str, password: str) -> tuple[str, datetime, User]:
         db.rollback()
         raise _login_blocked()
     login_throttle.clear(db, email)
-    db.commit()
+    # The token is made before the commit, from the values read before the password check. After
+    # the commit the user is loaded again: a login with the OLD password would get the token_version
+    # of an administrator's change made meanwhile, and would stay valid. Like this, that change has
+    # already ended it (research.md §18 F4, (i) A).
     token, expires_at = create_token(user)
+    db.commit()
     return token, expires_at, user
 
 

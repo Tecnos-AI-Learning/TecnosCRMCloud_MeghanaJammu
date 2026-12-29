@@ -344,10 +344,14 @@ close after `try_again`.
 ## Final phase (needed, never skipped)
 
 - [X] T078 `REVIEW.md`: locked reads of Accounts and Contacts through the helper, one more written exception ("Account not available" on a Contact), the one lock for user changes (§11, last row)
-- [ ] T079 `/code-review high` in its own chat, **report only**, no fixes. Areas: (1) rights and hidden records: `permissions.py`, every list, choice and message; (2) locks and fresh data: `record_access.py`, `owners.py`, `lead_convert.py`, `activity_service.py`; (3) user rules and migration: `user_service.py`, `user_lock.py`, `0007_roles.py`; (4) screens: `frontend/src/`
-- [ ] T080 `/security-review` in its own chat, **report only**, no fixes, with the same four areas
-- [ ] T081 One chat for the fixes: the developer sorts the findings of T079 and T080 first; when a rule changes, `spec.md` and `research.md` come before the code. A test for each fixed mistake
-- [ ] T082 The full suite, `npm run build`, `uv run alembic check`; the list of all changed old tests with their reasons, over all phases (SC-012); a search for role names outside `permissions.py`, `models/user.py`, `user_service.py` and `backend/app/seed.py` (FR-047); our own names and texts (FR-048). *(2026-12-29, developer)* `seed.py` is new in this list, because the setup command makes the first Administrator; `licenses.py` does not exist in 005
+- [X] T079 `/code-review high` in its own chat, **report only**, no fixes. Areas: (1) rights and hidden records: `permissions.py`, every list, choice and message; (2) locks and fresh data: `record_access.py`, `owners.py`, `lead_convert.py`, `activity_service.py`; (3) user rules and migration: `user_service.py`, `user_lock.py`, `0007_roles.py`; (4) screens: `frontend/src/`
+  *(2026-12-29)* Result, together with T080: five findings to fix, A to E, all older than 005 (001 research §18 (i), 005 research §8)
+- [X] T080 `/security-review` in its own chat, **report only**, no fixes, with the same four areas
+  *(2026-12-29)* Result: see T079, sorted together by the developer; all five are fixed in T081
+- [X] T081 One chat for the fixes: the developer sorts the findings of T079 and T080 first; when a rule changes, `spec.md` and `research.md` come before the code. A test for each fixed mistake
+  *(2026-12-29)* Result: five findings (A to E) fixed; 5 new tests for A and B, each failed without its fix; C, D and E checked in Edge
+- [X] T082 The full suite, `npm run build`, `uv run alembic check`; the list of all changed old tests with their reasons, over all phases (SC-012); a search for role names outside `permissions.py`, `models/user.py`, `user_service.py` and `backend/app/seed.py` (FR-047); our own names and texts (FR-048). *(2026-12-29, developer)* `seed.py` is new in this list, because the setup command makes the first Administrator; `licenses.py` does not exist in 005
+  *(2026-12-29)* Result: 4384 tests passed, no model differences, the frontend builds; FR-047 and FR-048 without a finding; the list of old tests is in `PROJECT_HISTORY.md`
 - [ ] T083 **(developer)** Restart the backend, press Ctrl+F5, then M9, as each role
 - [ ] T084 `/speckit-converge` in its own chat: "Converged", or new tasks here, then again. *(2026-12-29, developer)* Phase 8 (T074 to T077) is not part of 005, so it is not remaining work
 - [ ] T085 `PROJECT_CONTEXT.md` (sections 4 and 6), `PROJECT_HISTORY.md` (at the end, with the date), `README.md` (005 done), and the boxes of this file

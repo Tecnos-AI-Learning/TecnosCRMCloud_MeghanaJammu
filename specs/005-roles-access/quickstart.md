@@ -242,6 +242,11 @@ keyboard, focus always visible.
   postal code `123/4567` (the warning stays) and click "Save anyway": the focus goes to the postal code *(corrected
   2026-12-29, developer: with an empty name this is not possible, because changing the name removes the warning)*. *(2026-12-28, developer)* Press Enter in a field with the
   backend stopped: after the message the focus is in the same field again.
+  *(2026-12-29, developer)* Two more:
+  1. "Slow 4G": save an Account, click "Leads" in the menu during "Saving...", then "New Lead", and type: the page stays,
+     and the typed text too.
+  2. User form: type another name for Ken, then Deactivate and confirm: the typed name is still there. Reactivate, and
+     do not save the name.
 - **M8 Licenses** **L** (phase 8): the Users page shows both lines. Fill the Standard seats and create one more →
   the message; deactivate one → it works. A name can be changed above the limit. *(2026-12-29, developer)* Left for later, not
   part of 005.

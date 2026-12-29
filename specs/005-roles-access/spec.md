@@ -417,7 +417,8 @@ hidden record in another save, and that send wrong values directly.
 > *(2026-12-29, developer)* **Left for later, not part of 005.** Nothing else needs the licenses, and 015 Japanese is
 > more important. This story, FR-041 to FR-046, the seat part of SC-008 and T074 to T077 no longer belong to 005. 005 is
 > reviewed, converged and merged without them. They are built last, after 014, with their own small spec in
-> `specs/016-licenses`, which starts from the texts here.
+> `specs/016-licenses`, which starts from the texts here. The "License" line in Key Entities and "no free license"
+> in the Edge Cases are also left for later.
 
 The role decides which license a user has. Each license has a fixed number of seats. A license gives or
 removes no rights.

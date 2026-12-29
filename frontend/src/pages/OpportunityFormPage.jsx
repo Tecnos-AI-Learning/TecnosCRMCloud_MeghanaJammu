@@ -33,6 +33,8 @@
 //   Opportunity as loaded (a hidden one is not found first). A 403 of the save keeps the form.
 // - 005 (US8-5, FR-039): the fields are locked while a save runs, and the focus goes back to the field it
 //   was in (FormFields.jsx).
+// - 005 (T081, research.md §8): when the user has left the form before the answer comes, the answer does
+//   nothing (`mounted`): it never takes the user away from the next page.
 
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -110,8 +112,10 @@ function OpportunityForm({ id, fromAccountId = null }) {
   const [linkAfterError, setLinkAfterError] = useState(null) // { to, label } or null
   const [fields, setFields] = useState({})
   const [saving, setSaving] = useState(false)
+  const mounted = useRef(true) // false after the form was left
 
   useEffect(() => {
+    mounted.current = true
     let cancelled = false
     const loads = [api.get('/choices/accounts'), loadOpenStages()]
     if (isEdit) loads.push(api.get(`/opportunities/${id}`))
@@ -147,6 +151,7 @@ function OpportunityForm({ id, fromAccountId = null }) {
       })
     return () => {
       cancelled = true
+      mounted.current = false
     }
   }, [id, isEdit, fromAccountId])
 
@@ -241,9 +246,11 @@ function OpportunityForm({ id, fromAccountId = null }) {
       const saved = isEdit
         ? await api.patch(`/opportunities/${id}`, buildBody())
         : await api.post('/opportunities', buildBody())
+      if (!mounted.current) return
       // Back to the Account it was opened from, even if another Account was chosen.
       navigate(returnAccountId ? `/accounts/${returnAccountId}` : `/opportunities/${saved.id}`)
     } catch (err) {
+      if (!mounted.current) return
       // Everything typed is kept; the form does not reload.
       setError(err.message)
       setFields(err.fields ?? {})

@@ -451,6 +451,15 @@ order Lead → Account → Contact → Opportunity → Activity. This is true on
     (004 §12).
   - *(2026-12-28, developer)* **A disabled field loses the focus.** After a save that leaves the form open, the focus
     goes back to the field it was in, unless the first wrong field or the duplicate warning gets it.
+  - *(2026-12-29, developer, after the reviews; both mistakes are older than 005)* **D. A late answer does nothing.**
+    The menu and Cancel still work during a save. When the user has left the form before the answer comes, there is no
+    change of page, no message and no focus. The record may be saved. This holds for the Lead, Account, Contact and
+    Opportunity forms and a new user, as on the Convert page. `goToLogin` still runs after administrators change their
+    own email or password, because their login has ended.
+  - *(2026-12-29, developer)* **E. Deactivate and Reactivate keep what was typed** in the user form. Decided for each
+    field: a field the user has not changed gets the new saved value, and only a really changed one keeps the typed
+    value. Otherwise the next save could undo a role that another Administrator has changed meanwhile. "Save changes"
+    still fills the form from the answer.
 - **User form**: the server sends the roles with `needs_manager` and the active Sales Managers (endpoint 54),
   so the form does not know which role has a manager. No role is chosen in advance. "There is no active Sales
   Manager yet. Create one first." when the list is empty.
@@ -573,6 +582,8 @@ then the old sentence is right:
   create, reactivate and a new role in one rule. A saved name never needs one (US9-4), also above the limit.
 - **Can be cut without changing anything else**: its own service, its own endpoint (56), two lines on the Users
   page and one call in `user_service`.
+- *(2026-12-29, developer)* The "License" line in the spec's Key Entities and "no free license" in its Edge Cases
+  are also left for later.
 
 ## 13. Libraries
 

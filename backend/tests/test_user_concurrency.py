@@ -6,6 +6,7 @@ SC-008; research.md §4).
   lock both would look at the old state.
 - A second session holds the lock and saves a change: the waiting request sees it.
 - What does not wait for the lock: new records, set password (9), My Password (4).
+- An email change and a new password at the same moment (T081): each one ends the logins.
 - 1213 / 1205 for 4, 6, 8 and 9 -> 409 try_again, nothing saved.
 
 Lock proof (T014), two runs: without the FOR UPDATE in user_lock.py, and without the
@@ -40,6 +41,7 @@ from app.models import (
     User,
 )
 from app.models.app_lock import USER_CHANGES_LOCK
+from app.schemas.user import UserUpdate
 from app.services import user_lock, user_service
 from tests.conftest import PARALLEL_TIMEOUT_SECONDS
 
@@ -435,6 +437,71 @@ def test_passwords_do_not_use_the_lock(
     [response] = at_once([_request(quiet_client, headers, ids, number)])
     assert response.status_code == 204, response.text
     assert time.monotonic() - started < NO_WAIT_SECONDS
+
+
+# ---------------------------------------------------------------------------
+# Two changes that both end the logins (T081; 001 research.md §18 (i) B)
+
+
+def _login_headers(client, email, password):
+    """A login that works at this moment."""
+    response = client.post("/api/auth/login", json={"email": email, "password": password})
+    assert response.status_code == 200, response.text
+    headers = {"Authorization": f"Bearer {response.json()['access_token']}"}
+    assert client.get("/api/me", headers=headers).status_code == 200
+    return headers
+
+
+def _assert_both_changes_counted(client, db, ids, login_between):
+    assert _fresh(db, select(User.token_version).where(User.id == ids["ken"])) == [(2,)]
+    me = client.get("/api/me", headers=login_between)
+    assert (me.status_code, me.json()["error"]["code"]) == (401, "session_ended")
+
+
+def test_an_email_change_while_a_password_is_set(
+    quiet_client, db, ids, headers, monkeypatch, TestSession
+):
+    """During the slow hash of 9, after it has read the user."""
+    real_hash = user_service.hash_password
+    logins = []
+
+    def hash_while_the_email_changes(password):
+        with TestSession() as other:
+            aiko = other.get(User, ids["aiko"])
+            user_service.update_user(other, aiko, ids["ken"], UserUpdate(email="kenji@example.com"))
+        logins.append(_login_headers(quiet_client, "kenji@example.com", PASSWORD))
+        return real_hash(password)
+
+    monkeypatch.setattr(user_service, "hash_password", hash_while_the_email_changes)
+    response = _request(quiet_client, headers, ids, 9)()
+
+    assert response.status_code == 204, response.text
+    [login_between] = logins
+    _assert_both_changes_counted(quiet_client, db, ids, login_between)
+    _login_headers(quiet_client, "kenji@example.com", NEW_PASSWORD)  # both changes are saved
+
+
+def test_a_new_password_while_an_email_is_changed(
+    quiet_client, db, ids, headers, monkeypatch, TestSession
+):
+    """8 has no slow password step. So 9 runs when 8 has read the user and checks the new email:
+    before 8 writes anything."""
+    real_check = user_service._email_in_use
+    logins = []
+
+    def check_while_the_password_is_set(*args, **kwargs):
+        with TestSession() as other:
+            user_service.set_password(other, ids["ken"], NEW_PASSWORD)
+        logins.append(_login_headers(quiet_client, "ken@example.com", NEW_PASSWORD))
+        return real_check(*args, **kwargs)
+
+    monkeypatch.setattr(user_service, "_email_in_use", check_while_the_password_is_set)
+    response = _edit(quiet_client, headers["aiko"], ids["ken"], {"email": "kenji@example.com"})
+
+    assert response.status_code == 200, response.text
+    [login_between] = logins
+    _assert_both_changes_counted(quiet_client, db, ids, login_between)
+    _login_headers(quiet_client, "kenji@example.com", NEW_PASSWORD)  # both changes are saved
 
 
 # ---------------------------------------------------------------------------

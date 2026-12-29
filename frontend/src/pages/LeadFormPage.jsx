@@ -39,8 +39,10 @@
 //   converted Lead is only for a user with the right. A 403 of the save keeps the form.
 // - 005 (US8-5, FR-039): the fields are locked while a save runs, and the focus goes back to the field it
 //   was in (FormFields.jsx).
+// - 005 (T081, research.md §8): when the user has left the form before the answer comes, the answer does
+//   nothing (`mounted`): it never takes the user away from the next page.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api.js'
 import { useAuth } from '../auth.jsx'
@@ -128,6 +130,7 @@ function LeadForm({ id }) {
   const [linkAfterError, setLinkAfterError] = useState(null) // { to, label } or null
   const [fields, setFields] = useState({})
   const [saving, setSaving] = useState(false)
+  const mounted = useRef(true) // false after the form was left
   // Phase 5 duplicate warning (create only): first name, last name, company and email are
   // compared.
   const currentKey = comparedKey([
@@ -139,6 +142,7 @@ function LeadForm({ id }) {
   const duplicate = useDuplicateWarning(currentKey)
 
   useEffect(() => {
+    mounted.current = true
     let cancelled = false
     const loads = [loadLeadLists()]
     if (isEdit) loads.push(api.get(`/leads/${id}`))
@@ -164,6 +168,7 @@ function LeadForm({ id }) {
       })
     return () => {
       cancelled = true
+      mounted.current = false
     }
   }, [id, isEdit])
 
@@ -247,8 +252,9 @@ function LeadForm({ id }) {
       const saved = isEdit
         ? await api.patch(`/leads/${id}`, body)
         : await api.post('/leads', body)
-      navigate(`/leads/${saved.id}`)
+      if (mounted.current) navigate(`/leads/${saved.id}`)
     } catch (err) {
+      if (!mounted.current) return
       setSaving(false)
       // The warning only, never a second time as a message at the top.
       if (!isEdit && err.code === 'possible_duplicate') {
