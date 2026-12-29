@@ -10,8 +10,8 @@ Features, built one at a time so the app works after each one, in this order:
 4. Leads and lead conversion (004): **done**
 5. Activities on Accounts and Opportunities (009, part 1): **done**
 6. Icons and our own app logo (001): **done**
-7. Roles and access: who sees and may do what (005): in progress
-8. Japanese switch: every screen in English and Japanese (015)
+7. Roles and access: who sees and may do what (005): **done**
+8. Japanese switch: every screen in English and Japanese (015): next
 9. Activities page (013)
 10. Expected revenue (007)
 11. AI assistant (008)

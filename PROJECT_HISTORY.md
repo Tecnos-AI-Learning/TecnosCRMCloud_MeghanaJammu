@@ -324,3 +324,12 @@ Foundation design decisions (details in `specs/001-foundation/`):
   - (4) `test_accounts`, `test_activities`, `test_board`, `test_lead_convert`, `test_lead_stages`, `test_leads`.
   - Outside the five reasons: `test_activity_concurrency`, the approved repair of the test tool (005 research §9). Only new
     cases: `test_field_rules`, and the new endpoints in the lists of `test_access_rules` and `test_users_admin`.
+
+## 2026-12-29: 005, browser round, Converged, documents (T083 to T085)
+
+- T083: the developer did the full browser round M9. All checks passed.
+- T084: `/speckit-converge` said Converged: 43 FR, 12 SC, 77 scenarios, no gaps, no new tasks. The guide chat then read the
+  tests and screens that the converge chat had not read, and found nothing.
+- The fixes of the reviews are committed as a62b008: 4384 tests passed, migration 0007.
+- T085: `PROJECT_CONTEXT.md`, `README.md` and the task list say that 005 is done. Only documents changed, so no tests were run.
+- Still to do: the pull request and the merge (T086), then the backup file (T087). Licenses are built later (016).

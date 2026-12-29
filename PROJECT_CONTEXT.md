@@ -36,8 +36,8 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
 | – | 001 Foundation, 002 Accounts + Contacts, 003 Opportunities + board, 001 review fixes and company style, 004 Leads + conversion | done |
 | – | 009 Activities, part 1 (phases 1 to 3) | done |
 | 1 | Icons and our own app logo (001, T072 to T076) | done |
-| 2 | **005 Roles and access** (required) | **now** |
-| 3 | **015 Japanese switch** (`specs/015-japanese`), a must | next |
+| 2 | 005 Roles and access (required) | done (the pull request and the merge come next) |
+| 3 | **015 Japanese switch** (`specs/015-japanese`), a must | **now** |
 | 4 | 013 Activities page (before the presentation) | later |
 | 5 | 007 Expected revenue (`specs/007-expected-revenue`): a Forecast field and one chart on Home | later |
 | 6 | 008 AI assistant | later |
@@ -64,10 +64,9 @@ When there is time left on Jan 1, 009 part 2 is built before 010.
 - **003 Opportunities + pipeline board** ([specs/003-opportunities](specs/003-opportunities/)): stages, board, won / lost / reopen; every page works on phone, tablet and PC.
 - **004 Leads + lead conversion** ([specs/004-leads](specs/004-leads/)): also the duplicate warning and the 5-second undo on delete (frontend only, no soft delete).
 - **009 part 1** ([specs/009-activities](specs/009-activities/)): log and delete an Activity, Done / Not done, on Accounts and Opportunities.
+- **005 Roles and access** ([specs/005-roles-access](specs/005-roles-access/)): four fixed roles (Sales Rep, Sales Manager, CEO, Administrator), who sees and does what, new owner, the page "Who can do what". Licenses with a seat limit are not part of it *(2026-12-29, developer)*: see 016.
 
 ### Features that are not finished
-
-**005 Roles and access** (required). All decisions are in `specs/005-roles-access/spec.md`. Four fixed roles, not editable in the app: Sales Rep, Sales Manager, CEO, Administrator. Licenses with a seat limit are left for later and are not part of 005 *(2026-12-29, developer)*: see 016.
 
 **015 Japanese switch** (`specs/015-japanese`, its own small spec, right after 005, so later screens come in both languages from the start) *(2026-12-28, developer)*. It is a must.
 - A switch "EN / 日本語" in the header and on the login page. The browser remembers the choice.
@@ -145,8 +144,8 @@ When there is time left on Jan 1, 009 part 2 is built before 010.
 - Multi-currency: more currencies on Opportunities, with exchange rates kept by an administrator, and totals converted to JPY.
 
 **Rules that keep later features safe to add or to leave out:**
-- **Every business record has an owner (a user) from the start**, so roles (005) only change who can see what, with no changes to the business tables. (005 does add a role and a manager to the `users` table.)
-- **One central permission-check layer exists from 001** and allows everything. Roles and access (005) fill it in, so no screen or endpoint has to be rewritten. Until 005 is built, everyone simply has full rights.
+- **Every business record has an owner (a user) from the start**, so roles (005) only changed who can see and do what, with no changes to the business tables. (005 added a role and a manager to the `users` table.)
+- **One central permission-check layer exists from 001.** Since 005 it holds the rights of the four roles. Every new screen and endpoint must use it.
 
 **Out of scope** (put on a "future work" slide): record types, page layouts, permission sets and permission set groups, custom roles made by an administrator, a report builder, profile picture, data-science features (predicting win probability or revenue). **In scope**: the AI assistant (008) and the simple calculation of 007 (amount x probability of the stage, or Commit). Only predictions with data science stay out.
 
@@ -171,7 +170,7 @@ Foundation design decisions (details in `specs/001-foundation/`):
 | Area | Decision |
 |---|---|
 | Error format | Every API error is `{"error": {"code", "message", "fields"}}` (`fields` only for validation errors; `matches` only for `409 possible_duplicate`, 004) |
-| Permissions | One module, `backend/app/permissions.py`: actions read / create / edit / delete, list visibility, user management. Allows everything for active users until 005 Roles and access |
+| Permissions | One module, `backend/app/permissions.py`: actions read / create / edit / delete / change owner, list visibility, user management. Since 005, one table in it holds the rights of the four roles; an inactive user has no rights |
 | Record owner | `OwnedMixin` adds `owner_id` (→ users) to every business table from 002 |
 | Ending logins | `token_version` on each user, carried in the JWT; raised to end all of a user's logins |
 | Login blocking | Per email, 5 failures in a fixed 15-minute window from the first failure → blocked 15 minutes |
@@ -195,7 +194,7 @@ One row for each step, at most 600 characters, without phases or findings. The s
 | 004 Leads + lead conversion | Done, Converged. Branch `004-leads`, pull request #3 (2f17dbd, Dec 24). 1987 tests passed. Open: M13 (first-time user), SC-003 by hand. Details: PROJECT_HISTORY.md |
 | 009 Activities, part 1 | Part 1 done, 009 is **not done**. Branch `009-activities`, pull request #4 (e8ea41a, Dec 28). 2514 tests passed, migration 0006. Open: part 2 (phases 4 to 8), T046 to T052, `/speckit-converge`, M13. Details: PROJECT_HISTORY.md |
 | Icons and app logo (001, T072 to T076) | Done. Branch `001-icons-logo`, pull request #5 (838d048, Dec 28). No backend change, so the tests were not run again; the frontend builds. Details: PROJECT_HISTORY.md |
-| 005 Roles and access | **Now.** Branch `005-roles-access`. **Phases 1 to 7 are done**: roles and managers, who sees and does what, new owner, screens, Convert by role, "Who can do what", safe answers, locked forms. Both reviews are done, and their 5 findings, all older than 005, are fixed. 4384 tests passed, migration 0007. Licenses are left for later (016). User Stories 2 to 5 are merged only together. **Next**: the developer's full browser round M9 (T083), then `/speckit-converge` (T084). Details: PROJECT_HISTORY.md |
+| 005 Roles and access | Done, Converged. Branch `005-roles-access`. 4384 tests passed, migration 0007. Licenses are left for later (016). **Next**: the pull request and the merge (T086), then the backup file (T087). Details: PROJECT_HISTORY.md |
 | 007, 008, 010, 011, 012, 013, 014, 015, 016 | Not started (006 is not used, see section 4) |
 
 **001 review findings (Dec 22)**: all five fixed (001 T064 to T068, `research.md` §18): login blocking counted atomically, a limit on wrong current passwords, the logout race, settings of at least 1, expired attempt rows deleted.
@@ -203,6 +202,9 @@ One row for each step, at most 600 characters, without phases or findings. The s
 **Company style** (001 `research.md` §16): wine red `#A61C4B`; amber `#FBAE40` for lines and marks only; errors, Delete and "Overdue" burnt orange `#B43A00`; orange `#F26B43` not used for now; white background, dark grey text, font Meiryo UI, a thin wine red line under page headings. Company logo only if the manager allows it. The template file is not added to the repository.
 
 ### Still open
+
+**After the merge of 005**
+- [ ] Delete the backup file `before-0007.sql` (T087).
 
 **Before Jan 5**
 - [ ] The manager's answer about the company logo.

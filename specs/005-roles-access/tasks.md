@@ -352,9 +352,11 @@ close after `try_again`.
   *(2026-12-29)* Result: five findings (A to E) fixed; 5 new tests for A and B, each failed without its fix; C, D and E checked in Edge
 - [X] T082 The full suite, `npm run build`, `uv run alembic check`; the list of all changed old tests with their reasons, over all phases (SC-012); a search for role names outside `permissions.py`, `models/user.py`, `user_service.py` and `backend/app/seed.py` (FR-047); our own names and texts (FR-048). *(2026-12-29, developer)* `seed.py` is new in this list, because the setup command makes the first Administrator; `licenses.py` does not exist in 005
   *(2026-12-29)* Result: 4384 tests passed, no model differences, the frontend builds; FR-047 and FR-048 without a finding; the list of old tests is in `PROJECT_HISTORY.md`
-- [ ] T083 **(developer)** Restart the backend, press Ctrl+F5, then M9, as each role
-- [ ] T084 `/speckit-converge` in its own chat: "Converged", or new tasks here, then again. *(2026-12-29, developer)* Phase 8 (T074 to T077) is not part of 005, so it is not remaining work
-- [ ] T085 `PROJECT_CONTEXT.md` (sections 4 and 6), `PROJECT_HISTORY.md` (at the end, with the date), `README.md` (005 done), and the boxes of this file
+- [X] T083 **(developer)** Restart the backend, press Ctrl+F5, then M9, as each role
+  *(2026-12-29)* Result: the full browser round M9 is done, all checks passed (developer)
+- [X] T084 `/speckit-converge` in its own chat: "Converged", or new tasks here, then again. *(2026-12-29, developer)* Phase 8 (T074 to T077) is not part of 005, so it is not remaining work
+  *(2026-12-29)* Result: Converged: 43 FR, 12 SC, 77 scenarios, no gaps, no new tasks
+- [X] T085 `PROJECT_CONTEXT.md` (sections 4 and 6), `PROJECT_HISTORY.md` (at the end, with the date), `README.md` (005 done), and the boxes of this file
 - [ ] T086 **(developer)** The pull request and the merge, only after T084 says "Converged"
 - [ ] T087 **(developer)** After the merge: delete the backup file `before-0007.sql` (quickstart section 1)
 
