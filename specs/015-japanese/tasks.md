@@ -63,21 +63,21 @@ page; each one is ticked off by eye.
 
 **Independent test**: User Story 1, "Independent Test".
 
-- [ ] T001 [US5] New `frontend/scripts/texts.mjs` and `frontend/package.json` (`texts:check`, `texts:prove`, `texts:list`, `prebuild`; no package): the check of §7 with `parseSync` of Vite, the exceptions with reasons (class names, paths, stored values, the prop `backLabel`; `api.js:13`), the list "not yet" of files and the S-texts, and `texts:list` (FR-019, FR-020, FR-021, US5-1, US5-2, §7)
+- [x] T001 [US5] New `frontend/scripts/texts.mjs` and `frontend/package.json` (`texts:check`, `texts:prove`, `texts:list`, `prebuild`; no package): the check of §7 with `parseSync` of Vite, the exceptions with reasons (class names, paths, stored values, the prop `backLabel`; `api.js:13`), the list "not yet" of files and the S-texts, and `texts:list` (FR-019, FR-020, FR-021, US5-1, US5-2, §7)
   - Every English text in a constant, the state or the login storage needs `mark`, also the S-texts; `mark` accepts an entry in `texts` or in `server` (or an open S-text). `api.js:13` is the only exception, with its reason
   - It fails when a marked constant is shown without `t` or `tm`, also when it is imported from another file
   - It fails when a file that is not in "not yet" any more imports `formatDate`, `formatDateTime` or `contactFullName` directly; `language.jsx` is the only exception
-- [ ] T002 [US5] `texts:prove` in `frontend/scripts/texts.mjs`, before the functions exist: small samples with a forgotten text of each kind, also a marked constant shown without `t` or `tm` (in its own file and imported) and a finished file that imports `formatDate`, `formatDateTime` or `contactFullName` directly; each entry taken away once is named; a file in "not yet" without an open text fails. For `translate.js`: 15, another number, "1,000"; a label in the length message; a name "Won", "{count}", "$&"; a missing entry gives English; the first language (`ja`, `ja-JP`, `en` first and `ja` second, remembered `en` with a Japanese browser, unknown value, storage that throws) (FR-004, FR-011, FR-012, FR-018, SC-002, US1-6, US1-8, US2-5, US3-4, US5-2, US5-3, EC "cannot remember the language")
-- [ ] T003 [P] [US5] New `backend/tests/test_texts.py`, first part: collect the messages with `ast`; the fixed lists and `rights_overview()` against `lists` in both directions; the field labels against `labels`; the list "not yet" with its four parts (messages, fixed lists, field labels, the words of "Who can do what"); each entry taken away in memory is named (FR-010, FR-019, SC-002, US5-1, US5-2, §7)
-- [ ] T004 [US5] New `frontend/src/i18n/ja.json` with its six empty sections (§1). Run `texts:prove` and `test_texts.py` **once now** and write in "Results" which were red and why
-- [ ] T005 [US1] New `frontend/src/i18n/translate.js`, without React: `t`, `tm`, `tw`, `mark`, the first language (§1, §3, §5). `t` without values leaves `{name}` in the text. `tm` looks in `texts` and in `server` (FR-004, FR-011 to FR-013, FR-018)
-- [ ] T006 [US1] New `frontend/src/i18n/language.jsx` (provider, `useLanguage()`) and `frontend/src/main.jsx`: the choice in `tecnos_crm_language`, written only by a click, in `try / catch`; its own "storage" listener for the other tabs; `lang` of the page before the first text and at every switch (FR-003, FR-005, FR-006, US1-3, US1-7, §4, §5)
-- [ ] T007 [US1] New `frontend/src/components/LanguageSwitch.jsx` and `frontend/src/styles.css`: two buttons with `aria-pressed` and their own `lang`, a named group, chosen = filled and underlined, 40 px high; `word-break: keep-all` for `:lang(ja)` (FR-001, FR-002, US1-4, §6, §10)
-- [ ] T008 [US1] `frontend/src/components/Header.jsx`, `Sidebar.jsx`, `Layout.jsx`, `frontend/src/nav.js`, `frontend/src/styles.css`: the switch in the header from 768 px, in the phone menu below the name at 375 px, exactly one shown; the menu stays open after a switch and its first focus stays "Home"; all texts of the frame (FR-001, FR-002, FR-008, US1-2, US1-5, SC-004, §6)
+- [x] T002 [US5] `texts:prove` in `frontend/scripts/texts.mjs`, before the functions exist: small samples with a forgotten text of each kind, also a marked constant shown without `t` or `tm` (in its own file and imported) and a finished file that imports `formatDate`, `formatDateTime` or `contactFullName` directly; each entry taken away once is named; a file in "not yet" without an open text fails. For `translate.js`: 15, another number, "1,000"; a label in the length message; a name "Won", "{count}", "$&"; a missing entry gives English; the first language (`ja`, `ja-JP`, `en` first and `ja` second, remembered `en` with a Japanese browser, unknown value, storage that throws) (FR-004, FR-011, FR-012, FR-018, SC-002, US1-6, US1-8, US2-5, US3-4, US5-2, US5-3, EC "cannot remember the language")
+- [x] T003 [P] [US5] New `backend/tests/test_texts.py`, first part: collect the messages with `ast`; the fixed lists and `rights_overview()` against `lists` in both directions; the field labels against `labels`; the list "not yet" with its four parts (messages, fixed lists, field labels, the words of "Who can do what"); each entry taken away in memory is named (FR-010, FR-019, SC-002, US5-1, US5-2, §7)
+- [x] T004 [US5] New `frontend/src/i18n/ja.json` with its six empty sections (§1). Run `texts:prove` and `test_texts.py` **once now** and write in "Results" which were red and why
+- [x] T005 [US1] New `frontend/src/i18n/translate.js`, without React: `t`, `tm`, `tw`, `mark`, the first language (§1, §3, §5). `t` without values leaves `{name}` in the text. `tm` looks in `texts` and in `server` (FR-004, FR-011 to FR-013, FR-018)
+- [x] T006 [US1] New `frontend/src/i18n/language.jsx` (provider, `useLanguage()`) and `frontend/src/main.jsx`: the choice in `tecnos_crm_language`, written only by a click, in `try / catch`; its own "storage" listener for the other tabs; `lang` of the page before the first text and at every switch (FR-003, FR-005, FR-006, US1-3, US1-7, §4, §5)
+- [x] T007 [US1] New `frontend/src/components/LanguageSwitch.jsx` and `frontend/src/styles.css`: two buttons with `aria-pressed` and their own `lang`, a named group, chosen = filled and underlined, 40 px high; `word-break: keep-all` for `:lang(ja)` (FR-001, FR-002, US1-4, §6, §10)
+- [x] T008 [US1] `frontend/src/components/Header.jsx`, `Sidebar.jsx`, `Layout.jsx`, `frontend/src/nav.js`, `frontend/src/styles.css`: the switch in the header from 768 px, in the phone menu below the name at 375 px, exactly one shown; the menu stays open after a switch and its first focus stays "Home"; all texts of the frame (FR-001, FR-002, FR-008, US1-2, US1-5, SC-004, §6)
   - The check cannot see: `Sidebar.jsx:32` `entry.label` → `t`; `Header.jsx:34, 35` `menuLabel` (translated in `Layout.jsx:116`). Typed: `Header.jsx:48`, `Sidebar.jsx:24`
-- [ ] T009 [US1] `frontend/src/components/FieldError.jsx` (`tm`; from now on right for every form) and `frontend/src/pages/LoginPage.jsx` with the switch on the card. Messages: 53, 54 and the fields 69, 82. `api.js` and `auth.jsx` do not change (FR-001, FR-007, FR-009, US1-1, US3-3, US4-5, §2)
-- [ ] T010 [US4] **Early proof, by reading**: in the changed files no `key` and no old `useEffect` has the language, nothing writes the choice except the click, and no request starts with a switch; the result in "Results" (FR-006, SC-003, §4)
-- [ ] T011 [US1] **Stop 1**:
+- [x] T009 [US1] `frontend/src/components/FieldError.jsx` (`tm`; from now on right for every form) and `frontend/src/pages/LoginPage.jsx` with the switch on the card. Messages: 53, 54 and the fields 69, 82. `api.js` and `auth.jsx` do not change (FR-001, FR-007, FR-009, US1-1, US3-3, US4-5, §2)
+- [x] T010 [US4] **Early proof, by reading**: in the changed files no `key` and no old `useEffect` has the language, nothing writes the choice except the click, and no request starts with a switch; the result in "Results" (FR-006, SC-003, §4)
+- [x] T011 [US1] **Stop 1**:
 
   ```powershell
   cd backend
@@ -89,7 +89,7 @@ page; each one is ticked off by eye.
   ```
 
   Expected: all pass; the pages of phases 2 to 4 are in "not yet"; in `test_texts.py` all four parts may still be open: messages, fixed lists, field labels, the words of "Who can do what"; `git status` shows no changed old test
-- [ ] T012 [US4] **(developer)** Short look, before the commit. **Points 1 and 2 must work before phase 2 starts**:
+- [x] T012 [US4] **(developer)** Short look, before the commit *(done 2026-12-30: all five points work)*. **Points 1 and 2 must work before phase 2 starts**:
   1. Login page: type an email and a password, choose 日本語 → Japanese at once, both fields are still filled (US1-1, US4-5).
   2. Two tabs with the login page, text typed in the first; switch in the second → the first follows at once and keeps the text (US4-6).
   3. Log in → the menu is Japanese; load the page again and log out → still Japanese (US1-3).
@@ -371,7 +371,7 @@ Filled in while building.
 
 | Task | Red | Already green, and why |
 |---|---|---|
-| T004 `texts:prove`, `test_texts.py` | | |
+| T004 `texts:prove`, `test_texts.py` | `test_texts.py`, with an empty "not yet": 1 of 11, it named 171 texts without Japanese (84 messages, 47 words of lists, 18 labels, 22 words of "Who can do what"). `texts:prove`: 2, `translate.js` did not exist and `ja.json` was empty. `texts:check`: 22 open places in the frame and on the login page | The other 10 tests and 66 proofs: they test the checks themselves with small samples, and the checks were already written |
 | T013 dates | | |
 | T023 names | | |
 | T037 sentences, "Email" | | |
@@ -382,7 +382,7 @@ Filled in while building.
 
 | Task | Result |
 |---|---|
-| T010 early proof | |
+| T010 early proof | By reading: the only effect with the language is the new one that sets `lang` (`language.jsx`); no `key` has it; `setItem` for the choice is only in `chooseLanguage`, which only the two buttons call; no request in `i18n` or in the switch. Also measured with the built app in Edge, with invented answers of the server: two tabs, a filled login form with messages; the switch in the second tab kept the text and the messages in the first, the elements of the page were the same ones, 0 requests, 6 ms. Header 56 px high at 1280 and 768 px, 59 px at 375 px, as before |
 | T050 places without `tm` | |
 | T078 comparison of the English texts | |
 

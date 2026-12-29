@@ -9,19 +9,24 @@
 // 001 T063 (research.md §17): the user's full name at the top, as plain text (not a link), so
 // the phone menu's focus still goes to "Home" (Layout focuses the first link). styles.css shows
 // it only on a phone, where the header does not show the name: exactly one of the two is
-// displayed at each width.
+// displayed at each width. 015: the same for the language switch, directly below the name. It has only
+// buttons, so the first link is still "Home", and a switch does not close the menu.
 
 import { NavLink } from 'react-router-dom'
 import { useAuth } from '../auth.jsx'
+import { useLanguage } from '../i18n/language.jsx'
 import nav from '../nav.js'
+import LanguageSwitch from './LanguageSwitch.jsx'
 
 export default function Sidebar({ sidebarRef, onEntryChosen }) {
   const { user } = useAuth()
+  const { t } = useLanguage()
   const entries = nav.filter((entry) => !entry.needs || user?.allowed?.[entry.needs])
 
   return (
-    <nav id="app-sidebar" ref={sidebarRef} className="app-sidebar" aria-label="Main menu">
+    <nav id="app-sidebar" ref={sidebarRef} className="app-sidebar" aria-label={t('Main menu')}>
       <p className="app-sidebar__user">{user?.full_name}</p>
+      <LanguageSwitch />
       <ul>
         {entries.map(({ icon: EntryIcon, ...entry }) => (
           <li key={entry.path}>
@@ -29,7 +34,7 @@ export default function Sidebar({ sidebarRef, onEntryChosen }) {
             <NavLink to={entry.path} end={entry.path === '/'}
               onClick={() => onEntryChosen?.(entry.path)}>
               <EntryIcon size={20} />
-              {entry.label}
+              {t(entry.label)}
             </NavLink>
           </li>
         ))}

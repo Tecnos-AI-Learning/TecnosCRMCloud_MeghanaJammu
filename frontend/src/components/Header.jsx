@@ -9,14 +9,18 @@
 // On a phone (styles.css) the header is one row: menu icon, app name, Log out icon. The full
 // name and the "Log out" text are then not displayed; the full name is at the top of the phone
 // menu instead (Sidebar.jsx), and Log out keeps its name through aria-label.
+// 015: the language switch between the name and Log out; on a phone it is in the phone menu instead.
 
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth.jsx'
+import { useLanguage } from '../i18n/language.jsx'
 import { LogOutIcon, MenuIcon, PersonIcon } from './Icons.jsx'
+import LanguageSwitch from './LanguageSwitch.jsx'
 import Logo from './Logo.jsx'
 
 export default function Header({ menuLabel, menuExpanded, onMenuButton, menuButtonRef }) {
   const { user, logout } = useAuth()
+  const { t } = useLanguage()
   const navigate = useNavigate()
 
   function handleLogout() {
@@ -47,15 +51,16 @@ export default function Header({ menuLabel, menuExpanded, onMenuButton, menuButt
         <PersonIcon />
         <span className="app-header__user-name">{user?.full_name}</span>
       </span>
+      <LanguageSwitch />
       <button
         type="button"
         className="app-header__button app-header__logout"
-        aria-label="Log out"
-        title="Log out"
+        aria-label={t('Log out')}
+        title={t('Log out')}
         onClick={handleLogout}
       >
         <LogOutIcon />
-        <span className="app-header__logout-text">Log out</span>
+        <span className="app-header__logout-text">{t('Log out')}</span>
       </button>
     </header>
   )

@@ -18,6 +18,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
+import { useLanguage } from '../i18n/language.jsx'
 import { useIsPhone } from '../screen.js'
 import Header from './Header.jsx'
 import Sidebar from './Sidebar.jsx'
@@ -41,6 +42,7 @@ function saveMenuHidden(hidden) {
 }
 
 export default function Layout() {
+  const { t } = useLanguage()
   const isPhone = useIsPhone()
   const location = useLocation()
   const [menuHidden, setMenuHidden] = useState(readMenuHidden)
@@ -113,7 +115,7 @@ export default function Layout() {
   return (
     <div className={shellClass}>
       <Header
-        menuLabel={menuShown ? 'Hide menu' : 'Show menu'}
+        menuLabel={menuShown ? t('Hide menu') : t('Show menu')}
         menuExpanded={menuShown}
         onMenuButton={handleMenuButton}
         menuButtonRef={menuButtonRef}

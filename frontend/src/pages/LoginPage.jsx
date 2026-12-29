@@ -1,14 +1,19 @@
 // The login page (US1; FR-001, FR-006). There is no sign-up option.
+// 015: the language switch is on the card, at every width. The messages are kept in English and
+// translated where they are shown, so they follow a switch (015 US4-5).
 
 import { useEffect, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { getToken, takeLoginMessage } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import FieldError from '../components/FieldError.jsx'
+import LanguageSwitch from '../components/LanguageSwitch.jsx'
 import Logo from '../components/Logo.jsx'
+import { useLanguage } from '../i18n/language.jsx'
 
 export default function LoginPage() {
   const { login } = useAuth()
+  const { t, tm } = useLanguage()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -46,16 +51,19 @@ export default function LoginPage() {
   return (
     <div className="center-page">
       <div className="card">
-        <Logo size={48} />
+        <div className="login-top">
+          <Logo size={48} />
+          <LanguageSwitch />
+        </div>
         <h1>Tecnos CRM Cloud</h1>
-        <p className="muted">Log in to continue.</p>
+        <p className="muted">{t('Log in to continue.')}</p>
 
-        {notice && <p className="alert alert-error">{notice}</p>}
-        {error && <p className="alert alert-error">{error}</p>}
+        {notice && <p className="alert alert-error">{tm(notice)}</p>}
+        {error && <p className="alert alert-error">{tm(error)}</p>}
 
         <form onSubmit={handleSubmit} noValidate>
           <div className="form-field">
-            <label htmlFor="email">Email</label>
+            <label htmlFor="email">{t('Email')}</label>
             <input
               id="email"
               type="email"
@@ -69,7 +77,7 @@ export default function LoginPage() {
             <FieldError message={fields.email} />
           </div>
           <div className="form-field">
-            <label htmlFor="password">Password</label>
+            <label htmlFor="password">{t('Password')}</label>
             <input
               id="password"
               type="password"
@@ -83,7 +91,7 @@ export default function LoginPage() {
           </div>
           <div className="form-actions">
             <button type="submit" className="btn btn-primary" disabled={submitting}>
-              {submitting ? 'Logging in…' : 'Log in'}
+              {submitting ? t('Logging in…') : t('Log in')}
             </button>
           </div>
         </form>

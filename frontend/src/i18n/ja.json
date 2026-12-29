@@ -1,0 +1,26 @@
+{
+  "texts": {
+    "Home": "ホーム",
+    "Leads": "見込み客",
+    "Accounts": "会社",
+    "Contacts": "担当者",
+    "Opportunities": "商談",
+    "Users": "ユーザー",
+    "My Password": "パスワード変更",
+    "Main menu": "メインメニュー",
+    "Show menu": "メニューを表示",
+    "Hide menu": "メニューを隠す",
+    "Language": "言語",
+    "Log out": "ログアウト",
+    "Log in to continue.": "続けるにはログインしてください。",
+    "Email": "メールアドレス",
+    "Password": "パスワード",
+    "Log in": "ログイン",
+    "Logging in…": "ログイン中…"
+  },
+  "server": {},
+  "labels": {},
+  "lists": {},
+  "contexts": {},
+  "technical": {}
+}

@@ -190,8 +190,12 @@ h2 > .icon {
   flex-shrink: 0;
 }
 
-/* The login page: above the app name. */
-.center-page .logo {
+/* The login page: above the app name, the language switch at the right of the same row. */
+.login-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
   margin-bottom: 0.75rem;
 }
 
@@ -221,6 +225,79 @@ h2 > .icon {
   padding: 0;
 }
 
+/* ---- The language switch (015 research.md §6) ----
+   Two buttons side by side. The chosen one is filled AND underlined, so colour is not the only sign. 40 px high:
+   with 44 px the header would grow. Below: the colours on white (login page, phone menu); then those on the wine red
+   header. */
+.language-switch {
+  display: inline-flex;
+  flex-shrink: 0;
+  border: 1px solid var(--color-brand);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.language-switch__button {
+  min-width: 40px;
+  min-height: 38px; /* 40 px with the border of the switch */
+  padding: 0 0.5rem;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--color-brand);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.language-switch__button:hover {
+  background: var(--color-brand-soft);
+}
+
+.language-switch__button[aria-pressed="true"] {
+  color: #fff;
+  background: var(--color-brand);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+/* Inside the button, because the switch cuts off what is outside its rounded corners. */
+.language-switch__button:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: -4px;
+}
+
+.language-switch__button[aria-pressed="true"]:focus-visible {
+  outline-color: #fff;
+}
+
+.app-header .language-switch {
+  border-color: #fff;
+}
+
+.app-header .language-switch__button {
+  color: #fff;
+}
+
+.app-header .language-switch__button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.app-header .language-switch__button:focus-visible {
+  outline-color: #fff;
+}
+
+.app-header .language-switch__button[aria-pressed="true"] {
+  color: var(--color-brand);
+  background: #fff;
+}
+
+.app-header .language-switch__button[aria-pressed="true"]:focus-visible {
+  outline-color: var(--color-brand);
+}
+
 .app-header__button:hover {
   background: rgba(255, 255, 255, 0.12);
 }
@@ -244,8 +321,10 @@ h2 > .icon {
 }
 
 /* The full name at the top of the menu: shown only on a phone (below), where the header does
-   not show it. Never both, so a screen reader reads it once (001 research.md §17). */
-.app-sidebar__user {
+   not show it. Never both, so a screen reader reads it once (001 research.md §17). The same for the
+   language switch (015). */
+.app-sidebar__user,
+.app-sidebar .language-switch {
   display: none;
 }
 
@@ -1297,6 +1376,20 @@ h1[tabindex="-1"]:focus {
   margin-top: 0;
 }
 
+/* ---- Japanese (015 research.md §10) ----
+   Only :lang(ja), so nothing changes in English. Buttons, headings and labels break only between words, not in the
+   middle of one; a text that is wider than its place still breaks instead of leaving it. */
+.btn:lang(ja),
+h1:lang(ja),
+h2:lang(ja),
+h3:lang(ja),
+label:lang(ja),
+.form-label:lang(ja),
+.app-sidebar a:lang(ja) {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
 /* Phone: up to 767 px. frontend/src/screen.js uses the same limit: change both together. */
 @media (max-width: 767.98px) {
   /* Phone: header above, the page over the full width (003 US9-8, US9-9, research.md §15,
@@ -1322,6 +1415,7 @@ h1[tabindex="-1"]:focus {
   }
 
   .app-header__user,
+  .app-header .language-switch,
   .app-header__logout-text {
     display: none;
   }
@@ -1339,6 +1433,11 @@ h1[tabindex="-1"]:focus {
     font-weight: 600;
     overflow-wrap: anywhere;
     border-bottom: 1px solid var(--color-border);
+  }
+
+  .app-sidebar .language-switch {
+    display: inline-flex;
+    margin: 0.25rem 0.75rem 0.75rem;
   }
 
   /* The phone menu is placed with the page grid, in the page area: so it starts directly

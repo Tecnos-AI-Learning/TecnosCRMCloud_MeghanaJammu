@@ -11,7 +11,7 @@ does not fit. "Measured" means: tried on 2026-12-29 with the real code or the re
 | Messages of the server that a client can get | about 80 |
 | Field labels inside "... must be at most N characters." | 18 |
 | Words of the eight fixed lists (industries, stages, reasons, sources, activity types, roles) | 47 |
-| Words of "Who can do what" | 21 |
+| Words of "Who can do what" | 22 |
 
 Together about 440. Some are in two groups, so the final number of entries is a little smaller.
 
