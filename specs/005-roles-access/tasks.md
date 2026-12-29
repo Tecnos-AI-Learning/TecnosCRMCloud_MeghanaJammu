@@ -357,8 +357,8 @@ close after `try_again`.
 - [X] T084 `/speckit-converge` in its own chat: "Converged", or new tasks here, then again. *(2026-12-29, developer)* Phase 8 (T074 to T077) is not part of 005, so it is not remaining work
   *(2026-12-29)* Result: Converged: 43 FR, 12 SC, 77 scenarios, no gaps, no new tasks
 - [X] T085 `PROJECT_CONTEXT.md` (sections 4 and 6), `PROJECT_HISTORY.md` (at the end, with the date), `README.md` (005 done), and the boxes of this file
-- [ ] T086 **(developer)** The pull request and the merge, only after T084 says "Converged"
-- [ ] T087 **(developer)** After the merge: delete the backup file `before-0007.sql` (quickstart section 1)
+- [X] T086 **(developer)** The pull request and the merge, only after T084 says "Converged" (2026-12-29) pull request #6, merge 142c9b0
+- [X] T087 **(developer)** After the merge: delete the backup file `before-0007.sql` (quickstart section 1) (2026-12-29) deleted by the developer
 
 ---
 
