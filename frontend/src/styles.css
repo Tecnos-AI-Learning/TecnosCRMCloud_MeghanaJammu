@@ -340,6 +340,36 @@ h2 > .icon {
   resize: vertical;
 }
 
+/* Every fieldset of the app, without the browser's frame: the fields of a form that saves
+   (FormFields.jsx), the Activity form and the choices of the Convert page. min-width: 0, because a
+   fieldset is at least as wide as its content by default, and a very long name would then widen
+   the page. */
+.form-fields,
+.activity-form__fields,
+.choice-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* The margin of the last field does not leave a fieldset, so the fieldset has it instead: the space
+   above the warning and the buttons is the same as without a fieldset. */
+.form-fields {
+  margin-bottom: 1rem;
+}
+
+.form-fields > :last-child {
+  margin-bottom: 0;
+}
+
+/* During a save (in the Activity form also during the wait of the record's delete) the fields look
+   like the disabled buttons. */
+.form-fields:disabled .form-field,
+.activity-form__fields:disabled .form-field {
+  opacity: 0.6;
+}
+
 /* 14px, written in px: the root font is 15 px, so 0.875rem would be only about 13 px (003
    FR-038, research.md §16). Also .form-hint and .badge below. */
 .field-hint {
@@ -985,16 +1015,8 @@ h1[tabindex="-1"]:focus {
 
 /* ---- Lead Convert page (004 T056, research.md §11, §12) ---- */
 
-/* A group of choices (fieldset) without the browser's frame. min-width: 0, because a
-   fieldset is at least as wide as its content by default, and a very long name would then
-   widen the page. One column at every width; the matches are cards at every width. */
-.choice-group {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
+/* A group of choices is a fieldset (its rule is in "Forms"). One column at every width; the
+   matches are cards at every width. */
 .choice-group > legend {
   max-width: 100%;
   padding: 0;
@@ -1255,19 +1277,6 @@ h1[tabindex="-1"]:focus {
   max-width: 720px;
   margin-bottom: 1rem;
   padding: 1rem;
-}
-
-/* A fieldset without the browser's frame; min-width: 0, so its content never widens it. */
-.activity-form__fields {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-/* During a save and the wait of the record's delete the fields look like the disabled buttons. */
-.activity-form__fields:disabled .form-field {
-  opacity: 0.6;
 }
 
 /* Two fields next to each other on a tablet and PC, one column on a phone (below). */

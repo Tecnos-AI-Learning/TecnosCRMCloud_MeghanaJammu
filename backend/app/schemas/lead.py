@@ -137,13 +137,13 @@ _CHOICES = ("new", "existing")
 
 
 def _chosen_id(value: Any, message: str) -> int:
-    """A record id from the list: the same rule as 003's account_id (a JSON whole number from
-    1 to MySQL's INT maximum; true, "5", 5.0, null, a list or an object refused), with the
-    given message."""
-    try:
-        return fields.account_id(value)
-    except ValueError:
-        raise ValueError(message) from None
+    """A record id from the list: a JSON whole number (true, "5", 5.0, null, a list or an object
+    refused), with the given message. A number that cannot be an id, such as a too large one, is
+    refused in the service exactly as an unknown id (005 FR-038): for an unknown Account that
+    also refuses the chosen Contact (research.md §4)."""
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(message)
+    return value
 
 
 class ConvertOpportunity(BaseModel):

@@ -27,6 +27,8 @@
 // - 005 (US5-5, US5-7, FR-028): without the right NoPermission and no form. New: user.allowed.create,
 //   asked before the form is mounted, so the form loads nothing. Edit: allowed.edit of the
 //   Contact as loaded (a hidden one is not found first). A 403 of the save keeps the form.
+// - 005 (US8-5, FR-039): the fields are locked while a save runs, and the focus goes back to the field it
+//   was in (FormFields.jsx).
 
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -34,10 +36,10 @@ import { api } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import DuplicateWarning, {
   comparedKey,
-  focusFirstError,
   useDuplicateWarning,
 } from '../components/DuplicateWarning.jsx'
 import FieldError from '../components/FieldError.jsx'
+import FormFields from '../components/FormFields.jsx'
 import { SaveIcon } from '../components/Icons.jsx'
 import NoPermission from '../components/NoPermission.jsx'
 import OwnerSelect from '../components/OwnerSelect.jsx'
@@ -222,7 +224,7 @@ function ContactForm({ id, fromAccountId }) {
         duplicate.clear()
       } else if (err.status === 422) {
         duplicate.clear()
-        focusFirstError(FIELD_ORDER, err.fields)
+        duplicate.focusFirstError(FIELD_ORDER, err.fields)
       } else {
         duplicate.focusBox() // the warning and the typing stay (research.md §12 (c))
       }
@@ -243,37 +245,39 @@ function ContactForm({ id, fromAccountId }) {
       {error && <p className="alert alert-error">{error}</p>}
 
       <form className="card form-card" onSubmit={handleSubmit} noValidate>
-        {TEXT_FIELDS.map((f) => (
-          <TextField key={f.name} id={f.name} label={f.label} type={f.type}
-            value={form[f.name]} onChange={set(f.name)} error={fields[f.name]} />
-        ))}
+        <FormFields locked={saving}>
+          {TEXT_FIELDS.map((f) => (
+            <TextField key={f.name} id={f.name} label={f.label} type={f.type}
+              value={form[f.name]} onChange={set(f.name)} error={fields[f.name]} />
+          ))}
 
-        <div className="form-field">
-          <label htmlFor="account_id">Account</label>
-          <select id="account_id" value={accountId} onChange={(e) => setAccountId(e.target.value)}
-            aria-invalid={Boolean(fields.account_id)}>
-            {contact?.account_hidden && (
-              <option value={ACCOUNT_NOT_AVAILABLE}>Account not available</option>
-            )}
-            <option value="">No Account</option>
-            {accountOptions.map((a) => (
-              <option key={a.id} value={String(a.id)}>
-                {a.name}
-              </option>
-            ))}
-          </select>
-          <FieldError message={fields.account_id} />
-        </div>
+          <div className="form-field">
+            <label htmlFor="account_id">Account</label>
+            <select id="account_id" value={accountId} onChange={(e) => setAccountId(e.target.value)}
+              aria-invalid={Boolean(fields.account_id)}>
+              {contact?.account_hidden && (
+                <option value={ACCOUNT_NOT_AVAILABLE}>Account not available</option>
+              )}
+              <option value="">No Account</option>
+              {accountOptions.map((a) => (
+                <option key={a.id} value={String(a.id)}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+            <FieldError message={fields.account_id} />
+          </div>
 
-        {isEdit && (
-          <OwnerSelect
-            currentOwner={contact.owner}
-            canChange={contact.allowed.change_owner}
-            value={ownerId}
-            onChange={(value) => setOwnerId(value)}
-            error={fields.owner_id}
-          />
-        )}
+          {isEdit && (
+            <OwnerSelect
+              currentOwner={contact.owner}
+              canChange={contact.allowed.change_owner}
+              value={ownerId}
+              onChange={(value) => setOwnerId(value)}
+              error={fields.owner_id}
+            />
+          )}
+        </FormFields>
 
         {!isEdit && duplicate.warning && (
           <DuplicateWarning kind="contact" warning={duplicate.warning} boxRef={duplicate.boxRef}

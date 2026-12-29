@@ -1,10 +1,11 @@
 """Changes of a record that is hidden, or becomes hidden, at the same moment (specs/005-roles-access
-US8-1 to US8-3; FR-035 to FR-037, FR-049; SC-009; research.md §3 to §5).
+US8-1 to US8-4; FR-035 to FR-038, FR-049; SC-003, SC-009; research.md §3 to §5).
 
 Stop 2b: edit and delete of an Account (13, 14) and of a Contact (18, 19). Stop 2c: every change of
 an Opportunity (27 to 32) and of a Lead (38 to 41). Stop 2d: Convert (44), its Lead in the table
 ENDPOINTS and its chosen Account and Contact in their own part; the Activities (47 to 50); the
-creates (11, 16, 24, 36).
+creates (11, 16, 24, 36). Stop 7a: the table of every id that the app takes (T071, the last part):
+a too large id is answered as an unknown one, and each id of a change names its case (b).
 
 (a) Older snapshot, as in test_activity_concurrency.py: the request runs on a session whose
     snapshot AND objects still hold what someone else has changed since.
@@ -31,7 +32,9 @@ import threading
 import time
 from collections import Counter
 from datetime import date, datetime, timezone
+from importlib import import_module
 from types import SimpleNamespace
+from typing import NamedTuple
 
 import pytest
 from fastapi.testclient import TestClient
@@ -1276,3 +1279,343 @@ def test_a_deadlock_or_lock_wait_timeout_asks_to_try_again(broken_save, number, 
 def test_another_database_error_stays_a_500(broken_save, number, where):
     response = broken_save(number, where, 2013)  # lost connection
     assert (response.status_code, response.json()) == (500, INTERNAL_ERROR)
+
+
+# ---------------------------------------------------------------------------
+# (b) for the Account that a Contact or an Opportunity gets (16, 18, 24, 27)
+
+CHOOSES_AN_ACCOUNT = [16, 18, 24, 27]
+
+
+@pytest.fixture
+def choose_account(record_of):
+    """choose_account(client, headers, number, who) -> send(account_id): a create, or an edit of a
+    record of this person, with this Account."""
+
+    def _choose_account(client, headers, number, who):
+        if number not in CREATES:
+            record_id = record_of(number, who)
+            return lambda id_: _send(client, headers[who], number, record_id, {"account_id": id_})
+        kind, body = CREATES[number]
+        path = f"/api/{MODELS[kind].__tablename__}"
+        return lambda id_: client.post(
+            path, json={**body, "account_id": id_}, headers=headers[who]
+        )
+
+    return _choose_account
+
+
+@pytest.mark.parametrize(("who", "owner"), HIDDEN)
+@pytest.mark.parametrize("number", CHOOSES_AN_ACCOUNT)
+def test_a_hidden_account_for_a_record_that_someone_saves_is_refused_at_once(
+    quiet_client, db, headers, record_of, choose_account, other_session, while_locked,
+    number, who, owner
+):
+    """SC-003, SC-009: as an unknown id, in less than 1 second."""
+    account_id = record_of(13, owner)
+    send = choose_account(quiet_client, headers, number, who)
+    unknown = send(UNKNOWN_ID)
+    before = _everything(db)
+    _lock(other_session, "account", account_id)
+    waited, response = while_locked(lambda: send(account_id), NO_WAIT_SECONDS)
+    assert not waited, "the request waited for the lock on a hidden Account"
+    assert (response.status_code, response.json()) == (422, unknown.json())
+    assert response.json()["error"]["fields"] == ACCOUNT_REFUSED
+    assert _everything(db) == before
+
+
+@pytest.mark.parametrize("number", CHOOSES_AN_ACCOUNT)
+def test_a_visible_account_for_a_record_that_someone_saves_makes_the_request_wait(
+    quiet_client, headers, record_of, choose_account, other_session, while_locked, number
+):
+    """The control for the test above."""
+    account_id = record_of(13, "ken")
+    send = choose_account(quiet_client, headers, number, "mari")
+    _lock(other_session, "account", account_id)
+    waited, response = while_locked(lambda: send(account_id), WAITS_SECONDS)
+    assert waited
+    assert response.status_code == (201 if number in CREATES else 200), response.text
+
+
+# ---------------------------------------------------------------------------
+# Every id that the app takes: in the path, in the query or in the body (T071)
+#
+# A new endpoint with an id needs an entry here, or test_every_id_of_the_app_has_an_entry fails.
+
+# The first is one more than MySQL's INT can hold. MySQL 8.0 compares even the last one without an
+# error, but nothing promises that for every version and query, so none may get to the database.
+TOO_LARGE = {"INT + 1": 2_147_483_648, "10**30": 10**30, "10**400": 10**400}
+
+MISSING = (404, NOT_FOUND)
+NOTHING = (200, [])
+
+
+def _refused(fields):
+    error = {"code": "validation_error", "message": "Some fields are not valid.", "fields": fields}
+    return 422, {"error": error}
+
+
+NO_ACCOUNT = _refused(ACCOUNT_REFUSED)
+NO_CONTACT = _refused(CONTACT_REFUSED)
+NO_ACCOUNT_AND_CONTACT = _refused(ACCOUNT_REFUSED | CONTACT_REFUSED)
+NO_OWNER = _refused({"owner_id": "Choose an owner from the list."})
+NO_MANAGER = _refused({"manager_id": "Choose an active Sales Manager as manager."})
+
+# Case (b) of T034, the test in which someone else saves the hidden record. None: nothing is
+# changed, or a user is changed (6, 8, 9): FR-036 is about records, only Administrators may call
+# these, and no user is hidden from them (developer, 2026-12-28).
+RECORD = "test_hidden_no_wait::test_a_hidden_record_that_someone_saves_is_answered_at_once"
+ACTIVITY = (
+    "test_hidden_no_wait"
+    "::test_a_refused_activity_on_a_record_that_someone_saves_is_answered_at_once"
+)
+IN_CONVERT = (
+    "test_hidden_no_wait::test_a_hidden_chosen_record_that_someone_saves_is_refused_at_once"
+)
+ITS_ACCOUNT = (
+    "test_hidden_no_wait::test_a_hidden_account_for_a_record_that_someone_saves_is_refused_at_once"
+)
+OWNER = "test_new_owner::test_a_refused_new_owner_is_answered_without_waiting"
+
+# In `sent`: the id of the record in `world`.
+OF_THE_WORLD = object()
+
+CONVERT_EXISTING = {
+    "account_choice": "existing", "account_id": OF_THE_WORLD,
+    "contact_choice": "existing", "contact_id": OF_THE_WORLD,
+}
+LOG = {"type": "Call", "activity_date": "2026-12-21", "text": "Called."}
+NEW_USER = {
+    "full_name": "Nao", "email": "nao@example.com", "password": "correct-password",
+    "role": ROLE_SALES_REP,
+}
+
+
+class IdEntry(NamedTuple):
+    number: int  # the endpoint
+    method: str
+    path: str
+    place: str  # path, query or body
+    name: str
+    answer: tuple  # the answer for an unknown id
+    case_b: str | None = None
+    sent: dict | None = None  # the rest of the body
+
+
+def _in_path(number, method, path, case_b=None, sent=None):
+    name = re.search(r"{(\w+)}", path).group(1)
+    return IdEntry(number, method, path, "path", name, MISSING, case_b, sent)
+
+
+ID_ENTRIES = [
+    # Users
+    IdEntry(6, "POST", "/api/users", "body", "manager_id", NO_MANAGER, None, NEW_USER),
+    _in_path(7, "GET", "/api/users/{user_id}"),
+    _in_path(8, "PATCH", "/api/users/{user_id}", None, {"full_name": "New name"}),
+    IdEntry(8, "PATCH", "/api/users/{user_id}", "body", "manager_id", NO_MANAGER),
+    _in_path(9, "PUT", "/api/users/{user_id}/password", None, {"new_password": "a-new-password"}),
+    # Accounts
+    _in_path(12, "GET", "/api/accounts/{account_id}"),
+    _in_path(13, "PATCH", "/api/accounts/{account_id}", RECORD, BODIES[13]),
+    IdEntry(13, "PATCH", "/api/accounts/{account_id}", "body", "owner_id", NO_OWNER, OWNER,
+            BODIES[13]),
+    _in_path(14, "DELETE", "/api/accounts/{account_id}", RECORD),
+    # Contacts
+    IdEntry(15, "GET", "/api/contacts", "query", "account_id", NOTHING),
+    IdEntry(16, "POST", "/api/contacts", "body", "account_id", NO_ACCOUNT, ITS_ACCOUNT,
+            CREATES[16][1]),
+    _in_path(17, "GET", "/api/contacts/{contact_id}"),
+    _in_path(18, "PATCH", "/api/contacts/{contact_id}", RECORD, BODIES[18]),
+    IdEntry(18, "PATCH", "/api/contacts/{contact_id}", "body", "account_id", NO_ACCOUNT,
+            ITS_ACCOUNT, BODIES[18]),
+    IdEntry(18, "PATCH", "/api/contacts/{contact_id}", "body", "owner_id", NO_OWNER, OWNER,
+            BODIES[18]),
+    _in_path(19, "DELETE", "/api/contacts/{contact_id}", RECORD),
+    # Opportunities
+    IdEntry(23, "GET", "/api/opportunities", "query", "account_id", NOTHING),
+    IdEntry(24, "POST", "/api/opportunities", "body", "account_id", NO_ACCOUNT, ITS_ACCOUNT,
+            CREATES[24][1]),
+    _in_path(26, "GET", "/api/opportunities/{opportunity_id}"),
+    _in_path(27, "PATCH", "/api/opportunities/{opportunity_id}", RECORD, BODIES[27]),
+    IdEntry(27, "PATCH", "/api/opportunities/{opportunity_id}", "body", "account_id", NO_ACCOUNT,
+            ITS_ACCOUNT, BODIES[27]),
+    IdEntry(27, "PATCH", "/api/opportunities/{opportunity_id}", "body", "owner_id", NO_OWNER,
+            OWNER, BODIES[27]),
+    _in_path(28, "DELETE", "/api/opportunities/{opportunity_id}", RECORD),
+    _in_path(29, "POST", "/api/opportunities/{opportunity_id}/move", RECORD, BODIES[29]),
+    _in_path(30, "POST", "/api/opportunities/{opportunity_id}/won", RECORD),
+    _in_path(31, "POST", "/api/opportunities/{opportunity_id}/lost", RECORD, BODIES[31]),
+    _in_path(32, "POST", "/api/opportunities/{opportunity_id}/reopen", RECORD, BODIES[32]),
+    # Leads
+    _in_path(37, "GET", "/api/leads/{lead_id}"),
+    _in_path(38, "PATCH", "/api/leads/{lead_id}", RECORD, BODIES[38]),
+    IdEntry(38, "PATCH", "/api/leads/{lead_id}", "body", "owner_id", NO_OWNER, OWNER, BODIES[38]),
+    _in_path(39, "DELETE", "/api/leads/{lead_id}", RECORD),
+    _in_path(40, "POST", "/api/leads/{lead_id}/not-a-fit", RECORD, BODIES[40]),
+    _in_path(41, "POST", "/api/leads/{lead_id}/reopen", RECORD, BODIES[41]),
+    _in_path(42, "GET", "/api/leads/{lead_id}/convert"),
+    _in_path(43, "GET", "/api/leads/{lead_id}/convert/contacts"),
+    IdEntry(43, "GET", "/api/leads/{lead_id}/convert/contacts", "query", "account_id",
+            (200, {"contacts": [], "email_elsewhere": []})),
+    _in_path(44, "POST", "/api/leads/{lead_id}/convert", RECORD, BODIES[44]),
+    IdEntry(44, "POST", "/api/leads/{lead_id}/convert", "body", "account_id",
+            NO_ACCOUNT_AND_CONTACT, IN_CONVERT, CONVERT_EXISTING),
+    IdEntry(44, "POST", "/api/leads/{lead_id}/convert", "body", "contact_id", NO_CONTACT,
+            IN_CONVERT, CONVERT_EXISTING),
+    # Activities
+    IdEntry(46, "GET", "/api/activities", "query", "account_id", MISSING),
+    IdEntry(46, "GET", "/api/activities", "query", "opportunity_id", MISSING),
+    IdEntry(47, "POST", "/api/activities", "body", "account_id", MISSING, ACTIVITY, LOG),
+    IdEntry(47, "POST", "/api/activities", "body", "opportunity_id", MISSING, ACTIVITY, LOG),
+    _in_path(48, "DELETE", "/api/activities/{activity_id}", ACTIVITY),
+    _in_path(49, "POST", "/api/activities/{activity_id}/done", ACTIVITY),
+    _in_path(50, "POST", "/api/activities/{activity_id}/not-done", ACTIVITY),
+]
+
+
+def _entry_name(entry):
+    return f"{entry.number}-{entry.place}-{entry.name}"
+
+
+@pytest.fixture
+def world(ids, record_of, make_contact, make_activity, db):
+    """One record of each kind, all of Ken: the ids that an entry does not test. The Account has a
+    Contact and an Opportunity, so an answer for it would not be empty."""
+    account_id = record_of(13, "ken")
+    ken, account = db.get(User, ids["ken"]), db.get(Account, account_id)
+    contact_id = make_contact(owner=ken, account=account).id
+    opportunity_id = record_of(27, "ken")
+    db.execute(update(Opportunity).values(account_id=account_id))
+    db.commit()
+    return {
+        "user_id": ids["ken"], "account_id": account_id, "contact_id": contact_id,
+        "opportunity_id": opportunity_id, "lead_id": record_of(38, "ken"),
+        "activity_id": make_activity(owner=ken, account=account).id,
+    }
+
+
+def _send_id(client, headers, entry, world, value):
+    """The request of the entry with this id; every other id is one that exists."""
+    in_path = {**world, entry.name: value} if entry.place == "path" else world
+    body = entry.sent
+    if entry.place == "body":
+        body = {**(entry.sent or {}), entry.name: value}
+    if body is not None:
+        body = {k: world[k] if v is OF_THE_WORLD else v for k, v in body.items()}
+    return client.request(
+        entry.method, entry.path.format(**in_path), headers=headers, json=body,
+        params={entry.name: value} if entry.place == "query" else None,
+    )
+
+
+def _everything_and_users(db):
+    users = User.__table__
+    return {**_everything(db), "user": db.execute(select(users).order_by(users.c.id)).all()}
+
+
+@pytest.fixture
+def sent_to_the_database(test_engine):
+    """Every value that goes to MySQL with a statement from now on."""
+    values = []
+
+    def _statement(conn, cursor, statement, parameters, context, executemany):
+        for row in parameters if executemany else [parameters]:
+            values.extend(row.values() if isinstance(row, dict) else row)
+
+    event.listen(test_engine, "before_cursor_execute", _statement)
+    yield values
+    event.remove(test_engine, "before_cursor_execute", _statement)
+
+
+@pytest.mark.parametrize("value", TOO_LARGE.values(), ids=TOO_LARGE)
+@pytest.mark.parametrize("entry", ID_ENTRIES, ids=_entry_name)
+def test_a_too_large_id_is_answered_as_an_unknown_one(
+    quiet_client, db, headers, world, sent_to_the_database, entry, value
+):
+    """US8-4, FR-038: the same status and body, nothing is saved, and the id is checked before the
+    first read (research.md §5, step 1)."""
+    before = _everything_and_users(db)
+    unknown = _send_id(quiet_client, headers["aiko"], entry, world, UNKNOWN_ID)
+    assert (unknown.status_code, unknown.json()) == entry.answer
+    response = _send_id(quiet_client, headers["aiko"], entry, world, value)
+    assert (response.status_code, response.json()) == entry.answer
+    assert value not in sent_to_the_database
+    assert _everything_and_users(db) == before
+
+
+@pytest.mark.parametrize("value", TOO_LARGE.values(), ids=TOO_LARGE)
+@pytest.mark.parametrize("number", EDITS)
+def test_a_too_large_owner_does_not_change_the_order_of_the_checks(
+    quiet_client, db, headers, record_of, number, value
+):
+    """contracts/api.md "owner_id in an edit": a Sales Rep gets 403, whoever is sent (FR-020)."""
+    record_id = record_of(number, "ken")
+    before = _everything(db)
+    response = _send(quiet_client, headers["ken"], number, record_id, {"owner_id": value})
+    assert (response.status_code, response.json()) == (403, FORBIDDEN)
+    assert _everything(db) == before
+
+
+def _is_id_name(name):
+    return name == "id" or name.endswith(("_id", "_ids"))
+
+
+def _field_names(spec, schema):
+    """The names of all fields of a request model, also of the models inside it."""
+    if "$ref" in schema:
+        schema = spec["components"]["schemas"][schema["$ref"].rsplit("/", 1)[-1]]
+    for name, field in schema.get("properties", {}).items():
+        yield name
+        yield from _field_names(spec, field)
+    for part in [*schema.get("anyOf", []), *schema.get("allOf", []), schema.get("items")]:
+        if part:
+            yield from _field_names(spec, part)
+
+
+def _ids_of_the_app():
+    """(method, path, place, name) of every id, from FastAPI's own description of the app."""
+    from app.main import app
+    from tests.test_access_rules import _all_routes
+
+    spec = app.openapi()
+    routes = {route.path for route in _all_routes(app.routes) if route.path.startswith("/api/")}
+    assert routes == set(spec["paths"]), "a route is not in the description"
+    found = set()
+    for path, operations in spec["paths"].items():
+        for method, operation in operations.items():
+            names = [(p["in"], p["name"]) for p in operation.get("parameters", [])]
+            for content in operation.get("requestBody", {}).get("content", {}).values():
+                names += [("body", name) for name in _field_names(spec, content["schema"])]
+            found |= {
+                (method.upper(), path, place, name) for place, name in names if _is_id_name(name)
+            }
+    return found
+
+
+def test_every_id_of_the_app_has_an_entry():
+    """SC-003, SC-009 for all endpoints, also for later ones."""
+    listed = [(e.method, e.path, e.place, e.name) for e in ID_ENTRIES]
+    assert len(listed) == len(set(listed))
+    found = _ids_of_the_app()
+    assert sorted(found - set(listed)) == [], "ids of the app without an entry in ID_ENTRIES"
+    assert sorted(set(listed) - found) == [], "entries for ids that the app does not take"
+
+
+@pytest.mark.parametrize("entry", ID_ENTRIES, ids=_entry_name)
+def test_every_id_of_a_change_has_its_case_with_an_open_transaction(entry):
+    """The named test exists, and it runs for this endpoint."""
+    changes_a_record = entry.method != "GET" and not entry.path.startswith("/api/users")
+    assert (entry.case_b is not None) == changes_a_record
+    if entry.case_b is None:
+        return
+    file, name = entry.case_b.split("::")
+    case = getattr(import_module(f"tests.{file}"), name)
+    numbers = set()
+    for mark in case.pytestmark:
+        names, values = mark.args
+        if names == "number":
+            numbers |= set(values)
+        elif names[0] == "number":
+            numbers |= {value[0] for value in values}
+    # Without "number": all four edits with an owner, or Convert.
+    assert entry.number in (numbers or {*EDITS, 44})

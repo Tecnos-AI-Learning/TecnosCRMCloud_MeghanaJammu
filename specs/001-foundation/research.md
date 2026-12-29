@@ -619,6 +619,8 @@ decisions approved by the developer on 2026-12-23. Spec notes at FR-016 and Edge
 - **Not counted**: the request model refuses the text before the login or the password change starts, so
   neither `login_attempts` nor `password_change_attempts` changes. The answer is the same for every email.
 - **Already `422` before, not changed**: emails (login, Users) and new passwords (endpoints 4, 6 and 9).
+  *(2026-12-28, 005 FR-040, build phase 7)* New passwords are changed now: they get the text of `saveable_text`
+  too, before the two length rules. The rule is in `validate_password`, so it also counts for the setup command.
 
 ## 19. Icons, our own logo, shorter hints
 

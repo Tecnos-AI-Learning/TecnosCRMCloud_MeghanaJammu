@@ -4,7 +4,8 @@
 It has no rule of its own: every decision is asked of app/permissions.py through
 `permissions.<function>`.
 
-- find: no lock. 404 when the user may not see the record, then 403.
+- find: no lock. 404 when the number cannot be an id (FR-038) or the user may not see the record,
+  then 403.
 - get_locked: find, then the record locked and fresh, then its owner fresh, then 404 and 403 again.
   find comes first, so a request about a hidden record takes no lock and never waits: waiting would
   show that the record exists. A refused request does not wait either.
@@ -31,6 +32,7 @@ from app.models.contact import Contact
 from app.models.lead import Lead
 from app.models.opportunity import Opportunity
 from app.models.user import User
+from app.schemas.fields import is_id
 
 # The kinds of record that use the helper, by the object type used in app/permissions.py.
 _MODELS = {"account": Account, "contact": Contact, "opportunity": Opportunity, "lead": Lead}
@@ -44,8 +46,11 @@ def _visible(user: User, kind: str, record_id: int):
 def find(
     db: Session, user: User, kind: str, record_id: int, action: str, *, ask_as: str | None = None
 ):
-    """The record without a lock: 404 when the user may not see it (or it does not exist), then
-    require(action) -> 403. Its owner is loaded together with it. `ask_as`: see the module text."""
+    """The record without a lock: 404 when the user may not see it (or it does not exist, or the
+    number is too large for an id), then require(action) -> 403. Its owner is loaded together with
+    it. `ask_as`: see the module text."""
+    if not is_id(record_id):
+        raise AppError(404, *NOT_FOUND)
     query = _visible(user, kind, record_id).options(joinedload(_MODELS[kind].owner))
     record = db.scalar(query)
     if record is None:

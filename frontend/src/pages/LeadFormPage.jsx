@@ -37,6 +37,8 @@
 //   asked before the form is mounted, so the form loads nothing. Edit: allowed.edit of the
 //   Lead as loaded (a hidden one is not found first), before its state: the message about a
 //   converted Lead is only for a user with the right. A 403 of the save keeps the form.
+// - 005 (US8-5, FR-039): the fields are locked while a save runs, and the focus goes back to the field it
+//   was in (FormFields.jsx).
 
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -44,10 +46,10 @@ import { api } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import DuplicateWarning, {
   comparedKey,
-  focusFirstError,
   useDuplicateWarning,
 } from '../components/DuplicateWarning.jsx'
 import FieldError from '../components/FieldError.jsx'
+import FormFields from '../components/FormFields.jsx'
 import { SaveIcon } from '../components/Icons.jsx'
 import NoPermission from '../components/NoPermission.jsx'
 import OwnerSelect from '../components/OwnerSelect.jsx'
@@ -234,7 +236,7 @@ function LeadForm({ id }) {
     if (Object.keys(problems).length > 0) {
       setError(FIELDS_NOT_VALID)
       duplicate.clear()
-      if (saveAnyway) focusFirstError(FIELD_ORDER, problems)
+      if (saveAnyway) duplicate.focusFirstError(FIELD_ORDER, problems)
       return
     }
     setSaving(true)
@@ -266,7 +268,7 @@ function LeadForm({ id }) {
         duplicate.clear()
       } else if (err.status === 422) {
         duplicate.clear()
-        focusFirstError(FIELD_ORDER, err.fields)
+        duplicate.focusFirstError(FIELD_ORDER, err.fields)
       } else {
         duplicate.focusBox() // the warning and the typing stay (research.md §12 (c))
       }
@@ -309,94 +311,96 @@ function LeadForm({ id }) {
       )}
 
       <form className="card form-card" onSubmit={handleSubmit} noValidate>
-        {textField('first_name', 'First name', { autoComplete: 'off' })}
-        {textField('last_name', 'Last name', { autoComplete: 'off' })}
-        {textField('company', 'Company', { autoComplete: 'off' })}
-        {textField('job_title', 'Job title', { autoComplete: 'off' })}
-        {textField('email', 'Email', { type: 'email', autoComplete: 'off' })}
-        {textField('phone', 'Phone', { type: 'tel', autoComplete: 'off' })}
+        <FormFields locked={saving}>
+          {textField('first_name', 'First name', { autoComplete: 'off' })}
+          {textField('last_name', 'Last name', { autoComplete: 'off' })}
+          {textField('company', 'Company', { autoComplete: 'off' })}
+          {textField('job_title', 'Job title', { autoComplete: 'off' })}
+          {textField('email', 'Email', { type: 'email', autoComplete: 'off' })}
+          {textField('phone', 'Phone', { type: 'tel', autoComplete: 'off' })}
 
-        <div className="form-field">
-          <label htmlFor="source">Source</label>
-          <select id="source" value={form.source} onChange={(e) => set('source')(e.target.value)}
-            aria-invalid={Boolean(fields.source)}>
-            <option value="">No source</option>
-            {sourceOptions.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-          <FieldError message={fields.source} />
-        </div>
-
-        {isEdit && (isOpen ? (
           <div className="form-field">
-            <label htmlFor="stage">Stage</label>
-            <select id="stage" value={stage} onChange={(e) => setStage(e.target.value)}
-              aria-invalid={Boolean(fields.stage)}>
-              {openStages.map((s) => (
+            <label htmlFor="source">Source</label>
+            <select id="source" value={form.source} onChange={(e) => set('source')(e.target.value)}
+              aria-invalid={Boolean(fields.source)}>
+              <option value="">No source</option>
+              {sourceOptions.map((s) => (
                 <option key={s} value={s}>
                   {s}
                 </option>
               ))}
             </select>
-            <FieldError message={fields.stage} />
+            <FieldError message={fields.source} />
           </div>
-        ) : (
-          // A Not a fit Lead: the stage as text; it changes only by reopening (FR-005).
-          <div className="form-field">
-            <span className="form-label">Stage</span>
-            <p className="form-static">{lead.stage}</p>
-          </div>
-        ))}
 
-        {isNotAFit && (
-          <>
+          {isEdit && (isOpen ? (
             <div className="form-field">
-              <label htmlFor="not_a_fit_reason">Reason</label>
-              <select id="not_a_fit_reason" value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                aria-invalid={Boolean(fields.not_a_fit_reason)}>
-                {!reason && <option value="">Choose a reason</option>}
-                {reasonOptions.map((r) => (
-                  <option key={r} value={r}>
-                    {r}
+              <label htmlFor="stage">Stage</label>
+              <select id="stage" value={stage} onChange={(e) => setStage(e.target.value)}
+                aria-invalid={Boolean(fields.stage)}>
+                {openStages.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
                   </option>
                 ))}
               </select>
-              <FieldError message={fields.not_a_fit_reason} />
+              <FieldError message={fields.stage} />
             </div>
+          ) : (
+            // A Not a fit Lead: the stage as text; it changes only by reopening (FR-005).
             <div className="form-field">
-              <label htmlFor="not_a_fit_note">Note</label>
-              <textarea id="not_a_fit_note" rows={3} value={note}
-                onChange={(e) => setNote(e.target.value)}
-                aria-invalid={Boolean(fields.not_a_fit_note)} />
-              <FieldError message={fields.not_a_fit_note} />
+              <span className="form-label">Stage</span>
+              <p className="form-static">{lead.stage}</p>
             </div>
-          </>
-        )}
+          ))}
 
-        <div className="form-field">
-          <label htmlFor="description">Description</label>
-          <textarea id="description" rows={4} value={form.description}
-            onChange={(e) => set('description')(e.target.value)}
-            aria-invalid={Boolean(fields.description)} />
-          <FieldError message={fields.description} />
-        </div>
+          {isNotAFit && (
+            <>
+              <div className="form-field">
+                <label htmlFor="not_a_fit_reason">Reason</label>
+                <select id="not_a_fit_reason" value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  aria-invalid={Boolean(fields.not_a_fit_reason)}>
+                  {!reason && <option value="">Choose a reason</option>}
+                  {reasonOptions.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+                <FieldError message={fields.not_a_fit_reason} />
+              </div>
+              <div className="form-field">
+                <label htmlFor="not_a_fit_note">Note</label>
+                <textarea id="not_a_fit_note" rows={3} value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  aria-invalid={Boolean(fields.not_a_fit_note)} />
+                <FieldError message={fields.not_a_fit_note} />
+              </div>
+            </>
+          )}
 
-        {isEdit && (
-          <OwnerSelect
-            currentOwner={lead.owner}
-            canChange={lead.allowed.change_owner}
-            value={ownerId}
-            onChange={(value, changed) => {
-              setOwnerId(value)
-              setOwnerChanged(changed)
-            }}
-            error={fields.owner_id}
-          />
-        )}
+          <div className="form-field">
+            <label htmlFor="description">Description</label>
+            <textarea id="description" rows={4} value={form.description}
+              onChange={(e) => set('description')(e.target.value)}
+              aria-invalid={Boolean(fields.description)} />
+            <FieldError message={fields.description} />
+          </div>
+
+          {isEdit && (
+            <OwnerSelect
+              currentOwner={lead.owner}
+              canChange={lead.allowed.change_owner}
+              value={ownerId}
+              onChange={(value, changed) => {
+                setOwnerId(value)
+                setOwnerChanged(changed)
+              }}
+              error={fields.owner_id}
+            />
+          )}
+        </FormFields>
 
         {!isEdit && duplicate.warning && (
           <DuplicateWarning kind="lead" warning={duplicate.warning} boxRef={duplicate.boxRef}

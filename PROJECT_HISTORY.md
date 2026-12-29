@@ -267,4 +267,27 @@ Foundation design decisions (details in `specs/001-foundation/`):
 - `test_who_can_do_what.py`, 29 tests (25 failed before the code): the table by hand, and every cell compared with real requests
   (SC-011). With one cell of the answer changed for one run, the comparison failed.
 - Old tests: only the three endpoint lists got the new endpoint.
-- 4146 tests passed, migration 0007, the frontend builds. Review and browser checks of stops 5 and 6 are open (developer).
+- 4146 tests passed, migration 0007, the frontend builds. Stops 5 and 6 are committed as e89b1b3. Their review and the browser
+  checks M5 and M6 passed (developer), so phases 5 and 6 are done.
+
+## 2026-12-28: 005, stop 7a (safe answers, T069 to T071)
+
+- One check `is_id` in `schemas/fields.py` for every id; the two copies are gone. A too large id never gets to the database and
+  is answered as an unknown one. MySQL 8.0.46 gave no error for such numbers before either; only Convert (44) answered a too
+  large `account_id` differently (no error at the Contact).
+- A new password with a character that cannot be saved gets the right text, also in the setup command.
+- `test_hidden_no_wait.py`: a table of all 46 ids of the app, found from the app's own description. A new id without an entry
+  fails. New case (b) for the Account of a Contact or Opportunity (16, 18, 24, 27); it passed at once.
+- Tests first: 102 of the 138 tests of the table failed before the code (34 ids, each with all three values), and all 11 new
+  password tests. Both proofs failed as they should (one entry removed; the check removed from `record_access.find`: 75 tests).
+- No old test changed. 4379 tests passed, migration 0007, the frontend builds.
+
+## 2026-12-28: 005, stop 7b (locked forms, T072 and T073)
+
+- Decision of the developer: the locked forms are built, not cut.
+- `FormFields.jsx`: one fieldset for the fields of the Lead, Account, Contact, Opportunity and user forms and My Password. It is
+  disabled during a save, and the focus goes back to the field it was in. The first wrong field after "Save anyway" and the
+  duplicate warning still win; they get the focus after the render.
+- Checked in Edge with a slow fake server and invented data: the position of every element is the same as before at 375, 768
+  and 1280 px (also Activity form and Convert page); locking, focus and typed values in all forms at 375 and 1280 px.
+- No backend change. The review and the browser checks M7 and M4 are open (developer).

@@ -287,6 +287,31 @@ def test_new_passwords_with_half_a_pair_are_no_server_error(send, make_user, aut
     assert send("POST", "/api/auth/login", login).status_code == 200  # nothing changed
 
 
+# 005 FR-040, US8-6: also when the text is too short or too long, because it is checked first.
+BAD_PASSWORDS = ["correct-\ud83d", "\ude00", "a" * 80 + "\ud83d"]
+
+
+@pytest.mark.parametrize("bad", BAD_PASSWORDS, ids=["right length", "too short", "too long"])
+@pytest.mark.parametrize("number", [4, 6, 9])
+def test_a_new_password_with_half_a_pair_gets_the_text_next_to_it(
+    send, db, make_user, auth_header, number, bad
+):
+    admin = make_user(role=ROLE_ADMINISTRATOR)
+    method, path, body, field = {
+        4: ("PUT", "/api/me/password", {"current_password": PASSWORD}, "new_password"),
+        6: ("POST", "/api/users", {"full_name": "Ken Mori", "email": "ken@example.com",
+                                   "role": ROLE_SALES_MANAGER}, "password"),
+        9: ("PUT", f"/api/users/{admin.id}/password", {}, "new_password"),
+    }[number]
+    before = db.execute(select(User.__table__)).all()
+
+    _assert_refused(send(method, path, {**body, field: bad}, auth_header(admin)), field)
+
+    db.rollback()
+    assert db.execute(select(User.__table__)).all() == before
+    assert _count(db, PasswordChangeAttempt) == 0
+
+
 def test_a_current_password_with_half_a_pair_is_refused_and_not_counted(
     send, db, make_user, auth_header
 ):

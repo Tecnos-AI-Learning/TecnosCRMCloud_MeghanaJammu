@@ -55,6 +55,7 @@ from app.models.user import (
     ROLES,
     User,
 )
+from app.schemas.fields import is_id
 from app.schemas.user import (
     AccessOverview,
     ManagerChoice,
@@ -76,10 +77,6 @@ NO_MANAGER_MESSAGE = "Only a Sales Rep has a manager."
 # is_active, or a new password, does not (005 FR-009).
 DETAIL_FIELDS = frozenset({"full_name", "email", "role", "manager_id"})
 
-# The largest id MySQL's INT column can hold (as in activity_service): a larger number is no
-# existing user, and a very long one is not even a number MySQL can read.
-_ID_MAX = 2_147_483_647
-
 
 def list_users(db: Session) -> list[User]:
     """Every user, active and inactive, sorted by full name (US5-1), each one loaded together
@@ -89,7 +86,8 @@ def list_users(db: Session) -> list[User]:
 
 
 def get_user(db: Session, user_id: int) -> User:
-    user = db.get(User, user_id)
+    """7, 8 and 9: 404 for an unknown id, also for a number too large for an id (005 FR-038)."""
+    user = db.get(User, user_id) if is_id(user_id) else None
     if user is None:
         raise AppError(404, *NOT_FOUND)
     return user
@@ -152,7 +150,7 @@ def _email_in_use(db: Session, email: str, except_user_id: int | None = None) ->
 def _is_active_sales_manager(db: Session, user_id: Any) -> bool:
     """user_id is the value as it was sent: true / false (a kind of int in Python), text, a list,
     null or a number that cannot be an id is no Sales Manager."""
-    if isinstance(user_id, bool) or not isinstance(user_id, int) or not 1 <= user_id <= _ID_MAX:
+    if not is_id(user_id):
         return False
     return db.scalar(_active_sales_managers().where(User.id == user_id)) is not None
 

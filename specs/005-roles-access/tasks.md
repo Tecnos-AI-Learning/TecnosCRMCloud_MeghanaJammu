@@ -299,18 +299,19 @@ close after `try_again`.
 
 ### 7a. Backend and tests
 
-- [ ] T069 [US8] Ids that are too large: step 1 of §5 in `backend/app/services/record_access.py`, used by every read and change of one record in `backend/app/services/` (`activity_service.py` drops its own copy); 7, 8 and 9 in `user_service.py`; `?account_id=`, `account_id`, `owner_id` and `manager_id` in a query or body count as unknown (FR-038, US8-4, §5, §14 no. 5)
-- [ ] T070 [US8] `validate_password` in `backend/app/security.py` uses the text of `saveable_text`, so also the setup command. Tests in `backend/tests/test_unsaveable_text.py` for 4, 6, 9 and in `backend/tests/test_seed.py`. Dated note in `specs/001-foundation/research.md` §18 (h) ("new passwords ... not changed") (FR-040, US8-6)
-- [ ] T071 [US8] `backend/tests/test_hidden_no_wait.py`, complete: a table of **all** endpoints with an id; each has (b) of T034 when it changes something, and a too large id = an unknown id. A new endpoint without an entry fails the test (US8-2 to US8-4, FR-036 to FR-038, SC-003, SC-009)
+- [X] T069 [US8] Ids that are too large: step 1 of §5 in `backend/app/services/record_access.py`, used by every read and change of one record in `backend/app/services/` (`activity_service.py` drops its own copy); 7, 8 and 9 in `user_service.py`; `?account_id=`, `account_id`, `owner_id` and `manager_id` in a query or body count as unknown (FR-038, US8-4, §5, §14 no. 5)
+- [X] T070 [US8] `validate_password` in `backend/app/security.py` uses the text of `saveable_text`, so also the setup command. Tests in `backend/tests/test_unsaveable_text.py` for 4, 6, 9 and in `backend/tests/test_seed.py`. Dated note in `specs/001-foundation/research.md` §18 (h) ("new passwords ... not changed") (FR-040, US8-6)
+- [X] T071 [US8] `backend/tests/test_hidden_no_wait.py`, complete: a table of **all** endpoints with an id; each has (b) of T034 when it changes something, and a too large id = an unknown id. A new endpoint without an entry fails the test (US8-2 to US8-4, FR-036 to FR-038, SC-003, SC-009). *(2026-12-28, developer)* 8 and 9 change a user: only Administrators may call them and no user is hidden from an Administrator, so they have no case (b) (FR-036 is about records). They still have the case "too large id"
 
 **Stop 7a. Safe**; only the forms are still open during a save. No browser check.
 
 ### 7b. Locked forms
 
 > **Decision point (developer)**: build it, or cut it (third) with a dated note in the spec. T069 to T071 are never cut.
+> *(2026-12-28, developer)* **Decided: the locked forms are built, not cut**, in the same chat as 7a.
 
-- [ ] T072 [US8] `focusFirstError` in `frontend/src/components/DuplicateWarning.jsx` runs after the render (the trap of §8). One `<fieldset disabled>` while saving in `LeadFormPage.jsx`, `AccountFormPage.jsx`, `ContactFormPage.jsx`, `OpportunityFormPage.jsx` (`frontend/src/pages/`); the warning's links and "Save anyway" keep their rules (US8-5, FR-039)
-- [ ] T073 [US8] The same fieldset in `frontend/src/pages/UserFormPage.jsx` (details, new user, password) and `frontend/src/pages/MyPasswordPage.jsx` (US8-5, FR-039)
+- [X] T072 [US8] `focusFirstError` in `frontend/src/components/DuplicateWarning.jsx` runs after the render (the trap of §8). One `<fieldset disabled>` while saving in `LeadFormPage.jsx`, `AccountFormPage.jsx`, `ContactFormPage.jsx`, `OpportunityFormPage.jsx` (`frontend/src/pages/`); the warning's links and "Save anyway" keep their rules (US8-5, FR-039)
+- [X] T073 [US8] The same fieldset in `frontend/src/pages/UserFormPage.jsx` (details, new user, password) and `frontend/src/pages/MyPasswordPage.jsx` (US8-5, FR-039)
 
 **Stop 7b, end of phase 7.**
 

@@ -237,7 +237,8 @@ keyboard, focus always visible.
 - **M7 Locked forms** (phase 7): "Slow 4G" in DevTools. Lead, Account, Contact, Opportunity (new and edit), user form,
   My Password: during "Saving..." no field can be changed. Refused save (empty name; backend stopped): everything
   typed is there and can be changed. New Account with a duplicate name: the focus goes to the warning; "Save
-  anyway" with an empty name: the focus goes to the name.
+  anyway" with an empty name: the focus goes to the name. *(2026-12-28, developer)* Press Enter in a field with the
+  backend stopped: after the message the focus is in the same field again.
 - **M8 Licenses** **L** (phase 8): the Users page shows both lines. Fill the Standard seats and create one more →
   the message; deactivate one → it works. A name can be changed above the limit.
 - **M9 Full round** (last phase): M1 to M8 once more in short, and the old checks that now depend on the role: 001 M4

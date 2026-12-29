@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 from app import permissions
 from app.errors import VALIDATION_ERROR, AppError
 from app.models.user import User
+from app.schemas.fields import is_id
 
 OWNER_MESSAGE = "Choose an owner from the list."
 
@@ -36,7 +37,7 @@ def require_change_owner(user: User, kind: str, record, owner_id: int | None) ->
 
 def check_new_owner(db: Session, user: User, record, owner_id: int | None) -> User | None:
     """The new owner, or None when the owner is not changed. 422 with field owner_id for every user
-    outside the choice, also an unknown one (FR-023).
+    outside the choice, also an unknown one or a number too large for an id (FR-023, FR-038).
 
     Two reads with the same conditions. The first has no lock: a locked read waits for the row also
     when the conditions then refuse it, and waiting would show that the user exists. The second one
@@ -45,7 +46,7 @@ def check_new_owner(db: Session, user: User, record, owner_id: int | None) -> Us
     if not _is_changed(record, owner_id):
         return None
     query = permissions.visible_records(user, "user", select(User).where(User.id == owner_id))
-    owner = db.scalar(query)
+    owner = db.scalar(query) if is_id(owner_id) else None
     if owner is not None:
         query = query.with_for_update(read=True).execution_options(populate_existing=True)
         owner = db.scalar(query)

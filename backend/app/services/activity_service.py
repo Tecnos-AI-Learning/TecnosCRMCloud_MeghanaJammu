@@ -39,14 +39,11 @@ from app.schemas.activity import (
     one_record,
 )
 from app.schemas.choices import OwnerChoice, RecordOwner
+from app.schemas.fields import is_id
 from app.services import record_access
 
 # The two kinds of record, by the object type used in app/permissions.py.
 RECORD_MODELS = {"account": Account, "opportunity": Opportunity}
-
-# The largest id MySQL's INT column can hold. A larger number is no existing id, and one with
-# hundreds of digits is not even a number MySQL can read, so it never gets to the database.
-_ID_MAX = 2_147_483_647
 
 # The rules with two fields (data-model.md "Messages").
 DUE_DATE_REQUIRED_MESSAGE = "Enter a due date for the next action."
@@ -106,7 +103,8 @@ def _found(row):
 
 
 def _check_id(value: int) -> None:
-    if not 1 <= value <= _ID_MAX:
+    """For the two reads here that do not go through record_access.find (46, and 48 to 50)."""
+    if not is_id(value):
         raise AppError(404, *NOT_FOUND)
 
 
@@ -257,7 +255,6 @@ def log(db: Session, user: User, data: ActivityCreate) -> ActivityOut:
     """47: a new Activity on one record, owned by the caller. The record itself is not changed
     ("Last changed" stays, FR-027)."""
     kind, record_id = data.record
-    _check_id(record_id)
     with try_again_on_lock_conflict(db):
         record = _locked_record(db, user, kind, record_id, "create")
         _check_next_action(data.activity_date, data.next_action, data.due_date)

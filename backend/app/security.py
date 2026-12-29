@@ -2,7 +2,8 @@
 
 - bcrypt hashes (constitution III); passwords are used exactly as typed, never trimmed.
 - JWT (HS256) with claims sub, tv, iat, exp (research.md §1, §2).
-- validate_password: at least 8 characters, at most 72 UTF-8 bytes (research.md §13, FR-015).
+- validate_password: a text that can be saved (005 FR-040), at least 8 characters, at most 72 UTF-8
+  bytes (research.md §13, FR-015).
 """
 
 from datetime import datetime, timedelta
@@ -12,6 +13,7 @@ import jwt
 
 from app import clock
 from app.config import get_settings
+from app.schemas.fields import saveable_text
 
 JWT_ALGORITHM = "HS256"
 BCRYPT_ROUNDS = 12
@@ -38,6 +40,7 @@ def validate_password(password: str) -> str:
 
     Usable directly as a Pydantic validator and by the setup command.
     """
+    saveable_text(password)  # first: the length in bytes below needs a UTF-8 form
     if len(password) < PASSWORD_MIN_CHARACTERS:
         raise ValueError(PASSWORD_TOO_SHORT_MESSAGE)
     if len(password.encode("utf-8")) > BCRYPT_MAX_BYTES:

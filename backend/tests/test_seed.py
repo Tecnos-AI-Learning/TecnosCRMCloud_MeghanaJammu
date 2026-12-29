@@ -127,6 +127,17 @@ def test_refuses_a_25_japanese_character_password(run_seed, db):
     assert _users(db) == []
 
 
+@pytest.mark.parametrize("password", ["correct-\ud83d", "\ude00"], ids=["right length", "too short"])
+def test_refuses_a_password_that_cannot_be_saved(run_seed, db, password):
+    """005 FR-040: wherever a password is set."""
+    code, output, _ = run_seed(
+        ["--name", "Aiko Tanaka", "--email", "aiko@example.com"], passwords=(password, password)
+    )
+    assert code == 1
+    assert output.strip() == "This text contains a character that cannot be saved."
+    assert _users(db) == []
+
+
 def test_accepts_an_8_japanese_character_password(run_seed, db):
     password = "あ" * 8  # 8 characters, 24 bytes
     code, _, _ = run_seed(

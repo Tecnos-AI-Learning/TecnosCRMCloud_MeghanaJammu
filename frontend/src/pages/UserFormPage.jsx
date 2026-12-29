@@ -9,12 +9,16 @@
 // - After administrators change their own password or email here, their login has ended
 //   (FR-025), so the page clears the token and goes to the login page.
 // - Field problems are shown next to their field; any other error message at the top.
+// - 005 (US8-5, FR-039): the fields are locked while a save runs, and the focus goes back to the field it
+//   was in (FormFields.jsx).
+//   Edit: `busy` locks both forms, also while Deactivate or Reactivate runs.
 
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, goToLogin } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import FieldError from '../components/FieldError.jsx'
+import FormFields from '../components/FormFields.jsx'
 import { SaveIcon } from '../components/Icons.jsx'
 import { statusLabel } from '../userLabels.js'
 import NotFoundPage from './NotFoundPage.jsx'
@@ -204,19 +208,21 @@ function NewUser() {
       {error && <p className="alert alert-error">{error}</p>}
 
       <form className="card form-card" onSubmit={handleSubmit} noValidate>
-        <TextField id="full_name" label="Full name" value={form.full_name}
-          onChange={set('full_name')} error={fields.full_name} />
-        <TextField id="email" label="Email" type="email" autoComplete="off" value={form.email}
-          onChange={set('email')} error={fields.email} />
-        <RoleFields choices={choices} value={form} fields={fields}
-          onChange={(changed) => setForm((f) => ({ ...f, ...changed }))} />
-        <TextField id="password" label="Starting password" type="password"
-          autoComplete="new-password" value={form.password} onChange={set('password')}
-          error={fields.password} />
-        <TextField id="password_confirm" label="Starting password again" type="password"
-          autoComplete="new-password" value={form.password_confirm}
-          onChange={set('password_confirm')} error={fields.password_confirm} />
-        <p className="muted form-hint">At least 8 characters.</p>
+        <FormFields locked={saving}>
+          <TextField id="full_name" label="Full name" value={form.full_name}
+            onChange={set('full_name')} error={fields.full_name} />
+          <TextField id="email" label="Email" type="email" autoComplete="off" value={form.email}
+            onChange={set('email')} error={fields.email} />
+          <RoleFields choices={choices} value={form} fields={fields}
+            onChange={(changed) => setForm((f) => ({ ...f, ...changed }))} />
+          <TextField id="password" label="Starting password" type="password"
+            autoComplete="new-password" value={form.password} onChange={set('password')}
+            error={fields.password} />
+          <TextField id="password_confirm" label="Starting password again" type="password"
+            autoComplete="new-password" value={form.password_confirm}
+            onChange={set('password_confirm')} error={fields.password_confirm} />
+          <p className="muted form-hint">At least 8 characters.</p>
+        </FormFields>
         <div className="form-actions">
           <button type="submit" className="btn btn-primary" disabled={saving}>
             <SaveIcon />
@@ -380,25 +386,27 @@ function EditUser({ id }) {
 
       <form className="card form-card" onSubmit={saveDetails} noValidate>
         <h2>Details</h2>
-        <TextField id="full_name" label="Full name" value={details.full_name}
-          onChange={(v) => setDetails((d) => ({ ...d, full_name: v }))}
-          error={detailFields.full_name} />
-        <TextField id="email" label="Email" type="email" autoComplete="off" value={details.email}
-          onChange={(v) => setDetails((d) => ({ ...d, email: v }))} error={detailFields.email} />
-        {isSelf ? (
-          <div className="form-field">
-            <span className="form-label">Role</span>
-            <p className="form-static">
-              {target.role} <span className="muted">(you cannot change your own role)</span>
-            </p>
-          </div>
-        ) : (
-          <RoleFields choices={choices} value={details} fields={detailFields} target={target}
-            onChange={(changed) => setDetails((d) => ({ ...d, ...changed }))} />
-        )}
-        {isSelf && (
-          <p className="muted form-hint">Changing your email logs you out.</p>
-        )}
+        <FormFields locked={busy}>
+          <TextField id="full_name" label="Full name" value={details.full_name}
+            onChange={(v) => setDetails((d) => ({ ...d, full_name: v }))}
+            error={detailFields.full_name} />
+          <TextField id="email" label="Email" type="email" autoComplete="off" value={details.email}
+            onChange={(v) => setDetails((d) => ({ ...d, email: v }))} error={detailFields.email} />
+          {isSelf ? (
+            <div className="form-field">
+              <span className="form-label">Role</span>
+              <p className="form-static">
+                {target.role} <span className="muted">(you cannot change your own role)</span>
+              </p>
+            </div>
+          ) : (
+            <RoleFields choices={choices} value={details} fields={detailFields} target={target}
+              onChange={(changed) => setDetails((d) => ({ ...d, ...changed }))} />
+          )}
+          {isSelf && (
+            <p className="muted form-hint">Changing your email logs you out.</p>
+          )}
+        </FormFields>
         <div className="form-actions">
           <button type="submit" className="btn btn-primary" disabled={busy}>
             <SaveIcon />
@@ -412,14 +420,16 @@ function EditUser({ id }) {
         <p className="muted form-hint">
           {isSelf ? 'This logs you out.' : 'This logs the user out everywhere.'}
         </p>
-        <TextField id="new_password" label="New password" type="password"
-          autoComplete="new-password" value={passwords.new_password}
-          onChange={(v) => setPasswords((p) => ({ ...p, new_password: v }))}
-          error={passwordFields.new_password} />
-        <TextField id="new_password_confirm" label="New password again" type="password"
-          autoComplete="new-password" value={passwords.new_password_confirm}
-          onChange={(v) => setPasswords((p) => ({ ...p, new_password_confirm: v }))}
-          error={passwordFields.new_password_confirm} />
+        <FormFields locked={busy}>
+          <TextField id="new_password" label="New password" type="password"
+            autoComplete="new-password" value={passwords.new_password}
+            onChange={(v) => setPasswords((p) => ({ ...p, new_password: v }))}
+            error={passwordFields.new_password} />
+          <TextField id="new_password_confirm" label="New password again" type="password"
+            autoComplete="new-password" value={passwords.new_password_confirm}
+            onChange={(v) => setPasswords((p) => ({ ...p, new_password_confirm: v }))}
+            error={passwordFields.new_password_confirm} />
+        </FormFields>
         <div className="form-actions">
           <button type="submit" className="btn btn-primary" disabled={busy}>
             <SaveIcon />

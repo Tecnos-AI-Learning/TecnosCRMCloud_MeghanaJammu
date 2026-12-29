@@ -65,7 +65,9 @@ MYSQL_CHILD_ROW_ERROR = 1452  # cannot add or update a child row (parent missing
 
 def visible_account_names(db: Session, user: User, account_ids: set[int]) -> dict[int, str]:
     """{id: name} of the given Accounts that the user may see, in ONE query (research.md §1).
-    Shared by the list, one record and the board (board_service.py)."""
+    Shared by the list, one record and the board (board_service.py). A number that cannot be an id
+    is left out, as an unknown one (005 FR-038)."""
+    account_ids = {id_ for id_ in account_ids if fields.is_id(id_)}
     if not account_ids:
         return {}
     query = permissions.visible_records(

@@ -15,6 +15,8 @@
 // - 005 (US5-5, US5-7, FR-028): without the right NoPermission and no form. New: user.allowed.create,
 //   asked before the form is mounted, so the form loads nothing. Edit: allowed.edit of the
 //   Account as loaded (a hidden one is not found first). A 403 of the save keeps the form.
+// - 005 (US8-5, FR-039): the fields are locked while a save runs, and the focus goes back to the field it
+//   was in (FormFields.jsx).
 
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -22,10 +24,10 @@ import { api } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import DuplicateWarning, {
   comparedKey,
-  focusFirstError,
   useDuplicateWarning,
 } from '../components/DuplicateWarning.jsx'
 import FieldError from '../components/FieldError.jsx'
+import FormFields from '../components/FormFields.jsx'
 import { SaveIcon } from '../components/Icons.jsx'
 import NoPermission from '../components/NoPermission.jsx'
 import OwnerSelect from '../components/OwnerSelect.jsx'
@@ -161,7 +163,7 @@ function AccountForm({ id }) {
         duplicate.clear()
       } else if (err.status === 422) {
         duplicate.clear()
-        focusFirstError(FIELD_ORDER, err.fields)
+        duplicate.focusFirstError(FIELD_ORDER, err.fields)
       } else {
         duplicate.focusBox() // the warning and the typing stay (research.md §12 (c))
       }
@@ -182,45 +184,47 @@ function AccountForm({ id }) {
       {error && <p className="alert alert-error">{error}</p>}
 
       <form className="card form-card" onSubmit={handleSubmit} noValidate>
-        <TextField id="name" label="Account name" value={form.name} onChange={set('name')}
-          error={fields.name} />
+        <FormFields locked={saving}>
+          <TextField id="name" label="Account name" value={form.name} onChange={set('name')}
+            error={fields.name} />
 
-        <div className="form-field">
-          <label htmlFor="industry">Industry</label>
-          <select id="industry" value={form.industry} onChange={(e) => set('industry')(e.target.value)}
-            aria-invalid={Boolean(fields.industry)}>
-            <option value="">(none)</option>
-            {industries.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </select>
-          <FieldError message={fields.industry} />
-        </div>
+          <div className="form-field">
+            <label htmlFor="industry">Industry</label>
+            <select id="industry" value={form.industry} onChange={(e) => set('industry')(e.target.value)}
+              aria-invalid={Boolean(fields.industry)}>
+              <option value="">(none)</option>
+              {industries.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+            <FieldError message={fields.industry} />
+          </div>
 
-        {TEXT_FIELDS.map((f) => (
-          <TextField key={f.name} id={f.name} label={f.label} type={f.type} hint={f.hint}
-            value={form[f.name]} onChange={set(f.name)} error={fields[f.name]} />
-        ))}
+          {TEXT_FIELDS.map((f) => (
+            <TextField key={f.name} id={f.name} label={f.label} type={f.type} hint={f.hint}
+              value={form[f.name]} onChange={set(f.name)} error={fields[f.name]} />
+          ))}
 
-        <div className="form-field">
-          <label htmlFor="description">Description</label>
-          <textarea id="description" rows={4} value={form.description}
-            onChange={(e) => set('description')(e.target.value)}
-            aria-invalid={Boolean(fields.description)} />
-          <FieldError message={fields.description} />
-        </div>
+          <div className="form-field">
+            <label htmlFor="description">Description</label>
+            <textarea id="description" rows={4} value={form.description}
+              onChange={(e) => set('description')(e.target.value)}
+              aria-invalid={Boolean(fields.description)} />
+            <FieldError message={fields.description} />
+          </div>
 
-        {isEdit && (
-          <OwnerSelect
-            currentOwner={account.owner}
-            canChange={account.allowed.change_owner}
-            value={ownerId}
-            onChange={(value) => setOwnerId(value)}
-            error={fields.owner_id}
-          />
-        )}
+          {isEdit && (
+            <OwnerSelect
+              currentOwner={account.owner}
+              canChange={account.allowed.change_owner}
+              value={ownerId}
+              onChange={(value) => setOwnerId(value)}
+              error={fields.owner_id}
+            />
+          )}
+        </FormFields>
 
         {!isEdit && duplicate.warning && (
           <DuplicateWarning kind="account" warning={duplicate.warning} boxRef={duplicate.boxRef}

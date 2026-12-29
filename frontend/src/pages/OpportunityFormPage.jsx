@@ -31,12 +31,15 @@
 // - 005 (US5-5, US5-7, FR-028): without the right NoPermission and no form. New: user.allowed.create,
 //   asked before the form is mounted, so the form loads nothing. Edit: allowed.edit of the
 //   Opportunity as loaded (a hidden one is not found first). A 403 of the save keeps the form.
+// - 005 (US8-5, FR-039): the fields are locked while a save runs, and the focus goes back to the field it
+//   was in (FormFields.jsx).
 
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import FieldError from '../components/FieldError.jsx'
+import FormFields from '../components/FormFields.jsx'
 import { NewIcon, SaveIcon } from '../components/Icons.jsx'
 import NoPermission from '../components/NoPermission.jsx'
 import OwnerSelect from '../components/OwnerSelect.jsx'
@@ -272,124 +275,126 @@ function OpportunityForm({ id, fromAccountId = null }) {
       )}
 
       <form className="card form-card" onSubmit={handleSubmit} noValidate>
-        <div className="form-field">
-          <label htmlFor="name">Opportunity name</label>
-          <input id="name" type="text" value={form.name}
-            onChange={(e) => set('name')(e.target.value)} aria-invalid={Boolean(fields.name)} />
-          <FieldError message={fields.name} />
-        </div>
-
-        <div className="form-field">
-          <label htmlFor="account_id">Account</label>
-          <select id="account_id" value={accountId} onChange={(e) => setAccountId(e.target.value)}
-            aria-invalid={Boolean(fields.account_id)}>
-            {!isEdit && <option value="">Choose an Account</option>}
-            {accountOptions.map((a) => (
-              <option key={a.value} value={a.value}>
-                {a.label}
-              </option>
-            ))}
-          </select>
-          {noAccounts && (
-            <p className="field-note">
-              You need an Account first.
-              {user?.allowed?.create?.account && (
-                <>
-                  {' '}
-                  <Link to="/accounts/new">
-                    <NewIcon />
-                    New Account
-                  </Link>
-                </>
-              )}
-            </p>
-          )}
-          <FieldError message={fields.account_id} />
-        </div>
-
-        {isClosed ? (
-          // A closed one: the stage as text; it changes only by reopening (FR-003).
+        <FormFields locked={saving}>
           <div className="form-field">
-            <span className="form-label">Stage</span>
-            <p className="form-static">{opportunity.stage}</p>
+            <label htmlFor="name">Opportunity name</label>
+            <input id="name" type="text" value={form.name}
+              onChange={(e) => set('name')(e.target.value)} aria-invalid={Boolean(fields.name)} />
+            <FieldError message={fields.name} />
           </div>
-        ) : (
+
           <div className="form-field">
-            <label htmlFor="stage">Stage</label>
-            <select id="stage" value={stage} onChange={(e) => setStage(e.target.value)}
-              aria-invalid={Boolean(fields.stage)}>
-              {stages.map((s) => (
-                <option key={s.name} value={s.name}>
-                  {s.name}
+            <label htmlFor="account_id">Account</label>
+            <select id="account_id" value={accountId} onChange={(e) => setAccountId(e.target.value)}
+              aria-invalid={Boolean(fields.account_id)}>
+              {!isEdit && <option value="">Choose an Account</option>}
+              {accountOptions.map((a) => (
+                <option key={a.value} value={a.value}>
+                  {a.label}
                 </option>
               ))}
             </select>
-            <FieldError message={fields.stage} />
+            {noAccounts && (
+              <p className="field-note">
+                You need an Account first.
+                {user?.allowed?.create?.account && (
+                  <>
+                    {' '}
+                    <Link to="/accounts/new">
+                      <NewIcon />
+                      New Account
+                    </Link>
+                  </>
+                )}
+              </p>
+            )}
+            <FieldError message={fields.account_id} />
           </div>
-        )}
 
-        {isLost && (
-          <>
+          {isClosed ? (
+            // A closed one: the stage as text; it changes only by reopening (FR-003).
             <div className="form-field">
-              <label htmlFor="lost_reason">Lost reason</label>
-              <select id="lost_reason" value={lostReason}
-                onChange={(e) => setLostReason(e.target.value)}
-                aria-invalid={Boolean(fields.lost_reason)}>
-                {!lostReason && <option value="">Choose a reason</option>}
-                {reasonOptions.map((r) => (
-                  <option key={r} value={r}>
-                    {r}
+              <span className="form-label">Stage</span>
+              <p className="form-static">{opportunity.stage}</p>
+            </div>
+          ) : (
+            <div className="form-field">
+              <label htmlFor="stage">Stage</label>
+              <select id="stage" value={stage} onChange={(e) => setStage(e.target.value)}
+                aria-invalid={Boolean(fields.stage)}>
+                {stages.map((s) => (
+                  <option key={s.name} value={s.name}>
+                    {s.name}
                   </option>
                 ))}
               </select>
-              <FieldError message={fields.lost_reason} />
+              <FieldError message={fields.stage} />
             </div>
-            <div className="form-field">
-              <label htmlFor="lost_note">Note</label>
-              <textarea id="lost_note" rows={3} value={lostNote}
-                onChange={(e) => setLostNote(e.target.value)}
-                aria-invalid={Boolean(fields.lost_note)} />
-              <FieldError message={fields.lost_note} />
-            </div>
-          </>
-        )}
+          )}
 
-        <div className="form-field">
-          <label htmlFor="amount">Amount (¥)</label>
-          <input id="amount" type="text" inputMode="numeric" value={form.amount}
-            onChange={(e) => set('amount')(e.target.value)} aria-invalid={Boolean(fields.amount)} />
-          <FieldError message={fields.amount} />
-        </div>
+          {isLost && (
+            <>
+              <div className="form-field">
+                <label htmlFor="lost_reason">Lost reason</label>
+                <select id="lost_reason" value={lostReason}
+                  onChange={(e) => setLostReason(e.target.value)}
+                  aria-invalid={Boolean(fields.lost_reason)}>
+                  {!lostReason && <option value="">Choose a reason</option>}
+                  {reasonOptions.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+                <FieldError message={fields.lost_reason} />
+              </div>
+              <div className="form-field">
+                <label htmlFor="lost_note">Note</label>
+                <textarea id="lost_note" rows={3} value={lostNote}
+                  onChange={(e) => setLostNote(e.target.value)}
+                  aria-invalid={Boolean(fields.lost_note)} />
+                <FieldError message={fields.lost_note} />
+              </div>
+            </>
+          )}
 
-        <div className="form-field">
-          <label htmlFor="expected_close_date">Expected close date</label>
-          <input id="expected_close_date" type="date" ref={dateInput}
-            value={form.expected_close_date}
-            onChange={(e) => set('expected_close_date')(e.target.value)}
-            aria-invalid={Boolean(fields.expected_close_date)} />
-          <FieldError message={fields.expected_close_date} />
-        </div>
+          <div className="form-field">
+            <label htmlFor="amount">Amount (¥)</label>
+            <input id="amount" type="text" inputMode="numeric" value={form.amount}
+              onChange={(e) => set('amount')(e.target.value)} aria-invalid={Boolean(fields.amount)} />
+            <FieldError message={fields.amount} />
+          </div>
 
-        <div className="form-field">
-          <label htmlFor="description">Description</label>
-          <textarea id="description" rows={4} value={form.description}
-            onChange={(e) => set('description')(e.target.value)}
-            aria-invalid={Boolean(fields.description)} />
-          <FieldError message={fields.description} />
-        </div>
+          <div className="form-field">
+            <label htmlFor="expected_close_date">Expected close date</label>
+            <input id="expected_close_date" type="date" ref={dateInput}
+              value={form.expected_close_date}
+              onChange={(e) => set('expected_close_date')(e.target.value)}
+              aria-invalid={Boolean(fields.expected_close_date)} />
+            <FieldError message={fields.expected_close_date} />
+          </div>
 
-        {isEdit && (
-          <OwnerSelect
-            currentOwner={opportunity.owner}
-            canChange={opportunity.allowed.change_owner}
-            value={ownerId}
-            onChange={(value, changed) => {
-              setOwnerId(value)
-              setOwnerChanged(changed)
-            }}
-            error={fields.owner_id}
-          />
-        )}
+          <div className="form-field">
+            <label htmlFor="description">Description</label>
+            <textarea id="description" rows={4} value={form.description}
+              onChange={(e) => set('description')(e.target.value)}
+              aria-invalid={Boolean(fields.description)} />
+            <FieldError message={fields.description} />
+          </div>
+
+          {isEdit && (
+            <OwnerSelect
+              currentOwner={opportunity.owner}
+              canChange={opportunity.allowed.change_owner}
+              value={ownerId}
+              onChange={(value, changed) => {
+                setOwnerId(value)
+                setOwnerChanged(changed)
+              }}
+              error={fields.owner_id}
+            />
+          )}
+        </FormFields>
 
         <div className="form-actions">
           <button type="submit" className="btn btn-primary" disabled={saving}>

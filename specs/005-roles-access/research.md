@@ -324,6 +324,10 @@ order Lead → Account → Contact → Opportunity → Activity. This is true on
   link is read without a lock first, as today.
 - **Too large ids** in `?account_id=` or in a body count as unknown: `[]`, or 422 "Choose an Account from the
   list." / "Choose an owner from the list."
+  - *(2026-12-28, build phase 7)* The one check is `is_id` in `schemas/fields.py`. In Convert (44) a too large
+    `account_id` or `contact_id` now goes to the service like every whole number, so it gets the same answer as an unknown
+    one, also the error at the Contact. 24 and 27 still refuse it with the rules for one value (step 2 of "Order of
+    checks", 003), so there it is 422 before a 403 or 404. That shows nothing about any record.
 - **Accepted (FR-036)** *(2026-12-28, developer, Q3: a general rule)*: a save or delete of a **visible** record can
   wait for someone else's save of a record that is linked to it, or is just being linked to it, also when that other
   record is hidden. The wait shows only that something is linked. Examples: 19 and a converted Lead; 14 and an
@@ -443,6 +447,8 @@ order Lead → Account → Contact → Opportunity → Activity. This is true on
     focus would be lost. It must run after the render, as the Convert page already does. The duplicate
     warning's own focus runs after the render today, and its links and "Save anyway" keep their rules
     (004 §12).
+  - *(2026-12-28, developer)* **A disabled field loses the focus.** After a save that leaves the form open, the focus
+    goes back to the field it was in, unless the first wrong field or the duplicate warning gets it.
 - **User form**: the server sends the roles with `needs_manager` and the active Sales Managers (endpoint 54),
   so the form does not know which role has a manager. No role is chosen in advance. "There is no active Sales
   Manager yet. Create one first." when the list is empty.
@@ -454,6 +460,7 @@ order Lead → Account → Contact → Opportunity → Activity. This is true on
     headings are real `<th>`, so a screen reader reads them.
   - The rows of an Activity are See, Log, Done and Not done, Delete, with the words of §2 ("On own records", ...).
     There is no row "Change owner" for it.
+  - *(2026-12-28, developer)* A group of the team tree without anybody is not shown.
 - **Rejected**: disabled buttons with a hint (the spec says "not shown"); hiding buttons with CSS.
 
 ## 9. Old tests
