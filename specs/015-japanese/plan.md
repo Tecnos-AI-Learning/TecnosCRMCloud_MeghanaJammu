@@ -68,7 +68,7 @@ specs/015-japanese/
 ├── contracts/texts.md       # How later features add their texts
 ├── quickstart.md            # Tests, word list, browser checks B1–B9, coverage
 ├── checklists/              # requirements.md
-├── word-list.md             # Generated in phase 7, for the developer's review; committed
+├── word-list.md             # Generated at the end of phase 5, again in phase 7; committed
 └── tasks.md                 # /speckit-tasks
 ```
 
@@ -83,28 +83,29 @@ New files are marked **new**. (n) = build phase.
 frontend/
 ├── package.json                              # four scripts, no package (1)
 ├── scripts/texts.mjs                         # new: check, proof, list (1)
-└── src/
-    ├── i18n/ja.json                          # new: all Japanese texts (1–5)
+└── src/                                      # helper files such as nav.js and dates.js are directly here
+    ├── i18n/ja.json                          # new: all Japanese texts (1–5), corrections (7)
     ├── i18n/translate.js                     # new: the rules, without React, so Node can test them (1)
-    ├── i18n/language.jsx                     # new: provider, useLanguage() (1)
+    ├── i18n/language.jsx                     # new: provider, useLanguage() (1); dates (2), personName (3)
     ├── components/LanguageSwitch.jsx         # new (1)
     ├── components/ContactLink.jsx            # new: Contact of a converted Lead (6)
     ├── main.jsx                              # the provider around the app (1)
-    ├── components/Header, Layout, Sidebar, nav.js, pages/LoginPage            # (1)
+    ├── components/Header, Layout, Sidebar, FieldError, nav.js, pages/LoginPage                # (1)
     ├── pages/HomePage, UsersPage, UserFormPage, MyPasswordPage, AccessOverviewPage, NotFoundPage   # (2)
-    ├── components/NoPermission, RecordNotFound, RequireAdmin, RequireLogin, OwnerSelect, FormFields, SearchBox,
-    │   NewTabLink, userLabels.js             # (2)
+    ├── components/NoPermission, RecordNotFound, RequireLogin, OwnerSelect, SearchBox, NewTabLink,
+    │   userLabels.js, dates.js               # (2)
     ├── pages: Accounts, Contacts, Leads (lists, record pages, forms), LeadConvertPage      # (3)
-    ├── components/DuplicateWarning, UndoBar, NotAFitDialog, LeadReopenDialog, ActionDialog, leadChoices.js   # (3)
+    ├── components/DuplicateWarning, UndoBar, NotAFitDialog, LeadReopenDialog, ActionDialog, contactName.js   # (3)
     ├── pages: Opportunities, board, record page, form                                      # (4)
-    ├── components/ActivitiesSection, ActivityForm, LostDialog, ReopenDialog, MoveToMenu, activityTypes.js,
-    │   opportunityChoices.js                 # (4)
-    ├── components/FieldError.jsx, and every place that shows a message                     # (5)
+    ├── components/ActivitiesSection, ActivityForm, LostDialog, ReopenDialog, MoveToMenu    # (4)
     └── styles.css                            # the switch (1), rules for Japanese (1–4)
+
+No change: api.js, auth.jsx, useDelayedDelete.js, FormFields, RequireAdmin, activityTypes.js, leadChoices.js,
+opportunityChoices.js (no text of their own, or only stored values).
 
 backend/
 ├── app/services/search.py, contact_service.py, lead_service.py     # the search (6)
-└── tests/test_texts.py                       # new (1, 5)
+└── tests/test_texts.py                       # new (1, 5); its list "not yet" (2–4)
     tests/test_name_order_search.py           # new (6)
 
 specs/001 to 005, 009                         # dated notes, in the phase that makes them true (5, 6)
@@ -115,25 +116,40 @@ its functions.
 
 ### Build order
 
-The checks exist from phase 1. Texts that are not translated yet are in an open list, "not yet", in each check. The list may
-only get shorter: a text that is in it **and** has Japanese is an error. At the end of phase 5 both lists are deleted.
+The checks exist from phase 1. What is not translated yet is in an open list, "not yet", in each check:
+
+- **Frontend**: a list of **files**, because 94 texts stand in more than one file. A file leaves the list in the task that opens
+  it; a file in the list without any open text is an error. Next to it, the few texts that are also messages of the server.
+- **Backend**: the messages and the fixed lists. One that is in the list **and** has Japanese is an error.
+
+Both may only get shorter. At the end of phase 5 they are deleted.
+
+**Each page is opened only once** *(2026-12-29, developer)*: in phases 1 to 4 it gets its texts, its fixed lists (`tw`) and the
+places that show messages (`tm`) together. Until phase 5 a message of the server may be English on the branch. One exception:
+phase 6 opens `LeadDetailPage.jsx` again, only for the link to the Contact.
 
 | # | Phase | Contains | Tests and checks at the stop | Full suite |
 |---|---|---|---|---|
-| 1 | **Base** (US1, start of US5) | `ja.json`, the functions, provider, switch, `lang`, other tabs, frame and login page; both checks and the proof | `test_texts.py`; `texts:check`, `texts:prove`, build | yes (new test file) |
-| 2 | **Pages A** (US2): Home, Users, My Password, "Who can do what", shared components, dates | roles, user statuses, rights words | `texts:check`, build | no |
-| 3 | **Pages B** (US2): Accounts, Contacts, Leads, Convert | order of the names, Lead stages, sources, industries, Not a fit | `texts:check`, build | no |
-| 4 | **Pages C** (US2): Opportunities, board, Activities | stages, reasons, activity types, dates on cards | `texts:check`, build | no |
-| 5 | **Messages** (US3, US4) | `tm` everywhere, all messages of the server, technical list; both "not yet" lists deleted. Notes in 001–005 and 009: "Only English wording" and the names of the roles | `test_texts.py`; `texts:check`, `texts:prove`, build | yes (`test_texts.py` changed) |
-| 6 | **Names: search and converted Lead** (FR-014a, FR-014b) | `search.py`, two services, `ContactLink.jsx`. Notes in 002 (FR-013, contract 15) and 004 (FR-007, contract 35) | `test_name_order_search.py`, old `test_search.py`, `test_contacts.py`, `test_leads.py`; build | yes |
-| 7 | **The developer reads the word list** (FR-020) | `word-list.md`, corrections | `texts:check`, `test_texts.py` | no |
-| 8 | **Browser checks of the developer** | B1–B9, fixes | the check of what was fixed | only if the backend changed |
-| – | **Final phase** | both report-only reviews, fixes, comparison of research §11, `/speckit-converge` | everything | yes |
+| 1 | **Base** (US1, start of US4 and US5) | `ja.json`, the functions, provider, switch, `lang`, other tabs, `FieldError.jsx`, frame and login page; both checks and the proof | `test_texts.py`; `texts:check`, `texts:prove`, build | no |
+| 2 | **Pages A** (US2): Home, Users, My Password, "Who can do what", shared components, dates | roles, user statuses, rights words | `test_texts.py`; `texts:check`, `texts:prove`, build | no |
+| 3 | **Pages B** (US2): Accounts, Contacts, Leads, Convert | order of the names, Lead stages, sources, industries, Not a fit | `test_texts.py`; `texts:check`, `texts:prove`, build | no |
+| 4 | **Pages C** (US2): Opportunities, board, Activities | stages, reasons, activity types, dates on cards, `formFailure` | `test_texts.py`; `texts:check`, `texts:prove`, build | no |
+| 5 | **Messages** (US3, US5) | Japanese of the server messages, technical list and its part of `test_texts.py`; both "not yet" lists deleted; a search for places without `tm`. Notes in 001–005 and 009: "Only English wording" and the names of the roles. Last: `word-list.md` is written | `test_texts.py`; `texts:check`, `texts:prove`, build, `texts:list` | no |
+| 6 | **Names: search and converted Lead** (FR-014a, FR-014b) | `search.py`, two services, `ContactLink.jsx`. Notes in 002 (FR-013, contract 15) and 004 (FR-007, contract 35). Meanwhile the developer reads the word list | `test_name_order_search.py`; `texts:check`, build | **yes** |
+| 7 | **Corrections of the word list** (FR-020) | `ja.json`, `word-list.md` written again, approval of the developer | `texts:check`, `texts:prove`, `test_texts.py`, build | no |
+| 8 | **Browser checks of the developer** | B1–B9, fixes | the check of what was fixed | no |
+| – | **Final phase** | both report-only reviews, fixes, comparison of research §11, `/speckit-converge` | everything | **yes** |
 
+- **The full suite** runs only at the end of phase 6 and in the final phase, because `backend/app` changes only in phase 6 and in
+  fixes. If a fix changes `backend/app` at another time, the full suite runs at that stop *(2026-12-29, developer)*.
+- **`test_texts.py`** also runs at the stops of phases 2, 3 and 4, because these phases change its "not yet" list
+  *(2026-12-29, developer)*.
+- **A short browser look** of the developer ends each of the phases 1 to 6, before the commit: at most 5 points, only what is
+  new *(2026-12-29, developer)*. The points are in tasks.md. The complete checks B1 to B9 stay in phase 8.
 - After phases 1 to 4 a page can be partly English. This is allowed on the branch, not in `main`.
 - **Test files**: only the two new ones are written. **No old test changes.** If one must change, the work stops and the
   developer is told the reason.
-- Phase 7 must be finished before phase 8 starts.
+- Phase 8 starts only after the developer has approved the word list.
 
 ## Largest risks
 
@@ -144,16 +160,15 @@ only get shorter: a text that is in it **and** has Japanese is an error. At the 
 3. **A switch loses input or sends something twice.** Against it: no page is mounted again, no effect of today gets the
    language (§4); B7.
 4. **An English text changes by accident** while sentences are put together. Against it: the comparison of §11.
-5. **Wrong or unnatural Japanese.** No check can find this, only the developer in phase 7. About 440 texts need time for this;
-   it must be planned.
+5. **Wrong or unnatural Japanese.** No check can find this, only the developer. About 440 texts need time, so the developer reads
+   the list while phase 6 is built; phase 7 is only the corrections.
+6. **A server error is found late**, because the full suite runs only from phase 6 on. Against it: `backend/app` does not change
+   before phase 6, and every fix there runs the full suite.
 
 ## Open questions
 
-- **Q1, blocked storage** (research §12): the spec says the app works when the browser cannot remember. Today the login code of
-  001 already fails when the browser blocks storage completely. **Proposal**: do not touch the login code in 015, and
-  write in the edge case that it is only about the language. The other way: a small `try / catch` in `api.js`; the app would
-  then open, but every new load of the page needs a new login. It does not block `/speckit-tasks`; phases 1 to 8 are
-  the same in both cases.
+None. **Q1, blocked storage** (research §12), answered *(2026-12-29, developer)*: 015 does not touch the login code. The edge case in
+spec.md is only about the language. If the browser blocks storage completely, the login of 001 does not work, as today.
 
 ## Complexity Tracking
 

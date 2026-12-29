@@ -34,7 +34,8 @@ Node (frontend check) and Python (backend test) can both read it. It has six sec
 - A sentence is always one entry. Today some sentences are built from pieces ("← Back to " + "Accounts", the question
   for deleting an Account, "1 Contact" / "N Contacts"). Japanese has another word order, so each becomes a whole sentence.
   The English result stays the same (§11).
-- An English text is in `texts` or in `server`, never in both.
+- An English text is in `texts` or in `server`, never in both. About 16 texts of the frontend are also messages of the server
+  (for example "Enter a valid date."): they stand only in `server` and are shown with `tm`.
 
 Four functions, used everywhere:
 
@@ -56,8 +57,10 @@ file); a translation library (a new package for four small functions); Japanese 
 **Decision**: the state of a page keeps the **English** message, as today. `tm()` translates it in the moment it is shown.
 
 - About 45 places keep `err.message` in the state. None of them changes; only the line that shows the message changes.
-- `FieldError.jsx` is the one place that shows messages next to fields, so one change is enough for all of them.
-- **Joined messages**: `formFailure` in `ActivityForm.jsx` is the only place that joins messages. It will give a list, and
+- `FieldError.jsx` is the one place that shows messages next to fields, so one change (phase 1) is enough for all of them.
+- Every page gets `tm` in the phase that opens it (phases 1 to 4), together with its texts. Phase 5 adds the Japanese of the
+  server messages and searches once for places without `tm` *(2026-12-29, developer)*.
+- **Joined messages** (phase 4): `formFailure` in `ActivityForm.jsx` is the only place that joins messages. It will give a list, and
   each one is translated by itself. In English they are still shown with a space between them, as today. (It joins only
   messages for something the form has no field for, so this is rare.) The server joins
   nothing: it sends one message for each field.
@@ -180,9 +183,14 @@ text that somebody forgot is found too, not only a missing entry. It looks at:
 It also fails for: an entry that nobody uses, places that differ between English and Japanese, an empty Japanese text, the
 same key twice, and one of the four forbidden words of FR-017.
 
+**The list "not yet"** (phases 1 to 4) names **files**, not texts: 94 texts stand in more than one file, so "Cancel" has Japanese
+while some pages still show it without `t`. A file in the list without any open text is an error, so the list only gets
+shorter. The texts that are also messages of the server are a second, short part, open until phase 5.
+
 ### Backend: `backend/tests/test_texts.py`
 
-A new test file, run with `uv run pytest tests/test_texts.py`, and part of the full suite.
+A new test file, run with `uv run pytest tests/test_texts.py`, and part of the full suite. It runs at the stops of phases 1
+to 5 and 7 (2, 3 and 4 change its "not yet" list); the full suite only in phase 6 and the final phase *(2026-12-29, developer)*.
 
 - It reads the **code** of `backend/app` with Python's own `ast` and collects every text that looks like a sentence, also
   texts with numbers inside. A new message is therefore found without telling the test about it.
@@ -222,8 +230,8 @@ missing entry, the first language.
 
 `npm run texts:list` writes **`specs/015-japanese/word-list.md`**: English and Japanese side by side, sorted by page, then
 texts on several pages, messages of the server, fixed lists, and the technical messages with their reasons. It is
-**committed**, because it shows what the developer approved (SC-007). Corrections are made in `ja.json`, then it is written
-again. Nobody edits it by hand.
+**committed**, because it shows what the developer approved (SC-007). It is written at the end of phase 5 and read while
+phase 6 is built. Corrections are made in `ja.json` in phase 7, then it is written again. Nobody edits it by hand.
 
 **Limits, said openly**: the check cannot know where every value comes from. In a few choices the shown value is only called
 `option.name`, `s.name` or `r`. These places are named in the tasks and in the browser checks.
@@ -311,4 +319,6 @@ change. The places are checked with the real pages in the quickstart (B8).
 
 - **Blocked storage** (Edge Cases: "the app works"). The language part works. But `getToken()` in `api.js` (001) reads the
   storage without `try / catch`, so the app already cannot start today when the browser blocks storage **completely**. This
-  was found by reading the code, not tried. Without storage the login cannot be remembered either. See Q1 in plan.md.
+  was found by reading the code, not tried. **Decided** *(2026-12-29, developer)*: 015 does not touch the login code. The edge
+  case in spec.md now says that it is only about the language; with storage blocked completely the login of 001 does not
+  work, as today.

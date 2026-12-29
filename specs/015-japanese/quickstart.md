@@ -20,6 +20,9 @@ npm run dev
 Expected: every test passes, no old test file is changed, the check finds 0 texts without Japanese, the proof names every text
 that was taken away, the frontend builds.
 
+`uv run pytest` (the full suite) runs only at the end of phase 6, in the final phase, and after a fix that changes `backend/app`.
+What runs at which stop is in [plan.md](./plan.md), Build order.
+
 ## 2. The word list, before the browser checks
 
 ```powershell
@@ -27,8 +30,8 @@ cd frontend
 npm run texts:list
 ```
 
-Read `specs/015-japanese/word-list.md`. Tell the corrections; they are made in `frontend/src/i18n/ja.json`, and the list is
-written again. The browser checks start only when you have approved it (US5-4, SC-007).
+The list is written at the end of phase 5; you read it while phase 6 is built. Read `specs/015-japanese/word-list.md`. Tell the
+corrections; they are made in `frontend/src/i18n/ja.json` in phase 7, and the list is written again. The browser checks start only when you have approved it (US5-4, SC-007).
 
 ## 3. Data for the checks
 
@@ -43,6 +46,8 @@ The users of [005 quickstart, section 3](../005-roles-access/quickstart.md): **K
 5. As Taro, a Contact and a Lead with the first name 一郎 and the last name 田中.
 
 ## 4. Browser checks
+
+These are the complete checks of phase 8. The short looks at the end of phases 1 to 6 (at most 5 points each) are in tasks.md.
 
 - **B1 First language** (one width): open a private window → the language of the browser's settings. In the browser settings,
   put Japanese first, then English first with Japanese second; each time open a new private window → Japanese, then
@@ -118,7 +123,7 @@ B4 and B8 can be done in one round as Aiko: open a page, look at the words, then
 | US5-3 | P (a missing entry) | – |
 | US5-4 | – | section 2 |
 | US5-5, 5-6 | T `test_texts.py` | – |
-| Edge cases: unknown remembered value, storage blocked | P (the rule) | – (Q1 in plan.md) |
+| Edge case: the language cannot be remembered, or the value is unknown | P (the rule) | – (storage blocked completely: the login of 001 does not work, as today; not part of 015) |
 | Edge cases: answer after a switch | – | B6 |
 | Edge cases: another user, browser's own question | – | B2, B4 |
 | FR-015, FR-016, SC-005 | full suite, comparison and `git diff` of research §11 | B9 |

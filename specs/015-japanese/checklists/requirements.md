@@ -34,5 +34,5 @@
 - No marks are open. `/speckit-clarify` (2026-12-29) settled the first language (FR-004), the order of names with the
   search and the converted Lead (FR-014, FR-014a, FR-014b), the word for Owner (word table), the open question that
   blocks the header (FR-006) and the technical messages (FR-009, FR-019). Each has acceptance scenarios.
-- The words "To be checked by the developer" are not open requirements: the developer checks the complete list before
-  the browser checks (FR-020).
+- All words of the word table are decided *(2026-12-29, developer)*. The developer still reads the complete list before the
+  browser checks (FR-020).

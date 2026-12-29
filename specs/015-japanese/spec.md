@@ -192,9 +192,10 @@ The developer can be sure that every text has Japanese, now and after each later
 
 ### Edge Cases
 
-- **The browser cannot remember** (storage blocked), or the remembered value is unknown: the app works, the switch
-  works until the page is loaded again, and then the language of FR-004 is shown. When storage is blocked, other open
-  tabs do not follow a switch.
+- **The browser cannot remember the language**, or the remembered value is unknown. This is only about the language: the
+  app follows FR-004, and the switch works until the page is loaded again. Without storage, other open tabs do not follow
+  a switch. If the browser blocks storage completely, the login of 001 does not work, as today; 015 does not touch the
+  login code *(2026-12-29, developer)*.
 - **An answer arrives after a switch**: it is shown in the language chosen now, not in that of the request.
 - **Another user logs in on the same browser**: they see the language chosen last on this browser.
 - **The browser's own questions** (for example "Delete <name>?"): the sentence is in the chosen language. While one
@@ -274,7 +275,7 @@ The developer can be sure that every text has Japanese, now and after each later
 
 ### Words
 
-"Decided": the developer, 2026-12-28 and 2026-12-29. "To be checked": a proposal, to be checked by the developer.
+"Decided": the developer, 2026-12-28 and 2026-12-29. The developer still reads the complete list later (FR-020).
 
 | English | Japanese | State |
 |---|---|---|
@@ -301,19 +302,19 @@ The developer can be sure that every text has Japanese, now and after each later
 | Email (field) | メールアドレス | Decided |
 | Company (of a Lead) | 会社名 | Decided |
 | Password | パスワード | Decided |
-| Sales Rep | 営業担当 | To be checked by the developer |
-| Sales Manager | 営業マネージャー | To be checked by the developer |
-| CEO | CEO | To be checked by the developer |
-| Administrator | 管理者 | To be checked by the developer |
-| Manager (of a Sales Rep) | 上司 | To be checked by the developer |
-| New (stage) | 新規 | To be checked by the developer |
-| Discovery | ヒアリング | To be checked by the developer |
-| Contacted | 連絡済み | To be checked by the developer |
-| Qualified | 有望 | To be checked by the developer |
-| Not a fit | 対象外 | To be checked by the developer |
-| Convert | 変換 | To be checked by the developer |
-| Converted | 変換済み | To be checked by the developer |
-| Reopen | 再開 | To be checked by the developer |
+| Sales Rep | 営業担当 | Decided |
+| Sales Manager | 営業マネージャー | Decided |
+| CEO | CEO | Decided |
+| Administrator | 管理者 | Decided |
+| Manager (of a Sales Rep) | 上司 | Decided |
+| New (stage) | 新規 | Decided |
+| Discovery | ヒアリング | Decided |
+| Contacted | 連絡済み | Decided |
+| Qualified | 有望 | Decided |
+| Not a fit | 対象外 | Decided |
+| Convert | 変換 | Decided |
+| Converted | 変換済み | Decided |
+| Reopen | 再開 | Decided |
 | Owner | 所有者 | Decided |
 
 ## Success Criteria *(mandatory)*
@@ -335,7 +336,7 @@ The developer can be sure that every text has Japanese, now and after each later
 
 ## Assumptions
 
-- **Formats in Japanese** (proposal, to be checked by the developer): dates 2026/12/25, times 2026/12/22 10:00 JST,
+- **Formats in Japanese** (decided 2026-12-29, developer): dates 2026/12/25, times 2026/12/22 10:00 JST,
   amounts ¥1,200,000 as now. In English all three stay as they are today.
 - The date picker and the OK / Cancel buttons of the browser's own questions follow the language of the browser. We
   cannot change that.
