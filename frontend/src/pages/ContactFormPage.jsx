@@ -46,7 +46,8 @@ import { SaveIcon } from '../components/Icons.jsx'
 import NoPermission from '../components/NoPermission.jsx'
 import OwnerSelect from '../components/OwnerSelect.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
-import { contactFullName } from '../contactName.js'
+import { useLanguage } from '../i18n/language.jsx'
+import { mark } from '../i18n/translate.js'
 
 const ID_PATTERN = /^[1-9][0-9]*$/
 // The value of the "Account not available" entry (never sent).
@@ -54,11 +55,11 @@ const ACCOUNT_NOT_AVAILABLE = 'not-available'
 
 // The text fields (FR-006), in form order. "" is stored as empty.
 const TEXT_FIELDS = [
-  { name: 'first_name', label: 'First name' },
-  { name: 'last_name', label: 'Last name' },
-  { name: 'job_title', label: 'Job title' },
-  { name: 'email', label: 'Email', type: 'email' },
-  { name: 'phone', label: 'Phone', type: 'tel' },
+  { name: 'first_name', label: mark('First name') },
+  { name: 'last_name', label: mark('Last name') },
+  { name: 'job_title', label: mark('Job title') },
+  { name: 'email', label: mark('Email'), type: 'email' },
+  { name: 'phone', label: mark('Phone'), type: 'tel' },
 ]
 
 // The order of the form's fields (each field's id is its name), for the focus after errors.
@@ -93,6 +94,7 @@ export default function ContactFormPage() {
 function ContactForm({ id, fromAccountId }) {
   const isEdit = id !== undefined
   const navigate = useNavigate()
+  const { t, tm, personName } = useLanguage()
 
   const [contact, setContact] = useState(null) // edit: the record as loaded
   const [form, setForm] = useState(null)
@@ -161,10 +163,10 @@ function ContactForm({ id, fromAccountId }) {
       ? `/contacts/${id}`
       : '/contacts'
   const backLabel = returnAccountId
-    ? 'Back to the Account'
+    ? t('← Back to the Account')
     : isEdit
-      ? 'Back to the Contact'
-      : 'Back to Contacts'
+      ? t('← Back to the Contact')
+      : t('← Back to Contacts')
 
   if (notFound) return <RecordNotFound backTo="/contacts" backLabel="Contacts" />
 
@@ -172,9 +174,9 @@ function ContactForm({ id, fromAccountId }) {
     return (
       <section>
         <p>
-          <Link to={backTo}>← Back</Link>
+          <Link to={backTo}>{t('← Back')}</Link>
         </p>
-        {error ? <p className="alert alert-error">{error}</p> : <p className="muted">Loading…</p>}
+        {error ? <p className="alert alert-error">{tm(error)}</p> : <p className="muted">{t('Loading…')}</p>}
       </section>
     )
   }
@@ -246,26 +248,26 @@ function ContactForm({ id, fromAccountId }) {
   return (
     <section>
       <p>
-        <Link to={backTo}>← {backLabel}</Link>
+        <Link to={backTo}>{backLabel}</Link>
       </p>
-      <h1>{isEdit ? `Edit ${contactFullName(contact)}` : 'New Contact'}</h1>
-      {error && <p className="alert alert-error">{error}</p>}
+      <h1>{isEdit ? t('Edit {name}', { name: personName(contact) }) : t('New Contact')}</h1>
+      {error && <p className="alert alert-error">{tm(error)}</p>}
 
       <form className="card form-card" onSubmit={handleSubmit} noValidate>
         <FormFields locked={saving}>
           {TEXT_FIELDS.map((f) => (
-            <TextField key={f.name} id={f.name} label={f.label} type={f.type}
+            <TextField key={f.name} id={f.name} label={t(f.label)} type={f.type}
               value={form[f.name]} onChange={set(f.name)} error={fields[f.name]} />
           ))}
 
           <div className="form-field">
-            <label htmlFor="account_id">Account</label>
+            <label htmlFor="account_id">{t('Account')}</label>
             <select id="account_id" value={accountId} onChange={(e) => setAccountId(e.target.value)}
               aria-invalid={Boolean(fields.account_id)}>
               {contact?.account_hidden && (
-                <option value={ACCOUNT_NOT_AVAILABLE}>Account not available</option>
+                <option value={ACCOUNT_NOT_AVAILABLE}>{t('Account not available')}</option>
               )}
-              <option value="">No Account</option>
+              <option value="">{t('No Account')}</option>
               {accountOptions.map((a) => (
                 <option key={a.id} value={String(a.id)}>
                   {a.name}
@@ -294,10 +296,10 @@ function ContactForm({ id, fromAccountId }) {
         <div className="form-actions">
           <button type="submit" className="btn btn-primary" disabled={saving}>
             <SaveIcon />
-            {saving ? 'Saving…' : isEdit ? 'Save changes' : 'Create Contact'}
+            {saving ? t('Saving…') : isEdit ? t('Save changes') : t('Create Contact')}
           </button>
           <Link to={backTo} className="btn">
-            Cancel
+            {t('Cancel')}
           </Link>
         </div>
       </form>

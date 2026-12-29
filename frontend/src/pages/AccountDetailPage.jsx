@@ -44,15 +44,16 @@ import {
 } from '../components/Icons.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
 import UndoBar from '../components/UndoBar.jsx'
-import { contactFullName } from '../contactName.js'
-import { formatDate, formatDateTime } from '../dates.js'
+import { useLanguage } from '../i18n/language.jsx'
+import { mark } from '../i18n/translate.js'
 import { formatYen } from '../money.js'
 import { useDelayedDelete } from '../useDelayedDelete.js'
 
 // The server's text for 409 account_has_opportunities (backend/app/errors.py, 003 FR-015),
 // shown at once when the page shows at least one Opportunity (004 FR-039).
-const HAS_OPPORTUNITIES =
-  'This Account has Opportunities. Delete them or move them to another Account first.'
+const HAS_OPPORTUNITIES = mark(
+  'This Account has Opportunities. Delete them or move them to another Account first.',
+)
 
 // A record id is a positive whole number: /accounts/abc is not an Account.
 const ID_PATTERN = /^[1-9][0-9]*$/
@@ -68,18 +69,30 @@ export default function AccountDetailPage() {
 // Account. Its Activities will be deleted too." With no Contacts there is no sentence about them.
 // contactCount is null when the Contacts section could not be loaded: then the question gives no
 // number. The sentence about the Activities is always there, without a number (009 FR-013).
-function deleteQuestion(name, contactCount) {
-  const end = 'Its Activities will be deleted too.'
+// Four whole texts, never joined from pieces: Japanese has another word order (015). `t` is from useLanguage().
+function deleteQuestion(t, name, contactCount) {
   if (contactCount === null) {
-    return `Delete ${name}? Its Contacts will be kept without an Account. ${end}`
+    return t(
+      'Delete {name}? Its Contacts will be kept without an Account. Its Activities will be deleted too.',
+      { name },
+    )
   }
-  if (contactCount === 0) return `Delete ${name}? ${end}`
-  const contacts = contactCount === 1 ? '1 Contact' : `${contactCount} Contacts`
-  return `Delete ${name}? ${contacts} will be kept without an Account. ${end}`
+  if (contactCount === 0) return t('Delete {name}? Its Activities will be deleted too.', { name })
+  if (contactCount === 1) {
+    return t(
+      'Delete {name}? 1 Contact will be kept without an Account. Its Activities will be deleted too.',
+      { name },
+    )
+  }
+  return t(
+    'Delete {name}? {count} Contacts will be kept without an Account. Its Activities will be deleted too.',
+    { name, count: contactCount },
+  )
 }
 
 function AccountDetail({ id }) {
   const navigate = useNavigate()
+  const { t, tm, tw, formatDateTime } = useLanguage()
   const [account, setAccount] = useState(null)
   const [error, setError] = useState(null)
   const [notFound, setNotFound] = useState(false)
@@ -139,7 +152,7 @@ function AccountDetail({ id }) {
       return
     }
     const name = account.name
-    if (!window.confirm(deleteQuestion(name, contactCount))) return // US5-2; Cancel: nothing
+    if (!window.confirm(deleteQuestion(t, name, contactCount))) return // US5-2; Cancel: nothing
     const accountId = account.id // the Account whose question was confirmed
     delayedDelete.start({
       name,
@@ -181,9 +194,9 @@ function AccountDetail({ id }) {
     return (
       <section>
         <p>
-          <Link to="/accounts">← Back to Accounts</Link>
+          <Link to="/accounts">{t('← Back to Accounts')}</Link>
         </p>
-        {error ? <p className="alert alert-error">{error}</p> : <p className="muted">Loading…</p>}
+        {error ? <p className="alert alert-error">{tm(error)}</p> : <p className="muted">{t('Loading…')}</p>}
       </section>
     )
   }
@@ -195,14 +208,14 @@ function AccountDetail({ id }) {
   return (
     <section>
       <p>
-        <Link to="/accounts">← Back to Accounts</Link>
+        <Link to="/accounts">{t('← Back to Accounts')}</Link>
       </p>
 
       {messages.length > 0 && (
         <div className="alert alert-error top-message" role="alert">
-          {messages.map((text, i) => (
+          {messages.map((message, i) => (
             <p key={i} className="alert-line">
-              {text}
+              {tm(message)}
             </p>
           ))}
         </div>
@@ -224,7 +237,7 @@ function AccountDetail({ id }) {
                 }}
               >
                 <EditIcon />
-                Edit
+                {t('Edit')}
               </Link>
             )}
             {canDelete && (
@@ -239,7 +252,7 @@ function AccountDetail({ id }) {
                 disabled={!contactsDone || !opportunitiesDone || locked}
               >
                 <DeleteIcon />
-                Delete
+                {t('Delete')}
               </button>
             )}
           </div>
@@ -256,10 +269,10 @@ function AccountDetail({ id }) {
 
       <div className="card">
         <dl className="detail-grid">
-          <Detail label="Industry" value={account.industry} />
-          <Detail label="Phone" value={account.phone} />
+          <Detail label={t('Industry')} value={tw('industries', account.industry)} />
+          <Detail label={t('Phone')} value={account.phone} />
           <Detail
-            label="Website"
+            label={t('Website')}
             value={
               account.website && (
                 // Only http/https addresses can be stored (research.md §8).
@@ -269,18 +282,18 @@ function AccountDetail({ id }) {
               )
             }
           />
-          <Detail label="Street" value={account.street} />
-          <Detail label="City" value={account.city} />
-          <Detail label="Prefecture/State" value={account.prefecture_state} />
-          <Detail label="Postal code" value={account.postal_code} />
-          <Detail label="Country" value={account.country} />
+          <Detail label={t('Street')} value={account.street} />
+          <Detail label={t('City')} value={account.city} />
+          <Detail label={t('Prefecture/State')} value={account.prefecture_state} />
+          <Detail label={t('Postal code')} value={account.postal_code} />
+          <Detail label={t('Country')} value={account.country} />
           <Detail
-            label="Description"
+            label={t('Description')}
             value={account.description && <span className="pre-wrap">{account.description}</span>}
           />
-          <Detail label="Owner" value={account.owner.full_name} />
-          <Detail label="Created" value={formatDateTime(account.created_at)} />
-          <Detail label="Last changed" value={formatDateTime(account.updated_at)} />
+          <Detail label={t('Owner')} value={account.owner.full_name} />
+          <Detail label={t('Created')} value={formatDateTime(account.created_at)} />
+          <Detail label={t('Last changed')} value={formatDateTime(account.updated_at)} />
         </dl>
       </div>
 
@@ -344,6 +357,7 @@ function SectionNewLink({ to, locked, children }) {
 // so the list is loaded only once. onFailed() tells the page the section could not be loaded.
 function AccountContacts({ accountId, locked, onLoaded, onFailed }) {
   const { user } = useAuth()
+  const { t, tm, tw, personName } = useLanguage()
   const [contacts, setContacts] = useState(null)
   const [error, setError] = useState(null)
 
@@ -371,21 +385,21 @@ function AccountContacts({ accountId, locked, onLoaded, onFailed }) {
       <div className="page-header">
         <h2>
           <ContactsIcon size={20} />
-          Contacts
+          {t('Contacts')}
         </h2>
         {user?.allowed?.create?.contact && (
           <SectionNewLink to={`/contacts/new?accountId=${accountId}`} locked={locked}>
-            New Contact
+            {t('New Contact')}
           </SectionNewLink>
         )}
       </div>
 
-      {error && <p className="alert alert-error">{error}</p>}
-      {!error && contacts === null && <p className="muted">Loading…</p>}
+      {error && <p className="alert alert-error">{tm(error)}</p>}
+      {!error && contacts === null && <p className="muted">{t('Loading…')}</p>}
       {contacts && contacts.length === 0 && (
         <p className="muted empty-list">
           <ContactsIcon size={24} />
-          No Contacts yet.
+          {t('No Contacts yet.')}
         </p>
       )}
 
@@ -395,27 +409,27 @@ function AccountContacts({ accountId, locked, onLoaded, onFailed }) {
           <table className="data-table">
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Job title</th>
-                <th>Email</th>
-                <th>Phone</th>
+                <th>{tw('person', 'Name')}</th>
+                <th>{t('Job title')}</th>
+                <th>{t('Email')}</th>
+                <th>{t('Phone')}</th>
               </tr>
             </thead>
             <tbody>
               {contacts.map((c) => (
                 <tr key={c.id}>
-                  <td data-label="Name" className="cell-text">
+                  <td data-label={tw('person', 'Name')} className="cell-text">
                     <Link to={`/contacts/${c.id}`} state={{ fromAccountId: accountId }}>
-                      {contactFullName(c)}
+                      {personName(c)}
                     </Link>
                   </td>
-                  <td data-label="Job title" className="cell-text">
+                  <td data-label={t('Job title')} className="cell-text">
                     {c.job_title}
                   </td>
-                  <td data-label="Email" className="cell-text">
+                  <td data-label={t('Email')} className="cell-text">
                     {c.email}
                   </td>
-                  <td data-label="Phone" className="cell-text">
+                  <td data-label={t('Phone')} className="cell-text">
                     {c.phone}
                   </td>
                 </tr>
@@ -439,6 +453,7 @@ function AccountContacts({ accountId, locked, onLoaded, onFailed }) {
 // its back link and Delete return here. "New Opportunity" opens the form with this Account chosen.
 function AccountOpportunities({ accountId, locked, onLoaded, onFailed }) {
   const { user } = useAuth()
+  const { t, tm, tw, formatDate } = useLanguage()
   const [opportunities, setOpportunities] = useState(null)
   const [error, setError] = useState(null)
 
@@ -466,21 +481,21 @@ function AccountOpportunities({ accountId, locked, onLoaded, onFailed }) {
       <div className="page-header">
         <h2>
           <OpportunitiesIcon size={20} />
-          Opportunities
+          {t('Opportunities')}
         </h2>
         {user?.allowed?.create?.opportunity && (
           <SectionNewLink to={`/opportunities/new?accountId=${accountId}`} locked={locked}>
-            New Opportunity
+            {t('New Opportunity')}
           </SectionNewLink>
         )}
       </div>
 
-      {error && <p className="alert alert-error">{error}</p>}
-      {!error && opportunities === null && <p className="muted">Loading…</p>}
+      {error && <p className="alert alert-error">{tm(error)}</p>}
+      {!error && opportunities === null && <p className="muted">{t('Loading…')}</p>}
       {opportunities && opportunities.length === 0 && (
         <p className="muted empty-list">
           <OpportunitiesIcon size={24} />
-          No Opportunities yet.
+          {t('No Opportunities yet.')}
         </p>
       )}
 
@@ -489,32 +504,32 @@ function AccountOpportunities({ accountId, locked, onLoaded, onFailed }) {
           <table className="data-table">
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Stage</th>
-                <th>Amount</th>
-                <th>Expected close date</th>
-                <th>Owner</th>
+                <th>{tw('opportunity', 'Name')}</th>
+                <th>{t('Stage')}</th>
+                <th>{t('Amount')}</th>
+                <th>{t('Expected close date')}</th>
+                <th>{t('Owner')}</th>
               </tr>
             </thead>
             <tbody>
               {opportunities.map((o) => (
                 <tr key={o.id}>
-                  <td data-label="Name" className="cell-text">
+                  <td data-label={tw('opportunity', 'Name')} className="cell-text">
                     <Link to={`/opportunities/${o.id}`} state={{ fromAccountId: accountId }}>
                       {o.name}
                     </Link>
                   </td>
-                  <td data-label="Stage" className="cell-nowrap">
-                    {o.stage}
+                  <td data-label={t('Stage')} className="cell-nowrap">
+                    {tw('opportunity_stages', o.stage)}
                   </td>
-                  <td data-label="Amount" className="cell-nowrap">
+                  <td data-label={t('Amount')} className="cell-nowrap">
                     {formatYen(o.amount)}
                   </td>
-                  <td data-label="Expected close date">
+                  <td data-label={t('Expected close date')}>
                     <span className="cell-nowrap">{formatDate(o.expected_close_date)}</span>
-                    {o.is_overdue && <span className="overdue-mark">Overdue</span>}
+                    {o.is_overdue && <span className="overdue-mark">{t('Overdue')}</span>}
                   </td>
-                  <td data-label="Owner" className="cell-text">
+                  <td data-label={t('Owner')} className="cell-text">
                     {o.owner.full_name}
                   </td>
                 </tr>

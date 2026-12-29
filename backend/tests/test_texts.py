@@ -133,11 +133,6 @@ NOT_YET = NotYet(
         "{label} must be at most {max_len} characters.",
     },
     lists={
-        "industries",
-        "lead_stages",
-        "lead_sources",
-        "not_a_fit_reasons",
-        "opportunity_stages",
         "lost_reasons",
         "activity_types",
     },

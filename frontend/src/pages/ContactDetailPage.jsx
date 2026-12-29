@@ -18,7 +18,7 @@
 // until the answer is handled, Edit and Delete cannot be used; the back link and the Account link
 // stay usable (leaving the page deletes nothing). A failure after the wait goes to
 // handleDeleteFailure (the rules above). Leaving after the delete was sent does not move the user
-// to another page.
+// to another page. 015: the bar builds the name when it is shown, so its order follows a switch.
 
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -26,8 +26,8 @@ import { api } from '../api.js'
 import { DeleteIcon, EditIcon } from '../components/Icons.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
 import UndoBar from '../components/UndoBar.jsx'
-import { contactFullName } from '../contactName.js'
-import { formatDateTime } from '../dates.js'
+import { useLanguage } from '../i18n/language.jsx'
+import { mark } from '../i18n/translate.js'
 import { useDelayedDelete } from '../useDelayedDelete.js'
 
 // A record id is a positive whole number: /contacts/abc is not a Contact.
@@ -42,10 +42,11 @@ export default function ContactDetailPage() {
 
 function ContactDetail({ id }) {
   const location = useLocation()
+  const { t, tm, personName, formatDateTime } = useLanguage()
   const fromAccountId = location.state?.fromAccountId
   const back = fromAccountId
-    ? { to: `/accounts/${fromAccountId}`, label: '← Back to the Account' }
-    : { to: '/contacts', label: '← Back to Contacts' }
+    ? { to: `/accounts/${fromAccountId}`, label: mark('← Back to the Account') }
+    : { to: '/contacts', label: mark('← Back to Contacts') }
 
   const navigate = useNavigate()
   const [contact, setContact] = useState(null)
@@ -89,11 +90,11 @@ function ContactDetail({ id }) {
 
   function handleDelete() {
     setMessages([]) // a new action clears the last message
-    const name = contactFullName(contact)
-    if (!window.confirm(`Delete ${name}?`)) return // US5-2, 004 FR-040; Cancel: nothing
+    // US5-2, 004 FR-040; Cancel: nothing
+    if (!window.confirm(t('Delete {name}?', { name: personName(contact) }))) return
     const contactId = contact.id // the Contact whose question was confirmed
     delayedDelete.start({
-      name,
+      name: null, // not kept: the bar builds it with personName when it is shown (015 research.md §4)
       // Sent by the timer after the wait (004 US8-1). stillHere(): the page is still shown.
       send: async (stillHere) => {
         try {
@@ -133,9 +134,9 @@ function ContactDetail({ id }) {
     return (
       <section>
         <p>
-          <Link to={back.to}>{back.label}</Link>
+          <Link to={back.to}>{t(back.label)}</Link>
         </p>
-        {error ? <p className="alert alert-error">{error}</p> : <p className="muted">Loading…</p>}
+        {error ? <p className="alert alert-error">{tm(error)}</p> : <p className="muted">{t('Loading…')}</p>}
       </section>
     )
   }
@@ -147,14 +148,14 @@ function ContactDetail({ id }) {
   return (
     <section>
       <p>
-        <Link to={back.to}>{back.label}</Link>
+        <Link to={back.to}>{t(back.label)}</Link>
       </p>
 
       {messages.length > 0 && (
         <div className="alert alert-error top-message" role="alert">
-          {messages.map((text, i) => (
+          {messages.map((message, i) => (
             <p key={i} className="alert-line">
-              {text}
+              {tm(message)}
             </p>
           ))}
         </div>
@@ -162,7 +163,7 @@ function ContactDetail({ id }) {
 
       <div className="page-header">
         <h1 ref={headingRef} tabIndex={-1}>
-          {contactFullName(contact)}
+          {personName(contact)}
         </h1>
         {(canEdit || canDelete) && (
           <div className="header-actions">
@@ -176,7 +177,7 @@ function ContactDetail({ id }) {
                 }}
               >
                 <EditIcon />
-                Edit
+                {t('Edit')}
               </Link>
             )}
             {canDelete && (
@@ -188,7 +189,7 @@ function ContactDetail({ id }) {
                 disabled={locked}
               >
                 <DeleteIcon />
-                Delete
+                {t('Delete')}
               </button>
             )}
           </div>
@@ -197,7 +198,7 @@ function ContactDetail({ id }) {
 
       {delayedDelete.phase === 'waiting' && (
         <UndoBar
-          name={delayedDelete.name}
+          name={personName(contact)}
           onUndo={delayedDelete.undo}
           buttonRef={delayedDelete.undoButtonRef}
         />
@@ -205,27 +206,27 @@ function ContactDetail({ id }) {
 
       <div className="card">
         <dl className="detail-grid">
-          <Detail label="First name" value={contact.first_name} />
-          <Detail label="Last name" value={contact.last_name} />
+          <Detail label={t('First name')} value={contact.first_name} />
+          <Detail label={t('Last name')} value={contact.last_name} />
           <Detail
-            label="Account"
+            label={t('Account')}
             value={
               contact.account ? (
                 <Link to={`/accounts/${contact.account.id}`}>{contact.account.name}</Link>
               ) : (
-                contact.account_hidden && 'Account not available'
+                contact.account_hidden && t('Account not available')
               )
             }
           />
-          <Detail label="Job title" value={contact.job_title} />
+          <Detail label={t('Job title')} value={contact.job_title} />
           <Detail
-            label="Email"
+            label={t('Email')}
             value={contact.email && <a href={`mailto:${contact.email}`}>{contact.email}</a>}
           />
-          <Detail label="Phone" value={contact.phone} />
-          <Detail label="Owner" value={contact.owner.full_name} />
-          <Detail label="Created" value={formatDateTime(contact.created_at)} />
-          <Detail label="Last changed" value={formatDateTime(contact.updated_at)} />
+          <Detail label={t('Phone')} value={contact.phone} />
+          <Detail label={t('Owner')} value={contact.owner.full_name} />
+          <Detail label={t('Created')} value={formatDateTime(contact.created_at)} />
+          <Detail label={t('Last changed')} value={formatDateTime(contact.updated_at)} />
         </dl>
       </div>
     </section>

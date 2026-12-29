@@ -9,9 +9,11 @@ import { api } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import { AccountsIcon, NewIcon } from '../components/Icons.jsx'
 import SearchBox from '../components/SearchBox.jsx'
+import { useLanguage } from '../i18n/language.jsx'
 
 export default function AccountsPage() {
   const { user } = useAuth()
+  const { t, tm, tw } = useLanguage()
   const [accounts, setAccounts] = useState(null)
   const [error, setError] = useState(null)
   const [query, setQuery] = useState('')
@@ -38,31 +40,31 @@ export default function AccountsPage() {
   return (
     <section>
       <div className="page-header">
-        <h1>Accounts</h1>
+        <h1>{t('Accounts')}</h1>
         {user?.allowed?.create?.account && (
           <Link to="/accounts/new" className="btn btn-primary">
             <NewIcon />
-            New Account
+            {t('New Account')}
           </Link>
         )}
       </div>
 
-      <SearchBox label="Search Accounts by name" value={query} onSearch={setQuery} />
+      <SearchBox label={t('Search Accounts by name')} value={query} onSearch={setQuery} />
 
-      {error && <p className="alert alert-error">{error}</p>}
-      {!error && accounts === null && <p className="muted">Loading…</p>}
+      {error && <p className="alert alert-error">{tm(error)}</p>}
+      {!error && accounts === null && <p className="muted">{t('Loading…')}</p>}
 
       {accounts && accounts.length === 0 && !query && (
         <p className="muted empty-list">
           <AccountsIcon size={24} />
-          No Accounts yet.
+          {t('No Accounts yet.')}
         </p>
       )}
       {accounts && accounts.length === 0 && query && (
         <p className="muted">
-          No records match your search.{' '}
+          {t('No records match your search.')}{' '}
           <button type="button" className="link-button" onClick={() => setQuery('')}>
-            Clear search
+            {t('Clear search')}
           </button>
         </p>
       )}
@@ -73,29 +75,29 @@ export default function AccountsPage() {
           <table className="data-table">
             <thead>
               <tr>
-                <th>Account name</th>
-                <th>Industry</th>
-                <th>Phone</th>
-                <th>City</th>
-                <th>Owner</th>
+                <th>{t('Account name')}</th>
+                <th>{t('Industry')}</th>
+                <th>{t('Phone')}</th>
+                <th>{t('City')}</th>
+                <th>{t('Owner')}</th>
               </tr>
             </thead>
             <tbody>
               {accounts.map((a) => (
                 <tr key={a.id}>
-                  <td data-label="Account name" className="cell-text">
+                  <td data-label={t('Account name')} className="cell-text">
                     <Link to={`/accounts/${a.id}`}>{a.name}</Link>
                   </td>
-                  <td data-label="Industry" className="cell-text">
-                    {a.industry}
+                  <td data-label={t('Industry')} className="cell-text">
+                    {tw('industries', a.industry)}
                   </td>
-                  <td data-label="Phone" className="cell-text">
+                  <td data-label={t('Phone')} className="cell-text">
                     {a.phone}
                   </td>
-                  <td data-label="City" className="cell-text">
+                  <td data-label={t('City')} className="cell-text">
                     {a.city}
                   </td>
-                  <td data-label="Owner" className="cell-text">
+                  <td data-label={t('Owner')} className="cell-text">
                     {a.owner.full_name}
                   </td>
                 </tr>

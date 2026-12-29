@@ -82,6 +82,7 @@ const TYPED_FIELDS = {
   company: 'typed (FR-012)',
   email: 'typed (FR-012)',
   phone: 'typed (FR-012)',
+  job_title: 'typed (FR-012)',
   length: 'a number',
   children: 'checked where it is written, in the calling component',
 }
@@ -110,25 +111,9 @@ const SAME_IN_JAPANESE = new Set(['CEO']) // the word table
 // Exceptions one by one, and what is not finished yet.
 
 export const CONFIG = {
-  // Files with texts that are not translated yet (phases 3 and 4). A file leaves this list in the task that opens
+  // Files with texts that are not translated yet (phase 4). A file leaves this list in the task that opens
   // it; a file without an open text may not be here. Deleted in phase 5.
   notYet: [
-    // Phase 3
-    'components/ActionDialog.jsx',
-    'components/DuplicateWarning.jsx',
-    'components/LeadReopenDialog.jsx',
-    'components/NotAFitDialog.jsx',
-    'components/UndoBar.jsx',
-    'pages/AccountDetailPage.jsx',
-    'pages/AccountFormPage.jsx',
-    'pages/AccountsPage.jsx',
-    'pages/ContactDetailPage.jsx',
-    'pages/ContactFormPage.jsx',
-    'pages/ContactsPage.jsx',
-    'pages/LeadConvertPage.jsx',
-    'pages/LeadDetailPage.jsx',
-    'pages/LeadFormPage.jsx',
-    'pages/LeadsPage.jsx',
     // Phase 4
     'components/ActivitiesSection.jsx',
     'components/ActivityForm.jsx',
@@ -249,6 +234,111 @@ export const CONFIG = {
     { file: 'i18n/language.jsx', values: ['tecnos_crm_language'], reason: 'the key of the browser storage' },
     { file: 'i18n/language.jsx', values: ['en', 'ja'], reason: 'the codes of the languages' },
     { file: 'components/LanguageSwitch.jsx', values: ['en', 'ja'], reason: 'the codes of the languages' },
+    {
+      file: 'pages/AccountFormPage.jsx',
+      values: ['name', 'industry', 'phone', 'website', 'street', 'city', 'prefecture_state', 'postal_code', 'country', 'description', 'owner_id'],
+      reason: 'the technical names of the fields',
+    },
+    {
+      file: 'pages/AccountFormPage.jsx',
+      values: ['tel', 'text'],
+      reason: 'kinds of a field (type="tel")',
+    },
+    {
+      file: 'pages/ContactFormPage.jsx',
+      values: ['first_name', 'last_name', 'job_title', 'email', 'phone', 'account_id', 'owner_id'],
+      reason: 'the technical names of the fields',
+    },
+    {
+      file: 'pages/ContactFormPage.jsx',
+      values: ['tel', 'text'],
+      reason: 'kinds of a field (type="tel")',
+    },
+    {
+      file: 'pages/ContactFormPage.jsx',
+      values: ['not-available'],
+      reason: 'the value of the entry "Account not available", never sent',
+    },
+    {
+      file: 'pages/ContactFormPage.jsx',
+      values: ['new-{}'],
+      reason: 'the key of a new form',
+    },
+    {
+      file: 'pages/ContactFormPage.jsx',
+      values: ['accountId'],
+      reason: 'a part of an address',
+    },
+    {
+      file: 'pages/LeadFormPage.jsx',
+      values: ['first_name', 'last_name', 'company', 'job_title', 'email', 'phone', 'source', 'description'],
+      reason: 'the technical names of the fields',
+    },
+    {
+      file: 'pages/LeadFormPage.jsx',
+      values: ['tel', 'text', 'off'],
+      reason: 'kinds of a field and fixed words of HTML',
+    },
+    {
+      file: 'pages/LeadFormPage.jsx',
+      values: ['new'],
+      reason: 'the key of a new form',
+    },
+    {
+      file: 'pages/LeadFormPage.jsx',
+      values: ['lead_converted', 'lead_not_a_fit', 'lead_reopened_by_someone_else'],
+      reason: 'codes of errors, never shown',
+    },
+    {
+      file: 'pages/LeadsPage.jsx',
+      values: ['open', 'not_a_fit', 'converted', 'all', 'q'],
+      reason: 'the groups and the search in the address of the request',
+    },
+    {
+      file: 'pages/LeadDetailPage.jsx',
+      values: ['not-a-fit', 'reopen'],
+      reason: 'the names of the dialogs and of their addresses',
+    },
+    {
+      file: 'pages/LeadDetailPage.jsx',
+      values: ['mailto:{}'],
+      reason: 'the start of an address',
+    },
+    {
+      file: 'pages/ContactDetailPage.jsx',
+      values: ['mailto:{}'],
+      reason: 'the start of an address',
+    },
+    {
+      file: 'pages/LeadConvertPage.jsx',
+      values: ['account_choice', 'account_id', 'contact_choice', 'contact_id', 'opportunity.name', 'opportunity.expected_close_date', 'opportunity.amount', 'name', 'expected_close_date', 'amount'],
+      reason: 'the technical names of the fields',
+    },
+    {
+      file: 'pages/LeadConvertPage.jsx',
+      values: ['convert-account-id', 'convert-contact-id', 'convert-opportunity-name', 'convert-expected-close-date', 'convert-amount'],
+      reason: 'ids in the page',
+    },
+    {
+      file: 'pages/LeadConvertPage.jsx',
+      values: ['new', 'list', 'match-', 'existing'],
+      reason: 'the values of the choices',
+    },
+    {
+      file: 'pages/LeadConvertPage.jsx',
+      values: ['waiting', 'loading', 'failed', 'refused', 'ready'],
+      reason: 'the states of the Contact part',
+    },
+    {
+      file: 'pages/LeadConvertPage.jsx',
+      values: ['lead_already_converted', 'lead_reopen_before_convert'],
+      reason: 'codes of errors, never shown',
+    },
+    {
+      file: 'pages/LeadConvertPage.jsx',
+      values: ['?account_id={}'],
+      reason: 'a part of an address',
+    },
   ],
 
   // Values shown without t, tm or tw: { file, expression, reason }.
@@ -266,6 +356,80 @@ export const CONFIG = {
     { file: 'pages/UserFormPage.jsx', expression: 'beforeStatus', reason: 'a part of a sentence that went through t' },
     { file: 'pages/UserFormPage.jsx', expression: 'afterStatus', reason: 'a part of a sentence that went through t' },
     { file: 'pages/AccessOverviewPage.jsx', expression: 'title', reason: 'Teams translates it' },
+    { file: 'components/ActionDialog.jsx', expression: 'title', reason: 'the calling dialog translates it' },
+    { file: 'components/ActionDialog.jsx', expression: 'confirmLabel', reason: 'the calling dialog translates it' },
+    {
+      file: 'components/ActionDialog.jsx',
+      expression: 'children({ fieldErrors, busy })',
+      reason: 'checked where it is written, in the calling dialog',
+    },
+    {
+      file: 'components/DuplicateWarning.jsx',
+      expression: 'record.name',
+      reason: 'the name of an Account, typed (FR-012)',
+    },
+    {
+      file: 'components/DuplicateWarning.jsx',
+      expression: 'record.account.name',
+      reason: 'the name of an Account, typed (FR-012)',
+    },
+    { file: 'pages/AccountsPage.jsx', expression: 'a.name', reason: 'typed (FR-012)' },
+    { file: 'pages/AccountsPage.jsx', expression: 'a.city', reason: 'typed (FR-012)' },
+    { file: 'pages/AccountFormPage.jsx', expression: 'label', reason: 'AccountForm translates it' },
+    { file: 'pages/AccountFormPage.jsx', expression: 'hint', reason: 'AccountForm translates it' },
+    { file: 'pages/AccountDetailPage.jsx', expression: 'account.name', reason: 'typed (FR-012)' },
+    { file: 'pages/AccountDetailPage.jsx', expression: 'account.website', reason: 'typed (FR-012)' },
+    { file: 'pages/AccountDetailPage.jsx', expression: 'account.description', reason: 'typed (FR-012)' },
+    {
+      file: 'pages/AccountDetailPage.jsx',
+      expression: 'o.name',
+      reason: 'the name of an Opportunity, typed (FR-012)',
+    },
+    { file: 'pages/AccountDetailPage.jsx', expression: 'label', reason: 'a text of Detail: the page translates it' },
+    {
+      file: 'pages/AccountDetailPage.jsx',
+      expression: 'value',
+      reason: 'a value of Detail: translated or typed where the page gives it',
+    },
+    { file: 'pages/ContactDetailPage.jsx', expression: 'label', reason: 'a text of Detail: the page translates it' },
+    {
+      file: 'pages/ContactDetailPage.jsx',
+      expression: 'value',
+      reason: 'a value of Detail: translated or typed where the page gives it',
+    },
+    { file: 'pages/LeadDetailPage.jsx', expression: 'label', reason: 'a text of Detail: the page translates it' },
+    {
+      file: 'pages/LeadDetailPage.jsx',
+      expression: 'value',
+      reason: 'a value of Detail: translated or typed where the page gives it',
+    },
+    {
+      file: 'pages/ContactsPage.jsx',
+      expression: 'c.account.name',
+      reason: 'the name of an Account, typed (FR-012)',
+    },
+    { file: 'pages/ContactFormPage.jsx', expression: 'label', reason: 'ContactForm translates it' },
+    { file: 'pages/ContactFormPage.jsx', expression: 'a.name', reason: 'the name of an Account, typed (FR-012)' },
+    {
+      file: 'pages/ContactDetailPage.jsx',
+      expression: 'contact.account.name',
+      reason: 'the name of an Account, typed (FR-012)',
+    },
+    { file: 'pages/LeadFormPage.jsx', expression: 'label', reason: 'LeadForm translates it' },
+    { file: 'pages/LeadDetailPage.jsx', expression: 'lead.description', reason: 'typed (FR-012)' },
+    { file: 'pages/LeadDetailPage.jsx', expression: 'lead.not_a_fit_note', reason: 'typed (FR-012)' },
+    {
+      file: 'pages/LeadDetailPage.jsx',
+      expression: 'link.name',
+      reason: 'the name of a record, typed (FR-012); the Contact: T061',
+    },
+    { file: 'pages/LeadConvertPage.jsx', expression: 'match.name', reason: 'the name of an Account, typed (FR-012)' },
+    { file: 'pages/LeadConvertPage.jsx', expression: 'a.name', reason: 'the name of an Account, typed (FR-012)' },
+    {
+      file: 'pages/LeadConvertPage.jsx',
+      expression: 'c.account.name',
+      reason: 'the name of an Account, typed (FR-012)',
+    },
   ],
 }
 
@@ -308,6 +472,7 @@ function readFile(file, source) {
   const declared = new Map() // name -> how often it is declared in the file
   const constants = new Map() // name -> what a `const name = ...` holds
   const imports = new Map() // name -> { from, imported }
+  const functions = new Map() // name -> the function declared with it
   const count = (name) => declared.set(name, (declared.get(name) ?? 0) + 1)
   walk(program, (node) => {
     if (node.type === 'VariableDeclaration') {
@@ -316,7 +481,10 @@ function readFile(file, source) {
         if (node.kind === 'const' && id.type === 'Identifier' && init) constants.set(id.name, init)
       }
     } else if (isFunction(node)) {
-      if (node.id) count(node.id.name)
+      if (node.id) {
+        count(node.id.name)
+        functions.set(node.id.name, node)
+      }
       node.params.flatMap(namesIn).forEach(count)
     } else if (node.type === 'ImportDeclaration') {
       const from = node.source.value.startsWith('.')
@@ -328,7 +496,7 @@ function readFile(file, source) {
       }
     }
   })
-  return { file, source, program, declared, constants, imports }
+  return { file, source, program, declared, constants, imports, functions }
 }
 
 const isMark = (node) =>
@@ -338,7 +506,7 @@ const isMark = (node) =>
 // The rules for one file
 
 function checkFile(info, { files, ja, config, uses }) {
-  const { file, source, program, declared, constants, imports } = info
+  const { file, source, program, declared, constants, imports, functions } = info
   const findings = []
   const sourceOf = (node) => oneLine(source.slice(node.start, node.end))
   const report = (node, problem) => {
@@ -499,6 +667,8 @@ function checkFile(info, { files, ja, config, uses }) {
         return next(node.right)
       case 'ChainExpression':
         return next(node.expression)
+      case 'ArrowFunctionExpression': // given as children, e.g. to ActionDialog: what it returns is shown
+        return resultsOf(node).forEach(next)
       default:
     }
     if (excepted(config.shown, (item) => item.expression === sourceOf(node))) return
@@ -507,6 +677,11 @@ function checkFile(info, { files, ja, config, uses }) {
       if (node.callee.type === 'Identifier' && ['t', 'tm', 'tw'].includes(name)) return
       if (Object.hasOwn(SAFE_FUNCTIONS, name)) return
       if (name === 'map' && isFunction(node.arguments[0])) return resultsOf(node.arguments[0]).forEach(next)
+      // A function declared only once in this file: what it returns counts.
+      if (node.callee.type === 'Identifier' && declared.get(name) === 1 && functions.has(name)) {
+        if (lookedUp.includes(name)) return
+        return resultsOf(functions.get(name)).forEach((result) => checkShown(result, [...lookedUp, name]))
+      }
     }
     if (node.type === 'MemberExpression' && !node.computed) {
       const field = node.property.name
@@ -840,6 +1015,13 @@ const FORGOTTEN = [
   ['a text in the styles', { css: 'p::before { content: "Forgotten"; }' }, 'Forgotten'],
   ['a message without tm', { body: '<p>{x.message}</p>' }, 'without tm: x.message'],
   ['a value nobody knows', { body: '<p>{x}</p>' }, 'without t, tm or tw: x'],
+  ['a value from a function as children', { body: '<X>{() => (<b>{x}</b>)}</X>' }, 'without t, tm or tw: x'],
+  ['a value returned by a function as children', { body: '<X>{() => x}</X>' }, 'without t, tm or tw: x'],
+  [
+    'a value from a function of the file',
+    { before: 'function f(y) {\n  if (y > 3) return y.name\n  return null\n}', body: '<p>{f(x)}</p>' },
+    'without t, tm or tw: y.name',
+  ],
   ['a value in an attribute', { body: '<b title={x} />' }, 'without t, tm or tw: x'],
   ...[...FIXED_LIST_FIELDS].map((field) => [
     `${field} without tw`,
@@ -1007,6 +1189,32 @@ function formatCases({ formatDate, formatDateTime }, { formatYen }) {
   ]
 }
 
+// The name of a Contact or a Lead in both languages, alone and inside the real sentences of ja.json (FR-014, US2-10,
+// US2-11, US3-5): [what, the result, what is expected]. Without a language it is English, as before.
+function nameCases({ contactFullName }, { createTranslator: make }, dictionary) {
+  const ken = { first_name: '健', last_name: '佐藤' }
+  const cases = [
+    ['a name', contactFullName(ken, 'ja'), '佐藤 健'],
+    ['a name in English', contactFullName(ken, 'en'), '健 佐藤'],
+    ['a name without a language', contactFullName(ken), '健 佐藤'],
+  ]
+  for (const first_name of [null, '']) {
+    for (const language of ['ja', 'en']) {
+      const only = contactFullName({ first_name, last_name: '鈴木' }, language)
+      cases.push([`no first name (${first_name}), ${language}`, only, '鈴木'])
+    }
+  }
+  const sentence = (language, text) =>
+    make(language, dictionary).t(text, { name: contactFullName(ken, language) })
+  return [
+    ...cases,
+    ['the question for deleting', sentence('ja', 'Delete {name}?'), '佐藤 健を削除しますか？'],
+    ['the question for deleting in English', sentence('en', 'Delete {name}?'), 'Delete 健 佐藤?'],
+    ['the "Deleting" bar', sentence('ja', 'Deleting {name}…'), '佐藤 健を削除中…'],
+    ['the "Deleting" bar in English', sentence('en', 'Deleting {name}…'), 'Deleting 健 佐藤…'],
+  ]
+}
+
 async function prove() {
   const failed = []
   let passed = 0
@@ -1057,6 +1265,8 @@ async function prove() {
   }
   const formats = formatCases(await import('../src/dates.js'), await import('../src/money.js'))
   for (const [what, got, expected] of formats) expect(`format: ${what}`, got === expected, got)
+  const names = nameCases(await import('../src/contactName.js'), await import('../src/i18n/translate.js'), ja)
+  for (const [what, got, expected] of names) expect(`name: ${what}`, got === expected, got)
 
   if (failed.length > 0) {
     console.error(`texts: ${failed.length} proofs failed, ${passed} passed\n${failed.join('\n')}`)

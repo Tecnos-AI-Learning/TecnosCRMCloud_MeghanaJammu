@@ -13,11 +13,13 @@
 //        onClose={handleClose} returnFocus={button} />}
 
 import { useEffect, useId, useRef, useState } from 'react'
+import { useLanguage } from '../i18n/language.jsx'
 import { loadOpenLeadStages } from '../leadChoices.js'
 import ActionDialog from './ActionDialog.jsx'
 import FieldError from './FieldError.jsx'
 
 export default function LeadReopenDialog({ onConfirm, onClose, returnFocus }) {
+  const { t, tw } = useLanguage()
   const [stages, setStages] = useState([])
   const [listError, setListError] = useState(null)
   const [stage, setStage] = useState('')
@@ -40,8 +42,8 @@ export default function LeadReopenDialog({ onConfirm, onClose, returnFocus }) {
 
   return (
     <ActionDialog
-      title="Reopen"
-      confirmLabel="Reopen"
+      title={t('Reopen')}
+      confirmLabel={t('Reopen')}
       fieldRefs={{ stage: stageRef }}
       listError={listError}
       send={() => onConfirm({ stage: stage || null })}
@@ -51,21 +53,25 @@ export default function LeadReopenDialog({ onConfirm, onClose, returnFocus }) {
       {({ fieldErrors }) => (
         <>
           <div className="form-field">
-            <label htmlFor={`${id}-stage`}>Reopen in stage</label>
+            <label htmlFor={`${id}-stage`}>{t('Reopen in stage')}</label>
             <select id={`${id}-stage`} ref={stageRef} value={stage}
               onChange={(e) => setStage(e.target.value)}
               aria-invalid={Boolean(fieldErrors.stage)}>
-              <option value="">Choose a stage</option>
-              {stages.map((name) => (
-                <option key={name} value={name}>
-                  {name}
+              <option value="">{t('Choose a stage')}</option>
+              {stages.map((s) => (
+                <option key={s} value={s}>
+                  {tw('lead_stages', s)}
                 </option>
               ))}
             </select>
             <FieldError message={fieldErrors.stage} />
           </div>
           <p className="dialog-warning" aria-live="polite">
-            {stage ? `Reopen this Lead in ${stage}? Its reason and note will be cleared.` : ''}
+            {stage
+              ? t('Reopen this Lead in {stage}? Its reason and note will be cleared.', {
+                  stage: tw('lead_stages', stage),
+                })
+              : ''}
           </p>
         </>
       )}

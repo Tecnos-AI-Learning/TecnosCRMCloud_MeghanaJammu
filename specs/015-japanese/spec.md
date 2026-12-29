@@ -318,6 +318,8 @@ The developer can be sure that every text has Japanese, now and after each later
 | Converted | 変換済み | Decided |
 | Reopen | 再開 | Decided |
 | Owner | 所有者 | Decided |
+| Source | 獲得経路 | Decided |
+| Open (group of Leads) | 対応中 | Decided |
 
 ## Success Criteria *(mandatory)*
 

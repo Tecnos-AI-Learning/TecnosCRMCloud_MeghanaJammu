@@ -21,6 +21,8 @@
 // - listError: the message when the dialog's own list (lost reasons, stages) could not be
 //   loaded; shown at the top. The caller mounts a new dialog for each opening, so opening it
 //   again asks for the list again.
+// - 015: `title` and `confirmLabel` come already translated from the calling dialog; the messages come in English
+//   and are translated here.
 //
 // e.g. <ActionDialog title="Mark as Lost" confirmLabel="Mark as Lost"
 //        fieldRefs={{ lost_reason: reasonRef, lost_note: noteRef }} listError={listError}
@@ -29,6 +31,7 @@
 //      </ActionDialog>
 
 import { useEffect, useId, useRef, useState } from 'react'
+import { useLanguage } from '../i18n/language.jsx'
 
 // Answers after which the dialog closes and the caller takes over (FR-024). Decided by the CODE
 // for try_again: the same question can be sent again (005 FR-049).
@@ -48,6 +51,7 @@ export default function ActionDialog({
   returnFocus,
   children,
 }) {
+  const { t, tm } = useLanguage()
   const dialogRef = useRef(null)
   const busyRef = useRef(false) // read by the native listeners below
   const [busy, setBusy] = useState(false)
@@ -139,22 +143,22 @@ export default function ActionDialog({
       <h2 id={titleId}>{title}</h2>
       {listError && (
         <p className="alert alert-error dialog-message" role="alert">
-          {listError}
+          {tm(listError)}
         </p>
       )}
       {message && (
         <p className="alert alert-error dialog-message" role="alert">
-          {message}
+          {tm(message)}
         </p>
       )}
       <form onSubmit={handleSubmit} noValidate>
         {children({ fieldErrors, busy })}
         <div className="form-actions dialog-actions">
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            {busy ? 'Saving…' : confirmLabel}
+            {busy ? t('Saving…') : confirmLabel}
           </button>
           <button type="button" className="btn" onClick={cancel} disabled={busy}>
-            Cancel
+            {t('Cancel')}
           </button>
         </div>
       </form>

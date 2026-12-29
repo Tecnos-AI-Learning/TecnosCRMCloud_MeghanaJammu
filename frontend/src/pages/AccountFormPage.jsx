@@ -34,18 +34,20 @@ import { SaveIcon } from '../components/Icons.jsx'
 import NoPermission from '../components/NoPermission.jsx'
 import OwnerSelect from '../components/OwnerSelect.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
+import { useLanguage } from '../i18n/language.jsx'
+import { mark } from '../i18n/translate.js'
 
 const ID_PATTERN = /^[1-9][0-9]*$/
 
 // The editable fields (FR-001), in form order. All are sent as text; "" is stored as empty.
 const TEXT_FIELDS = [
-  { name: 'phone', label: 'Phone', type: 'tel' },
-  { name: 'website', label: 'Website', hint: 'https:// is optional.' },
-  { name: 'street', label: 'Street' },
-  { name: 'city', label: 'City' },
-  { name: 'prefecture_state', label: 'Prefecture/State' },
-  { name: 'postal_code', label: 'Postal code' },
-  { name: 'country', label: 'Country' },
+  { name: 'phone', label: mark('Phone'), type: 'tel' },
+  { name: 'website', label: mark('Website'), hint: mark('https:// is optional.') },
+  { name: 'street', label: mark('Street') },
+  { name: 'city', label: mark('City') },
+  { name: 'prefecture_state', label: mark('Prefecture/State') },
+  { name: 'postal_code', label: mark('Postal code') },
+  { name: 'country', label: mark('Country') },
 ]
 const ALL_FIELDS = ['name', 'industry', ...TEXT_FIELDS.map((f) => f.name), 'description']
 // The order of the form's fields (each field's id is its name), for the focus after errors.
@@ -76,6 +78,7 @@ export default function AccountFormPage() {
 function AccountForm({ id }) {
   const isEdit = id !== undefined
   const navigate = useNavigate()
+  const { t, tm, tw } = useLanguage()
 
   const [account, setAccount] = useState(null) // edit: the record as loaded
   const [form, setForm] = useState(isEdit ? null : emptyForm())
@@ -124,9 +127,9 @@ function AccountForm({ id }) {
     return (
       <section>
         <p>
-          <Link to={backTo}>← Back</Link>
+          <Link to={backTo}>{t('← Back')}</Link>
         </p>
-        {error ? <p className="alert alert-error">{error}</p> : <p className="muted">Loading…</p>}
+        {error ? <p className="alert alert-error">{tm(error)}</p> : <p className="muted">{t('Loading…')}</p>}
       </section>
     )
   }
@@ -184,24 +187,24 @@ function AccountForm({ id }) {
   return (
     <section>
       <p>
-        <Link to={backTo}>← {isEdit ? 'Back to the Account' : 'Back to Accounts'}</Link>
+        <Link to={backTo}>{isEdit ? t('← Back to the Account') : t('← Back to Accounts')}</Link>
       </p>
-      <h1>{isEdit ? `Edit ${account.name}` : 'New Account'}</h1>
-      {error && <p className="alert alert-error">{error}</p>}
+      <h1>{isEdit ? t('Edit {name}', { name: account.name }) : t('New Account')}</h1>
+      {error && <p className="alert alert-error">{tm(error)}</p>}
 
       <form className="card form-card" onSubmit={handleSubmit} noValidate>
         <FormFields locked={saving}>
-          <TextField id="name" label="Account name" value={form.name} onChange={set('name')}
+          <TextField id="name" label={t('Account name')} value={form.name} onChange={set('name')}
             error={fields.name} />
 
           <div className="form-field">
-            <label htmlFor="industry">Industry</label>
+            <label htmlFor="industry">{t('Industry')}</label>
             <select id="industry" value={form.industry} onChange={(e) => set('industry')(e.target.value)}
               aria-invalid={Boolean(fields.industry)}>
-              <option value="">(none)</option>
-              {industries.map((name) => (
-                <option key={name} value={name}>
-                  {name}
+              <option value="">{t('(none)')}</option>
+              {industries.map((industry) => (
+                <option key={industry} value={industry}>
+                  {tw('industries', industry)}
                 </option>
               ))}
             </select>
@@ -209,12 +212,13 @@ function AccountForm({ id }) {
           </div>
 
           {TEXT_FIELDS.map((f) => (
-            <TextField key={f.name} id={f.name} label={f.label} type={f.type} hint={f.hint}
+            <TextField key={f.name} id={f.name} label={t(f.label)} type={f.type}
+              hint={f.hint && t(f.hint)}
               value={form[f.name]} onChange={set(f.name)} error={fields[f.name]} />
           ))}
 
           <div className="form-field">
-            <label htmlFor="description">Description</label>
+            <label htmlFor="description">{t('Description')}</label>
             <textarea id="description" rows={4} value={form.description}
               onChange={(e) => set('description')(e.target.value)}
               aria-invalid={Boolean(fields.description)} />
@@ -240,10 +244,10 @@ function AccountForm({ id }) {
         <div className="form-actions">
           <button type="submit" className="btn btn-primary" disabled={saving}>
             <SaveIcon />
-            {saving ? 'Saving…' : isEdit ? 'Save changes' : 'Create Account'}
+            {saving ? t('Saving…') : isEdit ? t('Save changes') : t('Create Account')}
           </button>
           <Link to={backTo} className="btn">
-            Cancel
+            {t('Cancel')}
           </Link>
         </div>
       </form>

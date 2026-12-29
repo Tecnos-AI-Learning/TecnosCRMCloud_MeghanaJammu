@@ -35,7 +35,8 @@
 //   UndoBar) and only then is sent; during the wait and until the answer is handled, Edit, Mark
 //   as Not a fit, Convert, Reopen and Delete cannot be used. A failure after the wait goes to
 //   handleFailure above. Leaving the page during the wait deletes nothing; leaving after the
-//   delete was sent does not move the user to the Leads list.
+//   delete was sent does not move the user to the Leads list. 015: the bar builds the name when it
+//   is shown, so its order follows a switch.
 
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -45,8 +46,7 @@ import LeadReopenDialog from '../components/LeadReopenDialog.jsx'
 import NotAFitDialog from '../components/NotAFitDialog.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
 import UndoBar from '../components/UndoBar.jsx'
-import { contactFullName } from '../contactName.js'
-import { formatDateTime } from '../dates.js'
+import { useLanguage } from '../i18n/language.jsx'
 import { useDelayedDelete } from '../useDelayedDelete.js'
 
 // A record id is a positive whole number: /leads/abc is not a Lead.
@@ -68,6 +68,7 @@ export default function LeadDetailPage() {
 
 function LeadDetail({ id }) {
   const navigate = useNavigate()
+  const { t, tm, tw, personName, formatDateTime } = useLanguage()
   const [lead, setLead] = useState(null)
   const [loadError, setLoadError] = useState(null)
   const [notFound, setNotFound] = useState(false)
@@ -181,11 +182,11 @@ function LeadDetail({ id }) {
 
   function handleDelete() {
     startAction()
-    const name = contactFullName(lead)
-    if (!window.confirm(`Delete ${name}?`)) return // FR-024; Cancel: nothing
+    // FR-024; Cancel: nothing
+    if (!window.confirm(t('Delete {name}?', { name: personName(lead) }))) return
     const leadId = lead.id // the Lead whose question was confirmed
     delayedDelete.start({
-      name,
+      name: null, // not kept: the bar builds it with personName when it is shown (015 research.md §4)
       // Sent by the timer after the wait (US8-1). stillHere(): the page is still shown.
       send: async (stillHere) => {
         try {
@@ -204,12 +205,12 @@ function LeadDetail({ id }) {
     return (
       <section>
         <p>
-          <Link to="/leads">← Back to Leads</Link>
+          <Link to="/leads">{t('← Back to Leads')}</Link>
         </p>
         {loadError ? (
-          <p className="alert alert-error">{loadError}</p>
+          <p className="alert alert-error">{tm(loadError)}</p>
         ) : (
-          <p className="muted">Loading…</p>
+          <p className="muted">{t('Loading…')}</p>
         )}
       </section>
     )
@@ -225,14 +226,14 @@ function LeadDetail({ id }) {
   return (
     <section>
       <p>
-        <Link to="/leads">← Back to Leads</Link>
+        <Link to="/leads">{t('← Back to Leads')}</Link>
       </p>
 
       {messages.length > 0 && (
         <div className="alert alert-error top-message" role="alert">
-          {messages.map((text, i) => (
+          {messages.map((message, i) => (
             <p key={i} className="alert-line">
-              {text}
+              {tm(message)}
             </p>
           ))}
         </div>
@@ -240,7 +241,7 @@ function LeadDetail({ id }) {
 
       <div className="page-header">
         <h1 ref={headingRef} tabIndex={-1}>
-          {contactFullName(lead)}
+          {personName(lead)}
         </h1>
         {(canEdit || canDelete || canConvert) && (
           <div className="header-actions">
@@ -255,19 +256,19 @@ function LeadDetail({ id }) {
                 }}
               >
                 <EditIcon />
-                Edit
+                {t('Edit')}
               </Link>
             )}
             {canEdit && isNotAFit && (
               <button type="button" className="btn" ref={reopenButtonRef}
                 onClick={() => openDialog('reopen')} disabled={locked}>
-                Reopen
+                {t('Reopen')}
               </button>
             )}
             {canEdit && !isNotAFit && (
               <button type="button" className="btn" ref={notAFitButtonRef}
                 onClick={() => openDialog('not-a-fit')} disabled={locked}>
-                Mark as Not a fit
+                {t('Mark as Not a fit')}
               </button>
             )}
             {canConvert && (
@@ -280,14 +281,14 @@ function LeadDetail({ id }) {
                   else startAction()
                 }}
               >
-                Convert
+                {t('Convert')}
               </Link>
             )}
             {canDelete && (
               <button type="button" className="btn btn-danger" ref={delayedDelete.deleteButtonRef}
                 onClick={handleDelete} disabled={locked}>
                 <DeleteIcon />
-                Delete
+                {t('Delete')}
               </button>
             )}
           </div>
@@ -296,7 +297,7 @@ function LeadDetail({ id }) {
 
       {delayedDelete.phase === 'waiting' && (
         <UndoBar
-          name={delayedDelete.name}
+          name={personName(lead)}
           onUndo={delayedDelete.undo}
           buttonRef={delayedDelete.undoButtonRef}
         />
@@ -304,47 +305,47 @@ function LeadDetail({ id }) {
 
       <div className="card">
         <dl className="detail-grid">
-          <Detail label="Company" value={lead.company} />
-          <Detail label="Job title" value={lead.job_title} />
+          <Detail label={t('Company')} value={lead.company} />
+          <Detail label={t('Job title')} value={lead.job_title} />
           <Detail
-            label="Email"
+            label={t('Email')}
             value={lead.email && <a href={`mailto:${lead.email}`}>{lead.email}</a>}
           />
-          <Detail label="Phone" value={lead.phone} />
-          <Detail label="Stage" value={lead.stage} />
+          <Detail label={t('Phone')} value={lead.phone} />
+          <Detail label={t('Stage')} value={tw('lead_stages', lead.stage)} />
           {isNotAFit && (
             <>
-              <Detail label="Reason" value={lead.not_a_fit_reason} />
+              <Detail label={t('Reason')} value={tw('not_a_fit_reasons', lead.not_a_fit_reason)} />
               <Detail
-                label="Note"
+                label={t('Note')}
                 value={lead.not_a_fit_note && (
                   <span className="pre-wrap">{lead.not_a_fit_note}</span>
                 )}
               />
             </>
           )}
-          <Detail label="Source" value={lead.source} />
+          <Detail label={t('Source')} value={tw('lead_sources', lead.source)} />
           <Detail
-            label="Description"
+            label={t('Description')}
             value={lead.description && <span className="pre-wrap">{lead.description}</span>}
           />
-          <Detail label="Owner" value={lead.owner.full_name} />
-          <Detail label="Created" value={formatDateTime(lead.created_at)} />
-          <Detail label="Last changed" value={formatDateTime(lead.updated_at)} />
+          <Detail label={t('Owner')} value={lead.owner.full_name} />
+          <Detail label={t('Created')} value={formatDateTime(lead.created_at)} />
+          <Detail label={t('Last changed')} value={formatDateTime(lead.updated_at)} />
           {isConverted && (
             <>
-              <Detail label="Converted by" value={lead.converted_by?.full_name} />
-              <Detail label="Converted" value={formatDateTime(lead.converted_at)} />
+              <Detail label={t('Converted by')} value={lead.converted_by?.full_name} />
+              <Detail label={tw('dates', 'Converted')} value={formatDateTime(lead.converted_at)} />
               <Detail
-                label="Account"
+                label={t('Account')}
                 value={<LinkedRecord link={lead.converted_account} path="/accounts" />}
               />
               <Detail
-                label="Contact"
+                label={t('Contact')}
                 value={<LinkedRecord link={lead.converted_contact} path="/contacts" />}
               />
               <Detail
-                label="Opportunity"
+                label={t('Opportunity')}
                 value={<LinkedRecord link={lead.converted_opportunity} path="/opportunities" />}
               />
             </>
@@ -373,8 +374,9 @@ function LeadDetail({ id }) {
 // One link of a converted Lead (FR-022): null -> "—", { available: false } -> "Not available"
 // (no name, no link), else the record's name as a link.
 function LinkedRecord({ link, path }) {
+  const { t } = useLanguage()
   if (!link) return <span className="muted">—</span>
-  if (!link.available) return <span className="muted">Not available</span>
+  if (!link.available) return <span className="muted">{t('Not available')}</span>
   return <Link to={`${path}/${link.id}`}>{link.name}</Link>
 }
 

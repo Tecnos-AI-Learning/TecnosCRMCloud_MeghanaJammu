@@ -19,18 +19,19 @@ import { api } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import { LeadsIcon, NewIcon } from '../components/Icons.jsx'
 import SearchBox from '../components/SearchBox.jsx'
-import { contactFullName } from '../contactName.js'
-import { formatDateTime } from '../dates.js'
+import { useLanguage } from '../i18n/language.jsx'
+import { mark } from '../i18n/translate.js'
 
 const GROUPS = [
-  { value: 'open', label: 'Open', empty: 'No open Leads.' },
-  { value: 'not_a_fit', label: 'Not a fit', empty: 'No Leads are marked Not a fit.' },
-  { value: 'converted', label: 'Converted', empty: 'No Leads have been converted yet.' },
-  { value: 'all', label: 'All', empty: 'No Leads yet.' },
+  { value: 'open', label: mark('Open'), empty: mark('No open Leads.') },
+  { value: 'not_a_fit', label: mark('Not a fit'), empty: mark('No Leads are marked Not a fit.') },
+  { value: 'converted', label: mark('Converted'), empty: mark('No Leads have been converted yet.') },
+  { value: 'all', label: mark('All'), empty: mark('No Leads yet.') },
 ]
 
 export default function LeadsPage() {
   const { user } = useAuth()
+  const { t, tm, tw, personName, formatDateTime } = useLanguage()
   const [group, setGroup] = useState('open')
   const [query, setQuery] = useState('')
   const [leads, setLeads] = useState(null) // null while loading
@@ -69,42 +70,42 @@ export default function LeadsPage() {
   return (
     <section>
       <div className="page-header">
-        <h1>Leads</h1>
+        <h1>{t('Leads')}</h1>
         {user?.allowed?.create?.lead && (
           <Link to="/leads/new" className="btn btn-primary">
             <NewIcon />
-            New Lead
+            {t('New Lead')}
           </Link>
         )}
       </div>
 
       <div className="board-toolbar">
-        <div className="board-views" role="group" aria-label="Which Leads">
+        <div className="board-views" role="group" aria-label={t('Which Leads')}>
           {GROUPS.map((g) => (
             <button key={g.value} type="button" className="btn board-view-button"
               aria-pressed={group === g.value} onClick={() => setGroup(g.value)}>
-              {g.label}
+              {t(g.label)}
             </button>
           ))}
         </div>
       </div>
 
-      <SearchBox label="Search Leads by name or company" value={query} onSearch={setQuery} />
+      <SearchBox label={t('Search Leads by name or company')} value={query} onSearch={setQuery} />
 
-      {error && <p className="alert alert-error">{error}</p>}
-      {!error && leads === null && <p className="muted">Loading…</p>}
+      {error && <p className="alert alert-error">{tm(error)}</p>}
+      {!error && leads === null && <p className="muted">{t('Loading…')}</p>}
 
       {leads && leads.length === 0 && !query && (
         <p className="muted empty-list">
           <LeadsIcon size={24} />
-          {groupInfo.empty}
+          {t(groupInfo.empty)}
         </p>
       )}
       {leads && leads.length === 0 && query && (
         <p className="muted">
-          No records match your search.{' '}
+          {t('No records match your search.')}{' '}
           <button type="button" className="link-button" onClick={() => setQuery('')}>
-            Clear search
+            {t('Clear search')}
           </button>
         </p>
       )}
@@ -114,45 +115,45 @@ export default function LeadsPage() {
           <table className="data-table">
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Company</th>
-                <th>Stage</th>
-                {showReason && <th>Reason</th>}
-                {showConverted && <th>Converted</th>}
-                <th>Email</th>
-                <th>Phone</th>
-                <th>Owner</th>
+                <th>{tw('person', 'Name')}</th>
+                <th>{t('Company')}</th>
+                <th>{t('Stage')}</th>
+                {showReason && <th>{t('Reason')}</th>}
+                {showConverted && <th>{tw('dates', 'Converted')}</th>}
+                <th>{t('Email')}</th>
+                <th>{t('Phone')}</th>
+                <th>{t('Owner')}</th>
               </tr>
             </thead>
             <tbody>
               {leads.map((lead) => (
                 <tr key={lead.id}>
-                  <td data-label="Name" className="cell-text">
-                    <Link to={`/leads/${lead.id}`}>{contactFullName(lead)}</Link>
+                  <td data-label={tw('person', 'Name')} className="cell-text">
+                    <Link to={`/leads/${lead.id}`}>{personName(lead)}</Link>
                   </td>
-                  <td data-label="Company" className="cell-text">
+                  <td data-label={t('Company')} className="cell-text">
                     {lead.company}
                   </td>
-                  <td data-label="Stage" className="cell-nowrap">
-                    {lead.stage}
+                  <td data-label={t('Stage')} className="cell-nowrap">
+                    {tw('lead_stages', lead.stage)}
                   </td>
                   {showReason && (
-                    <td data-label="Reason" className="cell-nowrap">
-                      {lead.not_a_fit_reason}
+                    <td data-label={t('Reason')} className="cell-nowrap">
+                      {tw('not_a_fit_reasons', lead.not_a_fit_reason)}
                     </td>
                   )}
                   {showConverted && (
-                    <td data-label="Converted" className="cell-nowrap">
+                    <td data-label={tw('dates', 'Converted')} className="cell-nowrap">
                       {formatDateTime(lead.converted_at)}
                     </td>
                   )}
-                  <td data-label="Email" className="cell-text">
+                  <td data-label={t('Email')} className="cell-text">
                     {lead.email}
                   </td>
-                  <td data-label="Phone" className="cell-text">
+                  <td data-label={t('Phone')} className="cell-text">
                     {lead.phone}
                   </td>
-                  <td data-label="Owner" className="cell-text">
+                  <td data-label={t('Owner')} className="cell-text">
                     {lead.owner.full_name}
                   </td>
                 </tr>

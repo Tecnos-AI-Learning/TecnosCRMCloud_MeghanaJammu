@@ -150,42 +150,42 @@ page; each one is ticked off by eye.
 
 **Independent test**: User Story 2 on the pages of this phase, with 健 / 佐藤 and a name without a first name.
 
-- [ ] T023 [US2] `texts:prove` in `frontend/scripts/texts.mjs`, red first: `personName` gives 佐藤 健 in Japanese and 健 佐藤 in English; without a first name only 鈴木, without a space; the sentences "Delete {name}?" and "Deleting {name}…" with it. Red ones into "Results" (FR-014, US2-10, US2-11, US3-5)
-- [ ] T024 [US2] `frontend/src/contactName.js` (the language as an optional value) and `personName` in `frontend/src/i18n/language.jsx` (FR-014, US2-10, US2-11)
-- [ ] T025 [US2] `frontend/src/components/ActionDialog.jsx`, `frontend/src/components/UndoBar.jsx`. Messages: `ActionDialog.jsx:142, 147` (FR-007, FR-009, US3-2, US4-3)
+- [x] T023 [US2] `texts:prove` in `frontend/scripts/texts.mjs`, red first: `personName` gives 佐藤 健 in Japanese and 健 佐藤 in English; without a first name only 鈴木, without a space; the sentences "Delete {name}?" and "Deleting {name}…" with it. Red ones into "Results" (FR-014, US2-10, US2-11, US3-5)
+- [x] T024 [US2] `frontend/src/contactName.js` (the language as an optional value) and `personName` in `frontend/src/i18n/language.jsx` (FR-014, US2-10, US2-11)
+- [x] T025 [US2] `frontend/src/components/ActionDialog.jsx`, `frontend/src/components/UndoBar.jsx`. Messages: `ActionDialog.jsx:142, 147` (FR-007, FR-009, US3-2, US4-3)
   - Built from pieces: `UndoBar.jsx:15` → "Deleting {name}…"
   - The check cannot see: `ActionDialog.jsx:139` `title`, 154 `confirmLabel` (translated by the calling dialog)
-- [ ] T026 [US2] `frontend/src/components/DuplicateWarning.jsx`. Messages: 123 (FR-009, FR-012, FR-014, US2-10)
+- [x] T026 [US2] `frontend/src/components/DuplicateWarning.jsx`. Messages: 123 (FR-009, FR-012, FR-014, US2-10)
   - Built from pieces: 89 → "City: {city}"; 90 → "Owner: {name}"; 102 → "Account:" before the link
   - The check cannot see: 133 `HIDDEN_ACCOUNT_SENTENCE` → `t` (`mark` in 22; the check names it as a marked constant)
   - Names: 97, 111 → `personName`. Typed: 88, 103, 112. The constant 22 is also used by `LeadConvertPage.jsx:458`
-- [ ] T027 [US2] `frontend/src/components/NotAFitDialog.jsx`, `frontend/src/components/LeadReopenDialog.jsx`: the lists `lead_stages` and `not_a_fit_reasons`. Messages: `listError` and `FieldError` 68, 75 and 65 (FR-010, US2-2, US4-3)
+- [x] T027 [US2] `frontend/src/components/NotAFitDialog.jsx`, `frontend/src/components/LeadReopenDialog.jsx`: the lists `lead_stages` and `not_a_fit_reasons`. Messages: `listError` and `FieldError` 68, 75 and 65 (FR-010, US2-2, US4-3)
   - Built from pieces: `LeadReopenDialog.jsx:68` → "Reopen this Lead in {stage}? Its reason and note will be cleared.", with `tw` for the stage
   - The check cannot see: `NotAFitDialog.jsx:64` `r`; `LeadReopenDialog.jsx:61` `name` → `tw`
-- [ ] T028 [US2] `frontend/src/pages/AccountsPage.jsx`, `frontend/src/pages/AccountFormPage.jsx`: the list `industries`. Messages: `AccountsPage.jsx:52`; `AccountFormPage.jsx:129, 190` and `FieldError` 208, 221, 261 (FR-008 to FR-010, US2-1 to US2-3, US3-1)
+- [x] T028 [US2] `frontend/src/pages/AccountsPage.jsx`, `frontend/src/pages/AccountFormPage.jsx`: the list `industries`. Messages: `AccountsPage.jsx:52`; `AccountFormPage.jsx:129, 190` and `FieldError` 208, 221, 261 (FR-008 to FR-010, US2-1 to US2-3, US3-1)
   - Built from pieces: `AccountFormPage.jsx:187` → "← Back to the Account", "← Back to Accounts"; 189 → "Edit {name}"
   - The check cannot see: `AccountsPage.jsx:90` `a.industry`, `AccountFormPage.jsx:204` `name` → `tw`; 212 `f.label`, `f.hint` → `t`. Typed: `AccountsPage.jsx:87, 93, 96, 99`
-- [ ] T029 [US2] `frontend/src/pages/AccountDetailPage.jsx`: also the group `opportunity_stages` in `lists`, because the page shows them. Messages: 186, 205, 383, 478; the S-text 55 (FR-008 to FR-012, US2-1, US2-2, US2-5, US3-2, US3-5)
+- [x] T029 [US2] `frontend/src/pages/AccountDetailPage.jsx`: also the group `opportunity_stages` in `lists`, because the page shows them. Messages: 186, 205, 383, 478; the S-text 55 (FR-008 to FR-012, US2-1, US2-2, US2-5, US3-2, US3-5)
   - Built from pieces, 71 to 79, four whole sentences: "Delete {name}? Its Activities will be deleted too."; "Delete {name}? Its Contacts will be kept without an Account. Its Activities will be deleted too."; "Delete {name}? 1 Contact will be kept without an Account. Its Activities will be deleted too."; "Delete {name}? {count} Contacts will be kept without an Account. Its Activities will be deleted too."
   - The check cannot see: 259 `account.industry`, 508 `o.stage` → `tw`; 533 `label`; 335 `children`. Names: 409 → `personName`. Dates: 282, 283, 514
-- [ ] T030 [US2] `frontend/src/pages/ContactsPage.jsx`, `frontend/src/pages/ContactFormPage.jsx`. Messages: `ContactsPage.jsx:55`; `ContactFormPage.jsx:177, 252` and `FieldError` 275, 314. The order of the fields stays (FR-008, FR-009, FR-014, US2-1, US2-10, US2-12, US3-1)
+- [x] T030 [US2] `frontend/src/pages/ContactsPage.jsx`, `frontend/src/pages/ContactFormPage.jsx`. Messages: `ContactsPage.jsx:55`; `ContactFormPage.jsx:177, 252` and `FieldError` 275, 314. The order of the fields stays (FR-008, FR-009, FR-014, US2-1, US2-10, US2-12, US3-1)
   - Built from pieces: `ContactFormPage.jsx:249` → "← Back to the Account", "← Back to the Contact", "← Back to Contacts"; 251 → "Edit {name}"
   - The check cannot see: `ContactFormPage.jsx:257` `f.label` → `t`. Names: `ContactsPage.jsx:91`, `ContactFormPage.jsx:251` → `personName`. Typed: `ContactFormPage.jsx:271`, `ContactsPage.jsx:94, 98, 107`
-- [ ] T031 [US2] `frontend/src/pages/ContactDetailPage.jsx`. Messages: 138, 157. The name of the "Deleting" bar comes from `personName(contact)` when it is shown, not from the hook (FR-014, US2-10, US3-5, US4-4, §4)
+- [x] T031 [US2] `frontend/src/pages/ContactDetailPage.jsx`. Messages: 138, 157. The name of the "Deleting" bar comes from `personName(contact)` when it is shown, not from the hook (FR-014, US2-10, US3-5, US4-4, §4)
   - Built from pieces: 93 → "Delete {name}?"
   - The check cannot see: 136, 150 `back.label` → `t` (47, 48); 238 `label`. Names: 92, 165. Dates: 227, 228
-- [ ] T032 [US2] `frontend/src/pages/LeadsPage.jsx`, `frontend/src/pages/LeadFormPage.jsx`: the list `lead_sources`. Messages: `LeadsPage.jsx:94`; `LeadFormPage.jsx:186, 309` and `FieldError` 296, 339, 353, 377, 384, 394; the S-texts 63 to 67 with `tm`, also 205 (FR-008 to FR-010, FR-013, FR-014, US2-1 to US2-3, US2-6, US2-10, US2-12, US3-1)
+- [x] T032 [US2] `frontend/src/pages/LeadsPage.jsx`, `frontend/src/pages/LeadFormPage.jsx`: the list `lead_sources`. Messages: `LeadsPage.jsx:94`; `LeadFormPage.jsx:186, 309` and `FieldError` 296, 339, 353, 377, 384, 394; the S-texts 63 to 67 with `tm`, also 205 (FR-008 to FR-010, FR-013, FR-014, US2-1 to US2-3, US2-6, US2-10, US2-12, US3-1)
   - Built from pieces: `LeadFormPage.jsx:201, 304` → "← Back to the Lead", "← Back to Leads"; 203, 306 → "Edit {name}"
   - The check cannot see: `LeadFormPage.jsx:335` `s` (source), 349 `s` (stage), 359 `lead.stage`, 373 `r` → `tw`; 292 `label`, 313 `linkAfterError.label` → `t`; `LeadsPage.jsx:137` `lead.stage`, 141 the reason → `tw`; 86 `g.label`, 100 `groupInfo.empty` → `t`. Names: `LeadsPage.jsx:131`, `LeadFormPage.jsx:203, 306`. Dates: `LeadsPage.jsx:146`. Typed: `LeadsPage.jsx:134, 156`
   - The same word, another meaning: "Converted" is a group and a stage, and the head of a date (`LeadsPage.jsx:121, 145`); use a context (`contexts`) if one word does not fit all; it is the example of contracts/texts.md
-- [ ] T033 [US2] `frontend/src/pages/LeadDetailPage.jsx`, with everything except the name of the linked Contact (T061). Messages: 210, 235. The "Deleting" bar as in T031 (FR-008 to FR-010, FR-014, US2-1, US2-2, US2-10, US2-17, US3-5, US4-4)
+- [x] T033 [US2] `frontend/src/pages/LeadDetailPage.jsx`, with everything except the name of the linked Contact (T061). Messages: 210, 235. The "Deleting" bar as in T031 (FR-008 to FR-010, FR-014, US2-1, US2-2, US2-10, US2-17, US3-5, US4-4)
   - Built from pieces: 185 → "Delete {name}?"
   - The check cannot see: 314 `lead.stage`, 317 the reason, 326 `lead.source` → `tw`; 384 `label`. Names: 184, 243. Dates: 332, 333, 337. Typed: 378 `link.name` (Account, Opportunity)
-- [ ] T034 [US2] `frontend/src/pages/LeadConvertPage.jsx`. Messages: 404, 429, 532 and `FieldError` 501, 515, 516, 588, 626, 627, 655, 669, 679; the S-texts 67, 68, 70 to 72 (FR-008 to FR-012, FR-014, US2-1, US2-5, US2-10, US3-1, US3-2)
+- [x] T034 [US2] `frontend/src/pages/LeadConvertPage.jsx`. Messages: 404, 429, 532 and `FieldError` 501, 515, 516, 588, 626, 627, 655, 669, 679; the S-texts 67, 68, 70 to 72 (FR-008 to FR-012, FR-014, US2-1, US2-5, US2-10, US3-1, US3-2)
   - Built from pieces: 440 → "Convert {name}"; 471 → "City: {city}"; 472 → "Owner: {name}"; 511 → "A new Account named {name}."; 598 → "A new Contact for {name}."; 613 → ", Account: " before the link
   - The check cannot see: 458 `HIDDEN_ACCOUNT_SENTENCE` (from `DuplicateWarning.jsx`) and 529 `CHOOSE_ACCOUNT_FIRST` → `t` (marked constants); 659 "New" is a stage → `tw` (`opportunity_stages`); 433 `top.link.label` → `t` (100, 154). Names: 415 (used in 440, 598), 555, 583, 609 → `personName`. Typed: 443, 444, 470, 497, 556, 584, 615
-- [ ] T035 [US2] **Stop 3**: the commands of stop 2, with `test_texts.py`. Expected: all pass; "not yet" has only the files of phase 4. In `test_texts.py` may still be open: messages, field labels, and of the fixed lists only `lost_reasons` and `activity_types`
-- [ ] T036 [US2] **(developer)** Short look, before the commit, in Japanese as Ken:
+- [x] T035 [US2] **Stop 3**: the commands of stop 2, with `test_texts.py`. Expected: all pass; "not yet" has only the files of phase 4. In `test_texts.py` may still be open: messages, field labels, and of the fixed lists only `lost_reasons` and `activity_types`
+- [x] T036 [US2] **(developer)** Short look, before the commit, in Japanese as Ken *(done 2026-12-30: all five points work)*:
   1. A new Contact 健 / 佐藤 → 佐藤 健 in the list, as the heading and in the question for deleting (Cancel) (US2-10).
   2. Save a Lead 健 / 佐藤 with a source and a stage, switch to English → the English words (US2-2, US2-3).
   3. Half-filled Lead form, save without a last name, switch → the typed text and the messages stay (US4-1). These messages are still English until phase 5.
@@ -373,7 +373,7 @@ Filled in while building.
 |---|---|---|
 | T004 `texts:prove`, `test_texts.py` | `test_texts.py`, with an empty "not yet": 1 of 11, it named 171 texts without Japanese (84 messages, 47 words of lists, 18 labels, 22 words of "Who can do what"). `texts:prove`: 2, `translate.js` did not exist and `ja.json` was empty. `texts:check`: 22 open places in the frame and on the login page | The other 10 tests and 66 proofs: they test the checks themselves with small samples, and the checks were already written |
 | T013 dates | `texts:prove`: 4 of 31, the date, the date with one digit, the time and the time after midnight in Japanese; `dates.js` knew only English | The other 27: English stays as today, also without a language; an empty or wrong value gives an empty text; the amounts are the same in both languages (`money.js` does not change) |
-| T023 names | | |
+| T023 names | `texts:prove`: 3 of 11, the name 佐藤 健 in Japanese, the question for deleting and the "Deleting" bar with it; `contactName.js` knew only one order and `ja.json` did not have the two sentences | The other 8: English stays as today, also without a language; without a first name there is only one name, in both languages |
 | T037 sentences, "Email" | | |
 | T046 technical messages | | |
 | T055 search | | |
@@ -383,6 +383,8 @@ Filled in while building.
 | Task | Result |
 |---|---|
 | T010 early proof | By reading: the only effect with the language is the new one that sets `lang` (`language.jsx`); no `key` has it; `setItem` for the choice is only in `chooseLanguage`, which only the two buttons call; no request in `i18n` or in the switch. Also measured with the built app in Edge, with invented answers of the server: two tabs, a filled login form with messages; the switch in the second tab kept the text and the messages in the first, the elements of the page were the same ones, 0 requests, 6 ms. Header 56 px high at 1280 and 768 px, 59 px at 375 px, as before |
+| T025 to T034 the check itself | `texts.mjs` now also looks at what a function given as children returns (the dialogs) and at what a function of the same file returns (`deleteQuestion`, `textField`), instead of an exception for each; 3 new proofs |
+| T035 stop 3 | `test_texts.py` 11 passed; `texts:check` 53 files done, 9 in "not yet"; `texts:prove` 558 proofs; the build passes. Also measured with the built app in Edge and invented answers of the server, 47 screens: every English text is the same as in the build of `18c4c01`; at 375, 768 and 1280 px in Japanese nothing is cut off and no page scrolls sideways; a switch during the 5 seconds changes the order of the name, the delete is sent once after 5.0 s, and after Undo never |
 | T050 places without `tm` | |
 | T078 comparison of the English texts | |
 
