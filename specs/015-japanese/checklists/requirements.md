@@ -13,8 +13,8 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
-- [ ] Requirements are testable and unambiguous
+- [x] No [NEEDS CLARIFICATION] markers remain
+- [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
 - [x] All acceptance scenarios are defined
@@ -24,14 +24,15 @@
 
 ## Feature Readiness
 
-- [ ] All functional requirements have clear acceptance criteria
+- [x] All functional requirements have clear acceptance criteria
 - [x] User scenarios cover primary flows
 - [x] Feature meets measurable outcomes defined in Success Criteria
 - [x] No implementation details leak into specification
 
 ## Notes
 
-- Three marks are left on purpose; the developer answers them in `/speckit-clarify`: the first language (FR-004), the
-  order of names (FR-014) and the word for Owner (word table). The other two open items wait for the same answers:
-  FR-014 has no acceptance scenario until it is decided.
-- "To settle in /speckit-clarify" in the spec has one more point: an open question blocks the switch in the header.
+- No marks are open. `/speckit-clarify` (2026-12-29) settled the first language (FR-004), the order of names with the
+  search and the converted Lead (FR-014, FR-014a, FR-014b), the word for Owner (word table), the open question that
+  blocks the header (FR-006) and the technical messages (FR-009, FR-019). Each has acceptance scenarios.
+- The words "To be checked by the developer" are not open requirements: the developer checks the complete list before
+  the browser checks (FR-020).

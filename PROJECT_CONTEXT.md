@@ -73,7 +73,7 @@ When there is time left on Jan 1, 009 part 2 is built before 010.
 - One dictionary in the frontend. The messages of the server are translated in one place, also those next to a field.
 - Stages, roles and other fixed lists stay English in the database and are only shown in Japanese. What users typed is not translated.
 - A check finds every text without Japanese. Our own simple words, no typical words of other CRM products. The developer checks the Japanese.
-- *(2026-12-28, developer)* The Japanese words are decided: Account = 会社, Contact = 担当者, Lead = 見込み客, Opportunity = 商談; the other words as in the vocabulary sheet of the training tracker (for example フェーズ, 提案, 交渉, 受注, 失注, 金額, 完了予定日, 活動履歴). This wins over "no typical words of other CRM products" above. Owner = 所有者 is a proposal, to be confirmed in the spec of 015.
+- *(2026-12-28, developer)* The Japanese words are decided: Account = 会社, Contact = 担当者, Lead = 見込み客, Opportunity = 商談; the other words as in the vocabulary sheet of the training tracker (for example フェーズ, 提案, 交渉, 受注, 失注, 金額, 完了予定日, 活動履歴). This wins over "no typical words of other CRM products" above. Owner = 所有者 *(decided 2026-12-29, developer)*.
 - 008 answers in the chosen language.
 
 **013 Activities page** (`specs/013-activities-page`, its own small spec, before the presentation)
@@ -195,7 +195,7 @@ One row for each step, at most 600 characters, without phases or findings. The s
 | 009 Activities, part 1 | Part 1 done, 009 is **not done**. Branch `009-activities`, pull request #4 (e8ea41a, Dec 28). 2514 tests passed, migration 0006. Open: part 2 (phases 4 to 8), T046 to T052, `/speckit-converge`, M13. Details: PROJECT_HISTORY.md |
 | Icons and app logo (001, T072 to T076) | Done. Branch `001-icons-logo`, pull request #5 (838d048, Dec 28). No backend change, so the tests were not run again; the frontend builds. Details: PROJECT_HISTORY.md |
 | 005 Roles and access | Done, Converged. Branch `005-roles-access`, pull request #6 (142c9b0, Dec 29). 4384 tests passed, migration 0007. Licenses are left for later (016). Details: PROJECT_HISTORY.md |
-| 015 Japanese switch | Branch `015-japanese`. Spec written (Dec 29), three questions open. **Next**: `/speckit-clarify` |
+| 015 Japanese switch | Branch `015-japanese`. Spec written and clarified (Dec 29), no questions open. **Next**: `/speckit-plan` |
 | 007, 008, 010, 011, 012, 013, 014, 016 | Not started (006 is not used, see section 4) |
 
 **001 review findings (Dec 22)**: all five fixed (001 T064 to T068, `research.md` §18): login blocking counted atomically, a limit on wrong current passwords, the logout race, settings of at least 1, expired attempt rows deleted.

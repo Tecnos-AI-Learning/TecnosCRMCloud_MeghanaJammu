@@ -15,6 +15,23 @@ by the developer on 2026-12-29.)
 
 **Why**: the presentation on Jan 5 is in Japanese, and the users are a Japanese sales team.
 
+## Clarifications
+
+### Session 2026-12-29
+
+- Q: Which Japanese word is used for Owner? → A: 所有者 (word table).
+- Q: Which language is shown before anyone has chosen? → A: The language of the browser: Japanese when its first
+  language is Japanese, otherwise English. One click changes it, and from then on the choice counts (FR-004).
+- Q: In which order are the two names of a Contact or a Lead shown in Japanese? → A: Last name first, with a space
+  (佐藤 健), wherever the app puts them together. The search also finds this order (FR-014a), and a converted Lead reads
+  its Contact to show the name (FR-014b).
+- Q: How is the language switched while a question (Lost, Not a fit, Reopen) is open? → A: Not in that tab; there is no
+  second switch. All other open tabs follow a switch at once and lose nothing (FR-006).
+- Q: May technical messages stay English? → A: Only messages that no screen can cause, and only when a short list names
+  each one with its reason. The automatic check uses this list (FR-009, FR-019).
+- Q: Must the search also find a name typed with a full-width space (佐藤　健)? → A: Yes, as part of FR-014a: in both
+  orders and both languages, proved by new backend tests.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Switch the language (Priority: P1)
@@ -38,10 +55,13 @@ remembers the choice.
    changes and the focus stays on the switch. A screen reader says which language is chosen.
 5. **Given** a phone (375 px), **When** any page is open, **Then** the header is one row, and the switch needs at most
    one more tap (for example, opening the menu).
-6. **Given** a browser in which nobody has chosen a language yet, **When** the app is opened, **Then** the language
-   of FR-004 is shown.
+6. **Given** a browser in which nobody has chosen a language yet, **When** the app is opened, **Then** it is in
+   Japanese when the first language of the browser is Japanese, and in English when it is any other language, also
+   when Japanese is only its second language.
 7. **Given** either language, **When** the page is shown, **Then** the page tells the browser that language, also
    directly after a switch.
+8. **Given** a browser whose first language is Japanese, **When** the user chooses "EN" and loads the page again,
+   **Then** the app is in English: the choice counts, not the language of the browser.
 
 ---
 
@@ -74,6 +94,24 @@ word table below.
 8. **Given** Japanese at 375, 768 and 1280 px, **When** every page is checked, **Then** no text is cut off or covers
    another one, no button leaves its place, and only the parts that scroll sideways today do so.
 9. **Given** English, **When** any page is opened, **Then** every text is exactly as before this feature.
+10. **Given** a Contact and a Lead with the first name 健 and the last name 佐藤, **When** they are shown in Japanese in a
+    list, as a heading, in a duplicate warning, on the Convert page or in a question such as "Delete <name>?",
+    **Then** the name is 佐藤 健. In English it is 健 佐藤, as today.
+11. **Given** a Contact or a Lead without a first name, **When** it is shown in Japanese, **Then** only the last name is
+    shown, without an extra space.
+12. **Given** Japanese, **When** a form of a Contact or a Lead is opened, or the full name of a user is shown, **Then**
+    the order of the fields is as today, and the user's name is as typed.
+13. **Given** either language, **When** the user searches for "佐藤 健" or for "健 佐藤" in the Contacts or in the Leads,
+    **Then** that Contact or Lead is found both times, also with a full-width space (佐藤　健, 健　佐藤), and the results are
+    in the same order of the list as today.
+14. **Given** a Contact or a Lead that the user may not see, **When** they search for it with the last name first,
+    **Then** it is not found, and nothing shows that it exists.
+15. **Given** Japanese and a converted Lead with a Contact that the user may see, **When** its page is opened or the
+    language is switched there, **Then** the name of the linked Contact is shown as 佐藤 健.
+16. **Given** the same page, **When** the request for the Contact fails, **Then** the name that the server sent with the
+    Lead is shown, without an error message.
+17. **Given** a converted Lead whose Contact is "Not available", **When** the page is opened in Japanese, **Then** the
+    Japanese words for "Not available" are shown, and no request for that Contact is sent.
 
 ---
 
@@ -96,7 +134,7 @@ When something is refused or goes wrong, a Japanese user reads the reason in Jap
 4. **Given** a message with a number, such as "... must be at most 255 characters." or "... blocked for 15 minutes
    ...", **When** it is shown in Japanese, **Then** it has the same number, also when the setting is not 15.
 5. **Given** a question or line with a name, such as "Delete <name>?" or "Deleting <name>…", **When** it is shown in
-   Japanese, **Then** the sentence is Japanese and the name is unchanged.
+   Japanese, **Then** the sentence is Japanese and the name is not translated (its order: FR-014).
 6. **Given** Japanese and a server that cannot be reached, **When** the user saves, **Then** the general message is
    Japanese.
 
@@ -116,12 +154,16 @@ A user switches in the middle of work, for example during the presentation, and 
    there and nothing was saved.
 2. **Given** messages on the screen, at the top and next to fields, **When** the user switches, **Then** the same
    messages stay and change their language.
-3. **Given** an open question (Lost, Not a fit, Reopen) with a chosen reason and a typed note, **When** the language
-   changes, **Then** the question stays open with both, in the new language (see "To settle in /speckit-clarify").
+3. **Given** two tabs of the same browser, and in the first one an open question (Lost, Not a fit, Reopen) with a
+   chosen reason and a typed note, **When** the user switches in the second tab, **Then** the first tab changes at
+   once, without loading the page again, and its question stays open with the reason and the note.
 4. **Given** the 5 seconds of a delete are running, **When** the user switches, **Then** the time runs on and does not
    start again, "Undo" still works, and the record is deleted at most once.
 5. **Given** a message on the login page after a logout, **When** the user switches there, **Then** the message
    changes its language, and a typed email and password stay.
+6. **Given** two tabs of the same browser, and in the first one a half-filled form with messages, **When** the user
+   switches in the second tab, **Then** the first tab shows the new language at once, and the typed text, the chosen
+   values and the messages are still there.
 
 ---
 
@@ -142,26 +184,26 @@ The developer can be sure that every text has Japanese, now and after each later
    appears, never an empty place or an error.
 4. **Given** the complete list of English and Japanese texts, **When** the developer has read it, **Then** the
    corrections are made before the browser checks start.
+5. **Given** a message of the server without Japanese that is in the list of technical messages with its reason,
+   **When** the check runs, **Then** it passes. **When** the message is taken out of the list, **Then** the check fails
+   and names it.
+6. **Given** an entry in the list of technical messages without a reason, **When** the check runs, **Then** it fails and
+   names the entry.
 
 ### Edge Cases
 
 - **The browser cannot remember** (storage blocked), or the remembered value is unknown: the app works, the switch
-  works until the page is loaded again, and then the language of FR-004 is shown.
+  works until the page is loaded again, and then the language of FR-004 is shown. When storage is blocked, other open
+  tabs do not follow a switch.
 - **An answer arrives after a switch**: it is shown in the language chosen now, not in that of the request.
 - **Another user logs in on the same browser**: they see the language chosen last on this browser.
 - **The browser's own questions** (for example "Delete <name>?"): the sentence is in the chosen language. While one
   is open the page cannot be used, so the language cannot be changed there.
-- **Technical messages for wrong direct requests**, which no screen can cause: the English text may be shown
-  (FR-018).
+- **An open question of the app** (Lost, Not a fit, Reopen) blocks the header, so the language cannot be changed in that
+  tab. There is no second switch in the questions; a switch in another tab changes the open question too.
+- **Technical messages for wrong direct requests**: a message that no screen can cause may stay English, but only when
+  it is in the list of FR-009 with its reason. If this is not sure, the message is translated.
 - **Long Japanese or English names** inside a Japanese sentence wrap as they do today.
-
-### To settle in /speckit-clarify
-
-Found while the spec was written; not decided here, in addition to the three marked questions.
-
-- **An open question blocks the header.** While Lost, Not a fit or Reopen is open, the page behind it cannot be
-  used, so nobody can reach the switch in the header. Recommendation: do not add a second switch to the questions;
-  other open tabs follow a switch at once. User Story 4, scenario 3 is then checked with a second tab.
 
 ## Requirements *(mandatory)*
 
@@ -174,12 +216,13 @@ Found while the spec was written; not decided here, in addition to the three mar
 - **FR-002**: Switching MUST work at once, without a new login and also by keyboard. At 375 px the header MUST stay one
   row, and the switch MUST need at most one more tap.
 - **FR-003**: The browser MUST remember the choice, also after a logout. It MUST NOT be saved in the database.
-- **FR-004**: Before anyone has chosen, the app MUST show [NEEDS CLARIFICATION: English, or the language of the
-  browser? Recommendation: the language of the browser: Japanese when it is set to Japanese, otherwise English. A
-  Japanese sales team then sees Japanese from the first page.]
+- **FR-004**: Before anyone has chosen in this browser, the app MUST show Japanese when the first language of the browser
+  is Japanese, otherwise English. One click changes it, and from then on only the choice counts.
 - **FR-005**: The page MUST always tell the browser its present language, so that fonts and screen readers are right.
-- **FR-006**: Switching MUST NOT lose or send anything: typed text, chosen values, an open form, an open question and
-  the running 5 seconds of a delete MUST stay as they are.
+- **FR-006**: Switching MUST NOT lose, save or change anything: typed text, chosen values, an open form, an open question
+  and the running 5 seconds of a delete MUST stay as they are. All other open tabs of the same browser MUST follow a
+  switch at once, without loading the page again, under the same rule. The questions (Lost, Not a fit, Reopen) MUST NOT
+  get a switch of their own.
 - **FR-007**: Messages that are already on the screen MUST change their language too.
 
 **What is translated**
@@ -187,7 +230,9 @@ Found while the spec was written; not decided here, in addition to the three mar
 - **FR-008**: Everything the app itself writes on a screen MUST be shown in the chosen language: menu, headings,
   buttons, labels, hints, empty lists, "Loading…", questions, tooltips and names for screen readers.
 - **FR-009**: Every message of the server MUST be shown in the chosen language, wherever it appears: at the top, next
-  to a field, in a question, and on the login page after a logout.
+  to a field, in a question, and on the login page after a logout. The only exception: a message that no screen can
+  cause MAY stay English when it is in one short list of technical messages, which names each message with its reason.
+  If it is not sure that no screen can cause a message, it MUST be translated.
 - **FR-010**: Stages, roles, sources, industries, lost and Not a fit reasons, activity types, user statuses, and the
   row names and words of "Who can do what" MUST be shown in the chosen language.
 - **FR-011**: Texts with a number or a name inside MUST work in both languages, with the same number and name.
@@ -195,26 +240,33 @@ Found while the spec was written; not decided here, in addition to the three mar
   NOT be translated, also when a typed name is itself an English word of the app.
 - **FR-013**: The same English word MUST be able to have different Japanese words in different places, for example
   "Email" or "Note" as a field and as an activity type.
-- **FR-014**: In Japanese, the name of a Contact or a Lead MUST be shown [NEEDS CLARIFICATION: with the last name
-  first (佐藤 健)? Recommendation: yes, with a space, wherever the app puts the two names together. Forms keep their
-  order of fields, and the full name of a user stays as typed. Two effects need an answer too: (1) the search finds
-  "健 佐藤" but not "佐藤 健"; recommendation: allow one small exception to FR-016, so the search finds both orders.
-  (2) On a converted Lead the server sends the Contact's name already put together, first name first; recommendation:
-  the page reads that Contact to show its name in the right order, without a change of the server.]
+- **FR-014**: In Japanese, wherever the app puts the two names of a Contact or a Lead together, also in questions, the
+  last name MUST come first, with a space (佐藤 健); without a first name, only the last name is shown. Forms MUST keep
+  their order of fields, and the full name of a user MUST stay as typed. In English nothing changes.
+  - **FR-014a** (search): the search of Contacts and of Leads MUST also find "Last First", in both languages. "First
+    Last" and all other searches MUST still work as today. Both orders MUST be found with a normal space and with a
+    full-width space (佐藤　健) typed between the names. The rights and the order of the list stay the same. New
+    backend tests MUST show this, also that a hidden record is not found by this order.
+  - **FR-014b** (converted Lead): in Japanese, the page of a converted Lead MUST read the linked Contact itself to show
+    its name in the right order. If that request fails, it MUST show the name that the server sent, without an error
+    message. A link that is "Not available" MUST stay so, and a request MUST NOT be sent for it.
 
 **What does not change**
 
 - **FR-015**: The English texts MUST stay exactly as they are today.
 - **FR-016**: Stored values MUST stay English, and the server MUST still answer in English. The database and the
-  answers of the server MUST NOT change, and no old test may change. The setup command stays English.
+  answers of the server MUST NOT change, there is no migration, and no old test may change. The only exception in the
+  server is the search of FR-014a: it finds more, but its answers have the same form. The setup command stays English.
 
 **Words and completeness**
 
 - **FR-017**: The Japanese words MUST follow the word table below. Sentences MUST be polite, simple Japanese
   (です・ます), and buttons MUST use short nouns (保存, 削除). The words 取引先, 取引先責任者, リード and 取引開始 MUST NOT be used.
-- **FR-018**: If a text has no Japanese, the English text MUST be shown, never an empty place or an error.
+- **FR-018**: If a text has no Japanese, the English text MUST be shown, never an empty place or an error. This is a
+  safety net and does not allow a missing text: only the messages in the list of FR-009 may have no Japanese.
 - **FR-019**: An automatic check MUST find and name every text without Japanese, on the screens, in the messages of
-  the server and in the fixed lists.
+  the server and in the fixed lists. It MUST use the list of FR-009: it passes for the messages in it, fails for every
+  other text without Japanese, and fails for an entry without a reason.
 - **FR-020**: The developer MUST be able to read all English and Japanese texts in one complete list, and MUST approve
   it before the browser checks.
 - **FR-021**: Every later feature (013, 007, 008 and all others) MUST bring both languages from the start and pass the
@@ -262,7 +314,7 @@ Found while the spec was written; not decided here, in addition to the three mar
 | Convert | 変換 | To be checked by the developer |
 | Converted | 変換済み | To be checked by the developer |
 | Reopen | 再開 | To be checked by the developer |
-| Owner | [NEEDS CLARIFICATION: 所有者? Recommendation: yes. 担当者 is already the word for Contact, so it cannot also mean the owner.] | Open |
+| Owner | 所有者 | Decided |
 
 ## Success Criteria *(mandatory)*
 
@@ -270,10 +322,11 @@ Found while the spec was written; not decided here, in addition to the three mar
 
 - **SC-001**: On every page, form and question, as each of the four roles, 0 English texts of the app are seen in
   Japanese, except the app name, "CEO", "EN" and "JST".
-- **SC-002**: The automatic check finds 0 texts without Japanese. When one is taken away on purpose, on a screen, in a
+- **SC-002**: The automatic check finds 0 texts without Japanese, except the technical messages in the list of FR-009,
+  each with its reason. When one is taken away on purpose, on a screen, in a
   message of the server or in a fixed list, it is named in 100% of the tries.
 - **SC-003**: A switch shows the other language in less than 1 second, and in 100% of the checked cases of User Story 4
-  nothing typed, chosen or running is lost.
+  nothing typed, chosen or running is lost, also in a second tab.
 - **SC-004**: From any page, a user changes the language with 1 tap or click, and at 375 px with at most 2.
 - **SC-005**: 100% of the old tests pass without a change, and 0 English texts are different from before.
 - **SC-006**: Every page is checked in Japanese at 375, 768 and 1280 px, including buttons, tables, the board and the
@@ -286,7 +339,8 @@ Found while the spec was written; not decided here, in addition to the three mar
   amounts ¥1,200,000 as now. In English all three stay as they are today.
 - The date picker and the OK / Cancel buttons of the browser's own questions follow the language of the browser. We
   cannot change that.
-- The order of lists, and what a search finds, do not depend on the language (for the search see FR-014).
+- The order of lists does not depend on the language. What a search finds does not depend on it either: the search of
+  Contacts and of Leads finds both orders of the name in both languages, also with a full-width space (FR-014a).
 - The choice belongs to the browser, not to the user: on another computer it is made again.
 - Only made-up names are used in checks and screenshots.
 
@@ -297,6 +351,8 @@ by reading (kana), new features on any page.
 
 - "Only English wording is needed" in the Assumptions of **001, 002, 003, 004 and 009**, and "The names of the roles
   are English" in the Assumptions of **005**, need dated notes.
+- **002** FR-013 and **004** FR-007 (the search by name) need dated notes: the search also finds "Last First", and
+  a full-width space between the names (FR-014a).
 - Every page is checked in Japanese at 375, 768 and 1280 px: buttons, tables, the board and the header.
 - **008** (AI assistant) answers in the chosen language. **007**, **010** and **013** use the same words.
 
