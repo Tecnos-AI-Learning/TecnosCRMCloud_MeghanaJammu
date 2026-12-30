@@ -1395,6 +1395,28 @@ h1[tabindex="-1"]:focus {
   font-size: 14px;
 }
 
+/* The cards side by side, at most 3 (013 D19); only here, the section of a record's page keeps one column.
+   A column is at least 290 px and at least a third of the row, so a 4th never fits; 1 px less than a third, or
+   rounding could give 2 columns. min(100%, ...): never wider than the page. The smallest width is a fixed value, not
+   the content, so a long name never widens a column. On a phone 1 column: the phone rules below. */
+.activities-page .activity-list {
+  --activity-gap: 0.75rem;
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, max(290px, (100% - 2 * var(--activity-gap)) / 3 - 1px)), 1fr)
+  );
+  gap: var(--activity-gap);
+}
+
+/* The gap makes the space between the cards; the space above "Show more" is the margin of the list.
+   scroll-margin: after "Show more" the browser scrolls a little further, so the ring of the card is not cut off at
+   the edge of the window. */
+.activities-page .activity {
+  margin-bottom: 0;
+  scroll-margin: 0.5rem;
+}
+
 /* "Show more" while it runs: it takes the second click of a double click (which does nothing), so the
    focus stays on it (013 research.md §10). */
 .activities-page .btn[aria-disabled="true"] {
@@ -1662,6 +1684,11 @@ label:lang(ja),
 
   /* The Activity form (009): one column. */
   .activity-form__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The Activities page (013 D19): one card in a row, also on a wide phone. */
+  .activities-page .activity-list {
     grid-template-columns: minmax(0, 1fr);
   }
 

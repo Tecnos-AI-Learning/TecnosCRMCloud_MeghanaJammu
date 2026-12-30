@@ -68,6 +68,15 @@ Decisions of the developer:
   or hide Activities in between, it can differ from the number of cards until the page is loaded again, because the page is not
   updated live. Accepted.
 
+### After the merge (2026-12-30)
+
+Decision of the developer:
+
+- **D19** (2026-12-30): On the Activities page the cards stand in a grid: at most 3 next to each other, fewer where there is no
+  room, and 1 on a phone (the phone layout of the app, up to 767 px). Newest first, read from left to right and then the next
+  row. The cards of one row are equally high. The Activities section on the page of an Account or Opportunity stays in one
+  column, because its cards have buttons and a form. D8 stays true: the same cards, no table.
+
 ## User Scenarios & Testing *(mandatory)*
 
 *In all scenarios, Ken and Yui are Sales Reps in the team of the Sales Manager Mori; Sato is a Sales Rep of another team.*
@@ -265,7 +274,8 @@ the end, with changes by a second user in between, and without a connection.
   [015 contracts/texts.md](../015-japanese/contracts/texts.md)). A switch of the language MUST NOT load again and MUST keep
   the filters, the entries and a message.
 - **FR-019**: The page MUST use the cards of the record's page at every width, without a table (D8), and MUST follow 003 FR-038
-  at 375, 768 and 1280 px, without scrolling sideways.
+  at 375, 768 and 1280 px, without scrolling sideways. *(2026-12-30: the cards stand in a grid, at most 3 next to each other:
+  D19.)*
 
 **Existing features**
 

@@ -422,7 +422,8 @@ messages for a wrong amount.
 - **003**: gets a dated note when 011 is built, at US1-12, US1-13, US2-3, US2-4, US2-15, US9-4, US9-5, FR-005, FR-006, FR-020, FR-021,
   FR-024, FR-025 (also: after Back, Forward or a refresh the board opens with the view it was left with, D10) and FR-038 (the
   numbers in the stage chooser).
-- **013**: its Activities page does not change; after Back it still opens with its defaults (013 D12).
+- **013**: its Activities page does not change; after Back it still opens with its defaults (013 D12). *(2026-12-30: only the
+  layout of its cards changes, up to 3 next to each other (013 D19); not its filters and not what Back does.)*
 - **007** (Forecast field): the filter, the sort order and the column totals use the full amount, not the expected revenue. Its spec
   decides whether Forecast gets a filter (now: no). A chart cannot open a filtered list, because the filters are not part of the
   address.
