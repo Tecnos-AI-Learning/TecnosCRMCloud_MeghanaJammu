@@ -345,3 +345,4 @@ Foundation design decisions (details in `specs/001-foundation/`):
   the app, so nothing in `frontend/src` and `backend/app` changed.
 - All English texts were compared with `bfa7cda`: only the sentences built from pieces are different, with the same words.
 - 4489 tests passed, migration 0007, 738 proofs, 0 texts without Japanese, the frontend builds.
+- T081: `/speckit-converge` said Converged: 23 FR, 7 SC, 43 scenarios, 7 edge cases, no gaps, no new tasks.

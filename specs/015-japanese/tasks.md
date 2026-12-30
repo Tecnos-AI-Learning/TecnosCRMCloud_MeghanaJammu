@@ -344,7 +344,7 @@ page; each one is ticked off by eye.
 
   Expected: `0007 (head)`, no failed test, 0 texts without Japanese
 - [x] T080 `PROJECT_CONTEXT.md` (the 015 row of section 6, at most 600 characters; build order; "Finished features"), `PROJECT_HISTORY.md` (a few lines at the end, with the date), `README.md` (015 done; the order of 007, 008 and 011 as in `PROJECT_CONTEXT.md`; the commands `texts:check` and `texts:list`). `REVIEW.md`: one rule under "Always check": every new text has both languages and passes both checks (`texts:check`, `test_texts.py`) (FR-021). Check that contracts/texts.md is still right for the later features
-- [ ] T081 `/speckit-converge`. New tasks are done and it runs again until it says Converged; then "Converged" goes into the 015 row
+- [x] T081 `/speckit-converge`. New tasks are done and it runs again until it says Converged; then "Converged" goes into the 015 row
 - [ ] T082 **(developer)** The pull request
 - [ ] T083 **(developer)** The merge into `main`. 013 starts only after it
 
@@ -404,6 +404,7 @@ Filled in while building.
 | T078 comparison of the English texts | All texts of `frontend/src` at `bfa7cda` (59 files) against now (63 files), read with the parser. Every sentence that is different is an entry of "Built from pieces"; each was compared by hand with its old pieces: the same English. The only other new texts are the switch itself ("Language", EN, 日本語), the names of the lists and technical words. `backend/app`: three files; `backend/tests`: two new files; `package.json`: only the four scripts; `package-lock.json`: no change |
 | T079 everything once more | `0007 (head)`; full suite: 4489 passed, 0 failed, 8 min 4 s (4486 and 3 new ones in `test_texts.py`); `texts:check` 63 files, 245 texts and 85 messages with Japanese, 0 problems; `texts:prove` 738 proofs; the build passes; `texts:list` changes nothing in `word-list.md` |
 | T080 documents | `PROJECT_CONTEXT.md`, `PROJECT_HISTORY.md`, `README.md` and `REVIEW.md` are up to date. contracts/texts.md is right for 013, 011, 007, 008 and 010, with two new rules (10 and 11) |
+| T081 `/speckit-converge` | 2026-12-30: **Converged**. 23 FR (with FR-014a and FR-014b), 7 SC, 43 scenarios and 7 edge cases compared with the code: nothing missing or different, no new tasks. Run again: `test_texts.py` and `test_name_order_search.py` 105 passed, `texts:check` 0 problems, `texts:prove` 738 proofs. The full suite was not run again, because `backend/app` has not changed since T079 |
 
 ## Coverage
 
