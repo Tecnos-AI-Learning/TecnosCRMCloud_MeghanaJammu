@@ -528,6 +528,8 @@ ACTIVITY_TYPE_MESSAGE = "Choose a type from the list."
 ACTIVITY_TEXT_REQUIRED_MESSAGE = "Text is required."
 ACTIVITY_DATE_REQUIRED_MESSAGE = "Date is required."
 ACTIVITY_DATE_FUTURE_MESSAGE = "Date cannot be in the future."
+# The Activities page's ?after= (013 FR-021), checked in services/activity_places.py.
+ACTIVITY_PLACE_MESSAGE = "This place in the list is not valid. Please open this page again."
 
 
 def activity_type(value: Any) -> str:

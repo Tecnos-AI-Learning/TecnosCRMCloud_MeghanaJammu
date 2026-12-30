@@ -120,3 +120,12 @@ class RecordActivities(BaseModel):
 
     record: ActivityRecord
     activities: list[ActivityOut]
+
+
+class RecentActivities(BaseModel):
+    """GET /api/activities/recent (57, 013): a part of all Activities the user may see, newest first.
+    Without `allowed`: the page has no buttons (013 research.md §6). `next` is the place where the next
+    part starts, or null when nothing follows; no number is sent (013 FR-013)."""
+
+    activities: list[ActivityValues]
+    next: str | None

@@ -40,14 +40,14 @@ the developer, not by the chat. Tasks for the whole feature have no story label.
 
 ### Tests
 
-- [ ] T001 [US1] New `backend/tests/test_recent_activities.py`, part 1, the list: the order date, time, id; the exact fields, no `allowed`; an inactive person who logged; an Opportunity whose Account is hidden: neither its name nor its id is in the answer; the empty answer, also when hidden ones exist; the same number of queries for 3 and 50 entries, the second with more records, owners and people (FR-002, FR-003, FR-004, FR-007, FR-008; US1-2, US1-3, US1-5, US1-8, US1-10; §5, §6)
-- [ ] T002 [US3] Same file, part 2, "Show more": the trap (more than 50 of the same date and second, some with other microseconds, some with exactly the same time, on both sides of the 50th entry); exactly 50, 51 and 120 entries, also with a filter; hidden ones before, between and after: every answer, with `next`, equals the answer after the hidden ones are deleted; between two steps: logged, deleted, hidden, the last entry deleted, the last entry hidden, all older ones gone (FR-008, FR-013, FR-014; US3-1 to US3-6, SC-002, SC-003, EC "same time"; §2, §3)
-- [ ] T003 [US2] Same file, part 3, the filters: each `view` with each `type`; "mine" after a change of the owner; "mine" of a CEO is empty (FR-010, FR-011, FR-012; US2-2, US2-3, US2-5, US2-6, US2-7)
-- [ ] T004 Same file, part 4, refusals: 403 with `refuse` for `account` and for `opportunity`; the calls with `spy`; an inactive user gets 401. 422 with the exact field and message: unknown and empty `view` and `type`; `after` empty, very long, not ASCII; each part (date, time, id) in a wrong form and with an impossible value (2026-02-30, hour 25, id 0 and 2147483648); all wrong values together. Also: the earliest and the latest possible date and time give 200, never a server error; **one changed but correct place as a Sales Rep: 200, and only visible entries**; a wrong value of a user whom the check refuses gives 422, not 403 (FR-021, D9, D15; US1-11; §2, §4; contracts/api.md "Errors")
-- [ ] T005 [P] New `backend/tests/test_recent_activities_timing.py` in the style of `test_activity_timing.py`, which does not change: 5,000 Activities, as Sales Manager who sees 2,000 of them and as CEO who sees all; the first 50, the next 50 and a new filter, each under 2 seconds (SC-005; §7)
-- [ ] T006 [P] `backend/tests/test_access_rules.py`: only a new entry for `GET /api/activities/recent` in `PROTECTED_ENDPOINTS` (FR-021)
-- [ ] T007 [P] [US1] `backend/tests/test_role_matrix.py`: only new cases, with "recent" in their names: every person of `SEES`, with every `view` and `type`. The fixture `world` does not change, and its data is not enough: all its Activities are Calls, and "mine" would be empty for everyone. So the new case logs its own Activities: all four types, on Accounts and on Opportunities, some by the viewer on a visible record and some by the viewer on a hidden one (the CEO and the Administrator have none). The expected results are written by hand from the table, never taken from the answer (FR-007, FR-009, FR-011; US1-7, US2-2, US2-3, SC-001)
-- [ ] T008 Run the new files and the new cases once, one after the other, before any code. Write into "Results" which tests were red, which were already green, and why:
+- [X] T001 [US1] New `backend/tests/test_recent_activities.py`, part 1, the list: the order date, time, id; the exact fields, no `allowed`; an inactive person who logged; an Opportunity whose Account is hidden: neither its name nor its id is in the answer; the empty answer, also when hidden ones exist; the same number of queries for 3 and 50 entries, the second with more records, owners and people (FR-002, FR-003, FR-004, FR-007, FR-008; US1-2, US1-3, US1-5, US1-8, US1-10; §5, §6)
+- [X] T002 [US3] Same file, part 2, "Show more": the trap (more than 50 of the same date and second, some with other microseconds, some with exactly the same time, on both sides of the 50th entry); exactly 50, 51 and 120 entries, also with a filter; hidden ones before, between and after: every answer, with `next`, equals the answer after the hidden ones are deleted; between two steps: logged, deleted, hidden, the last entry deleted, the last entry hidden, all older ones gone (FR-008, FR-013, FR-014; US3-1 to US3-6, SC-002, SC-003, EC "same time"; §2, §3)
+- [X] T003 [US2] Same file, part 3, the filters: each `view` with each `type`; "mine" after a change of the owner; "mine" of a CEO is empty (FR-010, FR-011, FR-012; US2-2, US2-3, US2-5, US2-6, US2-7)
+- [X] T004 Same file, part 4, refusals: 403 with `refuse` for `account` and for `opportunity`; the calls with `spy`; an inactive user gets 401. 422 with the exact field and message: unknown and empty `view` and `type`; `after` empty, very long, not ASCII; each part (date, time, id) in a wrong form and with an impossible value (2026-02-30, hour 25, id 0 and 2147483648); all wrong values together. Also: the earliest and the latest possible date and time give 200, never a server error; **one changed but correct place as a Sales Rep: 200, and only visible entries**; a wrong value of a user whom the check refuses gives 422, not 403 (FR-021, D9, D15; US1-11; §2, §4; contracts/api.md "Errors")
+- [X] T005 [P] New `backend/tests/test_recent_activities_timing.py` in the style of `test_activity_timing.py`, which does not change: 5,000 Activities, as Sales Manager who sees 2,000 of them and as CEO who sees all; the first 50, the next 50 and a new filter, each under 2 seconds (SC-005; §7)
+- [X] T006 [P] `backend/tests/test_access_rules.py`: only a new entry for `GET /api/activities/recent` in `PROTECTED_ENDPOINTS` (FR-021)
+- [X] T007 [P] [US1] `backend/tests/test_role_matrix.py`: only new cases, with "recent" in their names: every person of `SEES`, with every `view` and `type`. The fixture `world` does not change, and its data is not enough: all its Activities are Calls, and "mine" would be empty for everyone. So the new case logs its own Activities: all four types, on Accounts and on Opportunities, some by the viewer on a visible record and some by the viewer on a hidden one (the CEO and the Administrator have none). The expected results are written by hand from the table, never taken from the answer (FR-007, FR-009, FR-011; US1-7, US2-2, US2-3, SC-001)
+- [X] T008 Run the new files and the new cases once, one after the other, before any code. Write into "Results" which tests were red, which were already green, and why:
 
   ```powershell
   cd backend
@@ -61,14 +61,14 @@ the developer, not by the chat. Tasks for the whole feature have no story label.
 
 ### Code
 
-- [ ] T009 `backend/app/schemas/fields.py`: the message "This place in the list is not valid. Please open this page again." In the group `server` of `frontend/src/i18n/ja.json`: 「一覧の位置が正しくありません。このページを開き直してください。」. For `view` and `type` use the two messages that exist (FR-018, FR-021; §11)
-- [ ] T010 [US3] New `backend/app/services/activity_places.py`: make a place from an Activity, and read one. First the exact form (only ASCII digits, fixed lengths, the id 1 to 10 digits), then a real date and time, then `is_id`. Rules of the three parts: data-model.md, "The place in the list". No signature, and `security.py` does not change (FR-014, FR-021, D15; §2)
-- [ ] T011 [US1] `backend/app/schemas/activity.py`: the answer with `activities` (`ActivityValues`, without `allowed`) and `next`. `backend/app/services/activity_service.py`: move the order and the loading from `list_for_record` into one small helper that both lists use; endpoint 46 gives the same answers. Then the new list: first the three values are checked, all wrong ones together (422), then `require(user, "read", "activity")`, `visible_records`, then `view` and `type`, then the place; read 51, send 50, `next` only when there was a 51st (FR-002, FR-003, FR-004, FR-007, FR-008, FR-011 to FR-014; §1 to §6)
-- [ ] T012 [US1] `backend/app/routers/activities.py`: endpoint 57; `view`, `type` and `after` come as plain text, so our own messages are given (FR-021; contracts/api.md)
+- [X] T009 `backend/app/schemas/fields.py`: the message "This place in the list is not valid. Please open this page again." In the group `server` of `frontend/src/i18n/ja.json`: 「一覧の位置が正しくありません。このページを開き直してください。」. For `view` and `type` use the two messages that exist (FR-018, FR-021; §11)
+- [X] T010 [US3] New `backend/app/services/activity_places.py`: make a place from an Activity, and read one. First the exact form (only ASCII digits, fixed lengths, the id 1 to 10 digits), then a real date and time, then `is_id`. Rules of the three parts: data-model.md, "The place in the list". No signature, and `security.py` does not change (FR-014, FR-021, D15; §2)
+- [X] T011 [US1] `backend/app/schemas/activity.py`: the answer with `activities` (`ActivityValues`, without `allowed`) and `next`. `backend/app/services/activity_service.py`: move the order and the loading from `list_for_record` into one small helper that both lists use; endpoint 46 gives the same answers. Then the new list: first the three values are checked, all wrong ones together (422), then `require(user, "read", "activity")`, `visible_records`, then `view` and `type`, then the place; read 51, send 50, `next` only when there was a 51st (FR-002, FR-003, FR-004, FR-007, FR-008, FR-011 to FR-014; §1 to §6)
+- [X] T012 [US1] `backend/app/routers/activities.py`: endpoint 57; `view`, `type` and `after` come as plain text, so our own messages are given (FR-021; contracts/api.md)
 
 ### Proof
 
-- [ ] T013 One after the other, then the times into "Results" (SC-005, SC-007, FR-020):
+- [X] T013 One after the other, then the times into "Results" (SC-005, SC-007, FR-020):
 
   ```powershell
   cd backend
@@ -79,7 +79,7 @@ the developer, not by the chat. Tasks for the whole feature have no story label.
   ```
 
   The last one once, in the background. Expected: no failed test. `git diff --stat -- backend/tests` shows only the two old files with new cases
-- [ ] T014 [US3] **(developer)** The data of Ken (quickstart section 2), then A1
+- [X] T014 [US3] **(developer)** The data of Ken (quickstart section 2), then A1. (2026-12-30) A1 checked by the developer
 
 **Stop 1**: report and stop.
 
@@ -155,7 +155,7 @@ Filled in while building.
 
 | Task | Red | Already green, and why |
 |---|---|---|
-| T008 | | |
+| T008 | 142: all 131 of `test_recent_activities.py`, both timing tests, the 2 cases of the new entry in `test_access_rules.py`, the 7 "recent" cases in `test_role_matrix.py`. All because the address did not exist: 404 `not_found`. T008 expected 405 for the 2 access cases, but `errors.py` answers every 405 as 404 | 1: `test_every_api_route_is_listed`, because the route did not exist yet, so nothing was missing in the list |
 | T016 | | |
 | T017 | | |
 | T018 | | |
@@ -164,7 +164,9 @@ Filled in while building.
 
 | Task | Result |
 |---|---|
-| T013 | |
+| T013 | `test_recent_activities.py` 131 passed; timing 2 passed; `test_texts.py` 18 passed; full suite 4631 passed in 8:07 (4489 before + 142 new), none failed. After it only a docstring in `routers/activities.py` changed; the list and text tests were run again: 149 passed |
+| T013, times (limit 2 s) | Sales Manager, 2,000 visible: first 50 0.140 s, next 50 0.026 s, Visit 0.018 s, Logged by me 0.016 s. CEO, 5,000 visible: 0.022 s, 0.021 s, 0.019 s, 0.011 s |
+| T013, extra checks | `npm run texts:check` OK (86 messages of the server). Five mistakes made on purpose, only in memory (place with whole seconds, place without the id, last entry again, order without the id, who logged it may see it): each found by 7 to 23 tests |
 | T021 | |
 | T026 | |
 
