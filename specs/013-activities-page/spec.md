@@ -50,9 +50,18 @@ Decisions of the developer in `/speckit-clarify`:
 - **D13**: When "Show more" finds nothing, the button goes away and the focus goes to the last entry of the list.
 - **D14**: SC-005 is confirmed. The four proposed Japanese texts are confirmed too.
 
+Decisions of the developer in the review of the plan:
+
+- **D15**: "A wrong place" in D9 and FR-021 means a wrong form or an impossible value (a date or time that does not exist, an id
+  that cannot be one). A changed place in the correct form is accepted: it only starts somewhere else in the user's own visible
+  list.
+- **D16**: When the user has moved to another field while "Show more" was running, the focus stays there (FR-017).
+
 ## User Scenarios & Testing *(mandatory)*
 
 *In all scenarios, Ken and Yui are Sales Reps in the team of the Sales Manager Mori; Sato is a Sales Rep of another team.*
+
+*The names in [quickstart.md](./quickstart.md) are other people: there Sato is the CEO and Mari the Sales Manager.*
 
 ### User Story 1 - See what happened lately (Priority: P1)
 
@@ -229,8 +238,9 @@ the end, with changes by a second user in between, and without a connection.
 **Use, language, screen sizes**
 
 - **FR-017**: After "Show more" the focus MUST go to the first new entry, as after "Show all" (009 FR-046). When
-  nothing more is found, "Show more" MUST go away and the focus MUST go to the last entry of the list (D13). A screen reader
-  MUST be told which filters are chosen.
+  nothing more is found, "Show more" MUST go away and the focus MUST go to the last entry of the list (D13). When the user has
+  moved to another field while "Show more" was running, the focus MUST stay there (D16). A screen reader MUST be told which
+  filters are chosen.
 - **FR-018**: All texts MUST exist in English and Japanese (table "New texts", rules in
   [015 contracts/texts.md](../015-japanese/contracts/texts.md)). A switch of the language MUST NOT load again and MUST keep
   the filters, the entries and a message.
