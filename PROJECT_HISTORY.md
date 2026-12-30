@@ -393,3 +393,8 @@ Foundation design decisions (details in `specs/001-foundation/`):
   developer accepted it as a limit of the browser (D21); no code changed.
 - T043: the second `/speckit-converge` says Converged: 23 FR, 7 SC, 40 scenarios, 17 edge cases, D1 to D21, the plan and the constitution, no findings.
 - Still to do: the pull request and the merge (T044).
+
+## 2026-12-31: 011 merged (T044)
+
+- Pull request #9, branch `011-opportunity-filters`, merged into `main` on Dec 31 at 01:18 (merge commit 9f6e2ee).
+- 011 is done. Next is 008 AI assistant, on the branch `008-ai-assistant`.

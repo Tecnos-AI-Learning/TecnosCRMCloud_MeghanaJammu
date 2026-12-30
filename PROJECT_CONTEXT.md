@@ -83,7 +83,7 @@ When we are ahead, 009 part 2 is built before 010.
 - Anthropic API, key in `backend/.env` only. It reads CRM data only through the central permission check (`permissions.require` and `permissions.visible_records`), so the rights of 005 apply to it without changes.
 - First: a "Prepare me for a visit" summary on the Account and Opportunity pages, reading only records the user may see.
 - Also: the AI turns a rough note into an Activity, which the user checks and saves.
-- Then, if time allows: filling in an Account or Contact form from a photo.
+- Photo forms (an Account or Contact form filled in from a photo) are not built *(2026-12-31, developer)*; they go on the "Future work" slide.
 - It is built after 005 and tested with each role from the start (see "Connected effects").
 - It answers in the chosen language (015).
 
@@ -122,13 +122,12 @@ When we are ahead, 009 part 2 is built before 010.
 - **008**:
   - It reads only through the central permission check. Its tests use the shared `spy`, `refuse` and `hide` helpers in `backend/tests/conftest.py` for refused and hidden records.
   - **Its spec must include tests of the AI assistant with each role** (Sales Rep, Sales Manager, CEO, Administrator).
-  - To settle in its spec: an AI summary is not saved, or a saved one is never shown to another user, because that user may have different rights.
-  - The photo forms (Account or Contact from a photo) use the same duplicate warning as the create forms (004 FR-026 to FR-028).
+  - Settled in its spec: an AI summary is not saved (D5), so it is never shown to another user.
 - **009**: who may see an Activity follows its Account or Opportunity, not only the Activity's owner. My Day changes 001 FR-019 (Home).
 
 ### Cut order, planned additions, out of scope
 
-**If we run late, cut in this order** (none of these is cut now): (1) photo to fields (008), (2) moving the quiet panel (009), (3) editing an Activity (009; delete it and log it again). Logging, Done, My Day and the panel itself are not cut. The licenses are no longer part of 005; they are optional (016). **Tests and browser checks are never skipped to save time.**
+**If we run late, cut in this order** (none of these is cut now): (1) moving the quiet panel (009), (2) editing an Activity (009; delete it and log it again). Logging, Done, My Day and the panel itself are not cut. The licenses are no longer part of 005; they are optional (016). **Tests and browser checks are never skipped to save time.**
 
 **Planned additions (only if time is left, after the demo data and full check):**
 - Linking Contacts to an Opportunity (which people take part in a deal): out of scope in 003's spec; a possible later addition.
@@ -139,7 +138,7 @@ When we are ahead, 009 part 2 is built before 010.
 - **Every business record has an owner (a user) from the start**, so roles (005) only changed who can see and do what, with no changes to the business tables. (005 added a role and a manager to the `users` table.)
 - **One central permission-check layer exists from 001.** Since 005 it holds the rights of the four roles. Every new screen and endpoint must use it.
 
-**Out of scope** (put on a "future work" slide): record types, page layouts, permission sets and permission set groups, custom roles made by an administrator, a report builder, profile picture, data-science features (predicting win probability or revenue). **In scope**: the AI assistant (008) and the simple calculation of 007 (amount x probability of the stage, Commit or Not counted). Only predictions with data science stay out.
+**Out of scope** (put on a "future work" slide): record types, page layouts, permission sets and permission set groups, custom roles made by an administrator, a report builder, profile picture, photo forms (an Account or Contact form filled in from a photo), data-science features (predicting win probability or revenue). **In scope**: the AI assistant (008) and the simple calculation of 007 (amount x probability of the stage, Commit or Not counted). Only predictions with data science stay out.
 
 ## 5. Decisions so far
 
@@ -189,8 +188,8 @@ One row for each step, at most 600 characters, without phases or findings. The s
 | 005 Roles and access | Done, Converged. Branch `005-roles-access`, pull request #6 (142c9b0, Dec 29). 4384 tests passed, migration 0007. Licenses are left for later (016). Details: PROJECT_HISTORY.md |
 | 015 Japanese switch | Done, Converged. Branch `015-japanese`, pull request #7 (e13b5ec, Dec 30). 4489 tests passed, no migration, no new package. Details: PROJECT_HISTORY.md |
 | 013 Activities page | Done, Converged. Branch `013-activities-page`, pull request #8 (1906d37, Dec 30). 4653 tests passed, no migration, no new package. Details: PROJECT_HISTORY.md |
-| 011 Opportunity filter and sort | Built, Converged (Dec 31). Branch `011-opportunity-filters`. 4704 backend tests and 165 frontend tests (`npm test`) passed, no migration, no new package. The browser checks of the developer are done. **Next**: only the merge (T044). Details: PROJECT_HISTORY.md |
-| 008, 007, 010, 012, 014, 016 | Not started; 008 is next, 016 is optional (006 is not used, see section 4) |
+| 011 Opportunity filter and sort | Done, Converged. Branch `011-opportunity-filters`, pull request #9 (9f6e2ee, Dec 31). 4704 backend tests and 165 frontend tests (`npm test`) passed, no migration, no new package. Details: PROJECT_HISTORY.md |
+| 008, 007, 010, 012, 014, 016 | 008 is in its spec (branch `008-ai-assistant`); the others are not started, 016 is optional (006 is not used, see section 4) |
 
 **001 review findings (Dec 22)**: all five fixed (001 T064 to T068, `research.md` §18): login blocking counted atomically, a limit on wrong current passwords, the logout race, settings of at least 1, expired attempt rows deleted.
 
@@ -214,7 +213,7 @@ One row for each step, at most 600 characters, without phases or findings. The s
 - [ ] T046 to T052 for the whole feature (not ticked), with `/speckit-converge` at the end.
 
 **To settle in a later spec**
-- [ ] 008: is an AI summary saved or not, and who may see it (section 4, "Connected effects").
+- [x] 008: is an AI summary saved or not, and who may see it (section 4, "Connected effects"). D5: not saved.
 - [ ] 012: the dated note in the 004 spec.
 
 ## 7. Environment notes (Windows)
