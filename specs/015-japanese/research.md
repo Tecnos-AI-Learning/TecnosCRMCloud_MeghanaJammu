@@ -176,9 +176,17 @@ The check turns the question around: **every** text in the code is an error, unl
 `mark`, or is in a short list of "not a text" (class names, paths, stored values such as `'New'`), with a reason. So a
 text that somebody forgot is found too, not only a missing entry. It looks at:
 
-- text in JSX, and the attributes `aria-label`, `title`, `placeholder`, `alt`, `data-label` and own ones such as `label`
+- text in JSX, and the attributes `aria-label`, `title`, `placeholder`, `alt`, `data-label` and own ones such as `label` and
+  `hint`; also the `value` that a page gives to `<Detail>`, checked where it is written
 - `window.confirm`, constants and helper files, texts with `${...}`
-- values shown directly: `.message` without `tm`; stage, role, source, industry, reason or activity type without `tw`
+- values shown directly: `.message` or the message of a field (`fields.email`) without `tm`; stage, role, source, industry, reason
+  or activity type without `tw`
+- a message (`error`, `loadError`, `x.message`, `fields.email`) that goes through `t` or `tw` instead of `tm`. One exception: the
+  notice of `UserFormPage.jsx`, a text with its values (§2)
+- something typed that goes through `t`, `tm` or `tw`, also as `personName(...)` or with a call such as `c.name.trim()`
+- `t`, `tm` or `tw` where the stored English is needed: the value of `<input>`, `<select>`, `<option>` and `<textarea>`, a request,
+  the first value of `useState`, and both sides of `===` and `!==`
+- every `backLabel`: a plain text with its sentence in `BACK_SENTENCES` of `NoPermission.jsx`; without it the page would crash
 - **marked constants**: `mark` needs an entry in `texts` or in `server`. A marked constant that is shown without `t` or `tm` is
   an error, also when another file imports it (for example `HIDDEN_ACCOUNT_SENTENCE`). Only `api.js:13` is an English message
   without `mark`: 015 does not change `api.js`, and the text reaches the pages only as `err.message`
@@ -199,6 +207,7 @@ to 5 and 7 (2, 3 and 4 change its "not yet" list); the full suite only in phase 
 
 - It reads the **code** of `backend/app` with Python's own `ast` and collects every text that looks like a sentence, also
   texts with numbers inside. A new message is therefore found without telling the test about it.
+- A message may have only `{label}` and the places for numbers named in `NUMBER_PLACES`, because `tm` accepts nothing else (§3).
 - Not collected, by a short list with reasons: comments, log lines, texts of the setup command, of the settings and of
   programming errors.
 - It imports the fixed lists and compares them with `lists` **in both directions**. A new fixed list in the models that the
@@ -252,6 +261,14 @@ phase 6 is built. Corrections are made in `ja.json` in phase 7, then it is writt
 
 **Limits, said openly**: the check cannot know where every value comes from. In a few choices the shown value is only called
 `option.name`, `s.name` or `r`. These places are named in the tasks and in the browser checks.
+
+*(2026-12-30, after `/code-review`)* Accepted as known limits:
+
+- `tw` with the wrong list is not found. The word stays English, so the look in the browser shows it.
+- Not collected: a message of the server of one word without a full stop, a message joined with `+`, and a text in attributes such
+  as `name`, `kind`, `type` or `role` of our own components.
+- A translated word is found in a request when it stands in the call or in a `const` of the file, not when it is added to an object
+  later (`body.role = tw(...)`).
 
 **Rejected**: a test library for the frontend or a separate parser (not needed); searching with regular expressions (misses
 texts over several lines).

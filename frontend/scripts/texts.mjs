@@ -71,8 +71,14 @@ const NOT_SHOWN_FIRST_ARGUMENTS = {
 // These attributes are read by a user: the value must be a text that goes through t, tm or tw.
 const TEXT_ATTRIBUTES = new Set([
   'aria-label', 'aria-description', 'aria-roledescription', 'aria-valuetext', 'title', 'placeholder', 'alt',
-  'data-label', 'label', 'menuLabel', 'confirmLabel',
+  'data-label', 'label', 'menuLabel', 'confirmLabel', 'hint',
 ])
+
+// The value of a form field is never a shown text: it is a stored or a typed value, so it is never translated either.
+// The value of <Detail> is shown as it is, so it is checked where a page gives it.
+const FORM_FIELDS = new Set(['input', 'select', 'option', 'textarea'])
+const SHOWS_ITS_VALUE = 'Detail'
+const REQUESTS = new Set(['api.get', 'api.post', 'api.put', 'api.patch', 'api.del'])
 
 // Values that are shown as they are. Only names that can mean nothing else; every other value is named in
 // CONFIG.shown, one by one.
@@ -95,7 +101,20 @@ const SAFE_FUNCTIONS = {
 // A typed field must never be given to t, tm or tw (contracts/texts.md, rule 2).
 const NEVER_TRANSLATED = new Set([
   'name', 'full_name', 'first_name', 'last_name', 'company', 'text', 'note', 'description', 'email', 'phone', 'city',
+  'next_action', 'lost_note', 'not_a_fit_note', 'website', 'job_title', 'street', 'prefecture_state', 'postal_code',
+  'country',
 ])
+const TYPED_NAME_FUNCTIONS = new Set(['personName', 'contactFullName'])
+
+// Names of messages: error, loadError, x.message, ... And of objects with a message for each field: fields.email,
+// fieldErrors.phone, rowErrors[id], ... Both need tm.
+const MESSAGE_NAME = /(error|message)$/i
+const ERRORS_NAME = /(fields|errors)$/i
+
+// The links back: every `backLabel` is a key of this constant, otherwise the page would crash.
+const BACK_FILE = 'components/NoPermission.jsx'
+const BACK_CONSTANT = 'BACK_SENTENCES'
+
 const FIXED_LIST_FIELDS = new Set([
   'stage', 'role', 'source', 'industry', 'lost_reason', 'not_a_fit_reason', 'type',
 ])
@@ -438,19 +457,35 @@ export const CONFIG = {
     {
       file: 'pages/AccountDetailPage.jsx',
       expression: 'value',
-      reason: 'a value of Detail: translated or typed where the page gives it',
+      reason: 'a value of Detail: checked where the page gives it',
     },
     { file: 'pages/ContactDetailPage.jsx', expression: 'label', reason: 'a text of Detail: the page translates it' },
     {
       file: 'pages/ContactDetailPage.jsx',
       expression: 'value',
-      reason: 'a value of Detail: translated or typed where the page gives it',
+      reason: 'a value of Detail: checked where the page gives it',
     },
     { file: 'pages/LeadDetailPage.jsx', expression: 'label', reason: 'a text of Detail: the page translates it' },
     {
       file: 'pages/LeadDetailPage.jsx',
       expression: 'value',
-      reason: 'a value of Detail: translated or typed where the page gives it',
+      reason: 'a value of Detail: checked where the page gives it',
+    },
+    ...['street', 'city', 'prefecture_state', 'postal_code', 'country'].map((field) => ({
+      file: 'pages/AccountDetailPage.jsx',
+      expression: `account.${field}`,
+      reason: 'typed (FR-012), given to Detail',
+    })),
+    ...['first_name', 'last_name'].map((field) => ({
+      file: 'pages/ContactDetailPage.jsx',
+      expression: `contact.${field}`,
+      reason: 'typed (FR-012), given to Detail alone, so there is no order of names',
+    })),
+    { file: 'pages/OpportunityDetailPage.jsx', expression: 'o.probability', reason: 'a number, given to Detail' },
+    {
+      file: 'pages/UserFormPage.jsx',
+      expression: 't(notice.message, notice.values)',
+      reason: 'a text of the page kept with its values, because tm fills no name (research.md §2)',
     },
     {
       file: 'pages/ContactsPage.jsx',
@@ -542,7 +577,7 @@ export const CONFIG = {
     {
       file: 'pages/OpportunityDetailPage.jsx',
       expression: 'value',
-      reason: 'a value of Detail: translated or typed where the page gives it',
+      reason: 'a value of Detail: checked where the page gives it',
     },
     {
       file: 'pages/OpportunityBoardPage.jsx',
@@ -599,6 +634,35 @@ function namesIn(pattern) {
   return childrenOf(pattern).flatMap(namesIn)
 }
 
+// The name of a field: x.name, x['name'].
+const fieldOf = (node) => node.property.name ?? node.property.value
+
+// The message of one field in an object with errors: fields.email, x.fieldErrors?.phone, rowErrors[id].
+function isFieldMessage(node) {
+  if (node?.type === 'ChainExpression') return isFieldMessage(node.expression)
+  if (node?.type !== 'MemberExpression' || (!node.computed && node.property.name === 'length')) return false
+  return ERRORS_NAME.test(node.object.name ?? node.object.property?.name ?? '')
+}
+
+// Something a user typed: c.name, personName(c), and a call on it such as c.name.trim().
+function isTyped(node) {
+  switch (node?.type) {
+    case 'ChainExpression':
+      return isTyped(node.expression)
+    case 'Identifier':
+      return NEVER_TRANSLATED.has(node.name)
+    case 'MemberExpression':
+      return NEVER_TRANSLATED.has(fieldOf(node)) || (node.computed && isTyped(node.object))
+    case 'CallExpression':
+      if (TYPED_NAME_FUNCTIONS.has(node.callee.name ?? node.callee.property?.name)) return true
+      return node.callee.type === 'MemberExpression' && isTyped(node.callee.object)
+    case 'LogicalExpression':
+      return isTyped(node.left) || isTyped(node.right)
+    default:
+      return false
+  }
+}
+
 // The code of one file, with what the rules need to know about it. The proof checks the same files hundreds of times,
 // so the same code is read only once; no rule changes the result.
 const alreadyRead = new Map() // file name and code -> the result
@@ -614,6 +678,7 @@ function parseFile(file, source) {
   if (errors.length > 0) throw new Error(`${file} cannot be read: ${errors[0].message}`)
   const declared = new Map() // name -> how often it is declared in the file
   const constants = new Map() // name -> what a `const name = ...` holds
+  const holds = new Map() // name -> what EVERY `const name = ...` of the file holds, e.g. two functions with a `body`
   const imports = new Map() // name -> { from, imported }
   const functions = new Map() // name -> the function declared with it
   const count = (name) => declared.set(name, (declared.get(name) ?? 0) + 1)
@@ -621,7 +686,10 @@ function parseFile(file, source) {
     if (node.type === 'VariableDeclaration') {
       for (const { id, init } of node.declarations) {
         namesIn(id).forEach(count)
-        if (node.kind === 'const' && id.type === 'Identifier' && init) constants.set(id.name, init)
+        if (node.kind === 'const' && id.type === 'Identifier' && init) {
+          constants.set(id.name, init)
+          holds.set(id.name, [...(holds.get(id.name) ?? []), init])
+        }
       }
     } else if (isFunction(node)) {
       if (node.id) {
@@ -639,7 +707,7 @@ function parseFile(file, source) {
       }
     }
   })
-  return { file, source, program, declared, constants, imports, functions }
+  return { file, source, program, declared, constants, holds, imports, functions }
 }
 
 const isMark = (node) =>
@@ -649,7 +717,7 @@ const isMark = (node) =>
 // The rules for one file
 
 function checkFile(info, { files, ja, config, uses }) {
-  const { file, source, program, declared, constants, imports, functions } = info
+  const { file, source, program, declared, constants, holds, imports, functions } = info
   const findings = []
   const sourceOf = (node) => oneLine(source.slice(node.start, node.end))
   const report = (node, problem) => {
@@ -730,14 +798,14 @@ function checkFile(info, { files, ja, config, uses }) {
       report(call, `${name} needs one whole text, never a joined one: ${sourceOf(call)}`)
     } else {
       const inner = node.type === 'ChainExpression' ? node.expression : node
-      const field = inner.type === 'MemberExpression' ? inner.property.name : inner.name
-      if (
-        NEVER_TRANSLATED.has(field) &&
-        !excepted(config.shown, (item) => item.expression === sourceOf(call))
-      ) {
+      const field = inner.type === 'MemberExpression' ? fieldOf(inner) : inner.name
+      const marked = inner.type === 'Identifier' ? markedText(inner.name) : null
+      const allowed = () => excepted(config.shown, (item) => item.expression === sourceOf(call))
+      if (isFieldMessage(inner) || (marked === null && MESSAGE_NAME.test(field ?? ''))) {
+        if (name !== 'tm' && !allowed()) report(call, `a message needs tm: ${sourceOf(call)}`)
+      } else if (isTyped(inner) && !allowed()) {
         report(call, `can be something a user typed, never translate it: ${sourceOf(call)}`)
       }
-      const marked = inner.type === 'Identifier' ? markedText(inner.name) : null
       if (marked !== null && name !== 'tw') useText(call, name, marked)
       visit(inner)
     }
@@ -825,6 +893,7 @@ function checkFile(info, { files, ja, config, uses }) {
         return resultsOf(functions.get(name)).forEach((result) => checkShown(result, [...lookedUp, name]))
       }
     }
+    if (isFieldMessage(node)) return report(node, `a message shown without tm: ${sourceOf(node)}`)
     if (node.type === 'MemberExpression' && !node.computed) {
       const field = node.property.name
       if (Object.hasOwn(TYPED_FIELDS, field)) return
@@ -860,6 +929,29 @@ function checkFile(info, { files, ja, config, uses }) {
     return childrenOf(node).some(hasTranslation)
   }
 
+  // Is a translated word in this value? Also inside a constant, such as the `body` of a request; when the
+  // file has several with this name, each one counts. A function inside counts only with `functions`.
+  function isTranslated(node, { functions = false, lookedUp = [] } = {}) {
+    const next = (inner, names = lookedUp) => isTranslated(inner, { functions, lookedUp: names })
+    if (isFunction(node)) return functions && next(node.body)
+    switch (node.type) {
+      case 'Identifier':
+        return (
+          !lookedUp.includes(node.name) &&
+          (holds.get(node.name) ?? []).some((held) => next(held, [...lookedUp, node.name]))
+        )
+      case 'Property':
+        return next(node.value)
+      case 'MemberExpression': // link.to: another field of `link` may be translated
+        return node.object.type !== 'Identifier' && next(node.object)
+      case 'CallExpression':
+        if (['t', 'tm', 'tw'].includes(node.callee.name)) return true
+        return [node.callee, ...node.arguments].some((part) => next(part))
+      default:
+        return childrenOf(node).some((child) => next(child))
+    }
+  }
+
   // The name of a call as the lists of exceptions write it: "api.get", "navigate", "getElementById".
   function callName(callee) {
     const whole = sourceOf(callee)
@@ -893,6 +985,9 @@ function checkFile(info, { files, ja, config, uses }) {
       case 'BinaryExpression':
         if (/^[!=]==?$/.test(node.operator)) {
           // Compared with a stored value: never shown.
+          if ([node.left, node.right].some((side) => isTranslated(side))) {
+            report(node, `a comparison needs the stored value, never t, tm or tw: ${sourceOf(node)}`)
+          }
           return [node.left, node.right].filter((side) => !isString(side)).forEach((side) => visit(side))
         }
         inside(node.left)
@@ -917,7 +1012,7 @@ function checkFile(info, { files, ja, config, uses }) {
         return plainText(node, oneLine(node.value), { shown: true })
       case 'JSXElement':
       case 'JSXFragment':
-        node.openingElement?.attributes.forEach(visitAttribute)
+        node.openingElement?.attributes.forEach((attribute) => visitAttribute(attribute, node.openingElement.name.name))
         return node.children.forEach((child) =>
           child.type === 'JSXExpressionContainer' ? shownPlace(child.expression) : visit(child),
         )
@@ -939,17 +1034,38 @@ function checkFile(info, { files, ja, config, uses }) {
     if (/^(set[A-Z]\w*|goToLogin)$/.test(name) && node.arguments.some(hasTranslation)) {
       report(node, `the state and the storage keep English: use mark, and t or tm where it is shown: ${sourceOf(node)}`)
     }
+    if (REQUESTS.has(name) && node.arguments.some((argument) => isTranslated(argument))) {
+      report(node, `a request keeps English, never t, tm or tw: ${sourceOf(node)}`)
+    }
+    if (name === 'useState' && node.arguments[0] && isTranslated(node.arguments[0], { functions: true })) {
+      report(node, `the state keeps English: use mark, and t or tm where it is shown: ${sourceOf(node)}`)
+    }
     node.arguments.forEach((argument, index) => {
       const firstOf = index === 0 && Object.hasOwn(NOT_SHOWN_FIRST_ARGUMENTS, name)
       visit(argument, { notShown: firstOf ? name : where.notShown })
     })
   }
 
-  function visitAttribute(attribute) {
+  // Is there a sentence for this link back?
+  function checkBackLabel(attribute, value) {
+    if (!isString(value)) {
+      return report(attribute, `backLabel must be a plain text: ${value ? sourceOf(value) : sourceOf(attribute)}`)
+    }
+    const sentences = files.get(BACK_FILE)?.constants.get(BACK_CONSTANT)?.properties ?? []
+    if (!sentences.some(({ key }) => (key.name ?? key.value) === value.value)) {
+      report(attribute, `no sentence in ${BACK_CONSTANT} (NoPermission.jsx) for backLabel: ${value.value}`)
+    }
+  }
+
+  function visitAttribute(attribute, element) {
     if (attribute.type === 'JSXSpreadAttribute') return visit(attribute.argument)
     const { name } = attribute.name
     const value = attribute.value?.type === 'JSXExpressionContainer' ? attribute.value.expression : attribute.value
-    if (TEXT_ATTRIBUTES.has(name)) return shownPlace(value)
+    if (TEXT_ATTRIBUTES.has(name) || (name === 'value' && element === SHOWS_ITS_VALUE)) return shownPlace(value)
+    if (name === 'value' && FORM_FIELDS.has(element) && value && isTranslated(value)) {
+      report(attribute, `the value of <${element}> keeps English, never t, tm or tw: ${sourceOf(value)}`)
+    }
+    if (name === 'backLabel') checkBackLabel(attribute, value)
     visit(value, { notShown: Object.hasOwn(NOT_SHOWN_ATTRIBUTES, name) ? name : undefined })
   }
 
@@ -1120,6 +1236,15 @@ function problemsOf({ body = 'null', before = '', others = {}, ja = {}, config =
 const KNOWN = { ja: { texts: { Known: '既知' } } }
 const DELETE = { ja: { texts: { 'Delete {name}?': '{name}を削除しますか？' } } }
 
+// A page and the file with the sentences for its link back (`backLabel`).
+const BACK = {
+  ...KNOWN,
+  others: {
+    'components/NoPermission.jsx':
+      "import { mark } from '../i18n/translate.js'\nexport const BACK_SENTENCES = { Home: mark('Known') }",
+  },
+}
+
 // [what is forgotten, the sample, what the check must say]. Each sample has exactly this one problem.
 const FORGOTTEN = [
   ['a text on the page', { body: '<p>Forgotten</p>' }, 'mark: Forgotten'],
@@ -1201,6 +1326,89 @@ const FORGOTTEN = [
   ['an exception without a reason', { body: '<p>EN</p>', config: { texts: [{ file: 'A.jsx', text: 'EN' }] } }, 'without a reason: EN'],
   ['an exception that nothing needs', { config: { texts: [{ file: 'A.jsx', text: 'EN', reason: 'r' }] } }, 'nothing needs: EN'],
   ['a stored value that is shown', { before: "const A1 = 'New'", body: '<p>New</p>', config: { values: [{ file: 'A.jsx', values: ['New'], reason: 'r' }] } }, 'mark: New'],
+  // After /code-review (T077). 1: what a page gives to <Detail>, and a hint
+  ['a stage in <Detail>', { body: '<Detail value={lead.stage} />' }, 'without tw: lead.stage'],
+  ['a message in <Detail>', { body: '<Detail value={x.message} />' }, 'without tm: x.message'],
+  ['a value in <Detail>', { body: '<Detail value={x && x.city} />' }, 'without t, tm or tw: x.city'],
+  [
+    'a stored value in <Detail>',
+    { before: "const A1 = 'New'", body: '<Detail value="New" />', config: { values: [{ file: 'A.jsx', values: ['New'], reason: 'r' }] } },
+    'mark: New',
+  ],
+  ['a value as hint', { body: '<X hint={x} />' }, 'without t, tm or tw: x'],
+  // 2: a message through t
+  ...['t(error)', 't(loadError)', 't(x.message)', 't(x.message, x.values)', "t(x ?? x?.message)"].map((call) => [
+    `a message through t: ${call}`,
+    { before: 'let error, loadError', body: `<p>{${call}}</p>` },
+    `a message needs tm: ${call}`,
+  ]),
+  // 4: a translated word where the code needs the stored one
+  ...['input', 'select', 'option', 'textarea'].flatMap((name) =>
+    ["t('Known')", "tm('Known')", "tw('c', 'Known')"].map((call) => [
+      `${call} as the value of <${name}>`,
+      { before: "const A1 = mark('Known')", body: `<${name} value={${call}} />`, ja: { ...KNOWN.ja, lists: { c: { Known: '既知' } } } },
+      `the value of <${name}> keeps English`,
+    ]),
+  ),
+  ...['get', 'post', 'put', 'patch', 'del'].map((method) => [
+    `t in api.${method}`,
+    { before: `const f = (api, t) => api.${method}('/x', { stage: t('Known') })`, ...KNOWN },
+    'a request keeps English',
+  ]),
+  [
+    'tw in the address of a request',
+    { before: 'const f = (api, tw, stage) => api.get(`/x?stage=${tw(\'c\', stage)}`)', ja: { lists: { c: {} } } },
+    'a request keeps English',
+  ],
+  [
+    't in a constant that is sent',
+    { before: "const f = (api, t) => {\n  const body = { stage: t('Known') }\n  api.post('/x', body)\n}", ...KNOWN },
+    'a request keeps English',
+  ],
+  [
+    't in one of two constants with the same name',
+    {
+      before: "const f = (api, t) => {\n  const body = { stage: t('Known') }\n  api.post('/x', body)\n}\nconst g = () => {\n  const body = {}\n  return body\n}",
+      ...KNOWN,
+    },
+    'a request keeps English',
+  ],
+  ...["useState(t('Known'))", "useState(() => t('Known'))", "useState({ stage: t('Known') })"].map((call) => [
+    `the first value of a state: ${call}`,
+    { before: `const useA = (useState, t) => ${call}`, ...KNOWN },
+    'the state keeps English',
+  ]),
+  ...["t('Known') === x", "x === t('Known')", "t('Known') !== x", "x !== t('Known')"].map((compared) => [
+    `a comparison: ${compared}`,
+    { body: `<p>{${compared} && null}</p>`, ...KNOWN },
+    'a comparison needs the stored value',
+  ]),
+  // 5: the messages next to the fields
+  ...['fields.email', 'x.fieldErrors.phone', 'x.fieldErrors?.company', 'rowErrors[x.id]', "fields['full_name']"].map((value) => [
+    `the message of a field: ${value}`,
+    { before: 'let fields, rowErrors', body: `<p>{${value}}</p>` },
+    `without tm: ${value}`,
+  ]),
+  ...['t(fields.email)', "tw('c', fields.email)", 't(rowErrors[x.id])'].map((call) => [
+    `the message of a field: ${call}`,
+    { before: 'let fields, rowErrors', body: `<p>{${call}}</p>`, ja: { lists: { c: {} } } },
+    `a message needs tm: ${call}`,
+  ]),
+  // 6: more that a user typed
+  ...['next_action', 'lost_note', 'not_a_fit_note', 'website', 'job_title', 'street', 'prefecture_state', 'postal_code', 'country'].map(
+    (field) => [`a typed field: ${field}`, { body: `<p>{t(x.${field})}</p>` }, 'can be something a user typed'],
+  ),
+  ...[
+    't(personName(x))', 'tm(personName(x))', "tw('c', personName(x))",
+    't(x.name.trim())', 'tm(x.name.trim())', "tw('c', x.name.trim())", 't(x.company?.trim().toUpperCase())',
+  ].map((call) => [
+    `a typed name: ${call}`,
+    { body: `<p>{${call}}</p>`, ja: { lists: { c: {} } } },
+    'can be something a user typed',
+  ]),
+  // 7: a link back without its sentence
+  ['a backLabel without a sentence', { body: '<X backLabel="Nowhere" />', ...BACK }, 'no sentence in BACK_SENTENCES (NoPermission.jsx) for backLabel: Nowhere'],
+  ['a backLabel that is no plain text', { body: '<X backLabel={x} />', ...BACK }, 'backLabel must be a plain text: x'],
 ]
 
 // Right code: no problem at all.
@@ -1217,6 +1425,56 @@ const RIGHT = {
     contexts: { dates: { Converted: '変換日時' } },
   },
 }
+
+// More right code, where a rule could report too much: [what, the sample].
+const ALSO_RIGHT = [
+  [
+    'what <Detail> shows',
+    {
+      body: `<dl><Detail value={tw('c', lead.stage)} /><Detail value={x.phone} /><Detail value={formatYen(3)} />
+        <Detail value={x.email && <a href={x.email}>{x.email}</a>} /></dl>`,
+      ja: { lists: { c: {} } },
+    },
+  ],
+  [
+    'the values of form fields',
+    {
+      body: `<form><input value={x.name} /><textarea value={x} /><select value={lead.stage}>
+        <option value={lead.stage}>{tw('c', lead.stage)}</option></select></form>`,
+      ja: { lists: { c: {} } },
+    },
+  ],
+  ['a hint through t', { body: '<X hint={x.hint && t(x.hint)} />' }],
+  ['a message through tm', { before: 'let error', body: '<p>{tm(error)} {tm(x.message)}</p>' }],
+  [
+    'a notice with its values, with an exception',
+    {
+      body: '<p>{t(x.message, x.values)}</p>',
+      config: { shown: [{ file: 'A.jsx', expression: 't(x.message, x.values)', reason: 'r' }] },
+    },
+  ],
+  ['a marked text named ..._MESSAGE', { before: "const A_MESSAGE = mark('Known')", body: '<p>{t(A_MESSAGE)}</p>', ...KNOWN }],
+  [
+    'stored values in a request, in the state and in a comparison',
+    {
+      before: `const useA = (api, useState, stage, t) => {
+  useState(mark('Known'))
+  const link = { to: '/x', text: t('Known') }
+  api.get(link.to).then(() => window.confirm(t('Known')))
+  api.post('/x', { stage, text: stage })
+}`,
+      body: "<p>{lead.stage === 'New' ? t('Known') : null}</p>",
+      ...KNOWN,
+    },
+  ],
+  [
+    'the messages of the fields',
+    { before: 'let fields, rowErrors', body: '<p>{tm(fields.email)} {tm(rowErrors[x.id])} {fields.length}<FieldError message={fields.name} /></p>' },
+  ],
+  ['a label', { body: '<p>{t(x.label)}</p>' }],
+  ['a function of a typed value', { body: '<p>{t(x.titleFor(x.name))}</p>' }],
+  ['a backLabel with its sentence', { body: '<X backLabel="Home" />', ...BACK }],
+]
 
 // The rules of translate.js: [what, the result, what is expected]. `make` = createTranslator.
 function translationCases({ createTranslator: make, firstLanguage, mark }) {
@@ -1377,6 +1635,10 @@ async function prove() {
     expect(`forgotten: ${what}`, problems.length === 1 && problems[0].includes(said), JSON.stringify(problems))
   }
   expect('right code has no problem', problemsOf(RIGHT).length === 0, JSON.stringify(problemsOf(RIGHT)))
+  for (const [what, sample] of ALSO_RIGHT) {
+    const problems = problemsOf(sample)
+    expect(`right: ${what}`, problems.length === 0, JSON.stringify(problems))
+  }
 
   // Every entry of the real ja.json, taken away or emptied: exactly this text is named.
   const project = readProject()

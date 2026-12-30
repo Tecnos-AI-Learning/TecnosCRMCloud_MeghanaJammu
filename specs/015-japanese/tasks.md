@@ -326,11 +326,11 @@ page; each one is ticked off by eye.
 
 ## Final phase: reviews, proof, documents
 
-- [ ] T075 `/code-review high`, **its own chat, report only**. Areas: (1) typed names never translated, all places of "The check cannot see"; (2) a switch: effects, keys, the 5 seconds, two tabs, `ContactLink.jsx`; (3) state and requests keep English; (4) the search and `visible_records`; (5) the checks themselves: what could pass by mistake; (6) `REVIEW.md` (FR-006, FR-012, FR-016)
-- [ ] T076 `/security-review`, **its own chat, report only**. Areas: (1) the search: rights first, no SQL from text, no hint about a hidden record; (2) `ContactLink.jsx`: no request and no hint for "Not available"; (3) Japanese texts only as text, never as HTML; (4) the browser storage: only `en` or `ja`, no secret; (5) names and messages in the patterns of `translate.js` (FR-014a, FR-014b)
-- [ ] T077 Sort the findings with the developer, then one fix prompt: a test first where one is possible, the spec first if a rule changes. A repeated look of the developer where a screen changed
-- [ ] T078 [US2] The comparison of §11 with a script outside the project: all texts of the frontend at `bfa7cda` against now. Every difference is one of the "Built from pieces" entries, compared by hand. Also `git diff --stat bfa7cda -- backend/app` (three files) and `-- backend/tests` (two new files), and `git diff bfa7cda -- frontend/package.json frontend/package-lock.json` (only scripts). The result into "Results" (FR-015, FR-016, SC-005, US2-9)
-- [ ] T079 Everything once more (SC-002, SC-005):
+- [x] T075 `/code-review high`, **its own chat, report only**. Areas: (1) typed names never translated, all places of "The check cannot see"; (2) a switch: effects, keys, the 5 seconds, two tabs, `ContactLink.jsx`; (3) state and requests keep English; (4) the search and `visible_records`; (5) the checks themselves: what could pass by mistake; (6) `REVIEW.md` (FR-006, FR-012, FR-016)
+- [x] T076 `/security-review`, **its own chat, report only**. Areas: (1) the search: rights first, no SQL from text, no hint about a hidden record; (2) `ContactLink.jsx`: no request and no hint for "Not available"; (3) Japanese texts only as text, never as HTML; (4) the browser storage: only `en` or `ja`, no secret; (5) names and messages in the patterns of `translate.js` (FR-014a, FR-014b)
+- [x] T077 Sort the findings with the developer, then one fix prompt: a test first where one is possible, the spec first if a rule changes. A repeated look of the developer where a screen changed
+- [x] T078 [US2] The comparison of §11 with a script outside the project: all texts of the frontend at `bfa7cda` against now. Every difference is one of the "Built from pieces" entries, compared by hand. Also `git diff --stat bfa7cda -- backend/app` (three files) and `-- backend/tests` (two new files), and `git diff bfa7cda -- frontend/package.json frontend/package-lock.json` (only scripts). The result into "Results" (FR-015, FR-016, SC-005, US2-9)
+- [x] T079 Everything once more (SC-002, SC-005):
 
   ```powershell
   cd backend
@@ -343,7 +343,7 @@ page; each one is ticked off by eye.
   ```
 
   Expected: `0007 (head)`, no failed test, 0 texts without Japanese
-- [ ] T080 `PROJECT_CONTEXT.md` (the 015 row of section 6, at most 600 characters; build order; "Finished features"), `PROJECT_HISTORY.md` (a few lines at the end, with the date), `README.md` (015 done; the order of 007, 008 and 011 as in `PROJECT_CONTEXT.md`; the commands `texts:check` and `texts:list`). `REVIEW.md`: one rule under "Always check": every new text has both languages and passes both checks (`texts:check`, `test_texts.py`) (FR-021). Check that contracts/texts.md is still right for the later features
+- [x] T080 `PROJECT_CONTEXT.md` (the 015 row of section 6, at most 600 characters; build order; "Finished features"), `PROJECT_HISTORY.md` (a few lines at the end, with the date), `README.md` (015 done; the order of 007, 008 and 011 as in `PROJECT_CONTEXT.md`; the commands `texts:check` and `texts:list`). `REVIEW.md`: one rule under "Always check": every new text has both languages and passes both checks (`texts:check`, `test_texts.py`) (FR-021). Check that contracts/texts.md is still right for the later features
 - [ ] T081 `/speckit-converge`. New tasks are done and it runs again until it says Converged; then "Converged" goes into the 015 row
 - [ ] T082 **(developer)** The pull request
 - [ ] T083 **(developer)** The merge into `main`. 013 starts only after it
@@ -377,6 +377,7 @@ Filled in while building.
 | T037 sentences, "Email" | `texts:prove`: 6 of 12, "商談1件" and "商談12件" (also with 0), the two questions "Reopen this Opportunity in ヒアリング? ..." and "Email" as an Activity type; `ja.json` did not have them. Run with the code of `595c8cb` in a copy outside the project | The other 6: English stays as today; "Email" as a field and as a Lead source has been there since phases 1 and 3 |
 | T046 technical messages | `test_texts.py`: 1 of 16, the comparison with the real `ja.json`. It named 11 messages of Pydantic and FastAPI without Japanese and not in `technical` (which was empty): 10 technical ones and "Input should be a valid string, unable to parse raw data as a unicode string" | The other 15: 10 old ones, and the 5 new ones for `technical`, the kinds of fields and the values in a message, which test the check itself with small samples. "String should have at most 254 characters" fits the text in `schemas/auth.py`, which was still in "not yet" |
 | T055 search | `test_name_order_search.py`: 35 of 87, every test that needs "Last First": the texts 佐藤 健 and 佐藤　健, the Latin names and a part of both names in this order, spaces around the text, `%`, `_` and `/` in the new order, the order of the list, `account_id`, `group`, and the rights (there only the last lines: the owner and their Sales Manager did not find the record). The search knew only "First Last" | The other 52. "First Last" with a **full-width** space (健　佐藤) was already found: MySQL treats both spaces as equal. Also green: a hidden record is not found, without a first name, a text without a space, the company of a Lead, Accounts and Opportunities. They show that nothing else changes |
+| T077 the checks after the reviews | `texts:prove`: 63. All 62 new samples of wrong code: 5 for `<Detail>` and `hint`, 5 for a message through `t`, 26 for `t`, `tm` or `tw` in form values, requests, the state and comparisons, 8 for the messages next to fields, 16 for typed fields and names, 2 for `backLabel`. Also 1 of right code: `tm(fields.email)` was reported as typed. `test_texts.py`: 1 of 17, "{name} is already used." with Japanese in `ja.json` passed | 10 of the 11 new samples of right code and the test of the allowed places: they show that the stricter rules do not report too much. One more sample (two constants `body` in one file) came later, from a try with the real `UserFormPage.jsx`; the first version of the fix did not find it |
 
 **Other results**
 
@@ -397,7 +398,12 @@ Filled in while building.
 | T062 stop 6 | Full suite: 4486 passed, 0 failed, 10 min 9 s (4384 old tests, 15 of `test_texts.py`, 87 new ones); `texts:check` 63 files, 245 texts and 85 messages with Japanese, 0 problems; `texts:prove` 664 proofs; the build passes. In `backend`, only `search.py`, `contact_service.py`, `lead_service.py` and the two new test files are different from `bfa7cda` |
 | T066 stop 7 | All commands pass (`test_texts.py` 15 passed, `texts:prove` 664 proofs); `word-list.md` shows only the five corrections and the move of "Not available" (T061) |
 | T068 to T073 browser checks | B1 to B9 done by the developer on 2026-12-30, all points work, nothing to fix |
-| T078 comparison of the English texts | |
+| T075 `/code-review high` | 2026-12-30: no bug in the app, 9 gaps in the two checks |
+| T076 `/security-review` | 2026-12-30: no findings |
+| T077 the fixes | Gaps 1 to 7 fixed, 8 and 9 accepted as known limits (developer; §7, Limits). Only the checks and documents changed; the stricter checks found no mistake in the app. No screen changed, so no repeated look |
+| T078 comparison of the English texts | All texts of `frontend/src` at `bfa7cda` (59 files) against now (63 files), read with the parser. Every sentence that is different is an entry of "Built from pieces"; each was compared by hand with its old pieces: the same English. The only other new texts are the switch itself ("Language", EN, 日本語), the names of the lists and technical words. `backend/app`: three files; `backend/tests`: two new files; `package.json`: only the four scripts; `package-lock.json`: no change |
+| T079 everything once more | `0007 (head)`; full suite: 4489 passed, 0 failed, 8 min 4 s (4486 and 3 new ones in `test_texts.py`); `texts:check` 63 files, 245 texts and 85 messages with Japanese, 0 problems; `texts:prove` 738 proofs; the build passes; `texts:list` changes nothing in `word-list.md` |
+| T080 documents | `PROJECT_CONTEXT.md`, `PROJECT_HISTORY.md`, `README.md` and `REVIEW.md` are up to date. contracts/texts.md is right for 013, 011, 007, 008 and 010, with two new rules (10 and 11) |
 
 ## Coverage
 

@@ -24,6 +24,7 @@ For every code review of this project. The constitution (.specify/memory/constit
 - **Errors**: every API error uses the one standard format from 001. Wrong input never gives a 500.
 - **Database**: only through SQLAlchemy, never SQL built from strings. A changed table has a migration.
 - **Dates**: times are stored in UTC and shown in Japan time. "Today" comes from clock.today_jst().
+- **Texts**: every new text has English and Japanese and passes both checks: `npm run texts:check` in frontend and backend/tests/test_texts.py. The rules are in specs/015-japanese/contracts/texts.md.
 - **Tests**: every acceptance scenario has a test or a written browser check. Tests never use the PC's real date.
 
 ## Do not report

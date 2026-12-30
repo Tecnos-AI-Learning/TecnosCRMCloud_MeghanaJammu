@@ -58,6 +58,9 @@ The only names; `tw`, `ja.json`, `test_texts.py`, tasks.md and research.md use e
    pages only as `err.message`, which `tm` translates.
 9. A page takes `formatDate`, `formatDateTime` and the name of a person only from `useLanguage()`. The check fails when a file
    imports `formatDate`, `formatDateTime` or `contactFullName` directly; only `i18n/language.jsx` may.
+10. A message of the server has only `{label}` and numbers as places. A name in a message needs a change of `tm` first. A new place
+    for a number is added to `NUMBER_PLACES` in `test_texts.py`.
+11. A new `backLabel` needs its sentence in `BACK_SENTENCES` (`components/NoPermission.jsx`), otherwise the page would crash.
 
 ## Before a feature is finished
 

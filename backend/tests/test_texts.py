@@ -23,7 +23,7 @@ import pkgutil
 import re
 import types
 import typing
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import pytest
@@ -81,6 +81,10 @@ NOT_A_SCREEN = {
     "config.py": SETTINGS,
     "seed.py": "the setup command stays English (FR-016)",
 }
+
+# The places for a number in the messages. tm in translate.js accepts only a number there, and one of the field
+# labels in {label}. A new number is added here; a name or another text needs a change of tm first.
+NUMBER_PLACES = {"max_len", "max_length", "minutes"}
 
 # ---------------------------------------------------------------------------
 # The fixed lists. The names of the groups are in contracts/texts.md.
@@ -374,6 +378,11 @@ def shape(text: str) -> str:
     return re.sub(r"\{[^{}]*\}", "{}", text)
 
 
+def unknown_places(text: str) -> list[str]:
+    """The places of a message that are neither {label} nor a known number."""
+    return [name for name in re.findall(r"\{([^{}]*)\}", text) if name not in NUMBER_PLACES | {"label"}]
+
+
 def find_problems(ja: dict, needed: Needed) -> list[str]:
     """Every problem as one line that names the text. An empty Japanese text is a missing one."""
     problems = []
@@ -390,6 +399,11 @@ def find_problems(ja: dict, needed: Needed) -> list[str]:
                 problems.append(f"{what}: in ja.json, but not in the code: {word}")
 
     compare("message", needed.messages, ja["server"], needed.pydantic & set(technical))
+    for message in sorted(needed.messages | set(ja["server"])):
+        for place in unknown_places(message):
+            problems.append(
+                f"message: tm accepts only numbers and labels, and {{{place}}} is not in NUMBER_PLACES: {message}"
+            )
     for message, reason in technical.items():
         if message not in needed.pydantic:
             problems.append(f"technical: not a message of Pydantic for our fields: {message}")
@@ -548,6 +562,27 @@ def test_the_values_in_a_message(needed):
     assert fits("Blocked for 7 minutes.", "Blocked for {minutes} minutes.", needed.labels)
     assert not fits("Blocked for ever minutes.", "Blocked for {minutes} minutes.", needed.labels)
     assert not fits("Blocked for 7 minutes. More.", "Blocked for {minutes} minutes.", needed.labels)
+
+
+def test_a_message_has_only_numbers_and_labels_in_it(complete, needed):
+    """A place for something else, such as a name, never fits in tm. So it fails, also with Japanese in ja.json."""
+    message = "{name} is already used."
+    changed = replace(needed, messages=needed.messages | {message})
+    complete["server"][message] = "{name}はすでに使われています。"
+    (problem,) = find_problems(complete, changed)
+    assert message in problem and "{name}" in problem and "tm accepts only numbers and labels" in problem
+
+
+def test_the_places_for_numbers_are_accepted(complete, needed):
+    message = "{label} needs {minutes} minutes and {max_len} characters."
+    changed = replace(needed, messages=needed.messages | {message})
+    complete["server"][message] = "あ"
+    assert find_problems(complete, changed) == []
+
+
+def test_every_place_for_a_number_is_still_in_the_code(needed):
+    used = {name for text in needed.messages for name in re.findall(r"\{([^{}]*)\}", text)}
+    assert used == NUMBER_PLACES | {"label"}
 
 
 def test_a_new_message_is_collected():
