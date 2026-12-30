@@ -49,7 +49,9 @@ import { Link } from 'react-router-dom'
 import { DEFAULT_ACTIVITY_TYPE } from '../activityTypes.js'
 import { api } from '../api.js'
 import { useAuth } from '../auth.jsx'
-import { formatDate, todayInJapan } from '../dates.js'
+import { todayInJapan } from '../dates.js'
+import { useLanguage } from '../i18n/language.jsx'
+import { mark } from '../i18n/translate.js'
 import ActivityForm, { formFailure } from './ActivityForm.jsx'
 import {
   ActivitiesIcon,
@@ -76,16 +78,17 @@ const MARK_PAUSE_MS = 500
 // How many Activities are shown at first (FR-046).
 const FIRST_COUNT = 5
 
-const SAVED_BUT_NOT_LOADED =
-  'The Activity was saved, but the list could not be loaded. Please open this page again.'
+const SAVED_BUT_NOT_LOADED = mark(
+  'The Activity was saved, but the list could not be loaded. Please open this page again.',
+)
 
 // The focus moves that an answer of Done, Not done or Delete asks for.
 const AFTER_AN_ANSWER = ['heading', 'mark', 'delete']
 
 // The link in the form's message when the record was deleted meanwhile (FR-011).
 const NOT_FOUND_LINKS = {
-  account: { to: '/accounts', label: 'Go to Accounts' },
-  opportunity: { to: '/opportunities', label: 'Go to Opportunities' },
+  account: { to: '/accounts', label: mark('Go to Accounts') },
+  opportunity: { to: '/opportunities', label: mark('Go to Opportunities') },
 }
 
 function newForm() {
@@ -100,6 +103,7 @@ function newForm() {
 
 export default function ActivitiesSection({ kind, recordId, owner, canLog, disabled }) {
   const { user } = useAuth()
+  const { t, tm } = useLanguage()
   // The list
   const [activities, setActivities] = useState(null) // null until a load has worked
   const [loadedOwner, setLoadedOwner] = useState(null) // the record's owner, with is_active
@@ -230,7 +234,9 @@ export default function ActivitiesSection({ kind, recordId, owner, canLog, disab
   const myDayOwner =
     !MY_DAY_EXISTS || recordOwner.id === user?.id
       ? null
-      : recordOwner.full_name + (recordOwner.is_active === false ? ' (inactive)' : '')
+      : recordOwner.is_active === false
+        ? t('{name} (inactive)', { name: recordOwner.full_name })
+        : recordOwner.full_name
 
   // ---- Actions ----------------------------------------------------------------------------
 
@@ -265,7 +271,7 @@ export default function ActivitiesSection({ kind, recordId, owner, canLog, disab
     if (disabled || savingRef.current) return
     startAction()
     if (dateErrors) {
-      setFailure({ fields: dateErrors, message: null, notFound: false })
+      setFailure({ fields: dateErrors, messages: [], notFound: false })
       return
     }
     setFailure(null)
@@ -358,7 +364,7 @@ export default function ActivitiesSection({ kind, recordId, owner, canLog, disab
   function deleteActivity(id) {
     if (disabled || runningRef.current.has(id)) return
     startAction()
-    if (!window.confirm('Delete this Activity?')) return // Cancel: nothing
+    if (!window.confirm(t('Delete this Activity?'))) return // Cancel: nothing
     runOnActivity(
       id,
       'delete',
@@ -377,22 +383,22 @@ export default function ActivitiesSection({ kind, recordId, owner, canLog, disab
       <div className="page-header">
         <h2 ref={headingRef} tabIndex={-1} className="activities-section__heading">
           <ActivitiesIcon size={20} />
-          Activities
+          {t('Activities')}
         </h2>
         {canLog && (
           <button type="button" className="btn btn-primary" ref={logButtonRef} onClick={openForm}
             disabled={disabled || form !== null}>
             <NewIcon />
-            Log activity
+            {t('Log activity')}
           </button>
         )}
       </div>
 
       {messages.length > 0 && (
         <div className="alert alert-error" role="alert">
-          {messages.map((text) => (
-            <p key={text} className="alert-line">
-              {text}
+          {messages.map((message) => (
+            <p key={message} className="alert-line">
+              {tm(message)}
             </p>
           ))}
         </div>
@@ -412,11 +418,11 @@ export default function ActivitiesSection({ kind, recordId, owner, canLog, disab
         />
       )}
 
-      {list.length === 0 && loading && <p className="muted">Loading…</p>}
+      {list.length === 0 && loading && <p className="muted">{t('Loading…')}</p>}
       {list.length === 0 && !loading && !loadError && (
         <p className="muted empty-list">
           <ActivitiesIcon size={24} />
-          No Activities yet.
+          {t('No Activities yet.')}
         </p>
       )}
 
@@ -442,7 +448,7 @@ export default function ActivitiesSection({ kind, recordId, owner, canLog, disab
 
       {shown.length < list.length && (
         <button type="button" className="btn" onClick={showAllActivities} disabled={disabled}>
-          Show all ({list.length})
+          {t('Show all ({count})', { count: list.length })}
         </button>
       )}
     </div>
@@ -460,6 +466,7 @@ function ActivityItem({
   onMark,
   onDelete,
 }) {
+  const { t, tm, tw, formatDate } = useLanguage()
   const TypeIcon = TYPE_ICONS[activity.type]
   const canMark = activity.next_action && activity.allowed?.edit
   const canDelete = activity.allowed?.delete
@@ -467,12 +474,12 @@ function ActivityItem({
     <li className="activity" data-activity-id={activity.id} tabIndex={-1}>
       <p className="activity__head" id={headId}>
         {TypeIcon && <TypeIcon />}
-        <strong>{activity.type}</strong>{' '}
+        <strong>{tw('activity_types', activity.type)}</strong>{' '}
         <span className="cell-nowrap">{formatDate(activity.activity_date)}</span>
       </p>
       {fromAccountId !== null && (
         <p className="activity__line">
-          Opportunity:{' '}
+          {t('Opportunity:')}{' '}
           <Link to={`/opportunities/${activity.record.id}`} state={{ fromAccountId }}>
             {activity.record.name}
           </Link>
@@ -481,19 +488,23 @@ function ActivityItem({
       <p className="activity__text">{activity.text}</p>
       {activity.next_action && (
         <p className="activity__line">
-          <strong>Next action:</strong> {activity.next_action}{' '}
-          <span className="cell-nowrap">(due {formatDate(activity.due_date)})</span>
-          {activity.is_done && <span className="done-mark">Done</span>}
+          <strong>{t('Next action:')}</strong> {activity.next_action}{' '}
+          <span className="cell-nowrap">
+            {t('(due {date})', { date: formatDate(activity.due_date) })}
+          </span>
+          {activity.is_done && <span className="done-mark">{t('Done')}</span>}
         </p>
       )}
-      <p className="activity__line muted">Logged by {activity.logged_by.full_name}</p>
+      <p className="activity__line muted">
+        {t('Logged by {name}', { name: activity.logged_by.full_name })}
+      </p>
 
       {/* The message is directly above the buttons (FR-047), and also there without any button. */}
       {(error || canMark || canDelete) && (
         <div className="activity__foot">
           {error && (
             <p className="alert alert-error activity-message" role="alert">
-              {error}
+              {tm(error)}
             </p>
           )}
           {(canMark || canDelete) && (
@@ -507,14 +518,14 @@ function ActivityItem({
                   disabled={buttonsDisabled}
                   aria-describedby={headId}
                 >
-                  {activity.is_done ? 'Not done' : 'Done'}
+                  {activity.is_done ? t('Not done') : t('Done')}
                 </button>
               )}
               {canDelete && (
                 <button type="button" className="btn btn-danger activity__button" data-button="delete"
                   onClick={onDelete} disabled={buttonsDisabled} aria-describedby={headId}>
                   <DeleteIcon />
-                  Delete
+                  {t('Delete')}
                 </button>
               )}
             </div>

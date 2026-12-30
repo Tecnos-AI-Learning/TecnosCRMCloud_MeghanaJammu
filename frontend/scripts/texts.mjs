@@ -33,7 +33,6 @@ const NOT_SHOWN_ATTRIBUTES = {
   'aria-labelledby': 'an id in the page',
   name: 'the technical name of a field',
   type: 'the kind of a field or button',
-  value: 'a stored value; what is shown is the text next to it',
   role: 'a role for screen readers, fixed words of HTML',
   'aria-live': 'fixed words of HTML',
   'aria-hidden': 'fixed words of HTML',
@@ -111,20 +110,9 @@ const SAME_IN_JAPANESE = new Set(['CEO']) // the word table
 // Exceptions one by one, and what is not finished yet.
 
 export const CONFIG = {
-  // Files with texts that are not translated yet (phase 4). A file leaves this list in the task that opens
-  // it; a file without an open text may not be here. Deleted in phase 5.
-  notYet: [
-    // Phase 4
-    'components/ActivitiesSection.jsx',
-    'components/ActivityForm.jsx',
-    'components/LostDialog.jsx',
-    'components/MoveToMenu.jsx',
-    'components/ReopenDialog.jsx',
-    'pages/OpportunitiesPage.jsx',
-    'pages/OpportunityBoardPage.jsx',
-    'pages/OpportunityDetailPage.jsx',
-    'pages/OpportunityFormPage.jsx',
-  ],
+  // Files with texts that are not translated yet; none is left since phase 4. A file without an open text may not be
+  // here. Deleted in phase 5.
+  notYet: [],
 
   // English texts of the screens that are also messages of the server: they stand only in "server", so they wait for
   // phase 5. Deleted there.
@@ -339,6 +327,101 @@ export const CONFIG = {
       values: ['?account_id={}'],
       reason: 'a part of an address',
     },
+    {
+      file: 'components/ActivitiesSection.jsx',
+      values: ['heading', 'mark', 'delete', 'log', 'activity'],
+      reason: 'the places that can get the focus, and data-button',
+    },
+    {
+      file: 'components/ActivitiesSection.jsx',
+      values: ['{}_id'],
+      reason: 'the technical name of a field',
+    },
+    {
+      file: 'components/ActivitiesSection.jsx',
+      values: ['nearest'],
+      reason: 'a fixed word of the browser for scrolling',
+    },
+    {
+      file: 'components/ActivityForm.jsx',
+      values: ['type', 'activity_date', 'text', 'next_action', 'due_date'],
+      reason: 'the technical names of the fields',
+    },
+    {
+      file: 'components/ActivityForm.jsx',
+      values: ['nearest'],
+      reason: 'a fixed word of the browser for scrolling',
+    },
+    {
+      file: 'pages/OpportunityBoardPage.jsx',
+      values: ['all', 'mine'],
+      reason: 'the views in the address of the request',
+    },
+    {
+      file: 'pages/OpportunityBoardPage.jsx',
+      values: ['New'],
+      reason: 'the stored stage that a phone shows first',
+    },
+    {
+      file: 'pages/OpportunityBoardPage.jsx',
+      values: ['not_found', 'already_closed', 'already_won', 'already_lost', 'already_open', 'reopen_before_won', 'reopen_before_lost'],
+      reason: 'codes of errors, never shown',
+    },
+    {
+      file: 'pages/OpportunityBoardPage.jsx',
+      values: ['application/x-tecnos-opportunity', 'move'],
+      reason: 'fixed words of drag and drop',
+    },
+    {
+      file: 'pages/OpportunityBoardPage.jsx',
+      values: ['nearest'],
+      reason: 'a fixed word of the browser for scrolling',
+    },
+    {
+      file: 'pages/OpportunityBoardPage.jsx',
+      values: ['--board-message-space', '{}px'],
+      reason: 'a name and a value of the styles',
+    },
+    {
+      file: 'pages/OpportunityBoardPage.jsx',
+      values: ['lost', 'reopen'],
+      reason: 'the names of the dialogs and of their addresses',
+    },
+    {
+      file: 'pages/OpportunityDetailPage.jsx',
+      values: ['lost', 'reopen'],
+      reason: 'the names of the dialogs and of their addresses',
+    },
+    {
+      file: 'pages/OpportunityFormPage.jsx',
+      values: ['name', 'amount', 'expected_close_date', 'description'],
+      reason: 'the technical names of the fields',
+    },
+    {
+      file: 'pages/OpportunityFormPage.jsx',
+      values: ['not-available'],
+      reason: 'the value of the entry "Account not available", never sent',
+    },
+    {
+      file: 'pages/OpportunityFormPage.jsx',
+      values: ['already_closed', 'reopened_by_someone_else'],
+      reason: 'codes of errors, never shown',
+    },
+    {
+      file: 'pages/OpportunityFormPage.jsx',
+      values: ['accountId'],
+      reason: 'a part of an address',
+    },
+    {
+      file: 'pages/OpportunityFormPage.jsx',
+      values: ['new-{}'],
+      reason: 'the key of a new form',
+    },
+    {
+      file: 'pages/OpportunityFormPage.jsx',
+      values: ['New'],
+      reason: 'the stored stage of a new Opportunity',
+    },
   ],
 
   // Values shown without t, tm or tw: { file, expression, reason }.
@@ -430,6 +513,86 @@ export const CONFIG = {
       expression: 'c.account.name',
       reason: 'the name of an Account, typed (FR-012)',
     },
+    {
+      file: 'components/ActivitiesSection.jsx',
+      expression: 'activity.record.name',
+      reason: 'the name of an Opportunity, typed (FR-012)',
+    },
+    {
+      file: 'components/ActivitiesSection.jsx',
+      expression: 'activity.text',
+      reason: 'typed (FR-012)',
+    },
+    {
+      file: 'components/ActivitiesSection.jsx',
+      expression: 'activity.next_action',
+      reason: 'typed (FR-012)',
+    },
+    {
+      file: 'pages/OpportunitiesPage.jsx',
+      expression: 'o.name',
+      reason: 'the name of an Opportunity, typed (FR-012)',
+    },
+    {
+      file: 'pages/OpportunitiesPage.jsx',
+      expression: 'o.account.name',
+      reason: 'the name of an Account, typed (FR-012)',
+    },
+    {
+      file: 'pages/OpportunityFormPage.jsx',
+      expression: 'a.label',
+      reason: 'the name of an Account, typed; only "Account not available" goes through t, where the choices are made',
+    },
+    {
+      file: 'pages/OpportunityDetailPage.jsx',
+      expression: 'o.name',
+      reason: 'the name of an Opportunity, typed (FR-012)',
+    },
+    {
+      file: 'pages/OpportunityDetailPage.jsx',
+      expression: 'o.account.name',
+      reason: 'the name of an Account, typed (FR-012)',
+    },
+    {
+      file: 'pages/OpportunityDetailPage.jsx',
+      expression: 'o.lost_note',
+      reason: 'typed (FR-012)',
+    },
+    {
+      file: 'pages/OpportunityDetailPage.jsx',
+      expression: 'o.description',
+      reason: 'typed (FR-012)',
+    },
+    {
+      file: 'pages/OpportunityDetailPage.jsx',
+      expression: 'label',
+      reason: 'a text of Detail: the page translates it',
+    },
+    {
+      file: 'pages/OpportunityDetailPage.jsx',
+      expression: 'value',
+      reason: 'a value of Detail: translated or typed where the page gives it',
+    },
+    {
+      file: 'pages/OpportunityBoardPage.jsx',
+      expression: 'card.name',
+      reason: 'the name of an Opportunity, typed (FR-012)',
+    },
+    {
+      file: 'pages/OpportunityBoardPage.jsx',
+      expression: 'card.account.name',
+      reason: 'the name of an Account, typed (FR-012)',
+    },
+    {
+      file: 'pages/OpportunityBoardPage.jsx',
+      expression: 'c.count',
+      reason: 'a number',
+    },
+    {
+      file: 'pages/OpportunityBoardPage.jsx',
+      expression: 'column.probability',
+      reason: 'a number',
+    },
   ],
 }
 
@@ -465,8 +628,17 @@ function namesIn(pattern) {
   return childrenOf(pattern).flatMap(namesIn)
 }
 
-// The code of one file, with what the rules need to know about it.
+// The code of one file, with what the rules need to know about it. The proof checks the same files hundreds of times,
+// so the same code is read only once; no rule changes the result.
+const alreadyRead = new Map() // file name and code -> the result
+
 function readFile(file, source) {
+  const key = `${file}\n${source}`
+  if (!alreadyRead.has(key)) alreadyRead.set(key, parseFile(file, source))
+  return alreadyRead.get(key)
+}
+
+function parseFile(file, source) {
   const { program, errors } = parseSync(file, source, { preserveParens: false })
   if (errors.length > 0) throw new Error(`${file} cannot be read: ${errors[0].message}`)
   const declared = new Map() // name -> how often it is declared in the file
@@ -1215,6 +1387,34 @@ function nameCases({ contactFullName }, { createTranslator: make }, dictionary) 
   ]
 }
 
+// Sentences of the board and the dialogs, and one English word with several meanings, with the real ja.json (FR-011,
+// FR-013, US2-6): [what, the result, what is expected].
+function sentenceCases({ createTranslator: make }, dictionary) {
+  const ja = make('ja', dictionary)
+  const en = make('en', dictionary)
+  const won = 'Reopen this Opportunity in {stage}? Its closed date will be cleared.'
+  const lost = 'Reopen this Opportunity in {stage}? Its closed date, lost reason and note will be cleared.'
+  const stage = (translator) => ({ stage: translator.tw('opportunity_stages', 'Discovery') })
+  return [
+    ['one Opportunity', ja.t('1 Opportunity'), '商談1件'],
+    ['several Opportunities', ja.t('{count} Opportunities', { count: 12 }), '商談12件'],
+    ['no Opportunity', ja.t('{count} Opportunities', { count: 0 }), '商談0件'],
+    ['one Opportunity in English', en.t('1 Opportunity'), '1 Opportunity'],
+    ['several Opportunities in English', en.t('{count} Opportunities', { count: 12 }), '12 Opportunities'],
+    ['reopen a Won one', ja.t(won, stage(ja)), 'この商談を「ヒアリング」で再開しますか？完了日は消去されます。'],
+    ['reopen a Lost one', ja.t(lost, stage(ja)), 'この商談を「ヒアリング」で再開しますか？完了日、失注理由、メモは消去されます。'],
+    ['reopen a Won one in English', en.t(won, stage(en)), 'Reopen this Opportunity in Discovery? Its closed date will be cleared.'],
+    [
+      'reopen a Lost one in English',
+      en.t(lost, stage(en)),
+      'Reopen this Opportunity in Discovery? Its closed date, lost reason and note will be cleared.',
+    ],
+    ['"Email" as a field', ja.t('Email'), 'メールアドレス'],
+    ['"Email" as an Activity type', ja.tw('activity_types', 'Email'), 'メール'],
+    ['"Email" as a Lead source', ja.tw('lead_sources', 'Email'), 'メール'],
+  ]
+}
+
 async function prove() {
   const failed = []
   let passed = 0
@@ -1267,6 +1467,8 @@ async function prove() {
   for (const [what, got, expected] of formats) expect(`format: ${what}`, got === expected, got)
   const names = nameCases(await import('../src/contactName.js'), await import('../src/i18n/translate.js'), ja)
   for (const [what, got, expected] of names) expect(`name: ${what}`, got === expected, got)
+  const sentences = sentenceCases(await import('../src/i18n/translate.js'), ja)
+  for (const [what, got, expected] of sentences) expect(`sentence: ${what}`, got === expected, got)
 
   if (failed.length > 0) {
     console.error(`texts: ${failed.length} proofs failed, ${passed} passed\n${failed.join('\n')}`)

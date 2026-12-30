@@ -1404,6 +1404,16 @@ label:lang(ja),
   word-break: auto-phrase;
 }
 
+/* Texts of the app in a table cell, the lines of a card and the note of a board column (only 140 px wide), the warning
+   in a question and the messages: the same, so 完了 or 表示できません is not divided at the end of a line. */
+.data-table td .muted:lang(ja),
+.board-card__line:lang(ja),
+.board-column__note:lang(ja),
+.dialog-warning:lang(ja),
+.alert:lang(ja) {
+  word-break: auto-phrase;
+}
+
 /* Phone: up to 767 px. frontend/src/screen.js uses the same limit: change both together. */
 @media (max-width: 767.98px) {
   /* Phone: header above, the page over the full width (003 US9-8, US9-9, research.md §15,

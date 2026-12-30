@@ -200,27 +200,27 @@ page; each one is ticked off by eye.
 
 **Independent test**: User Story 2 on the pages of this phase.
 
-- [ ] T037 [US2] `texts:prove` in `frontend/scripts/texts.mjs`, red first: "1 Opportunity" and "{count} Opportunities"; "Reopen this Opportunity in {stage}? ..." with the Japanese stage; "Email" as a field, an Activity type and a Lead source gives three times the right word. Red ones into "Results" (FR-011, FR-013, US2-6)
-- [ ] T038 [US2] `frontend/src/components/LostDialog.jsx`, `frontend/src/components/ReopenDialog.jsx`, `frontend/src/components/MoveToMenu.jsx` (the button in Japanese is short: 移動…): the list `lost_reasons`. Messages: `listError` and `FieldError` `LostDialog.jsx:66, 73`, `ReopenDialog.jsx:79` (FR-008 to FR-011, US2-2, US4-3, §10)
+- [x] T037 [US2] `texts:prove` in `frontend/scripts/texts.mjs`, red first: "1 Opportunity" and "{count} Opportunities"; "Reopen this Opportunity in {stage}? ..." with the Japanese stage; "Email" as a field, an Activity type and a Lead source gives three times the right word. Red ones into "Results" (FR-011, FR-013, US2-6)
+- [x] T038 [US2] `frontend/src/components/LostDialog.jsx`, `frontend/src/components/ReopenDialog.jsx`, `frontend/src/components/MoveToMenu.jsx` (the button in Japanese is short: 移動…): the list `lost_reasons`. Messages: `listError` and `FieldError` `LostDialog.jsx:66, 73`, `ReopenDialog.jsx:79` (FR-008 to FR-011, US2-2, US4-3, §10)
   - Built from pieces: `ReopenDialog.jsx:25` → "Reopen this Opportunity in {stage}? Its closed date, lost reason and note will be cleared."; 27 → "Reopen this Opportunity in {stage}? Its closed date will be cleared."; `MoveToMenu.jsx:58` → "Move {name} to"
   - The check cannot see: `LostDialog.jsx:62` `r`; `ReopenDialog.jsx:75` `name`; `MoveToMenu.jsx:62` `stage` → `tw`
-- [ ] T039 [US2] `frontend/src/components/ActivityForm.jsx`: the list `activity_types`. `formFailure` gives a list of messages, each shown with `tm`, in English still with one space between them. Messages: 163 and `FieldError` 123, 128, 135, 142, 147; the S-text 30 (FR-007, FR-009, FR-010, FR-013, US2-2, US3-1, US4-2, §2)
+- [x] T039 [US2] `frontend/src/components/ActivityForm.jsx`: the list `activity_types`. `formFailure` gives a list of messages, each shown with `tm`, in English still with one space between them. Messages: 163 and `FieldError` 123, 128, 135, 142, 147; the S-text 30 (FR-007, FR-009, FR-010, FR-013, US2-2, US3-1, US4-2, §2)
   - Built from pieces: 155 → "This follow-up will appear in {name}'s My Day."
   - The check cannot see: 119 `type` → `tw`; 167 `notFoundLink.label` → `t`
-- [ ] T040 [US2] `frontend/src/components/ActivitiesSection.jsx` (the words of `activity_types` are there since T039). Messages: 395, 496 (FR-008 to FR-013, US2-1, US2-2, US2-6, US3-2)
+- [x] T040 [US2] `frontend/src/components/ActivitiesSection.jsx` (the words of `activity_types` are there since T039). Messages: 395, 496 (FR-008 to FR-013, US2-1, US2-2, US2-6, US3-2)
   - Built from pieces: 233 → "{name} (inactive)"; 445 → "Show all ({count})"; 475 → "Opportunity:" before the link; 484 → "Next action:"; 485 → "(due {date})"; 489 → "Logged by {name}"
   - The check cannot see: 470 `activity.type` → `tw` (`TYPE_ICONS` keeps the English key). Dates: 471, 485. Typed: 477, 481, 484
-- [ ] T041 [US2] `frontend/src/pages/OpportunitiesPage.jsx`, `frontend/src/pages/OpportunityFormPage.jsx`. Messages: `OpportunitiesPage.jsx:62`; `OpportunityFormPage.jsx:178, 274` and `FieldError` 290, 318, 338, 356, 363, 372, 381, 389; the S-text 52 (FR-008 to FR-012, US2-1 to US2-3, US3-1)
+- [x] T041 [US2] `frontend/src/pages/OpportunitiesPage.jsx`, `frontend/src/pages/OpportunityFormPage.jsx`. Messages: `OpportunitiesPage.jsx:62`; `OpportunityFormPage.jsx:178, 274` and `FieldError` 290, 318, 338, 356, 363, 372, 381, 389; the S-text 52 (FR-008 to FR-012, US2-1 to US2-3, US3-1)
   - Built from pieces: `OpportunityFormPage.jsx:269` → "← Back to the Account", "← Back to the Opportunity", "← Back to Opportunities"; 271 → "Edit {name}"
   - The check cannot see: `OpportunitiesPage.jsx:107` `o.stage`, `OpportunityFormPage.jsx:325` the stage, 334 `s.name`, 352 `r` → `tw`; 278 `linkAfterError.label` → `t`; **300 `a.label` is a typed name, except "Account not available" (206)**: translate only that one, where the choices are made. Dates: `OpportunitiesPage.jsx:113`
-- [ ] T042 [US2] `frontend/src/pages/OpportunityDetailPage.jsx`. Messages: 233, 255 (FR-008 to FR-012, US2-1, US2-2, US2-5, US3-5)
+- [x] T042 [US2] `frontend/src/pages/OpportunityDetailPage.jsx`. Messages: 233, 255 (FR-008 to FR-012, US2-1, US2-2, US2-5, US3-5)
   - Built from pieces: 207 → "Delete {name}? Its Activities will be deleted too."
   - The check cannot see: 329 `o.stage`, 344 `o.lost_reason` → `tw`; 230, 248 `back.label` → `t` (75, 76); 392 `label`. Dates: 336, 341, 356, 357. Typed: 263, 323
-- [ ] T043 [US2] `frontend/src/pages/OpportunityBoardPage.jsx`, `frontend/src/styles.css` (cards and column heads in Japanese). Messages: 477, 501 (FR-008 to FR-011, US2-1, US2-2, US2-8, US3-2, §10)
+- [x] T043 [US2] `frontend/src/pages/OpportunityBoardPage.jsx`, `frontend/src/styles.css` (cards and column heads in Japanese). Messages: 477, 501 (FR-008 to FR-011, US2-1, US2-2, US2-8, US3-2, §10)
   - Built from pieces: 95 → "1 Opportunity", "{count} Opportunities"; 298 → two whole S-texts "Reopen this Opportunity before marking it as Won." and "Reopen this Opportunity before marking it as Lost.", chosen by the stage and kept in English in the state; 426, 430, 434, 439 → "Account: ", "Amount: ", "Expected close date: ", "Owner: " before the value
   - The check cannot see: 513 `c.stage`, 531 `column.stage` → `tw`; 491 `v.label` → `t`. Dates: 435. Typed: 423, 427, 440, 444
-- [ ] T044 [US2] **Stop 4**: the commands of stop 2, with `test_texts.py`. Expected: all pass; the list of files in "not yet" is empty, only the S-texts are open. In `test_texts.py` may still be open: messages and field labels; no fixed list and no word of "Who can do what"
-- [ ] T045 [US2] **(developer)** Short look, before the commit, in Japanese as Ken:
+- [x] T044 [US2] **Stop 4**: the commands of stop 2, with `test_texts.py`. Expected: all pass; the list of files in "not yet" is empty, only the S-texts are open. In `test_texts.py` may still be open: messages and field labels; no fixed list and no word of "Who can do what"
+- [x] T045 [US2] **(developer)** Short look, before the commit, in Japanese as Ken *(done 2026-12-30: all five points work)*:
   1. The board at 1280 and 375 px: stages, cards and buttons fit; drag one card to the next stage (US2-2, US2-8).
   2. Two tabs: in the first open the question for Lost with a reason and a note; switch in the second → the question stays, in the new language, with both (US4-3).
   3. Log an Activity of the type "Email" → its word is not メールアドレス (US2-6).
@@ -374,7 +374,7 @@ Filled in while building.
 | T004 `texts:prove`, `test_texts.py` | `test_texts.py`, with an empty "not yet": 1 of 11, it named 171 texts without Japanese (84 messages, 47 words of lists, 18 labels, 22 words of "Who can do what"). `texts:prove`: 2, `translate.js` did not exist and `ja.json` was empty. `texts:check`: 22 open places in the frame and on the login page | The other 10 tests and 66 proofs: they test the checks themselves with small samples, and the checks were already written |
 | T013 dates | `texts:prove`: 4 of 31, the date, the date with one digit, the time and the time after midnight in Japanese; `dates.js` knew only English | The other 27: English stays as today, also without a language; an empty or wrong value gives an empty text; the amounts are the same in both languages (`money.js` does not change) |
 | T023 names | `texts:prove`: 3 of 11, the name 佐藤 健 in Japanese, the question for deleting and the "Deleting" bar with it; `contactName.js` knew only one order and `ja.json` did not have the two sentences | The other 8: English stays as today, also without a language; without a first name there is only one name, in both languages |
-| T037 sentences, "Email" | | |
+| T037 sentences, "Email" | `texts:prove`: 6 of 12, "商談1件" and "商談12件" (also with 0), the two questions "Reopen this Opportunity in ヒアリング? ..." and "Email" as an Activity type; `ja.json` did not have them. Run with the code of `595c8cb` in a copy outside the project | The other 6: English stays as today; "Email" as a field and as a Lead source has been there since phases 1 and 3 |
 | T046 technical messages | | |
 | T055 search | | |
 
@@ -385,6 +385,9 @@ Filled in while building.
 | T010 early proof | By reading: the only effect with the language is the new one that sets `lang` (`language.jsx`); no `key` has it; `setItem` for the choice is only in `chooseLanguage`, which only the two buttons call; no request in `i18n` or in the switch. Also measured with the built app in Edge, with invented answers of the server: two tabs, a filled login form with messages; the switch in the second tab kept the text and the messages in the first, the elements of the page were the same ones, 0 requests, 6 ms. Header 56 px high at 1280 and 768 px, 59 px at 375 px, as before |
 | T025 to T034 the check itself | `texts.mjs` now also looks at what a function given as children returns (the dialogs) and at what a function of the same file returns (`deleteQuestion`, `textField`), instead of an exception for each; 3 new proofs |
 | T035 stop 3 | `test_texts.py` 11 passed; `texts:check` 53 files done, 9 in "not yet"; `texts:prove` 558 proofs; the build passes. Also measured with the built app in Edge and invented answers of the server, 47 screens: every English text is the same as in the build of `18c4c01`; at 375, 768 and 1280 px in Japanese nothing is cut off and no page scrolls sideways; a switch during the 5 seconds changes the order of the name, the delete is sent once after 5.0 s, and after Undo never |
+| T043 line breaks | Three small rules more in `styles.css`, only `:lang(ja)`: the lines of a card and the note of a column, texts of the app in table cells, the warning in a question and all messages wrap between phrases, because 完了 and 表示できません broke in the middle at 768 px |
+| T037 the check itself | `texts.mjs` reads the same code only once in a run: `texts:prove` needs about 9 s instead of 26 s, with the same results. The exception by place for `value` is gone, nothing needs it any more |
+| T044 stop 4 | `test_texts.py` 11 passed; `texts:check` 62 files done, 0 in "not yet", 15 messages wait for phase 5; `texts:prove` 668 proofs; the build passes. Also measured with the built app in Edge and invented answers of the server, 49 screens: every English text is the same as in the build of `595c8cb`; at 375, 768 and 1280 px in Japanese nothing is cut off, no word is divided, and tables scroll as far as in English. A drag, "Move to…", Lost, Reopen and an Activity send the English words; an open question and an open Activity form keep everything after a switch in the other tab; the focus after a move and after a failed save is as before |
 | T050 places without `tm` | |
 | T078 comparison of the English texts | |
 

@@ -46,10 +46,12 @@ import { NewIcon, SaveIcon } from '../components/Icons.jsx'
 import NoPermission from '../components/NoPermission.jsx'
 import OwnerSelect from '../components/OwnerSelect.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
+import { useLanguage } from '../i18n/language.jsx'
+import { mark } from '../i18n/translate.js'
 import { loadLostReasons, loadOpenStages } from '../opportunityChoices.js'
 
 const ID_PATTERN = /^[1-9][0-9]*$/
-const DATE_INVALID_MESSAGE = 'Enter a valid date.'
+const DATE_INVALID_MESSAGE = mark('Enter a valid date.')
 // The value of the "Account not available" entry (never sent).
 const ACCOUNT_NOT_AVAILABLE = 'not-available'
 // Codes of a save refused because the stage changed since the form was opened (FR-019).
@@ -89,6 +91,7 @@ function formFrom(opportunity) {
 
 function OpportunityForm({ id, fromAccountId = null }) {
   const isEdit = id !== undefined
+  const { t, tm, tw } = useLanguage()
   const { user } = useAuth()
   const navigate = useNavigate()
   const dateInput = useRef(null)
@@ -162,10 +165,10 @@ function OpportunityForm({ id, fromAccountId = null }) {
       ? `/opportunities/${id}`
       : '/opportunities'
   const backLabel = returnAccountId
-    ? 'Back to the Account'
+    ? t('← Back to the Account')
     : isEdit
-      ? 'Back to the Opportunity'
-      : 'Back to Opportunities'
+      ? t('← Back to the Opportunity')
+      : t('← Back to Opportunities')
 
   if (notFound) return <NotFound />
 
@@ -173,9 +176,13 @@ function OpportunityForm({ id, fromAccountId = null }) {
     return (
       <section>
         <p>
-          <Link to={backTo}>← Back</Link>
+          <Link to={backTo}>{t('← Back')}</Link>
         </p>
-        {error ? <p className="alert alert-error">{error}</p> : <p className="muted">Loading…</p>}
+        {error ? (
+          <p className="alert alert-error">{tm(error)}</p>
+        ) : (
+          <p className="muted">{t('Loading…')}</p>
+        )}
       </section>
     )
   }
@@ -193,7 +200,8 @@ function OpportunityForm({ id, fromAccountId = null }) {
     lostReason && !lostReasons.includes(lostReason) ? [lostReason, ...lostReasons] : lostReasons
 
   // The Account choices; the current Account is kept as a choice even if the list lacks it,
-  // and an Account the user may not see is the first entry, "Account not available".
+  // and an Account the user may not see is the first entry, "Account not available". Only that
+  // entry is a text of the app: it is translated here, because the names are typed (015 FR-012).
   let accountOptions = accounts.map((a) => ({ value: String(a.id), label: a.name }))
   if (opportunity?.account && !accounts.some((a) => a.id === opportunity.account.id)) {
     accountOptions = [
@@ -203,7 +211,7 @@ function OpportunityForm({ id, fromAccountId = null }) {
   }
   if (isEdit && !opportunity.account) {
     accountOptions = [
-      { value: ACCOUNT_NOT_AVAILABLE, label: 'Account not available' },
+      { value: ACCOUNT_NOT_AVAILABLE, label: t('Account not available') },
       ...accountOptions,
     ]
   }
@@ -255,9 +263,9 @@ function OpportunityForm({ id, fromAccountId = null }) {
       setError(err.message)
       setFields(err.fields ?? {})
       if (isEdit && err.status === 409 && STAGE_CONFLICTS.has(err.code)) {
-        setLinkAfterError({ to: `/opportunities/${id}`, label: 'Open the Opportunity' })
+        setLinkAfterError({ to: `/opportunities/${id}`, label: mark('Open the Opportunity') })
       } else if (isEdit && err.status === 404) {
-        setLinkAfterError({ to: '/opportunities', label: 'Go to Opportunities' })
+        setLinkAfterError({ to: '/opportunities', label: mark('Go to Opportunities') })
       }
       setSaving(false)
     }
@@ -266,16 +274,16 @@ function OpportunityForm({ id, fromAccountId = null }) {
   return (
     <section>
       <p>
-        <Link to={backTo}>← {backLabel}</Link>
+        <Link to={backTo}>{backLabel}</Link>
       </p>
-      <h1>{isEdit ? `Edit ${opportunity.name}` : 'New Opportunity'}</h1>
+      <h1>{isEdit ? t('Edit {name}', { name: opportunity.name }) : t('New Opportunity')}</h1>
       {error && (
         <div className="alert alert-error" role="alert">
-          {error}
+          {tm(error)}
           {linkAfterError && (
             <>
               {' '}
-              <Link to={linkAfterError.to}>{linkAfterError.label}</Link>
+              <Link to={linkAfterError.to}>{t(linkAfterError.label)}</Link>
             </>
           )}
         </div>
@@ -284,17 +292,17 @@ function OpportunityForm({ id, fromAccountId = null }) {
       <form className="card form-card" onSubmit={handleSubmit} noValidate>
         <FormFields locked={saving}>
           <div className="form-field">
-            <label htmlFor="name">Opportunity name</label>
+            <label htmlFor="name">{t('Opportunity name')}</label>
             <input id="name" type="text" value={form.name}
               onChange={(e) => set('name')(e.target.value)} aria-invalid={Boolean(fields.name)} />
             <FieldError message={fields.name} />
           </div>
 
           <div className="form-field">
-            <label htmlFor="account_id">Account</label>
+            <label htmlFor="account_id">{t('Account')}</label>
             <select id="account_id" value={accountId} onChange={(e) => setAccountId(e.target.value)}
               aria-invalid={Boolean(fields.account_id)}>
-              {!isEdit && <option value="">Choose an Account</option>}
+              {!isEdit && <option value="">{t('Choose an Account')}</option>}
               {accountOptions.map((a) => (
                 <option key={a.value} value={a.value}>
                   {a.label}
@@ -303,13 +311,13 @@ function OpportunityForm({ id, fromAccountId = null }) {
             </select>
             {noAccounts && (
               <p className="field-note">
-                You need an Account first.
+                {t('You need an Account first.')}
                 {user?.allowed?.create?.account && (
                   <>
                     {' '}
                     <Link to="/accounts/new">
                       <NewIcon />
-                      New Account
+                      {t('New Account')}
                     </Link>
                   </>
                 )}
@@ -321,17 +329,17 @@ function OpportunityForm({ id, fromAccountId = null }) {
           {isClosed ? (
             // A closed one: the stage as text; it changes only by reopening (FR-003).
             <div className="form-field">
-              <span className="form-label">Stage</span>
-              <p className="form-static">{opportunity.stage}</p>
+              <span className="form-label">{t('Stage')}</span>
+              <p className="form-static">{tw('opportunity_stages', opportunity.stage)}</p>
             </div>
           ) : (
             <div className="form-field">
-              <label htmlFor="stage">Stage</label>
+              <label htmlFor="stage">{t('Stage')}</label>
               <select id="stage" value={stage} onChange={(e) => setStage(e.target.value)}
                 aria-invalid={Boolean(fields.stage)}>
-                {stages.map((s) => (
-                  <option key={s.name} value={s.name}>
-                    {s.name}
+                {stages.map(({ name: stageName }) => (
+                  <option key={stageName} value={stageName}>
+                    {tw('opportunity_stages', stageName)}
                   </option>
                 ))}
               </select>
@@ -342,21 +350,21 @@ function OpportunityForm({ id, fromAccountId = null }) {
           {isLost && (
             <>
               <div className="form-field">
-                <label htmlFor="lost_reason">Lost reason</label>
+                <label htmlFor="lost_reason">{t('Lost reason')}</label>
                 <select id="lost_reason" value={lostReason}
                   onChange={(e) => setLostReason(e.target.value)}
                   aria-invalid={Boolean(fields.lost_reason)}>
-                  {!lostReason && <option value="">Choose a reason</option>}
+                  {!lostReason && <option value="">{t('Choose a reason')}</option>}
                   {reasonOptions.map((r) => (
                     <option key={r} value={r}>
-                      {r}
+                      {tw('lost_reasons', r)}
                     </option>
                   ))}
                 </select>
                 <FieldError message={fields.lost_reason} />
               </div>
               <div className="form-field">
-                <label htmlFor="lost_note">Note</label>
+                <label htmlFor="lost_note">{t('Note')}</label>
                 <textarea id="lost_note" rows={3} value={lostNote}
                   onChange={(e) => setLostNote(e.target.value)}
                   aria-invalid={Boolean(fields.lost_note)} />
@@ -366,14 +374,14 @@ function OpportunityForm({ id, fromAccountId = null }) {
           )}
 
           <div className="form-field">
-            <label htmlFor="amount">Amount (¥)</label>
+            <label htmlFor="amount">{t('Amount (¥)')}</label>
             <input id="amount" type="text" inputMode="numeric" value={form.amount}
               onChange={(e) => set('amount')(e.target.value)} aria-invalid={Boolean(fields.amount)} />
             <FieldError message={fields.amount} />
           </div>
 
           <div className="form-field">
-            <label htmlFor="expected_close_date">Expected close date</label>
+            <label htmlFor="expected_close_date">{t('Expected close date')}</label>
             <input id="expected_close_date" type="date" ref={dateInput}
               value={form.expected_close_date}
               onChange={(e) => set('expected_close_date')(e.target.value)}
@@ -382,7 +390,7 @@ function OpportunityForm({ id, fromAccountId = null }) {
           </div>
 
           <div className="form-field">
-            <label htmlFor="description">Description</label>
+            <label htmlFor="description">{t('Description')}</label>
             <textarea id="description" rows={4} value={form.description}
               onChange={(e) => set('description')(e.target.value)}
               aria-invalid={Boolean(fields.description)} />
@@ -406,10 +414,10 @@ function OpportunityForm({ id, fromAccountId = null }) {
         <div className="form-actions">
           <button type="submit" className="btn btn-primary" disabled={saving}>
             <SaveIcon />
-            {saving ? 'Saving…' : isEdit ? 'Save changes' : 'Create Opportunity'}
+            {saving ? t('Saving…') : isEdit ? t('Save changes') : t('Create Opportunity')}
           </button>
           <Link to={backTo} className="btn">
-            Cancel
+            {t('Cancel')}
           </Link>
         </div>
       </form>

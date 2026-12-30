@@ -4,8 +4,8 @@
 // - values: { type, activity_date, text, next_action, due_date }, all text; onChange(name, value).
 // - onSave(dateErrors): dateErrors is null, or { field: message } for a half-typed or impossible
 //   date. The browser gives an empty value for such a date, so the server could not see it.
-// - failure: null or { fields, message, notFound } (formFailure below), a NEW object for every
-//   failed save. Field errors are next to their fields. Any other message is directly above
+// - failure: null or { fields, messages, notFound } (formFailure below), a NEW object for every
+//   failed save. Field errors are next to their fields. Any other messages are directly above
 //   "Save" and "Cancel", with role="alert"; for a deleted record notFoundLink is part of it.
 // - saving: the whole fieldset is disabled, so nothing typed during the save can be lost when the
 //   form closes (research.md §8 (p)).
@@ -18,19 +18,22 @@
 // - disabled (the five-second wait of the record's delete): nothing can be used and the focus is
 //   not moved, also not later.
 
-import { useEffect, useId, useRef } from 'react'
+import { Fragment, useEffect, useId, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { ACTIVITY_TYPES } from '../activityTypes.js'
+import { useLanguage } from '../i18n/language.jsx'
+import { mark } from '../i18n/translate.js'
 import FieldError from './FieldError.jsx'
 import { SaveIcon } from './Icons.jsx'
 
 // The form's fields in their order on the screen, for "the first wrong field".
 const FIELD_ORDER = ['type', 'activity_date', 'text', 'next_action', 'due_date']
 const DATE_FIELDS = ['activity_date', 'due_date']
-const DATE_INVALID_MESSAGE = 'Enter a valid date.'
+const DATE_INVALID_MESSAGE = mark('Enter a valid date.')
 
 // What the form shows for a failed save. An error on a field the form does not have (`record`)
-// becomes the message above the buttons, so it never disappears silently.
+// becomes a message above the buttons, so it never disappears silently. `messages` is a list in
+// English: each one is translated by itself where it is shown (015 research.md §2).
 export function formFailure(error) {
   const fields = {}
   const others = []
@@ -41,7 +44,7 @@ export function formFailure(error) {
   const hasFieldError = Object.keys(fields).length > 0
   return {
     fields,
-    message: others.join(' ') || (hasFieldError ? null : error.message),
+    messages: others.length > 0 || hasFieldError ? others : [error.message],
     notFound: error.status === 404,
   }
 }
@@ -57,6 +60,7 @@ export default function ActivityForm({
   myDayOwner,
   notFoundLink,
 }) {
+  const { t, tm, tw } = useLanguage()
   const formId = useId()
   const inputs = useRef({}) // field name -> its element
   const saveButtonRef = useRef(null)
@@ -108,41 +112,41 @@ export default function ActivityForm({
     <form className="card activity-form" onSubmit={handleSubmit} noValidate>
       {/* One fieldset, so the whole form is disabled at once; the typed values stay in it. */}
       <fieldset className="activity-form__fields" disabled={disabled || saving}>
-        <legend className="visually-hidden">Log activity</legend>
+        <legend className="visually-hidden">{t('Log activity')}</legend>
 
         <div className="activity-form__row">
           <div className="form-field">
-            <label htmlFor={`${formId}-type`}>Type</label>
+            <label htmlFor={`${formId}-type`}>{t('Type')}</label>
             <select {...field('type')}>
               {ACTIVITY_TYPES.map((type) => (
                 <option key={type} value={type}>
-                  {type}
+                  {tw('activity_types', type)}
                 </option>
               ))}
             </select>
             <FieldError message={fields.type} />
           </div>
           <div className="form-field">
-            <label htmlFor={`${formId}-activity_date`}>Date</label>
+            <label htmlFor={`${formId}-activity_date`}>{t('Date')}</label>
             <input type="date" {...field('activity_date')} />
             <FieldError message={fields.activity_date} />
           </div>
         </div>
 
         <div className="form-field">
-          <label htmlFor={`${formId}-text`}>Text</label>
+          <label htmlFor={`${formId}-text`}>{t('Text')}</label>
           <textarea rows={3} {...field('text')} />
           <FieldError message={fields.text} />
         </div>
 
         <div className="activity-form__row">
           <div className="form-field">
-            <label htmlFor={`${formId}-next_action`}>Next action</label>
+            <label htmlFor={`${formId}-next_action`}>{t('Next action')}</label>
             <input type="text" {...field('next_action')} />
             <FieldError message={fields.next_action} />
           </div>
           <div className="form-field">
-            <label htmlFor={`${formId}-due_date`}>Due date</label>
+            <label htmlFor={`${formId}-due_date`}>{t('Due date')}</label>
             <input type="date" {...field('due_date')} />
             <FieldError message={fields.due_date} />
           </div>
@@ -152,19 +156,24 @@ export default function ActivityForm({
         <div aria-live="polite">
           {myDayOwner && values.next_action.trim() !== '' && (
             <p className="activity-form__my-day">
-              This follow-up will appear in {myDayOwner}'s My Day.
+              {t("This follow-up will appear in {name}'s My Day.", { name: myDayOwner })}
             </p>
           )}
         </div>
 
         <div ref={footRef}>
-          {failure?.message && (
+          {failure?.messages.length > 0 && (
             <div className="alert alert-error activity-message" role="alert">
-              {failure.message}
+              {failure.messages.map((message, i) => (
+                <Fragment key={i}>
+                  {i > 0 && ' '}
+                  {tm(message)}
+                </Fragment>
+              ))}
               {failure.notFound && (
                 <>
                   {' '}
-                  <Link to={notFoundLink.to}>{notFoundLink.label}</Link>
+                  <Link to={notFoundLink.to}>{t(notFoundLink.label)}</Link>
                 </>
               )}
             </div>
@@ -172,10 +181,10 @@ export default function ActivityForm({
           <div className="form-actions activity-form__actions">
             <button type="submit" className="btn btn-primary" ref={saveButtonRef} disabled={saving}>
               <SaveIcon />
-              {saving ? 'Saving…' : 'Save'}
+              {saving ? t('Saving…') : t('Save')}
             </button>
             <button type="button" className="btn" onClick={onCancel} disabled={saving}>
-              Cancel
+              {t('Cancel')}
             </button>
           </div>
         </div>

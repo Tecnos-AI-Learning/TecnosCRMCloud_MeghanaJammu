@@ -13,11 +13,12 @@ import { api } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import { NewIcon, OpportunitiesIcon } from '../components/Icons.jsx'
 import SearchBox from '../components/SearchBox.jsx'
-import { formatDate } from '../dates.js'
+import { useLanguage } from '../i18n/language.jsx'
 import { formatYen } from '../money.js'
 
 export default function OpportunitiesPage() {
   const { user } = useAuth()
+  const { t, tm, tw, formatDate } = useLanguage()
   const [opportunities, setOpportunities] = useState(null)
   const [error, setError] = useState(null)
   const [query, setQuery] = useState('')
@@ -44,35 +45,35 @@ export default function OpportunitiesPage() {
   return (
     <section>
       <div className="page-header">
-        <h1>Opportunities</h1>
+        <h1>{t('Opportunities')}</h1>
         {user?.allowed?.create?.opportunity && (
           <Link to="/opportunities/new" className="btn btn-primary">
             <NewIcon />
-            New Opportunity
+            {t('New Opportunity')}
           </Link>
         )}
       </div>
 
       <p>
-        <Link to="/opportunities">Show as board</Link>
+        <Link to="/opportunities">{t('Show as board')}</Link>
       </p>
 
-      <SearchBox label="Search Opportunities by name" value={query} onSearch={setQuery} />
+      <SearchBox label={t('Search Opportunities by name')} value={query} onSearch={setQuery} />
 
-      {error && <p className="alert alert-error">{error}</p>}
-      {!error && opportunities === null && <p className="muted">Loading…</p>}
+      {error && <p className="alert alert-error">{tm(error)}</p>}
+      {!error && opportunities === null && <p className="muted">{t('Loading…')}</p>}
 
       {opportunities && opportunities.length === 0 && !query && (
         <p className="muted empty-list">
           <OpportunitiesIcon size={24} />
-          No Opportunities yet.
+          {t('No Opportunities yet.')}
         </p>
       )}
       {opportunities && opportunities.length === 0 && query && (
         <p className="muted">
-          No records match your search.{' '}
+          {t('No records match your search.')}{' '}
           <button type="button" className="link-button" onClick={() => setQuery('')}>
-            Clear search
+            {t('Clear search')}
           </button>
         </p>
       )}
@@ -82,38 +83,38 @@ export default function OpportunitiesPage() {
           <table className="data-table">
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Account</th>
-                <th>Stage</th>
-                <th>Amount</th>
-                <th>Expected close date</th>
-                <th>Owner</th>
+                <th>{tw('opportunity', 'Name')}</th>
+                <th>{t('Account')}</th>
+                <th>{t('Stage')}</th>
+                <th>{t('Amount')}</th>
+                <th>{t('Expected close date')}</th>
+                <th>{t('Owner')}</th>
               </tr>
             </thead>
             <tbody>
               {opportunities.map((o) => (
                 <tr key={o.id}>
-                  <td data-label="Name" className="cell-text">
+                  <td data-label={tw('opportunity', 'Name')} className="cell-text">
                     <Link to={`/opportunities/${o.id}`}>{o.name}</Link>
                   </td>
-                  <td data-label="Account" className="cell-text">
+                  <td data-label={t('Account')} className="cell-text">
                     {o.account ? (
                       <Link to={`/accounts/${o.account.id}`}>{o.account.name}</Link>
                     ) : (
-                      <span className="muted">Account not available</span>
+                      <span className="muted">{t('Account not available')}</span>
                     )}
                   </td>
-                  <td data-label="Stage" className="cell-nowrap">
-                    {o.stage}
+                  <td data-label={t('Stage')} className="cell-nowrap">
+                    {tw('opportunity_stages', o.stage)}
                   </td>
-                  <td data-label="Amount" className="cell-nowrap">
+                  <td data-label={t('Amount')} className="cell-nowrap">
                     {formatYen(o.amount)}
                   </td>
-                  <td data-label="Expected close date">
+                  <td data-label={t('Expected close date')}>
                     <span className="cell-nowrap">{formatDate(o.expected_close_date)}</span>
-                    {o.is_overdue && <span className="overdue-mark">Overdue</span>}
+                    {o.is_overdue && <span className="overdue-mark">{t('Overdue')}</span>}
                   </td>
-                  <td data-label="Owner" className="cell-text">
+                  <td data-label={t('Owner')} className="cell-text">
                     {o.owner.full_name}
                   </td>
                 </tr>

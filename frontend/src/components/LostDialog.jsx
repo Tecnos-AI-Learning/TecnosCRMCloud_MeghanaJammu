@@ -12,11 +12,13 @@
 //        onClose={handleClose} returnFocus={button} />}
 
 import { useEffect, useId, useRef, useState } from 'react'
+import { useLanguage } from '../i18n/language.jsx'
 import { loadLostReasons } from '../opportunityChoices.js'
 import ActionDialog from './ActionDialog.jsx'
 import FieldError from './FieldError.jsx'
 
 export default function LostDialog({ onConfirm, onClose, returnFocus }) {
+  const { t, tw } = useLanguage()
   const [reasons, setReasons] = useState([])
   const [listError, setListError] = useState(null)
   const [reason, setReason] = useState('')
@@ -41,8 +43,8 @@ export default function LostDialog({ onConfirm, onClose, returnFocus }) {
 
   return (
     <ActionDialog
-      title="Mark as Lost"
-      confirmLabel="Mark as Lost"
+      title={t('Mark as Lost')}
+      confirmLabel={t('Mark as Lost')}
       fieldRefs={{ lost_reason: reasonRef, lost_note: noteRef }}
       listError={listError}
       send={() => onConfirm({ lost_reason: reason || null, lost_note: note })}
@@ -52,21 +54,21 @@ export default function LostDialog({ onConfirm, onClose, returnFocus }) {
       {({ fieldErrors }) => (
         <>
           <div className="form-field">
-            <label htmlFor={`${id}-reason`}>Lost reason</label>
+            <label htmlFor={`${id}-reason`}>{t('Lost reason')}</label>
             <select id={`${id}-reason`} ref={reasonRef} value={reason}
               onChange={(e) => setReason(e.target.value)}
               aria-invalid={Boolean(fieldErrors.lost_reason)}>
-              <option value="">Choose a reason</option>
+              <option value="">{t('Choose a reason')}</option>
               {reasons.map((r) => (
                 <option key={r} value={r}>
-                  {r}
+                  {tw('lost_reasons', r)}
                 </option>
               ))}
             </select>
             <FieldError message={fieldErrors.lost_reason} />
           </div>
           <div className="form-field">
-            <label htmlFor={`${id}-note`}>Note</label>
+            <label htmlFor={`${id}-note`}>{t('Note')}</label>
             <textarea id={`${id}-note`} ref={noteRef} rows={3} value={note}
               onChange={(e) => setNote(e.target.value)}
               aria-invalid={Boolean(fieldErrors.lost_note)} />

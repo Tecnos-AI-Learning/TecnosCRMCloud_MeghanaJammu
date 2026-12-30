@@ -132,10 +132,6 @@ NOT_YET = NotYet(
         "Your session has expired. Please log in again.",
         "{label} must be at most {max_len} characters.",
     },
-    lists={
-        "lost_reasons",
-        "activity_types",
-    },
     labels={
         "Account name",
         "City",
