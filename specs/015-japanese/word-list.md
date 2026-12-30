@@ -104,10 +104,6 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | All Accounts | すべての会社 |
 | Overdue only | 期限切れのみ |
 | Sort by | 並べ替え |
-| Expected close date (earliest first) | 完了予定日が早い順 |
-| Expected close date (latest first) | 完了予定日が遅い順 |
-| Amount (highest first) | 金額が高い順 |
-| Amount (lowest first) | 金額が低い順 |
 | Amount from (¥) | 金額（下限・円） |
 | Amount to (¥) | 金額（上限・円） |
 | Expected close date from | 完了予定日（開始） |
@@ -152,6 +148,10 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | --- | --- |
 | This amount must not be lower than "Amount from". | 金額は下限以上の値を入力してください。 |
 | This date must not be before "Expected close date from". | 完了予定日は開始日以降の日付を入力してください。 |
+| Expected close date (earliest first) | 完了予定日が早い順 |
+| Expected close date (latest first) | 完了予定日が遅い順 |
+| Amount (highest first) | 金額が高い順 |
+| Amount (lowest first) | 金額が低い順 |
 
 ### pages/AccessOverviewPage.jsx
 

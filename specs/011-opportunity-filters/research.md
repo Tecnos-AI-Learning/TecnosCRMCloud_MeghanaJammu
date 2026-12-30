@@ -102,6 +102,11 @@ How each case works:
   - How: the page is a small outer component that gives the inner one a `key`. It reads the entry while rendering and changes the `key` only in the
     first case. React then removes the old page and mounts a new one in the same step, so the layout effect of the old page never writes into the new
     entry.
+  - *(2026-12-30, built)* The outer component uses `useOpening(page)` in `OpportunityFilters.jsx`. The `key` is a number that goes up by one, not the key of
+    the entry, so a new start always gets a new one.
+  - *(2026-12-30, measured)* At Back and Forward React renders at once, inside the event of the browser. After a click on a link it renders a little
+    later. In both cases the old page can still change when the browser is on the new entry, so the comparison of the keys is needed (C6 proves it with
+    a changed copy).
   - A **running request or move** of the old page is ignored with the code that exists for leaving a page: the list sets `cancelled`, the board
     sets `mounted.current = false` and clears `dropTimer`, so no old answer, reload, notice or focus reaches the new page. The server still saves
     a move that was already sent, exactly as when the page is left during a move today.

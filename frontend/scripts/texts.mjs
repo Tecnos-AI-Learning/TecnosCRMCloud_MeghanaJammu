@@ -204,11 +204,6 @@ export const CONFIG = {
     { file: 'useDelayedDelete.js', values: ['idle', 'waiting', 'sending'], reason: 'the states of the wait' },
     {
       file: 'components/OpportunityFilters.jsx',
-      values: ['date_first', 'date_last', 'amount_high', 'amount_low'],
-      reason: 'the codes of the sort orders; shown with t(choice.label)',
-    },
-    {
-      file: 'components/OpportunityFilters.jsx',
       values: ['owner', 'account'],
       reason: 'the names of fields in a record',
     },
@@ -218,6 +213,27 @@ export const CONFIG = {
       reason: 'the names of the limits',
     },
     { file: 'components/OpportunityFilters.jsx', values: ['{}-{}-error'], reason: 'an id in the page' },
+    {
+      file: 'components/OpportunityFilters.jsx',
+      values: ['default', 'navigation'],
+      reason: 'the name of the first entry in React Router, and a list of the browser about how the page was opened',
+    },
+    {
+      file: 'opportunityFilters.js',
+      values: ['date_first', 'date_last', 'amount_high', 'amount_low'],
+      reason: 'the codes of the sort orders; OpportunityFilters.jsx shows them with t(choice.label)',
+    },
+    {
+      file: 'opportunityFilters.js',
+      values: ['owner', 'account'],
+      reason: 'the names of fields in a record',
+    },
+    { file: 'opportunityFilters.js', values: ['all', 'mine'], reason: 'the views of the board, as in its request' },
+    {
+      file: 'pages/OpportunitiesPage.jsx',
+      values: ['list'],
+      reason: 'the name of the page in the kept values, never shown',
+    },
     {
       file: 'opportunityFilters.js',
       values: ['NFKC', 'ja'],
@@ -367,6 +383,11 @@ export const CONFIG = {
       file: 'pages/OpportunityBoardPage.jsx',
       values: ['all', 'mine'],
       reason: 'the views in the address of the request',
+    },
+    {
+      file: 'pages/OpportunityBoardPage.jsx',
+      values: ['board'],
+      reason: 'the name of the page in the kept values, never shown',
     },
     {
       file: 'pages/OpportunityBoardPage.jsx',

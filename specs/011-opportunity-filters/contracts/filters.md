@@ -1,7 +1,7 @@
 # Rules of the pure functions (011)
 
 `frontend/src/opportunityFilters.js`. No React, no request, no `window`, no date of the device, so Node can test it. No function changes
-what it gets. "Record" = one Opportunity as the server sends it (list row or card). The values are in [data-model.md](../data-model.md).
+what it gets. The defaults (`NO_FILTERS`) and the four orders with their texts (`SORTS`) stand only in this file *(2026-12-30)*. "Record" = one Opportunity as the server sends it (list row or card). The values are in [data-model.md](../data-model.md).
 
 ## `readAmount(text)` → `{ value, error }`
 
@@ -78,9 +78,13 @@ True only when the card is on this (fresh, full) board and does not match (D13).
 
 ## `toSaved(values, userId, page)` and `readSaved(saved, userId, page)`
 
+- `values`: `{ filters, sort, open, query }` for `list`, `{ filters, sort, open, view }` for `board`. `readSaved` gives the same shape.
+- `isSavedFor(saved, userId, page)` → true / false *(2026-12-30)*: are these the values of this user and this page? The page asks it when
+  `location.key` changes (research §3).
 - `readSaved` gives the defaults when `saved` is no object, or has another user or another page.
 - Otherwise each value by itself; a wrong one gives its default:
-  - `sort`: one of the four; `open`, `overdue`: exactly `true`; `view`: `all` or `mine`; `query`: a text, trimmed; `stage`: a text
+  - `sort`: one of the four; `open`, `overdue`: exactly `true`; `view`: `all` or `mine`; `query`: a text, trimmed, without a broken character
+    (`isWellFormed`, *2026-12-30*: such a text cannot be sent to the server and would crash the page); `stage`: a text
     (`dropUnknown` checks it);
   - `owner`, `account`: a whole number from 1 up → `{ id, name: null }`;
   - amounts: a whole number from 0 to 999,999,999,999; dates: as `readDate`; "from" above "to": both `null`.

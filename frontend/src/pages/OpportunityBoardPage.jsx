@@ -3,8 +3,8 @@
 // - GET /api/opportunities/board?view=all|mine: six columns in stage order, each with its stage,
 //   probability, "N Opportunities", total and (Won, Lost) "Closed in the last 30 days"; the
 //   counts and totals are calculated from exactly the shown cards (011, filterBoard).
-// - "All" / "My Opportunities" (aria-pressed; "All" when the board opens), "New Opportunity" (only
-//   when the user may create one, 005 FR-026) and a link to the list.
+// - "All" / "My Opportunities" (aria-pressed; "All" when the board opens, except after Back, Forward or a
+//   refresh, see 011 below), "New Opportunity" (only when the user may create one, 005 FR-026) and a link to the list.
 // - Rights (005 FR-026): only a card with allowed.edit has "Move to…" and can be dragged. The board
 //   does not load again after a 403, so the button goes away with the next load. The server decides.
 // - Cards: name (link), Account or "Account not available", amount or "—", expected close date,
@@ -75,6 +75,12 @@
 //   - One role="status" in the message area, there from the first board on: the notice and, visually
 //     hidden, the number of all columns or the message for no match, so both are read together, once.
 //   - Every mousedown ends a drag too: the browser sends none during a drag, so none is running.
+//   - After Back, Forward and a refresh (011 §3, D10): the board opens with the view, filters, order and open or
+//     closed "Filters" it was left with; the first request already asks for that view. The first good answer puts a kept
+//     owner or Account that is not on the board back to "All" (D11), and always a kept stage: there is no stage filter
+//     here, so it would hide cards invisibly. The stage on a phone starts with New.
+//   - OpportunityBoardPage is only the outer part: a jump to another entry of the board mounts OpportunityBoard again,
+//     so a request, a move or an open question of the old one is ignored as when the page is left (`mounted`).
 // - 015: only the shown words are translated. phoneStage, dropStage, every data- attribute, the ids of
 //   the headings, the comparisons and the requests keep the English stage.
 
@@ -88,6 +94,7 @@ import MoveToMenu from '../components/MoveToMenu.jsx'
 import OpportunityCount from '../components/OpportunityCount.jsx'
 import OpportunityFilters, {
   ClearFiltersButton,
+  useOpening,
   useOpportunityFilters,
 } from '../components/OpportunityFilters.jsx'
 import ReopenDialog from '../components/ReopenDialog.jsx'
@@ -140,12 +147,17 @@ function focusWithRoom(element) {
 }
 
 export default function OpportunityBoardPage() {
+  const opening = useOpening('board')
+  return <OpportunityBoard key={opening.number} opening={opening} />
+}
+
+function OpportunityBoard({ opening }) {
   const { user } = useAuth()
   const { t, tm, tw, formatDate } = useLanguage()
   const isPhone = useIsPhone()
   const [board, setBoard] = useState(null) // the full board, as the server sent it
   const [firstLoadError, setFirstLoadError] = useState(null)
-  const [view, setView] = useState('all') // the pressed view button
+  const [view, setView] = useState(opening.values.view) // the pressed view button
   const [loadingView, setLoadingView] = useState(false)
   const [movingId, setMovingId] = useState(null) // the card whose move (and reload) runs
   const [messages, setMessages] = useState([]) // the top message area
@@ -156,7 +168,7 @@ export default function OpportunityBoardPage() {
   const [pendingFocus, setPendingFocus] = useState(null) // { cardId, target?, reloaded? }
   const [dropStage, setDropStage] = useState(null) // the column marked as the drop target
 
-  const viewRef = useRef('all') // the chosen view, read when a load starts
+  const viewRef = useRef(view) // the chosen view, read when a load starts
   const boardRef = useRef(null) // the board shown, for answers that arrive later
   const loadNumber = useRef(0)
   const mounted = useRef(true)
@@ -165,7 +177,7 @@ export default function OpportunityBoardPage() {
   const dragRef = useRef(null) // { id, stage } of OUR card being dragged, else null
   const dropTimer = useRef(null) // the requestMove that starts just after a drop
 
-  const controls = useOpportunityFilters()
+  const controls = useOpportunityFilters(opening, { view })
   const { filters, sort } = controls
   const filtersRef = useRef(filters) // the newest filters, for a move that started earlier
   useLayoutEffect(() => {
@@ -199,8 +211,12 @@ export default function OpportunityBoardPage() {
     mounted.current = true
     fetchBoard().then(({ stale, fresh, error }) => {
       if (stale) return
-      if (error) setFirstLoadError(error.message)
-      else showBoard(fresh)
+      if (error) {
+        setFirstLoadError(error.message)
+        return
+      }
+      showBoard(fresh)
+      controls.checkFirstAnswer(fresh.columns.flatMap((c) => c.cards), []) // [] = no stage filter
     })
     return () => {
       mounted.current = false

@@ -485,3 +485,208 @@ describe('movedCardIsHidden', () => {
     assert.equal(isHidden(999, {}), false)
   })
 })
+
+// ---- The values that the history entry keeps (part 3; D10, D11, D20) ---------------------------------------
+
+// What a page opens with when nothing is kept, and one page of each kind with every value set.
+const LIST_DEFAULTS = { filters: NONE, sort: 'date_first', open: false, query: '' }
+const BOARD_DEFAULTS = { filters: NONE, sort: 'date_first', open: false, view: 'all' }
+const ALL_SET = {
+  stage: 'Proposal', owner: { id: 1, name: 'Ken' }, account: { id: 11, name: 'Filter Kobe' },
+  amountFrom: 0, amountTo: 2000000, dateFrom: '2027-01-09', dateTo: '2027-01-19', overdue: true,
+}
+const LIST_VALUES = { filters: ALL_SET, sort: 'amount_high', open: true, query: 'kobe' }
+const BOARD_VALUES = { filters: { ...ALL_SET, stage: '' }, sort: 'amount_low', open: true, view: 'mine' }
+
+// The same as they stand in the entry, for the user with the id 7 (data-model.md §4).
+const SAVED_LIST = {
+  user: 7, page: 'list', sort: 'amount_high', open: true, stage: 'Proposal', owner: 1, account: 11,
+  amountFrom: 0, amountTo: 2000000, dateFrom: '2027-01-09', dateTo: '2027-01-19', overdue: true, query: 'kobe',
+}
+const SAVED_BOARD = {
+  user: 7, page: 'board', sort: 'amount_low', open: true, stage: '', owner: 1, account: 11,
+  amountFrom: 0, amountTo: 2000000, dateFrom: '2027-01-09', dateTo: '2027-01-19', overdue: true, view: 'mine',
+}
+
+describe('toSaved', () => {
+  test('the list: every value, the owner and the Account only as ids', () => {
+    assert.deepEqual(filters.toSaved(LIST_VALUES, 7, 'list'), SAVED_LIST)
+  })
+
+  test('the board: with its view, without a search', () => {
+    assert.deepEqual(filters.toSaved(BOARD_VALUES, 7, 'board'), SAVED_BOARD)
+  })
+
+  test('no name of an owner or an Account is in the kept values', () => {
+    for (const [values, page] of [[LIST_VALUES, 'list'], [BOARD_VALUES, 'board']]) {
+      const text = JSON.stringify(filters.toSaved(values, 7, page))
+      assert.doesNotMatch(text, /Ken|Filter Kobe|name/)
+    }
+  })
+
+  test('the defaults, and the input does not change', () => {
+    assert.deepEqual(filters.toSaved(LIST_DEFAULTS, 7, 'list'), {
+      user: 7, page: 'list', sort: 'date_first', open: false, ...NONE, query: '',
+    })
+    const input = structuredClone(LIST_VALUES)
+    filters.toSaved(input, 7, 'list')
+    assert.deepEqual(input, LIST_VALUES)
+  })
+})
+
+describe('readSaved', () => {
+  const readList = (saved, userId = 7) => filters.readSaved(saved, userId, 'list')
+  const nameless = (values) => ({
+    ...values,
+    filters: { ...values.filters, owner: { id: 1, name: null }, account: { id: 11, name: null } },
+  })
+
+  test('there and back, for both pages; the names are missing until the first answer', () => {
+    assert.deepEqual(readList(filters.toSaved(LIST_VALUES, 7, 'list')), nameless(LIST_VALUES))
+    assert.deepEqual(filters.readSaved(SAVED_BOARD, 7, 'board'), nameless(BOARD_VALUES))
+    assert.deepEqual(readList(filters.toSaved(LIST_DEFAULTS, 7, 'list')), LIST_DEFAULTS)
+    assert.deepEqual(filters.readSaved(filters.toSaved(BOARD_DEFAULTS, 7, 'board'), 7, 'board'), BOARD_DEFAULTS)
+  })
+
+  test('another user gets the defaults', () => {
+    assert.deepEqual(readList(SAVED_LIST, 8), LIST_DEFAULTS)
+    assert.deepEqual(readList({ ...SAVED_LIST, user: '7' }), LIST_DEFAULTS)
+    assert.deepEqual(readList({ ...SAVED_LIST, user: undefined }), LIST_DEFAULTS)
+    assert.deepEqual(filters.readSaved(SAVED_BOARD, 8, 'board'), BOARD_DEFAULTS)
+  })
+
+  test('another page gets the defaults', () => {
+    assert.deepEqual(readList(SAVED_BOARD), LIST_DEFAULTS)
+    assert.deepEqual(filters.readSaved(SAVED_LIST, 7, 'board'), BOARD_DEFAULTS)
+  })
+
+  test('nothing kept, or no object at all: the defaults', () => {
+    for (const saved of [undefined, null, '', 'list', 0, 7, true, [], [SAVED_LIST], {}]) {
+      assert.deepEqual(readList(saved), LIST_DEFAULTS, JSON.stringify(saved))
+      assert.deepEqual(filters.readSaved(saved, 7, 'board'), BOARD_DEFAULTS, JSON.stringify(saved))
+    }
+  })
+
+  // Each value broken by itself: this one gets its default, all others stay.
+  const broken = {
+    sort: ['name', '', null, 1, 'toString', ['date_last'], undefined],
+    open: ['true', 1, null, {}, undefined],
+    overdue: ['true', 1, null, [], undefined],
+    stage: [null, 5, {}, ['Won'], undefined],
+    owner: [0, -1, 1.5, '1', null, NaN, Infinity, { id: 1, name: 'Ken' }, [1], undefined],
+    account: [0, -1, 1.5, '11', null, NaN, Infinity, { id: 11, name: 'Filter Kobe' }, [11], undefined],
+    amountFrom: [-1, 1.5, '5', NaN, Infinity, 1000000000000, null, [5], undefined],
+    amountTo: [-1, 1.5, '5', NaN, Infinity, 1000000000000, null, [5], undefined],
+    dateFrom: ['', '2027-02-30', '1999-12-31', '2101-01-01', '2027-1-9', 20270109, null, ['2027-01-09'], undefined],
+    dateTo: ['', '2027-02-30', '1999-12-31', '2101-01-01', '2027-1-9', 20270109, null, ['2027-01-09'], undefined],
+    query: [null, 5, {}, ['kobe'], 'kobe\ud800', undefined],
+  }
+  for (const [name, values] of Object.entries(broken)) {
+    test(`a broken ${name} gives its default, the others stay`, () => {
+      const right = nameless(LIST_VALUES)
+      const expected = name in NONE
+        ? { ...right, filters: { ...right.filters, [name]: NONE[name] } }
+        : { ...right, [name]: LIST_DEFAULTS[name] }
+      for (const value of values) {
+        assert.deepEqual(readList({ ...SAVED_LIST, [name]: value }), expected, String(value))
+      }
+    })
+  }
+
+  test('a broken view gives "all"', () => {
+    for (const view of ['other', '', null, 1, ['mine'], undefined]) {
+      assert.equal(filters.readSaved({ ...SAVED_BOARD, view }, 7, 'board').view, 'all')
+    }
+  })
+
+  test('the limits of an amount: 0 and 999,999,999,999 are right', () => {
+    const { filters: read } = readList({ ...SAVED_LIST, amountFrom: 0, amountTo: 999999999999 })
+    assert.equal(read.amountFrom, 0)
+    assert.equal(read.amountTo, 999999999999)
+  })
+
+  test('"from" above "to": neither of the two comes back; the other pair stays', () => {
+    const amounts = readList({ ...SAVED_LIST, amountFrom: 2000001 }).filters
+    assert.deepEqual([amounts.amountFrom, amounts.amountTo], [null, null])
+    assert.deepEqual([amounts.dateFrom, amounts.dateTo], ['2027-01-09', '2027-01-19'])
+    const dates = readList({ ...SAVED_LIST, dateFrom: '2027-01-20' }).filters
+    assert.deepEqual([dates.dateFrom, dates.dateTo], [null, null])
+    assert.deepEqual([dates.amountFrom, dates.amountTo], [0, 2000000])
+  })
+
+  test('equal limits come back', () => {
+    const read = readList({ ...SAVED_LIST, amountFrom: 5, amountTo: 5, dateFrom: '2027-01-09', dateTo: '2027-01-09' })
+    assert.deepEqual([read.filters.amountFrom, read.filters.amountTo], [5, 5])
+    assert.deepEqual([read.filters.dateFrom, read.filters.dateTo], ['2027-01-09', '2027-01-09'])
+  })
+
+  test('the search is trimmed', () => {
+    assert.equal(readList({ ...SAVED_LIST, query: '  kobe　' }).query, 'kobe')
+  })
+
+  test('the input does not change', () => {
+    const input = structuredClone(SAVED_LIST)
+    readList(input)
+    assert.deepEqual(input, SAVED_LIST)
+  })
+})
+
+describe('isSavedFor', () => {
+  test('only the kept values of this user and this page', () => {
+    assert.equal(filters.isSavedFor(SAVED_LIST, 7, 'list'), true)
+    assert.equal(filters.isSavedFor(SAVED_LIST, 8, 'list'), false)
+    assert.equal(filters.isSavedFor(SAVED_LIST, 7, 'board'), false)
+    for (const saved of [undefined, null, 'list', 7, [], {}]) {
+      assert.equal(filters.isSavedFor(saved, 7, 'list'), false, JSON.stringify(saved))
+    }
+  })
+})
+
+describe('dropUnknown', () => {
+  const STAGES = ['New', 'Discovery', 'Proposal', 'Negotiation', 'Won', 'Lost']
+  const drop = (chosen, stages = STAGES, records = NINE) =>
+    filters.dropUnknown({ ...NONE, ...chosen }, records, stages)
+
+  test('an owner and an Account that are loaded stay, with the name of the record', () => {
+    assert.deepEqual(drop({ owner: { id: 2, name: null }, account: { id: 12, name: null } }), {
+      ...NONE, owner: { id: 2, name: 'Rin' }, account: { id: 12, name: 'Filter Osaka' },
+    })
+    assert.deepEqual(drop({ owner: { id: 2, name: 'Old name' } }).owner, { id: 2, name: 'Rin' })
+  })
+
+  test('an owner or an Account that is not loaded goes back to "All"', () => {
+    assert.deepEqual(drop({ owner: { id: 9, name: null }, account: { id: 99, name: null } }), NONE)
+    assert.deepEqual(drop({ owner: { id: 1, name: null }, account: { id: 11, name: null } }, STAGES, []), NONE)
+  })
+
+  test('each of the two by itself', () => {
+    assert.deepEqual(drop({ owner: { id: 1, name: null }, account: { id: 99, name: null } }), {
+      ...NONE, owner: { id: 1, name: 'Ken' },
+    })
+  })
+
+  test('records whose Account is not available do not matter', () => {
+    const records = [record('X', { account: null }), record('Y', {})]
+    assert.deepEqual(drop({ account: { id: 11, name: null } }, STAGES, records).account, { id: 11, name: 'Filter Kobe' })
+    assert.equal(drop({ account: { id: 11, name: null } }, STAGES, [records[0]]).account, null)
+  })
+
+  test('the stage stays only when it is one of the names', () => {
+    assert.equal(drop({ stage: 'Won' }).stage, 'Won')
+    assert.equal(drop({ stage: 'Gone' }).stage, '')
+    assert.equal(drop({ stage: 'Won' }, []).stage, '') // the stages failed, or the page is the board
+    assert.equal(drop({}).stage, '')
+  })
+
+  test('the limits and "Overdue only" stay as they are', () => {
+    const limits = { amountFrom: 0, amountTo: 5, dateFrom: '2027-01-09', dateTo: '2027-01-19', overdue: true }
+    assert.deepEqual(drop(limits), { ...NONE, ...limits })
+  })
+
+  test('the input does not change', () => {
+    const input = { ...NONE, stage: 'Gone', owner: { id: 1, name: null } }
+    const before = structuredClone(input)
+    filters.dropUnknown(input, NINE, STAGES)
+    assert.deepEqual(input, before)
+  })
+})

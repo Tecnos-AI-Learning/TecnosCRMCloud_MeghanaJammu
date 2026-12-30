@@ -1,7 +1,13 @@
 // The filters and "Sort by" of the Opportunities list and board (011 US1 to US3; specs/011-opportunity-filters/
-// research.md §0, §4, §5, §9), and next to them the hook with their values.
+// research.md §0, §3, §4, §5, §9), and next to them the two hooks with their values.
 //
-//   const controls = useOpportunityFilters()
+//   function OpportunitiesPage() {                            // the small outer component of a page
+//     const opening = useOpening('list')
+//     return <OpportunityList key={opening.number} opening={opening} />
+//   }
+//   const [query, setQuery] = useState(opening.values.query)  // in the page itself
+//   const controls = useOpportunityFilters(opening, { query })
+//   controls.checkFirstAnswer(records, stageNames)            // in the same step as the first answer
 //   <OpportunityFilters controls={controls} records={loaded} stages={names} stagesError={message} />
 //
 // - The hook keeps the filters that APPLY, the order and whether "Filters" is open. The page shows
@@ -13,43 +19,120 @@
 // - `disabled`: only on the board, while a move runs. What is typed and its messages stay.
 // - "Clear filters" (also in the page's message for no match) clears the filters and all that is typed, never the
 //   order, and puts the focus on "Filters". The two date fields and the amounts are mounted again for it.
+// - Back, Forward and a refresh (research.md §3): the values that apply are kept in the browser's history entry of the
+//   page, next to those of React Router, never in the address or on the server. A page opens with the values of its
+//   entry, or with the defaults when it has none of this user and this page. See "The history entry" below.
 // - The state and the messages are English; only what is shown is translated.
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { useLocation } from 'react-router-dom'
+import { useAuth } from '../auth.jsx'
 import { useLanguage } from '../i18n/language.jsx'
-import { mark } from '../i18n/translate.js'
-import { choicesOf, countActive, isFiltered, matches, readLimits } from '../opportunityFilters.js'
+import {
+  choicesOf,
+  countActive,
+  dropUnknown,
+  isFiltered,
+  isSavedFor,
+  matches,
+  NO_FILTERS,
+  readLimits,
+  readSaved,
+  SORTS,
+  toSaved,
+} from '../opportunityFilters.js'
 import FieldError from './FieldError.jsx'
 
-const NO_FILTERS = {
-  stage: '',
-  owner: null, // { id, name }
-  account: null, // { id, name }
-  amountFrom: null,
-  amountTo: null,
-  dateFrom: null,
-  dateTo: null,
-  overdue: false,
-}
-
-const SORTS = [
-  { value: 'date_first', label: mark('Expected close date (earliest first)') },
-  { value: 'date_last', label: mark('Expected close date (latest first)') },
-  { value: 'amount_high', label: mark('Amount (highest first)') },
-  { value: 'amount_low', label: mark('Amount (lowest first)') },
-]
-
-// The four fields of the limits, with nothing typed and without a message.
-const NOTHING_TYPED = { amountFrom: '', amountTo: '', dateFrom: '', dateTo: '' }
 const NO_MESSAGES = { amountFrom: null, amountTo: null, dateFrom: null, dateTo: null }
 
-export function useOpportunityFilters() {
-  const [filters, setFilters] = useState(NO_FILTERS)
-  const [sort, setSort] = useState('date_first')
-  const [open, setOpen] = useState(false)
+// ---- The history entry (D10, research.md §3) ----------------------------------------------------------------
+//
+// window.history.state = { usr, key, idx, ... of React Router, opportunityFilters: our values }. We write it directly:
+// React Router hears nothing of it, so location.key stays, and nothing loads (/me) or closes (the menu of a phone).
+// - Reading and writing happen only when the entry of the browser is the one of the page (the same key). React Router
+//   renders a little later than the browser changes the entry, so an old page would otherwise write into a new entry.
+// - Reading only reads: StrictMode renders twice.
+// - All inside try: when the browser refuses, nothing is remembered.
+
+// React Router calls an entry without a key "default".
+const isEntryShown = (entryKey) => (window.history.state?.key || 'default') === entryKey
+
+function readEntry(entryKey) {
+  try {
+    return isEntryShown(entryKey) ? window.history.state?.opportunityFilters : undefined
+  } catch {
+    return undefined
+  }
+}
+
+function writeEntry(entryKey, saved) {
+  try {
+    if (!isEntryShown(entryKey)) return
+    window.history.replaceState({ ...window.history.state, opportunityFilters: saved }, '')
+  } catch {
+    // Not remembered.
+  }
+}
+
+// The address of the open page, typed again, keeps the state of its entry, but a typed address starts with the defaults.
+// So our values are removed once, when the browser loads the document (App.jsx imports the pages, so this runs before
+// React renders), and only from the entry shown now. Not when a page opens: the browser says "navigate" for the whole
+// life of the document, so the values would be gone after every Back. A refresh says "reload" (D18).
+function forgetAfterTypedAddress() {
+  try {
+    if (performance.getEntriesByType('navigation')[0]?.type !== 'navigate') return
+    if (!window.history.state?.opportunityFilters) return
+    const others = { ...window.history.state }
+    delete others.opportunityFilters
+    window.history.replaceState(others, '')
+  } catch {
+    // Nothing to forget.
+  }
+}
+forgetAfterTypedAddress()
+
+// What a page ('list' or 'board') opens with: { number, page, userId, values }; `values` as readSaved gives them. The
+// page keeps this user id as long as it is open, so its values never change hands.
+// `number` is the key of the page itself. It changes only when Back or Forward goes directly to another entry of the
+// same page that has values: React then removes the old page and mounts a new one in the same step, and a request, a
+// move or a question of the old one is ignored as when a page is left. An entry without values (the menu entry of the
+// open page makes one) changes nothing: the page stays and writes its values there.
+export function useOpening(page) {
+  const { user } = useAuth()
+  const { key: entryKey } = useLocation()
+  const openingOf = (number) => ({
+    number,
+    page,
+    userId: user.id,
+    values: readSaved(readEntry(entryKey), user.id, page),
+  })
+  const [opening, setOpening] = useState(() => openingOf(0))
+  const [lastEntryKey, setLastEntryKey] = useState(entryKey)
+  if (entryKey !== lastEntryKey) {
+    // While rendering: React starts this render again at once, so the old page is never shown with the new entry.
+    setLastEntryKey(entryKey)
+    if (isSavedFor(readEntry(entryKey), user.id, page)) setOpening(openingOf(opening.number + 1))
+  }
+  return opening
+}
+
+// `opening`: from useOpening. `own`: what only this page keeps, { query } or { view }, as it is now.
+export function useOpportunityFilters(opening, { query, view }) {
+  const { page, userId, values } = opening
+  const { key: entryKey } = useLocation()
+  const [filters, setFilters] = useState(values.filters)
+  const [sort, setSort] = useState(values.sort)
+  const [open, setOpen] = useState(values.open)
   const [clears, setClears] = useState(0) // how often everything was cleared: the key of the typed fields
   const filtersButtonRef = useRef(null)
+  const isChecked = useRef(false) // was there a good answer already?
+
+  // A layout effect, so a typed amount that applies by a click on a link (flushSync, below) is in the entry before the
+  // link opens its page.
+  useLayoutEffect(() => {
+    writeEntry(entryKey, toSaved({ filters, sort, open, query, view }, userId, page))
+  }, [entryKey, filters, sort, open, query, view, userId, page])
 
   // Some new values; the others stay.
   function change(values) {
@@ -59,13 +142,22 @@ export function useOpportunityFilters() {
     })
   }
 
+  // The page calls it with every good answer, in the same step in which it shows the records. Only the first one does
+  // something: a kept owner, Account or stage that is not there goes back to "All", and the others get their names
+  // (D11). Nobody can change the filters before it, because the controls come with this answer.
+  function checkFirstAnswer(records, stages) {
+    if (isChecked.current) return
+    isChecked.current = true
+    change(dropUnknown(values.filters, records, stages))
+  }
+
   function clear() {
     change(NO_FILTERS)
     setClears((count) => count + 1)
     filtersButtonRef.current?.focus()
   }
 
-  return { filters, change, sort, setSort, open, setOpen, clears, clear, filtersButtonRef }
+  return { filters, change, checkFirstAnswer, sort, setSort, open, setOpen, clears, clear, filtersButtonRef }
 }
 
 export function ClearFiltersButton({ controls, className, disabled }) {
@@ -218,14 +310,22 @@ function useFinishedPress(leave, stays) {
 //   with Enter (not the Enter that ends a Japanese input).
 // - A message appears when a field is left, never while typing, and goes away as soon as that value is right. Every
 //   later change is read with the amounts as they were when they were left.
-function LimitFields({ onLimits, matchesWith }) {
+// - They start with the limits that apply (`filters`): those that were kept (D10), or none, also after "Clear filters",
+//   which mounts them again. All three memories below start with the same values; otherwise the next change of a date
+//   would read empty amounts and remove a kept limit.
+function LimitFields({ filters, onLimits, matchesWith }) {
   const { t } = useLanguage()
   const id = useId()
-  const [typed, setTyped] = useState(NOTHING_TYPED)
+  const [typed, setTyped] = useState(() => ({
+    amountFrom: String(filters.amountFrom ?? ''),
+    amountTo: String(filters.amountTo ?? ''),
+    dateFrom: filters.dateFrom ?? '',
+    dateTo: filters.dateTo ?? '',
+  }))
   const [messages, setMessages] = useState(NO_MESSAGES)
   // The newest texts, also before the next render, and the amounts as they were when a field was left.
-  const texts = useRef(NOTHING_TYPED)
-  const amounts = useRef({ amountFrom: '', amountTo: '' })
+  const texts = useRef(typed)
+  const amounts = useRef({ amountFrom: typed.amountFrom, amountTo: typed.amountTo })
   const dateFromRef = useRef(null)
   const dateToRef = useRef(null)
 
@@ -371,7 +471,7 @@ export default function OpportunityFilters({ controls, records, stages, stagesEr
           choices={choicesOf(records, 'account', filters.account)}
           onChoose={(account) => change({ account })} />
         {/* The key: "Clear filters" also empties wrong amounts and half-typed dates. */}
-        <LimitFields key={controls.clears} onLimits={change} matchesWith={matchesWith} />
+        <LimitFields key={controls.clears} filters={filters} onLimits={change} matchesWith={matchesWith} />
         <label className="opportunity-filters__overdue">
           <input type="checkbox" checked={filters.overdue}
             onChange={(event) => change({ overdue: event.target.checked })} />

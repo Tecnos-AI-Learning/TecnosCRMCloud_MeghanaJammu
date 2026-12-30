@@ -16,6 +16,11 @@
 // - Above the table: the number of its rows, or the message for no match, in one role="status", so a screen reader is
 //   told once when it changes. It never says that others are hidden. "Clear filters" is outside it.
 // - The page has no rule for a role: the choices and the number come only from what the server sent.
+// - After Back, Forward and a refresh the page opens with the search, filters, order and open or closed "Filters" it was
+//   left with, and loads the records fresh (D10; useOpening in OpportunityFilters.jsx). The first good answer checks
+//   them in the step in which the controls appear: a kept owner, Account or stage that is not there goes back to "All",
+//   so no name of a hidden record is ever shown (D11). Before it there is only "Loading…".
+// - OpportunitiesPage is only the outer part: a jump to another entry of this page mounts OpportunityList again.
 
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -25,6 +30,7 @@ import { NewIcon, OpportunitiesIcon } from '../components/Icons.jsx'
 import OpportunityCount from '../components/OpportunityCount.jsx'
 import OpportunityFilters, {
   ClearFiltersButton,
+  useOpening,
   useOpportunityFilters,
 } from '../components/OpportunityFilters.jsx'
 import SearchBox from '../components/SearchBox.jsx'
@@ -43,13 +49,18 @@ async function loadStageNames() {
 }
 
 export default function OpportunitiesPage() {
+  const opening = useOpening('list')
+  return <OpportunityList key={opening.number} opening={opening} />
+}
+
+function OpportunityList({ opening }) {
   const { user } = useAuth()
   const { t, tm, tw, formatDate } = useLanguage()
   const [answer, setAnswer] = useState(null) // the last one: { records, stages, stagesError }
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [query, setQuery] = useState('')
-  const controls = useOpportunityFilters()
+  const [query, setQuery] = useState(opening.values.query)
+  const controls = useOpportunityFilters(opening, { query })
   const { filters, sort } = controls
 
   useEffect(() => {
@@ -61,6 +72,7 @@ export default function OpportunitiesPage() {
       .then(([records, stageNames]) => {
         if (cancelled) return
         setAnswer({ records, ...stageNames })
+        controls.checkFirstAnswer(records, stageNames.stages)
         setLoading(false)
       })
       .catch((err) => {

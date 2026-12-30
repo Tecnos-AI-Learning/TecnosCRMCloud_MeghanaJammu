@@ -5,8 +5,48 @@
 // - The filters that apply (data-model.md §1): { stage, owner, account, amountFrom, amountTo, dateFrom,
 //   dateTo, overdue }. A wrong limit is never in them.
 // - The server decides what is overdue and in which order equal records stand. Dates are compared as text.
+// - The defaults (NO_FILTERS) and the four orders (SORTS) stand only here.
+// - Kept for Back, Forward and a refresh (data-model.md §4): toSaved, readSaved, isSavedFor and dropUnknown. What was
+//   kept has no name of an owner or an Account, only ids, and is checked value by value before it is used.
 
 import { mark } from './i18n/translate.js'
+
+// No filter at all.
+export const NO_FILTERS = {
+  stage: '',
+  owner: null, // { id, name }
+  account: null, // { id, name }
+  amountFrom: null,
+  amountTo: null,
+  dateFrom: null,
+  dateTo: null,
+  overdue: false,
+}
+
+// The orders of "Sort by"; the first one is the default. The records come in the order of the server (see
+// filterAndSort), so `date_first` compares nothing.
+export const SORTS = [
+  {
+    value: 'date_first',
+    label: mark('Expected close date (earliest first)'),
+    compare: () => 0,
+  },
+  {
+    value: 'date_last',
+    label: mark('Expected close date (latest first)'),
+    compare: (a, b) => compareTexts(b.expected_close_date, a.expected_close_date),
+  },
+  {
+    value: 'amount_high',
+    label: mark('Amount (highest first)'),
+    compare: (a, b) => compareAmounts(a.amount, b.amount, -1),
+  },
+  {
+    value: 'amount_low',
+    label: mark('Amount (lowest first)'),
+    compare: (a, b) => compareAmounts(a.amount, b.amount, 1),
+  },
+]
 
 // ---- What is typed in the four fields of the limits (T005) ------------------------------------------------
 
@@ -22,6 +62,7 @@ const DIGITS = /^[0-9]+$/
 const GROUPS_OF_THREE = /^[0-9]{1,3}(,[0-9]{3})+$/
 const DATE = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/
 
+const isAbove = (from, to) => from !== null && to !== null && from > to
 const right = (value) => ({ value, error: null })
 const wrong = (error) => ({ value: null, error })
 
@@ -59,12 +100,11 @@ export function readLimits(typed) {
     dateFrom: readDate(typed.dateFrom, typed.dateFromIncomplete),
     dateTo: readDate(typed.dateTo, typed.dateToIncomplete),
   }
-  const isAbove = (from, to) => from.value !== null && to.value !== null && from.value > to.value
-  if (isAbove(read.amountFrom, read.amountTo)) {
+  if (isAbove(read.amountFrom.value, read.amountTo.value)) {
     read.amountFrom = right(null)
     read.amountTo = wrong(AMOUNT_ORDER_MESSAGE)
   }
-  if (isAbove(read.dateFrom, read.dateTo)) {
+  if (isAbove(read.dateFrom.value, read.dateTo.value)) {
     read.dateFrom = right(null)
     read.dateTo = wrong(DATE_ORDER_MESSAGE)
   }
@@ -98,12 +138,7 @@ export function matches(record, filters) {
 // The records that match, as a new list. `records` come in the order of the server: open before closed, then by
 // date, name and id. sort() is stable, so equal ones keep this order, and `date_first` needs nothing more.
 export function filterAndSort(records, filters, sort) {
-  const compare = {
-    date_first: () => 0,
-    date_last: (a, b) => compareTexts(b.expected_close_date, a.expected_close_date),
-    amount_high: (a, b) => compareAmounts(a.amount, b.amount, -1),
-    amount_low: (a, b) => compareAmounts(a.amount, b.amount, 1),
-  }[sort]
+  const { compare } = SORTS.find((one) => one.value === sort)
   return records
     .filter((record) => matches(record, filters))
     .sort((a, b) => Number(a.is_closed) - Number(b.is_closed) || compare(a, b))
@@ -166,4 +201,70 @@ export function choicesOf(records, field, chosen) {
   return [...names]
     .map(([id, name]) => ({ id, name }))
     .sort((a, b) => a.name.localeCompare(b.name, 'ja') || a.id - b.id)
+}
+
+// ---- What the history entry keeps for Back, Forward and a refresh (T028; data-model.md §4) ------------------
+
+const AMOUNT_MAX = 10 ** AMOUNT_MAX_DIGITS - 1
+
+// What a page has: { filters, sort, open }, and `query` (page 'list') or `view` (page 'board').
+// -> what is kept: one flat object, the owner and the Account only as ids.
+export function toSaved({ filters, sort, open, query, view }, userId, page) {
+  return {
+    user: userId,
+    page,
+    sort,
+    open,
+    ...filters,
+    owner: filters.owner?.id ?? null,
+    account: filters.account?.id ?? null,
+    ...(page === 'list' ? { query } : { view }),
+  }
+}
+
+// Are these the kept values of this user and this page?
+export function isSavedFor(saved, userId, page) {
+  return typeof saved === 'object' && saved !== null && saved.user === userId && saved.page === page
+}
+
+// The values a page opens with, in the shape that toSaved takes. Values of another user or another page give the
+// defaults. Everything else is checked by itself: a broken value gives its default. It never throws. The owner and the
+// Account have no name yet; dropUnknown gives it with the first answer.
+export function readSaved(saved, userId, page) {
+  const kept = isSavedFor(saved, userId, page) ? saved : {}
+  const id = (value) => (Number.isInteger(value) && value >= 1 ? { id: value, name: null } : null)
+  const amount = (value) => (Number.isInteger(value) && value >= 0 && value <= AMOUNT_MAX ? value : null)
+  const date = (value) => (typeof value === 'string' ? readDate(value).value : null)
+  const filters = {
+    stage: typeof kept.stage === 'string' ? kept.stage : NO_FILTERS.stage, // dropUnknown checks it
+    owner: id(kept.owner),
+    account: id(kept.account),
+    amountFrom: amount(kept.amountFrom),
+    amountTo: amount(kept.amountTo),
+    dateFrom: date(kept.dateFrom),
+    dateTo: date(kept.dateTo),
+    overdue: kept.overdue === true,
+  }
+  if (isAbove(filters.amountFrom, filters.amountTo)) filters.amountFrom = filters.amountTo = null
+  if (isAbove(filters.dateFrom, filters.dateTo)) filters.dateFrom = filters.dateTo = null
+  const { value: sort } = SORTS.find((one) => one.value === kept.sort) ?? SORTS[0]
+  const values = { filters, sort, open: kept.open === true }
+  if (page === 'board') return { ...values, view: kept.view === 'mine' ? 'mine' : 'all' }
+  // isWellFormed: a broken character could not be sent to the server.
+  const isText = typeof kept.query === 'string' && kept.query.isWellFormed()
+  return { ...values, query: isText ? kept.query.trim() : '' }
+}
+
+// Only for values that came back, with the first answer (D11): an owner or an Account that is not in these records goes
+// back to "All"; one that is there gets its name from them. `stages`: the names of the stages. A stage that is not one
+// of them goes away too; [] = the stages could not be loaded, or the page has no stage filter.
+export function dropUnknown(filters, records, stages) {
+  const known = (field) =>
+    choicesOf(records, field, null).find((choice) => choice.id === filters[field]?.id) ?? null
+  return {
+    ...filters,
+    stage: stages.includes(filters.stage) ? filters.stage : NO_FILTERS.stage,
+    owner: known('owner'),
+    account: known('account'),
+  }
 }
