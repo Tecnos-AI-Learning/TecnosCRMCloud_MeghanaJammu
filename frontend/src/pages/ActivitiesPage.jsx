@@ -86,8 +86,10 @@ export default function ActivitiesPage() {
     lastRequest.current += 1
   }, [])
 
-  async function showMore() {
-    if (moreRunning.current) return
+  // event.detail: 0 = the keyboard, always works; 1 = a click; 2 or more = the next click of a double
+  // click, ignored also when the first request has already failed (as clickMark, 009 research.md §8 (i)).
+  async function showMore(event) {
+    if (event.detail > 1 || moreRunning.current) return
     moreRunning.current = true
     const requestNumber = ++lastRequest.current
     setMoreError(null)

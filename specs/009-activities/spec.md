@@ -1041,3 +1041,6 @@ tablet and a PC width; refresh and log in again; check a phone width.
   Accounts and Contacts (Account's page), 003 Opportunities (overdue rule, "today" in Japan, locked
   fresh read, hidden menu, phone and tablet rules), 004 Leads (delete with 5-second undo) and the
   company style.
+- *(2026-12-30)* **013 Activities page is built** (`specs/013-activities-page`). The card of an Activity is now shared:
+  `frontend/src/components/ActivityCard.jsx` is used by the Activities section of this feature and by the new page. For the
+  user the section did not change (013 FR-020).

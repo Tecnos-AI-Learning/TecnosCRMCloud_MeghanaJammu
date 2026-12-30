@@ -84,7 +84,7 @@ The 11 decisions of the plan. *(2026-12-30)* §3, §5, §7, §10 and §11 were c
 - **Decision**: no new index, **no migration**.
 - **Reason**: the sorting of some thousand rows is far below 2 seconds in MySQL. The visible records are found with the indexes that
   exist (`owner_id`, `account_id`, `opportunity_id`). An index on the order would help only users who see nearly everything.
-- **Proof** (not measured yet): `test_recent_activities_timing.py` with 5,000 Activities, as Sales Manager who sees 2,000 of them
+- **Proof** (measured, see tasks.md, "Results"): `test_recent_activities_timing.py` with 5,000 Activities, as Sales Manager who sees 2,000 of them
   (the longest rule) and as CEO who sees all: the first 50, the next 50, and a new filter, each under 2 seconds.
 - *(2026-12-30)* The first 50 and a new filter are timed with the total number, which reads all matching visible rows. The times are
   in tasks.md, "Results".
@@ -127,6 +127,10 @@ The 11 decisions of the plan. *(2026-12-30)* §3, §5, §7, §10 and §11 were c
 - **An entry already on the page** (same id) is not added again (D10).
 - **The button while it runs**: `aria-disabled`, **not** `disabled` (the style exists). A disabled button loses the focus; this one
   keeps it, so after a failure the focus is still there.
+- *(2026-12-30, after the review)* **The button while it runs also takes the second click of a double click**, so the focus stays on it.
+  The general style of `aria-disabled` lets clicks through to the page behind (`pointer-events: none`), and such a click takes the
+  focus away; only on this page it is `auto`. The second click is ignored through `event.detail` (above 1), as in `clickMark`
+  (009 §8 (i)), also when the first request has already failed. The keyboard (`detail` 0) always works.
 - **Focus after success**: the first new entry; without a new one the last entry of the list (D13), also when "Show more" goes
   away. It is moved after the render, as in 009 §8. It is moved only when the focus is still on the button or nowhere: a user who
   has meanwhile gone to another field is not pulled away, the same idea as 009 §8 (h) (D16).
@@ -134,6 +138,10 @@ The 11 decisions of the plan. *(2026-12-30)* §3, §5, §7, §10 and §11 were c
   another choice loads again.
 - **"Show more" failed**: the entries and the button stay, the message is directly above the button with `role="alert"`. The next try
   removes it.
+- *(2026-12-30, developer)* **This message stays directly above the button.** Reasons: below the button, at the end of the page, it
+  could be outside the screen, and all messages of the app stand directly above their button (009 FR-047). **Accepted**: at the first
+  failure the message moves the button down, so the second click of a double click can hit the message, and the focus is lost. Only one
+  request is sent, the message is shown, and one more click tries again.
 - **Empty list**: the text depends on the filters of the answer that is shown, as `shownGroup` in `LeadsPage.jsx`.
 - **Rejected**: endless scrolling (no way to the end by keyboard, against D4); keeping the filters in the address (against D5).
 

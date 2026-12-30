@@ -1386,6 +1386,12 @@ h1[tabindex="-1"]:focus {
   font-size: 14px;
 }
 
+/* "Show more" while it runs: it takes the second click of a double click (which does nothing), so the
+   focus stays on it (013 research.md §10). */
+.activities-page .btn[aria-disabled="true"] {
+  pointer-events: auto;
+}
+
 /* A message directly above the buttons it belongs to. */
 .activity-message {
   margin: 0 0 0.5rem;

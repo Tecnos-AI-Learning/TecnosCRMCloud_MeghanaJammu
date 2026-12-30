@@ -96,6 +96,11 @@ $second.activities | Select-Object -First 3 id, type, text
   - Start the backend, choose it again → the message is gone, the next entries are there.
 - **B4 The old section** (Mari, page of "Ken Account"): 活動を記録, 完了, 未完了, 削除 and すべて表示 work as before, and a long text is
   complete.
+  - *(2026-12-30, after the review)* The way back (FR-020, D12). Data: an Opportunity on "Ken Account" with one Activity; Ken creates it
+    when there is none ("Ken Opportunity" does not fit, it is on "Taro Account").
+  - Open "Ken Account", in its 活動履歴 choose the link after 商談： → the Opportunity's page has ← 会社のページに戻る, and it leads back to
+    "Ken Account".
+  - Open the same entry from the page 活動履歴 → the Opportunity's page has ← 商談一覧に戻る.
 - **B5 Widths and language** (Aiko): first make an Account with a name of 200 letters without spaces, and log a text of 200 letters
   without spaces on it.
   - At 375, 768 and 1280 px nothing scrolls sideways; the long name and the long text wrap inside the card.
@@ -132,8 +137,12 @@ $second.activities | Select-Object -First 3 id, type, text
   stays as it was (D18). After the page is loaded again it is one less.
 - **C3 Quick changes** (Ken, Network tab on "Slow 4G"):
   - さらに表示, then at once 種類 メール → only emails.
+  - *(2026-12-30, after the review)* 種類 訪問, then メール, then 自分の記録, quickly one after the other → at the end only the list and the
+    number of the last choice (own emails) are shown, also after all answers have arrived.
   - A double click on さらに表示 → one request.
   - さらに表示 with Enter, then at once Shift+Tab (to the link in the last entry) → the focus stays on that link (D16).
+  - *(2026-12-30, after the review)* Stop the backend, double-click さらに表示 → the message is there, one request in the Network tab, all entries
+    and the button stay. Start the backend, one click → the next entries come.
 - **C4 Narrator** (Ken): it says which button and which type are chosen.
 - **C5 Address without rights**: log out, open `/activities` → the login page.
 - **C6 Nothing more is found** (D13, the very last one; first the data of Rin, section 2):
@@ -160,7 +169,8 @@ T = `test_recent_activities.py`, M = `test_role_matrix.py`, S = timing test.
 | US1-10 | T (empty answer) | B6 |
 | US1-11 | T (403) | B7 |
 | US1-12 | – | B7 |
-| US2-1, 2-8, 2-9 | – | B2, C3, C4 |
+| US2-1, 2-9 | – | B2, C4 |
+| US2-8 | – | C3 |
 | US2-2, 2-3, 2-5 to 2-7 | T, M | B2 |
 | US2-4 | – | B3 |
 | US3-1 to 3-6, SC-002, SC-003 | T | B3, C2 |
@@ -169,6 +179,8 @@ T = `test_recent_activities.py`, M = `test_role_matrix.py`, S = timing test.
 | D13, D16 | – | C6, C3 |
 | Long names and texts, language with a message (Edge Cases) | – | B5, B7 |
 | FR-018, FR-019, SC-006 | `texts:check`, `test_texts.py` | B5 |
+| D12, the way back | – | B4 |
+| Double click on "Show more", also when it fails | – | C3 |
 | FR-020, SC-007 | full suite | B4 |
 | FR-021 | T, `test_access_rules.py` | C5 |
 | SC-004 | – | B1, B5 |

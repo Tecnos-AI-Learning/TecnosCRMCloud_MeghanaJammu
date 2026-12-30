@@ -38,8 +38,8 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
 | 1 | Icons and our own app logo (001, T072 to T076) | done |
 | 2 | 005 Roles and access (required) | done |
 | 3 | **015 Japanese switch** (`specs/015-japanese`), a must | done |
-| 4 | 013 Activities page (before the presentation) | **now** |
-| 5 | 011 Opportunity filter and sort (the stage filter is a must-have of the training guide) | later |
+| 4 | 013 Activities page (before the presentation) | done |
+| 5 | 011 Opportunity filter and sort (the stage filter is a must-have of the training guide) | **now** |
 | 6 | 007 Expected revenue (`specs/007-expected-revenue`): a Forecast field and one chart on Home | later |
 | 7 | 008 AI assistant | later |
 | 8 | Gradient backgrounds, light only, a small step of 001 | later |
@@ -67,12 +67,9 @@ When there is time left on Jan 1, 009 part 2 is built before 010.
 - **005 Roles and access** ([specs/005-roles-access](specs/005-roles-access/)): four fixed roles (Sales Rep, Sales Manager, CEO, Administrator), who sees and does what, new owner, the page "Who can do what". Licenses with a seat limit are not part of it *(2026-12-29, developer)*: see 016.
 - **015 Japanese switch** ([specs/015-japanese](specs/015-japanese/)): "EN / 日本語" in the header and on the login page, all texts and messages in both languages. Stored values stay English, and what users typed is never translated. Rules for new texts: [contracts/texts.md](specs/015-japanese/contracts/texts.md).
   - *(2026-12-28 and 2026-12-29, developer)* Decided words: Account = 会社, Contact = 担当者, Lead = 見込み客, Opportunity = 商談, Owner = 所有者; the other words as in the vocabulary sheet of the training tracker (for example フェーズ, 提案, 交渉, 受注, 失注, 金額, 完了予定日, 活動履歴).
+- **013 Activities page** ([specs/013-activities-page](specs/013-activities-page/)): a read-only list of all visible Activities in the menu, newest first, with a link to each record, filters, "Show more" and the total number. The decisions (D1 to D18) are in its spec.
 
 ### Features that are not finished
-
-**013 Activities page** (`specs/013-activities-page`, its own small spec, before the presentation)
-- A read-only list in the menu, newest first, with a link to each record. (009 says such a page is out of scope; dated note there.)
-- *(2026-12-30, developer)* The decisions (D1 to D18) are in its spec: [specs/013-activities-page/spec.md](specs/013-activities-page/spec.md).
 
 **007 Expected revenue** (`specs/007-expected-revenue`, its own small spec, after 011 and before 008). It replaces the dashboard *(2026-12-28, developer)*.
 - An Opportunity gets the field **Forecast**: "By stage" (default) counts the amount x the probability of the stage; "Commit" counts 100% of the amount.
@@ -192,7 +189,7 @@ One row for each step, at most 600 characters, without phases or findings. The s
 | Icons and app logo (001, T072 to T076) | Done. Branch `001-icons-logo`, pull request #5 (838d048, Dec 28). No backend change, so the tests were not run again; the frontend builds. Details: PROJECT_HISTORY.md |
 | 005 Roles and access | Done, Converged. Branch `005-roles-access`, pull request #6 (142c9b0, Dec 29). 4384 tests passed, migration 0007. Licenses are left for later (016). Details: PROJECT_HISTORY.md |
 | 015 Japanese switch | Done, Converged. Branch `015-japanese`, pull request #7 (e13b5ec, Dec 30). 4489 tests passed, no migration, no new package. Details: PROJECT_HISTORY.md |
-| 013 Activities page | Phases 1, 2 (the page) and 2b (the total number, D17 and D18) committed (Dec 30). Branch `013-activities-page`. B1 to B8 correct. **Next**: both reviews, one fix prompt, C1 to C6, `/speckit-converge`. |
+| 013 Activities page | Built and reviewed (Dec 30), not merged yet. Branch `013-activities-page`. 4653 tests passed, no migration, no new package. C1 to C6 correct. **Next**: `/speckit-converge`, then the merge. Details: PROJECT_HISTORY.md |
 | 007, 008, 010, 011, 012, 014, 016 | Not started (006 is not used, see section 4) |
 
 **001 review findings (Dec 22)**: all five fixed (001 T064 to T068, `research.md` §18): login blocking counted atomically, a limit on wrong current passwords, the logout race, settings of at least 1, expired attempt rows deleted.
@@ -210,6 +207,7 @@ One row for each step, at most 600 characters, without phases or findings. The s
 - [ ] SC-003 of 003 by hand: the board and the search in under 2 seconds.
 - [ ] SC-003 of 004 by hand: the Leads list, the search and the matches on the Convert page, each in under 2 seconds.
 - [ ] Run 010 again after My Day and the panel are built, and again on Jan 4 or 5.
+- [ ] API answers have no `Cache-Control`, so a browser may keep a copy on the PC (security review of 013, note B; the smallest fix is `cache: 'no-store'` in `api.js`).
 
 **009 part 2**
 - [ ] Phases 4 to 8 on a new branch from `main`; T035 sets `MY_DAY_EXISTS` to `true`.
