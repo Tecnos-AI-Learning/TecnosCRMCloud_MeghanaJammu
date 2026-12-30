@@ -346,3 +346,8 @@ Foundation design decisions (details in `specs/001-foundation/`):
 - All English texts were compared with `bfa7cda`: only the sentences built from pieces are different, with the same words.
 - 4489 tests passed, migration 0007, 738 proofs, 0 texts without Japanese, the frontend builds.
 - T081: `/speckit-converge` said Converged: 23 FR, 7 SC, 43 scenarios, 7 edge cases, no gaps, no new tasks.
+
+## 2026-12-30: 015 merged (T082, T083)
+
+- Pull request #7, branch `015-japanese`, merged into `main` on Dec 30 at 14:01 (merge commit e13b5ec).
+- 015 is done. Next is 013 Activities page, on the branch `013-activities-page`.
