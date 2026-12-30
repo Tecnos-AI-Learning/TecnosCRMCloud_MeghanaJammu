@@ -72,7 +72,7 @@ When there is time left on Jan 1, 009 part 2 is built before 010.
 
 **013 Activities page** (`specs/013-activities-page`, its own small spec, before the presentation)
 - A read-only list in the menu, newest first, with a link to each record. (009 says such a page is out of scope; dated note there.)
-- *(2026-12-30, developer)* The decisions (D1 to D16) are in its spec: [specs/013-activities-page/spec.md](specs/013-activities-page/spec.md).
+- *(2026-12-30, developer)* The decisions (D1 to D18) are in its spec: [specs/013-activities-page/spec.md](specs/013-activities-page/spec.md).
 
 **007 Expected revenue** (`specs/007-expected-revenue`, its own small spec, after 011 and before 008). It replaces the dashboard *(2026-12-28, developer)*.
 - An Opportunity gets the field **Forecast**: "By stage" (default) counts the amount x the probability of the stage; "Commit" counts 100% of the amount.
@@ -192,7 +192,7 @@ One row for each step, at most 600 characters, without phases or findings. The s
 | Icons and app logo (001, T072 to T076) | Done. Branch `001-icons-logo`, pull request #5 (838d048, Dec 28). No backend change, so the tests were not run again; the frontend builds. Details: PROJECT_HISTORY.md |
 | 005 Roles and access | Done, Converged. Branch `005-roles-access`, pull request #6 (142c9b0, Dec 29). 4384 tests passed, migration 0007. Licenses are left for later (016). Details: PROJECT_HISTORY.md |
 | 015 Japanese switch | Done, Converged. Branch `015-japanese`, pull request #7 (e13b5ec, Dec 30). 4489 tests passed, no migration, no new package. Details: PROJECT_HISTORY.md |
-| 013 Activities page | Phase 1 (backend) built (Dec 30), not committed. Branch `013-activities-page`. **Next**: check A1, then phase 2 (the page). |
+| 013 Activities page | Phases 1, 2 (the page) and 2b (the total number, D17 and D18) committed (Dec 30). Branch `013-activities-page`. B1 to B8 correct. **Next**: both reviews, one fix prompt, C1 to C6, `/speckit-converge`. |
 | 007, 008, 010, 011, 012, 014, 016 | Not started (006 is not used, see section 4) |
 
 **001 review findings (Dec 22)**: all five fixed (001 T064 to T068, `research.md` §18): login blocking counted atomically, a limit on wrong current passwords, the logout race, settings of at least 1, expired attempt rows deleted.

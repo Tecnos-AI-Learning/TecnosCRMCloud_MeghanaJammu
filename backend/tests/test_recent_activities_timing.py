@@ -1,7 +1,7 @@
 """SC-005 (specs/013-activities-page; tasks.md T005, research.md §7): with 500 Accounts, 1,000 Opportunities and
 5,000 Activities, the first 50, the next 50 and a new filter of the Activities page (57) each answer in under
 2 seconds: for a Sales Manager who sees 2,000 of them (the longest rule) and for a CEO who sees all. Run with
-`-s` to see the times.
+`-s` to see the times. The first request of a choice also counts all its visible Activities (D17).
 
 Every time comes from the `clock` fixture ("today" is 2026-12-21), never from the PC's real date.
 """
@@ -103,13 +103,17 @@ def test_sc005_every_step_is_fast(client, auth_header, sc005, viewer):
         assert seconds < LIMIT_SECONDS, f"57 as {viewer}, {step} took {seconds:.3f} s"
         return answer
 
-    first = _timed("the first 50")
+    first = _timed("the first 50 with the total")
     second = _timed("the next 50", after=first["next"])
-    visits = _timed("a new filter: Visit", type="Visit")
-    mine = _timed("a new filter: Logged by me", view="mine")
+    visits = _timed("a new filter with its total: Visit", type="Visit")
+    mine = _timed("a new filter with its total: Logged by me", view="mine")
 
     for answer in (first, second, visits):
         assert len(answer["activities"]) == 50 and answer["next"] is not None
     assert not {row["id"] for row in first["activities"]} & {row["id"] for row in second["activities"]}
     assert {row["type"] for row in visits["activities"]} == {"Visit"}
     assert len(mine["activities"]) == (50 if viewer == "Sales Manager" else 0)
+    # By hand from `sc005`: every 4th is a Visit. The Sales Manager logged every 8th, and 2 of 5 of these are on
+    # records of the team.
+    totals = (2000, None, 500, 250) if viewer == "Sales Manager" else (5000, None, 1250, 0)
+    assert tuple(answer["total"] for answer in (first, second, visits, mine)) == totals

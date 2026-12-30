@@ -27,7 +27,7 @@ Decisions of the developer, made before this spec was written:
 - **D3**: A long text (up to 4,000 characters) shows at most 3 lines, then "…". Line breaks are kept. The full text is
   on the record's page.
 - **D4**: The page shows the newest 50. "Show more" adds the next 50 below, and it is there only when there are more. No
-  total number is shown.
+  total number is shown. *(2026-12-30, changed by D17: a total number is shown. The rest of D4 stays.)*
 - **D5**: Two filters work together: the buttons "All" / "Logged by me", and a list for the type: "All types", Call,
   Visit, Email, Note. The server filters, so 50 and "Show more" are right for the filtered list. A change of a filter
   starts again with the newest 50. The page opens with "All" and "All types"; the choice is not remembered after
@@ -56,6 +56,17 @@ Decisions of the developer in the review of the plan:
   that cannot be one). A changed place in the correct form is accepted: it only starts somewhere else in the user's own visible
   list.
 - **D16**: When the user has moved to another field while "Show more" was running, the focus stays there (FR-017).
+
+### After the browser check B2 (2026-12-30)
+
+Decisions of the developer:
+
+- **D17**: Above the cards the page shows how many Activities match the chosen filters: "Total: {count}" / 「全{count}件」. It
+  counts only Activities the user may see, over the whole list and not only the entries already shown. With an empty list there
+  is no number, only the message as before. This replaces "No total number is shown" in D4.
+- **D18**: The number is counted when the list loads or a filter changes. "Show more" does not change it. When others log, delete
+  or hide Activities in between, it can differ from the number of cards until the page is loaded again, because the page is not
+  updated live. Accepted.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -147,9 +158,9 @@ the end, with changes by a second user in between, and without a connection.
 
 **Acceptance Scenarios**:
 
-1. **Given** 120 visible Activities, **When** the page opens, **Then** the newest 50 and "Show more" are shown, without a total
-   number; **When** the user chooses "Show more" twice, **Then** 100 and then 120 are shown, in the right order, and "Show
-   more" is gone.
+1. **Given** 120 visible Activities, **When** the page opens, **Then** the newest 50 and "Show more" are shown, with "Total: 120"
+   above the cards; **When** the user chooses "Show more" twice, **Then** 100 and then 120 are shown, in the right order, "Total:
+   120" has not changed, and "Show more" is gone.
 2. **Given** exactly 50 visible Activities, **When** the page opens, **Then** there is no "Show more".
 3. **Given** 50 visible Activities and more that are hidden from the user, **When** the page opens, **Then** there is no "Show
    more".
@@ -173,6 +184,9 @@ the end, with changes by a second user in between, and without a connection.
   repeats nor leaves out one of them, also when they are on both sides of the 50th entry.
 - "Show more" is chosen, but all older Activities were deleted or hidden in the meantime: nothing is added and "Show more"
   goes away, without a message about the missing ones. The focus goes to the last entry of the list (D13).
+- Activities are logged, deleted or hidden by others while the page is open: the total number stays, also after "Show more", so
+  it can differ from the number of cards until the page is loaded again (D18).
+- An empty list, also when only hidden Activities exist or match: only the message, no "Total: 0" (D17).
 - A request sent directly with an unknown type, an unknown filter or a wrong place in the list is refused in the standard
   error format, not with a server error (FR-021).
 - The date of an Activity is changed (009 part 2) between two steps of "Show more": an entry already on the page is not
@@ -182,8 +196,8 @@ the end, with changes by a second user in between, and without a connection.
 - An Activity is deleted, changed or marked as Done elsewhere while the page is open: the page still shows the old state
   until it is loaded again.
 - The user becomes inactive or is logged out while the page is open: as on every other page (001).
-- The language is switched while entries from "Show more" or a message are shown: they stay and only the app's own texts
-  change.
+- The language is switched while entries from "Show more", the total number or a message are shown: they stay and only the
+  app's own texts change.
 
 ## Requirements *(mandatory)*
 
@@ -207,8 +221,9 @@ the end, with changes by a second user in between, and without a connection.
 
 - **FR-007**: An Activity MUST be on the page exactly when the user may see its Account or Opportunity (009 FR-037, 005
   FR-013 to FR-016), decided only by the central permission check. Who logged it MUST NOT matter for this.
-- **FR-008**: No entry, message, filter or "Show more" MUST give a hint about hidden records or their Activities (009 FR-039).
-  When only hidden Activities are left, there MUST NOT be a "Show more".
+- **FR-008**: No entry, message, filter, total number or "Show more" MUST give a hint about hidden records or their Activities
+  (009 FR-039). When only hidden Activities are left, there MUST NOT be a "Show more". Hidden Activities MUST NOT be counted in
+  the total number (D17).
 - **FR-009**: The page MUST be the same for every role; the screen MUST NOT have a role rule (005 FR-027).
 
 **Filters**
@@ -217,16 +232,21 @@ the end, with changes by a second user in between, and without a connection.
   work together. It MUST open with "All" and "All types", and the choice MUST NOT be remembered after leaving the page (D5).
 - **FR-011**: "Logged by me" MUST show only Activities that the user logged and may still see.
 - **FR-012**: The filters MUST be applied to all visible Activities, not only to the entries already shown. A change MUST start
-  again with the newest 50, and only the answer for the latest choice MUST be shown.
+  again with the newest 50 and with the total number of the new choice (FR-013), and only the answer for the latest choice MUST
+  be shown.
 
 **Show more**
 
 - **FR-013**: The page MUST show the newest 50 entries of the chosen filters. "Show more" MUST add the next 50 (or the rest)
-  below, and MUST be there only when more visible ones exist. No total number MUST be shown (D4).
+  below, and MUST be there only when more visible ones exist (D4). Above the cards the page MUST show how many visible
+  Activities match the chosen filters, over the whole list: "Total: {count}". With an empty list there MUST NOT be a number
+  (D17).
 - **FR-014**: When Activities are logged, deleted or hidden between two steps, no entry MUST be shown twice, and none MUST be
   left out that was visible to the user the whole time. This also applies when the date of an Activity is changed (009 part
   2): an entry already on the page MUST NOT be added again. The only exception to "none left out": one that moved up to a
-  newer date appears when the page is loaded again, like a new one (D10). The page is not updated live.
+  newer date appears when the page is loaded again, like a new one (D10). The page is not updated live. The total number MUST be
+  counted when the list loads or a filter changes, and "Show more" MUST NOT change it, so it can differ from the number of cards
+  until the page is loaded again (D18).
 
 **Messages**
 
@@ -271,6 +291,7 @@ Type = 種類, "No Activities yet." and "Logged by {name}".
 | Which Activities | 表示する活動 | Name of the two buttons for a screen reader | Decided |
 | Activities are logged on the page of an Account or an Opportunity. | 活動は、会社または商談のページで記録します。 | Hint when there are no Activities | Decided |
 | No Activities match the filters. | 条件に一致する活動はありません。 | Message when the filters have no match | Decided |
+| Total: {count} | 全{count}件 | Above the cards, only when there are entries | Decided |
 
 ### Key Entities
 
@@ -283,13 +304,14 @@ Type = 種類, "No Activities yet." and "Logged by {name}".
 
 - **SC-001**: In 100% of the tests with each of the four roles, the page shows exactly the Activities whose Account or
   Opportunity that role may see, with every combination of filters.
-- **SC-002**: In 100% of the tests with hidden Activities, neither the entries, the messages nor "Show more" differ from the
-  same page without those Activities.
+- **SC-002**: In 100% of the tests with hidden Activities, neither the entries, the total number, the messages nor "Show more"
+  differ from the same page without those Activities.
 - **SC-003**: In 100% of the tests where Activities are logged or deleted between two steps of "Show more", there is no double
   and no missing entry (FR-014).
 - **SC-004**: From any page, a user reaches the Account or Opportunity of one of the newest Activities with 2 clicks (on a phone
   3, with the menu).
-- **SC-005**: With 2,000 visible Activities, the first 50, the next 50 and a new filter are each shown in under 2 seconds.
+- **SC-005**: With 2,000 visible Activities, the first 50 with the total number, the next 50 and a new filter are each shown in
+  under 2 seconds.
 - **SC-006**: In the browser check at 375, 768 and 1280 px, in English and in Japanese, the page never scrolls sideways and no
   text is in the wrong language.
 - **SC-007**: All tests from before this feature still pass.

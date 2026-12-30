@@ -125,7 +125,9 @@ class RecordActivities(BaseModel):
 class RecentActivities(BaseModel):
     """GET /api/activities/recent (57, 013): a part of all Activities the user may see, newest first.
     Without `allowed`: the page has no buttons (013 research.md §6). `next` is the place where the next
-    part starts, or null when nothing follows; no number is sent (013 FR-013)."""
+    part starts, or null when nothing follows. `total` is the number of all visible Activities that match the
+    filters, and null in a next part, which does not count again (013 FR-013, FR-014; D17, D18)."""
 
     activities: list[ActivityValues]
     next: str | None
+    total: int | None

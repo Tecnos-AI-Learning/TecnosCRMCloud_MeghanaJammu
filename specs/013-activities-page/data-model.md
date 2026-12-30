@@ -25,6 +25,11 @@ First the exact form is checked: only ASCII digits, fixed lengths, the id 1 to 1
 refused with 422 at `after`. A changed place in the correct form is accepted (D15, research §2). The next entries are
 those that come after this place in the order above. The entry of the place does not need to exist any more.
 
+## The total number *(2026-12-30, D17, D18)*
+
+Not saved anywhere. It is counted in the first request of a choice: all rows that `visible_records` and the filters below leave,
+without the place, the order and the limit. A request with a place does not count (research §3).
+
 ## Filters
 
 | Parameter | Values | Condition, always after `visible_records` |

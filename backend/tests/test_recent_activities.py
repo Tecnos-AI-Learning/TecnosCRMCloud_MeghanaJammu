@@ -1,7 +1,7 @@
 """The Activities page: endpoint 57, GET /api/activities/recent (specs/013-activities-page US1, US2, US3;
 FR-002 to FR-004, FR-007, FR-008, FR-010 to FR-014, FR-021; contracts/api.md; research.md §1 to §6).
 
-Part 1: the list. Part 2: "Show more". Part 3: the filters. Part 4: refusals.
+Part 1: the list. Part 2: "Show more". Part 3: the filters. Part 4: refusals. Part 5: the total number (D17, D18).
 
 The expected order is always worked out here, in Python, from the saved rows (`_in_order`), never taken from
 an answer. "Today" is 2026-12-21 (the `clock` fixture), never the PC's date. Every role with every filter is
@@ -27,7 +27,8 @@ URL = "/api/activities/recent"
 TODAY = date(2026, 12, 21)
 SIX = datetime(2026, 12, 21, 6, 0, 0, tzinfo=timezone.utc)
 TYPES = ("Call", "Visit", "Email", "Note")
-NOTHING = {"activities": [], "next": None}
+NOTHING = {"activities": [], "next": None, "total": 0}
+NOTHING_MORE = {"activities": [], "next": None, "total": None}  # the same with `after`
 FORBIDDEN = {"error": {"code": "forbidden", "message": "You do not have permission to do this."}}
 
 VIEW_MESSAGE = "Choose a group from the list."
@@ -64,9 +65,17 @@ def get(client, auth_header):
         response = client.get(URL, params=params, headers=auth_header(user))
         assert response.status_code == 200, response.text
         answer = response.json()
-        assert set(answer) == {"activities", "next"}  # so no number is sent either
+        assert set(answer) == {"activities", "next", "total"}
         assert len(answer["activities"]) <= 50
         assert answer["next"] is None or len(answer["activities"]) == 50
+        if "after" in params:
+            assert answer["total"] is None  # D18: "Show more" does not count again
+        else:
+            assert type(answer["total"]) is int
+            if answer["next"] is None:
+                assert answer["total"] == len(answer["activities"])
+            else:
+                assert answer["total"] > 50
         return answer
 
     return _get
@@ -194,6 +203,7 @@ def test_the_exact_answer(get, ken, mari, make_account, make_opportunity, make_a
             },
         ],
         "next": None,
+        "total": 2,
     }
 
 
@@ -216,13 +226,14 @@ def test_nothing_to_show(get, ken, taro, make_account, make_opportunity, make_ac
     make_activity(owner=ken, account=account)
     make_activity(owner=taro, opportunity=make_opportunity(owner=taro, account=account))
     assert get(ken) == get(ken, view="mine") == get(ken, type="Call") == NOTHING
-    assert len(get(taro)["activities"]) == 2
+    assert len(get(taro)["activities"]) == get(taro)["total"] == 2
 
 
 def test_the_number_of_queries_does_not_grow(
     get, mari, make_user, make_account, make_opportunity, make_activity, test_engine
 ):
-    """research.md §5: 3 entries, then 50 (of 60) on more records, with more owners and people who logged."""
+    """research.md §5: 3 entries, then 50 (of 60) on more records, with more owners and people who logged. The
+    total number is one of these queries; a request with `after` does not count (D18), so it needs one less."""
 
     def _log(number):
         owner = make_user(role=ROLE_SALES_REP, manager=mari)
@@ -232,7 +243,7 @@ def test_the_number_of_queries_does_not_grow(
                 "account": account}
             make_activity(owner=make_user(), **record)
 
-    def _statements(expected):
+    def _statements(expected, **params):
         statements = []
 
         def _record(conn, cursor, statement, parameters, context, executemany):
@@ -240,7 +251,7 @@ def test_the_number_of_queries_does_not_grow(
 
         event.listen(test_engine, "before_cursor_execute", _record)
         try:
-            answer = get(mari)
+            answer = get(mari, **params)
         finally:
             event.remove(test_engine, "before_cursor_execute", _record)
         assert len(answer["activities"]) == expected
@@ -251,6 +262,9 @@ def test_the_number_of_queries_does_not_grow(
     for _ in range(19):
         _log(3)
     assert _statements(50) == few
+    # Both right after another request: a commit in between would make the session read Mari once more.
+    place = get(mari)["next"]
+    assert _statements(10, after=place) == _statements(50) - 1
 
 
 # ===========================================================================
@@ -288,6 +302,7 @@ def test_entries_of_the_same_second(walk, db, ken, make_account, bulk_insert, tr
     answers = walk(ken)
     assert _ids(*answers) == [row.id for row in expected]
     assert [len(answer["activities"]) for answer in answers] == [50, 50, 20]
+    assert answers[0]["total"] == 120
     assert {row["created_at"] for row in answers[0]["activities"]} == {"2026-12-21T06:00:00Z"}
 
 
@@ -304,10 +319,12 @@ def test_next_is_the_exact_place_of_the_last_entry(get, db, ken, make_account, b
 @pytest.mark.parametrize("params", [{}, {"type": "Visit"}, {"view": "mine"}, {"view": "mine", "type": "Visit"}],
                          ids=["no filter", "Visit", "mine", "mine and Visit"])
 @pytest.mark.parametrize(
-    ("number", "sizes"), [(50, [50]), (51, [50, 1]), (100, [50, 50]), (120, [50, 50, 20])]
+    ("number", "sizes"),
+    [(0, [0]), (1, [1]), (50, [50]), (51, [50, 1]), (100, [50, 50]), (120, [50, 50, 20])],
 )
 def test_the_size_of_every_step(walk, db, ken, mari, make_account, bulk_insert, number, sizes, params):
-    """US3-1, US3-2, US3-4, FR-013: with a filter, others that do not match are before, between and after."""
+    """US3-1, US3-2, US3-4, FR-013: with a filter, others that do not match are before, between and after. The
+    first answer has the number of all that match, every later one has none (D17, D18)."""
     account = make_account(owner=ken)
     rows = []
     for n in range(number):
@@ -320,9 +337,11 @@ def test_the_size_of_every_step(walk, db, ken, mari, make_account, bulk_insert, 
     if params:
         rows += [_row(account, mari, type="Note", day=day, text="no match")
                  for day in (date(2026, 12, 22), date(2026, 12, 1))]
-    bulk_insert(Activity, rows)
+    if rows:
+        bulk_insert(Activity, rows)
     answers = walk(ken, **params)
     assert [len(answer["activities"]) for answer in answers] == sizes
+    assert [answer["total"] for answer in answers] == [number] + [None] * (len(sizes) - 1)
     assert _ids(*answers) == [row.id for row in _in_order(db, Activity.text == "match")]
 
 
@@ -349,6 +368,7 @@ def test_hidden_ones_change_nothing(
     choices = [{}, {"view": "mine"}, {"type": "Visit"}, {"view": "mine", "type": "Visit"}]
     with_hidden = [walk(ken, **params) for params in choices]
     assert len(with_hidden[0]) == (1 if number == 50 else 3)
+    assert with_hidden[0][0]["total"] == number  # and the same without the hidden ones, below
     assert _ids(*with_hidden[0]) == [row.id for row in _in_order(db, Activity.text != "hidden")]
 
     _delete(db, [row.id for row in _in_order(db, Activity.text == "hidden")])
@@ -428,7 +448,7 @@ def test_all_older_ones_are_gone(get, db, ken, taro, make_account, bulk_insert, 
     else:
         old.owner_id = taro.id
         db.commit()
-    assert get(ken, after=place) == NOTHING
+    assert get(ken, after=place) == NOTHING_MORE
 
 
 # ===========================================================================
@@ -461,6 +481,7 @@ def test_each_view_with_each_type(
         if (view != "mine" or who == "Ken") and type_ in (None, of)
     )
     assert len(texts) == (8 if view == "mine" else 16) // (4 if type_ else 1)
+    assert answer["total"] == len(texts)
 
 
 def test_no_match(get, ken, make_account, make_activity):
@@ -658,10 +679,10 @@ def test_all_wrong_values_together_and_before_the_right(ask, refuse):
 def test_the_earliest_and_the_latest_place(get, ken, make_account, make_activity):
     """Never a server error: nothing is after the earliest place, everything after the latest."""
     activity_id = make_activity(owner=ken, account=make_account(owner=ken)).id
-    assert get(ken, after="0001-01-01.00010101000000000000.1") == NOTHING
+    assert get(ken, after="0001-01-01.00010101000000000000.1") == NOTHING_MORE
     assert _ids(get(ken, after="9999-12-31.99991231235959999999.2147483647")) == [activity_id]
     # The date is that of an entry, so the time is compared too.
-    assert get(ken, after="2026-12-21.00010101000000000000.1") == NOTHING
+    assert get(ken, after="2026-12-21.00010101000000000000.1") == NOTHING_MORE
     assert _ids(get(ken, after="2026-12-21.99991231235959999999.1")) == [activity_id]
 
 
@@ -691,3 +712,81 @@ def test_a_changed_place_shows_only_visible_entries(
     assert len(_ids(*with_hidden[0])) > 50  # so one of them also has a `next`
     _delete(db, [row.id for row in rows if row.text == "hidden"])
     assert _answers() == with_hidden
+
+
+# ===========================================================================
+# Part 5: the total number (D17, D18). Also in the checks of `get`, and in the parts 1 to 3.
+
+# How many Ken and Mari logged of each type, all on Ken's Account; the sums below are worked out by hand.
+LOGGED = {"Ken": {"Call": 51, "Visit": 3, "Email": 0, "Note": 1},
+          "Mari": {"Call": 2, "Visit": 52, "Email": 5, "Note": 0}}
+TOTALS = {
+    "all": {None: 114, "Call": 53, "Visit": 55, "Email": 5, "Note": 1},
+    "mine": {None: 55, "Call": 51, "Visit": 3, "Email": 0, "Note": 1},
+}
+
+
+@pytest.mark.parametrize("type_", [None, *TYPES])
+@pytest.mark.parametrize("view", TOTALS)
+def test_the_total_of_each_view_with_each_type(get, ken, mari, make_account, bulk_insert, view, type_):
+    """FR-012, FR-013: over the whole list, also when it is longer than what is sent."""
+    account = make_account(owner=ken)
+    bulk_insert(Activity, [
+        _row(account, person, type=of)
+        for person, numbers in ((ken, LOGGED["Ken"]), (mari, LOGGED["Mari"]))
+        for of, number in numbers.items() for _ in range(number)
+    ])
+    params = {"view": view} | ({"type": type_} if type_ else {})
+    answer = get(ken, **params)
+    assert answer["total"] == TOTALS[view][type_]
+    assert len(answer["activities"]) == min(50, TOTALS[view][type_])
+
+
+@pytest.mark.parametrize("kind", ["account", "opportunity"])
+def test_hidden_ones_are_not_counted(
+    get, db, ken, taro, make_account, make_opportunity, bulk_insert, kind
+):
+    """FR-008, SC-002: 60 hidden ones that Ken logged, on an Account or on an Opportunity of Ken's own Account.
+    Ken gets 3, and then, when all are hidden, the same answer as for an empty list."""
+    own = make_account(owner=ken)
+    hidden = make_account(owner=taro) if kind == "account" else make_opportunity(owner=taro, account=own)
+    bulk_insert(Activity, [_row(hidden, ken, text="hidden") for _ in range(60)])
+    bulk_insert(Activity, [_row(own, ken, text="visible") for _ in range(3)])
+    choices = ({}, {"view": "mine"}, {"type": "Call"}, {"view": "mine", "type": "Call"})
+    assert [get(ken, **params)["total"] for params in choices] == [3, 3, 3, 3]
+    assert get(taro)["total"] == 60
+    _delete(db, [row.id for row in _in_order(db, Activity.text == "visible")])
+    assert [get(ken, **params) for params in choices] == [NOTHING] * 4
+
+
+def test_the_total_after_a_new_owner(
+    client, get, auth_header, ken, taro, make_user, make_account, bulk_insert
+):
+    """US2-5, FR-008: the Activities of the Account that was given away count for the new owner only."""
+    kept, given = make_account(owner=ken), make_account(owner=ken)
+    bulk_insert(Activity, [_row(kept, ken) for _ in range(51)] + [_row(given, ken) for _ in range(9)])
+
+    def _totals():
+        return [get(user, view=view)["total"] for user in (ken, taro) for view in ("all", "mine")]
+
+    assert _totals() == [60, 60, 0, 0]
+    response = client.patch(
+        f"/api/accounts/{given.id}", json={"owner_id": taro.id},
+        headers=auth_header(make_user(role=ROLE_ADMINISTRATOR)),
+    )
+    assert response.status_code == 200, response.text
+    assert _totals() == [51, 51, 9, 0]
+
+
+def test_the_total_is_only_in_the_first_answer(get, db, ken, make_account, bulk_insert):
+    """D18: null with `after`, with every filter and also when nothing follows; a new first request counts what
+    is there now."""
+    account = make_account(owner=ken)
+    bulk_insert(Activity, [_row(account, ken) for _ in range(60)])
+    for params in ({}, {"view": "mine"}, {"type": "Call"}, {"view": "mine", "type": "Call"}):
+        first = get(ken, **params)
+        more = get(ken, **params, after=first["next"])
+        assert (first["total"], more["total"], len(more["activities"])) == (60, None, 10)
+    assert get(ken, after="0001-01-01.00010101000000000000.1") == NOTHING_MORE
+    _delete(db, _ids(more))
+    assert get(ken)["total"] == 50

@@ -114,11 +114,22 @@ $second.activities | Select-Object -First 3 id, type, text
     "Short deal" → 削除, confirms and waits until the 5 seconds with 元に戻す are over. Ken chooses the link →
     お探しのデータは見つかりませんでした。
 
+- **B8 The total number** (phase 2b, D17, D18; Ken, then Mari and Sato, with the data that exists; nobody logs or deletes meanwhile):
+  - Ken: 活動履歴 shows 全N件 between the filters and the cards. Write N down. さらに表示 until the button is gone: 全N件 stays the
+    same all the time, and at the end there are N cards. (Count in the Console of the browser:
+    `document.querySelectorAll('.activities-page [data-activity-id]').length`)
+  - Another 種類, then 自分の記録 → each time the number of this choice. The numbers of the four types together are the number of
+    すべての種類.
+  - Switch to EN with the Network tab open → "Total: N", no new request. Then back to 日本語.
+  - Mari: すべて and すべての種類 → the number is not smaller than Ken's N.
+  - Sato: 自分の記録 → only 条件に一致する活動はありません。, no number.
+
 ## 5. Phase 3: last checks
 
 - **C1 Built version**: `npm run build`, then `npm run preview` → a long text still has 3 lines, in Chrome and in Edge.
 - **C2 Changes in between** (two browsers): Ken opens 活動履歴; the 50th entry is "Entry N". Mari opens "Show more test", すべて表示, and
-  deletes "Entry N". Ken chooses さらに表示 → the next entry is the one before N, no entry twice, none missing.
+  deletes "Entry N". Ken chooses さらに表示 → the next entry is the one before N, no entry twice, none missing. The total number
+  stays as it was (D18). After the page is loaded again it is one less.
 - **C3 Quick changes** (Ken, Network tab on "Slow 4G"):
   - さらに表示, then at once 種類 メール → only emails.
   - A double click on さらに表示 → one request.
@@ -128,7 +139,8 @@ $second.activities | Select-Object -First 3 id, type, text
 - **C6 Nothing more is found** (D13, the very last one; first the data of Rin, section 2):
   - Rin opens 活動履歴 → 50 entries, all on "New entries", and さらに表示.
   - Mari opens "Old entries" → 削除, confirms, and waits until the 5 seconds are over and the list of 会社 opens.
-  - Rin chooses さらに表示 with Enter → nothing is added, no message, the button goes away, the focus ring is on the last entry.
+  - Rin chooses さらに表示 with Enter → nothing is added, no message, the button goes away, the focus ring is on the last entry. 全60件
+    stays above the 50 cards (D18). After the page is loaded again it is 全50件.
 
 If `npm run preview` cannot reach the backend, look only at the CSS: the built file in `frontend/dist/assets` must have
 `-webkit-line-clamp:3` and `-webkit-box-orient:vertical`.
@@ -153,6 +165,7 @@ T = `test_recent_activities.py`, M = `test_role_matrix.py`, S = timing test.
 | US2-4 | – | B3 |
 | US3-1 to 3-6, SC-002, SC-003 | T | B3, C2 |
 | US3-7, 3-8, 3-9 | – | B3, C3 |
+| D17, D18, the number in FR-008, FR-012 to FR-014 | T, M | B8, C2, C6 |
 | D13, D16 | – | C6, C3 |
 | Long names and texts, language with a message (Edge Cases) | – | B5, B7 |
 | FR-018, FR-019, SC-006 | `texts:check`, `test_texts.py` | B5 |

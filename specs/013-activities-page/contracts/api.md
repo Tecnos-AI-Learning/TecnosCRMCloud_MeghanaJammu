@@ -26,7 +26,8 @@ An empty value (`type=`) is a wrong value. Unknown parameters are ignored. The n
       "record": { "type": "opportunity", "id": 31, "name": "Kobe Steel renewal",
                   "owner": { "id": 3, "full_name": "Ken Mori", "is_active": true } },
       "created_at": "2026-12-24T06:00:00Z", "updated_at": "2026-12-24T06:00:00Z" } ],
-  "next": "2026-12-24.20261224060000123456.51" }
+  "next": "2026-12-24.20261224060000123456.51",
+  "total": 120 }
 ```
 
 - `activities`: at most 50, in the order of [data-model.md](../data-model.md). The Activity object of 009 **without `allowed`**.
@@ -35,7 +36,9 @@ An empty value (`type=`) is a wrong value. Unknown parameters are ignored. The n
   `created_at` in the answer has only whole seconds.
 - `next` is date, time (UTC, with microseconds) and id, joined by dots. A changed place in the correct form is accepted: it only starts
   somewhere else in the user's own visible list (D15).
-- No number of entries is sent. Nothing to show: `{ "activities": [], "next": null }`.
+- `total` *(2026-12-30, D17, D18)*: without `after` the number of **all** Activities that the user may see and that match `view` and
+  `type`, 0 when there are none. Hidden ones are never counted. With `after` it is `null`: "Show more" does not count again.
+- Nothing to show: `{ "activities": [], "next": null, "total": 0 }`; with `after`: `{ "activities": [], "next": null, "total": null }`.
 
 ## Errors, in this order
 

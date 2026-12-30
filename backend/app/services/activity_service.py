@@ -20,7 +20,7 @@ Changes at the same moment (research.md §3):
 
 from datetime import date
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy.orm.attributes import set_committed_value
 
@@ -186,7 +186,8 @@ def recent_activities(
 ) -> RecentActivities:
     """57: the next 50 of all Activities the user may see (specs/013-activities-page). The three values
     are checked first, all wrong ones together (422), then the right (403). The view and the type only make
-    the visible list shorter; they are never a right."""
+    the visible list shorter; they are never a right. Without `after` also the number of all that match
+    (D17); "Show more" does not count again (D18)."""
     errors: dict[str, str] = {}
     place = None
     if view not in RECENT_VIEWS:
@@ -207,7 +208,11 @@ def recent_activities(
         query = query.where(Activity.owner_id == user.id)
     if type is not None:
         query = query.where(Activity.type == type)
-    if place is not None:
+    total = None
+    if place is None:
+        # From the same query as the list, so hidden ones are never counted (013 FR-008, research.md §3).
+        total = db.scalar(query.with_only_columns(func.count(Activity.id)))
+    else:
         query = query.where(_after(place))
     # One more than is sent: only a visible one can say that more follow (013 FR-008).
     found = list(db.scalars(_newest_first(query).limit(RECENT_SIZE + 1)))
@@ -215,6 +220,7 @@ def recent_activities(
     return RecentActivities(
         activities=[to_out(activity) for activity in sent],
         next=place_of(sent[-1]) if len(found) > RECENT_SIZE else None,
+        total=total,
     )
 
 

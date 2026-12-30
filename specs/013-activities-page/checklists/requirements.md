@@ -34,3 +34,4 @@
 - The address `/activities` and "the server filters" are in the spec because they are decisions of the developer (D5, D7).
 - All Japanese texts are decided (table "New texts"); the developer confirmed the last four on 2026-12-30.
 - `/speckit-clarify` was run on 2026-12-30 (D9 to D14). D15 and D16 come from the review of the plan.
+- D17 and D18 (the total number, with its text) were decided by the developer on 2026-12-30 after the browser check B2.

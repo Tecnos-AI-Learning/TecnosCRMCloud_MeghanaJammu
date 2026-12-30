@@ -45,26 +45,15 @@
 //   the focus stays there and nothing scrolls (research.md §8 (h)).
 
 import { useEffect, useId, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { DEFAULT_ACTIVITY_TYPE } from '../activityTypes.js'
 import { api } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import { todayInJapan } from '../dates.js'
 import { useLanguage } from '../i18n/language.jsx'
 import { mark } from '../i18n/translate.js'
+import ActivityCard from './ActivityCard.jsx'
 import ActivityForm, { formFailure } from './ActivityForm.jsx'
-import {
-  ActivitiesIcon,
-  CallIcon,
-  DeleteIcon,
-  EmailIcon,
-  NewIcon,
-  NoteIcon,
-  VisitIcon,
-} from './Icons.jsx'
-
-// The icon before the type in the list (001 research.md §19). A type without one shows only its name.
-const TYPE_ICONS = { Call: CallIcon, Visit: VisitIcon, Email: EmailIcon, Note: NoteIcon }
+import { ActivitiesIcon, DeleteIcon, NewIcon } from './Icons.jsx'
 
 // THE ONE SWITCH for "This follow-up will appear in <full name>'s My Day." (FR-019, research.md
 // §8 (n)). My Day comes in part 2 of 009; until then the sentence would not be true. Task T035
@@ -455,7 +444,7 @@ export default function ActivitiesSection({ kind, recordId, owner, canLog, disab
   )
 }
 
-// One Activity. tabIndex -1: "Show all" puts the focus on the first new one.
+// One Activity: the card (ActivityCard.jsx) with the section's message and buttons.
 // data-button: how the section finds the button that gets the focus.
 function ActivityItem({
   activity,
@@ -466,39 +455,16 @@ function ActivityItem({
   onMark,
   onDelete,
 }) {
-  const { t, tm, tw, formatDate } = useLanguage()
-  const TypeIcon = TYPE_ICONS[activity.type]
+  const { t, tm } = useLanguage()
   const canMark = activity.next_action && activity.allowed?.edit
   const canDelete = activity.allowed?.delete
   return (
-    <li className="activity" data-activity-id={activity.id} tabIndex={-1}>
-      <p className="activity__head" id={headId}>
-        {TypeIcon && <TypeIcon />}
-        <strong>{tw('activity_types', activity.type)}</strong>{' '}
-        <span className="cell-nowrap">{formatDate(activity.activity_date)}</span>
-      </p>
-      {fromAccountId !== null && (
-        <p className="activity__line">
-          {t('Opportunity:')}{' '}
-          <Link to={`/opportunities/${activity.record.id}`} state={{ fromAccountId }}>
-            {activity.record.name}
-          </Link>
-        </p>
-      )}
-      <p className="activity__text">{activity.text}</p>
-      {activity.next_action && (
-        <p className="activity__line">
-          <strong>{t('Next action:')}</strong> {activity.next_action}{' '}
-          <span className="cell-nowrap">
-            {t('(due {date})', { date: formatDate(activity.due_date) })}
-          </span>
-          {activity.is_done && <span className="done-mark">{t('Done')}</span>}
-        </p>
-      )}
-      <p className="activity__line muted">
-        {t('Logged by {name}', { name: activity.logged_by.full_name })}
-      </p>
-
+    <ActivityCard
+      activity={activity}
+      headId={headId}
+      showRecord={fromAccountId !== null}
+      fromAccountId={fromAccountId}
+    >
       {/* The message is directly above the buttons (FR-047), and also there without any button. */}
       {(error || canMark || canDelete) && (
         <div className="activity__foot">
@@ -532,6 +498,6 @@ function ActivityItem({
           )}
         </div>
       )}
-    </li>
+    </ActivityCard>
   )
 }

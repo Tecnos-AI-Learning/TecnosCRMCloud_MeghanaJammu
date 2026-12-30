@@ -1,6 +1,6 @@
 # Research: Activities Page (013)
 
-The 11 decisions of the plan. "009 §8" means section 8 of the research of 009. The shapes are in
+The 11 decisions of the plan. *(2026-12-30)* §3, §5, §7, §10 and §11 were changed for the total number (D17, D18). "009 §8" means section 8 of the research of 009. The shapes are in
 [contracts/api.md](./contracts/api.md).
 
 ## 1. The endpoint
@@ -35,11 +35,24 @@ The 11 decisions of the plan. "009 §8" means section 8 of the research of 009. 
   rows (skips and repeats when rows are added or deleted); only the id of the last entry (fails when it
   is deleted); microseconds in `created_at` of the answers (changes 46).
 
-## 3. "There are more"
+## 3. "There are more", and the total number
 
-- **Decision**: the query reads 51 visible entries and sends 50. `next` is set only when there was a 51st. No number is sent.
+- **Decision**: the query reads 51 visible entries and sends 50. `next` is set only when there was a 51st.
 - **Reason**: hidden rows are removed in the query, before the limit, so they cannot cause a "Show more" (FR-008).
-- **Rejected**: a second query that counts; removing hidden rows after the limit (pages would be too short and give a hint).
+- **Rejected**: counting to find out whether more follow (the 51st says it, also in every later step); removing hidden rows after
+  the limit (pages would be too short and give a hint).
+
+**The total number** *(2026-12-30, D17, D18; before: "No number is sent")*
+
+- **Decision**: the answer has `total`. Without `after` it is the number of all matching visible Activities, 0 when there are none.
+  With `after` it is `null` and nothing is counted.
+- **How**: the count is made from the **same query object** as the list, after `visible_records`, `view` and `type`, and before the
+  place, the order, the joins and the limit.
+- **Reason**: the rights and the filters of the number and of the list cannot differ, and `visible_records` is asked only once. Both
+  queries run in one transaction and MySQL answers them from the same snapshot (REPEATABLE READ), so the number and the entries of
+  one answer always agree.
+- **Rejected**: a new count with every "Show more" (against D18, and one more query for nothing); the number of the entries sent
+  (wrong from the 51st on); an endpoint of its own (it could differ from the list); a number with its own condition for the rights.
 
 ## 4. Rights
 
@@ -53,8 +66,9 @@ The 11 decisions of the plan. "009 §8" means section 8 of the research of 009. 
 ## 5. Number of queries
 
 - **Decision**: one query for the list. The user who logged, the Account or Opportunity and its owner come with it, as in
-  46 (009 §7).
-- **Proof**: a test counts the statements with 3 and with 50 entries, the second with more records, owners and people.
+  46 (009 §7). *(2026-12-30)* The first request has one more, for the total number (§3); "Show more" has not.
+- **Proof**: a test counts the statements with 3 and with 50 entries, the second with more records, owners and people. The same test
+  proves that a request with `after` needs one less.
 
 ## 6. Fields of the answer
 
@@ -72,6 +86,8 @@ The 11 decisions of the plan. "009 §8" means section 8 of the research of 009. 
   exist (`owner_id`, `account_id`, `opportunity_id`). An index on the order would help only users who see nearly everything.
 - **Proof** (not measured yet): `test_recent_activities_timing.py` with 5,000 Activities, as Sales Manager who sees 2,000 of them
   (the longest rule) and as CEO who sees all: the first 50, the next 50, and a new filter, each under 2 seconds.
+- *(2026-12-30)* The first 50 and a new filter are timed with the total number, which reads all matching visible rows. The times are
+  in tasks.md, "Results".
 - If this test fails, the work stops and the developer is asked, because an index needs a migration.
 
 ## 8. One card for the page and the section
@@ -103,7 +119,10 @@ The 11 decisions of the plan. "009 §8" means section 8 of the research of 009. 
 
 - **Requests**: one counter as in `LeadsPage.jsx` for the first load **and** "Show more". Only the answer of the latest request is
   used. A change of a filter raises the counter, so a running "Show more" is ignored (US3-8). Leaving the page does too.
-- **A change of a filter** at once clears the entries, `next` and both messages, and shows "Loading…".
+- **A change of a filter** at once clears the entries, the total number, `next` and both messages, and shows "Loading…".
+- **The total number** *(2026-12-30, D17, D18)*: one small muted line between the filters and the cards, only when there are entries.
+  `total` of the first answer is kept in the same state as the entries, so a change of a filter clears it with them, and "Show
+  more" keeps it (its answer has `null`).
 - **Double click**: a ref is set before the request, so a second click sends nothing.
 - **An entry already on the page** (same id) is not added again (D10).
 - **The button while it runs**: `aria-disabled`, **not** `disabled` (the style exists). A disabled button loses the focus; this one
@@ -126,6 +145,7 @@ The 11 decisions of the plan. "009 §8" means section 8 of the research of 009. 
 | Heading, "Which Activities", "Type", "All types", "Show more", both empty texts, "Loading…", "Account:", "Opportunity:" | `t` |
 | Call, Visit, Email, Note: in the list of types and on the cards | `tw("activity_types", …)` |
 | Messages of a failed load or "Show more" | the state keeps the English text, `tm` shows it |
+| "Total: {count}" | `t` with `{ count }`, as "Show all ({count})"; no format for the number |
 | Names, text, next action | shown as typed |
 
 - No `useEffect` depends on the language, so a switch starts no request and keeps everything (FR-018).
