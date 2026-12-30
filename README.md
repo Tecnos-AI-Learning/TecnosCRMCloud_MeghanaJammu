@@ -11,11 +11,11 @@ Features, built one at a time so the app works after each one, in this order:
 5. Activities on Accounts and Opportunities (009, part 1): **done**
 6. Icons and our own app logo (001): **done**
 7. Roles and access: who sees and may do what (005): **done**
-8. Japanese switch: every screen in English and Japanese (015): next
-9. Activities page (013)
-10. Expected revenue (007)
-11. AI assistant (008)
-12. Filter and sort for Opportunities (011)
+8. Japanese switch: every screen in English and Japanese (015): **done**
+9. Activities page (013): next
+10. Filter and sort for Opportunities (011)
+11. Expected revenue (007)
+12. AI assistant (008)
 13. Light gradient backgrounds (001)
 14. Demo data and a full check of the app (010)
 15. My Day and the panel for quiet deals (009, part 2)
@@ -71,6 +71,15 @@ npm run dev
 ```
 
 Then open `http://localhost:5173`.
+
+Texts in English and Japanese: `texts:check` finds every text of the screens without Japanese (it also runs before every
+build), and `texts:list` writes the word list `specs/015-japanese/word-list.md`:
+
+```powershell
+cd frontend
+npm run texts:check
+npm run texts:list
+```
 
 Backend tests (they use the separate test database from `TEST_DATABASE_URL`):
 

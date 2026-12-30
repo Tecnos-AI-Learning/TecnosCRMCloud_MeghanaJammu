@@ -1174,6 +1174,7 @@ menu on a phone, and "Move to" by touch.
   (User Story 9, FR-038); there is no separate phone app to install. *Corrected (2026-12-22): this
   line used to say "desktop browser".* Drag and drop is for mouse users; keyboard and touch-screen
   users use "Move to".
+  *Note (2026-12-30, 015): English and Japanese since 015; see `specs/015-japanese/spec.md`.*
 - Phone, tablet and PC are told apart by the width of the browser window, not by the device; the
   exact width limits are chosen in the plan, so that 375 px counts as a phone, 768 px as a tablet
   and 1280 px as a PC.

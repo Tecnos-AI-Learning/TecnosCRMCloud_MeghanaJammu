@@ -333,3 +333,16 @@ Foundation design decisions (details in `specs/001-foundation/`):
 - The fixes of the reviews are committed as a62b008: 4384 tests passed, migration 0007.
 - T085: `PROJECT_CONTEXT.md`, `README.md` and the task list say that 005 is done. Only documents changed, so no tests were run.
 - Still to do: the pull request and the merge (T086), then the backup file (T087). Licenses are built later (016).
+
+## 2026-12-30: 015, both reviews, fixes and final proof (T075 to T080)
+
+- `/security-review`: no findings. `/code-review high`: no bug in the app, 9 gaps in the two checks for texts. Decision of the
+  developer: 1 to 7 are fixed, 8 and 9 are known limits (015 research §7, Limits).
+- `texts:check` now also finds: values given to `<Detail>`, messages through `t`, translated words in form values, requests, the
+  state and comparisons, messages of fields without `tm`, more typed fields, and a `backLabel` without its sentence.
+  `test_texts.py` refuses a message of the server with a place that is no label and no number.
+- 63 new samples of wrong code and 11 of right code; the red ones are listed in tasks.md. The stricter checks found no mistake in
+  the app, so nothing in `frontend/src` and `backend/app` changed.
+- All English texts were compared with `bfa7cda`: only the sentences built from pieces are different, with the same words.
+- 4489 tests passed, migration 0007, 738 proofs, 0 texts without Japanese, the frontend builds.
+- T081: `/speckit-converge` said Converged: 23 FR, 7 SC, 43 scenarios, 7 edge cases, no gaps, no new tasks.

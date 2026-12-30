@@ -9,9 +9,11 @@ import { useEffect, useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { getToken } from '../api.js'
 import { useAuth } from '../auth.jsx'
+import { useLanguage } from '../i18n/language.jsx'
 
 export default function RequireLogin({ children }) {
   const { user, loading, refreshUser } = useAuth()
+  const { t, tm } = useLanguage()
   const location = useLocation()
   const hasToken = Boolean(getToken())
   const [error, setError] = useState(null)
@@ -29,8 +31,8 @@ export default function RequireLogin({ children }) {
 
   if (!hasToken) return <Navigate to="/login" replace />
   if (!user) {
-    if (error && !loading) return <p className="alert alert-error">{error}</p>
-    return <p className="muted center-page">Loading…</p>
+    if (error && !loading) return <p className="alert alert-error">{tm(error)}</p>
+    return <p className="muted center-page">{t('Loading…')}</p>
   }
   return children
 }

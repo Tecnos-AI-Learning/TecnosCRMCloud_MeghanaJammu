@@ -14,11 +14,13 @@
 //        onClose={handleClose} returnFocus={button} />}
 
 import { useEffect, useId, useRef, useState } from 'react'
+import { useLanguage } from '../i18n/language.jsx'
 import { loadNotAFitReasons } from '../leadChoices.js'
 import ActionDialog from './ActionDialog.jsx'
 import FieldError from './FieldError.jsx'
 
 export default function NotAFitDialog({ onConfirm, onClose, returnFocus }) {
+  const { t, tw } = useLanguage()
   const [reasons, setReasons] = useState([])
   const [listError, setListError] = useState(null)
   const [reason, setReason] = useState('')
@@ -43,8 +45,8 @@ export default function NotAFitDialog({ onConfirm, onClose, returnFocus }) {
 
   return (
     <ActionDialog
-      title="Mark as Not a fit"
-      confirmLabel="Mark as Not a fit"
+      title={t('Mark as Not a fit')}
+      confirmLabel={t('Mark as Not a fit')}
       fieldRefs={{ not_a_fit_reason: reasonRef, not_a_fit_note: noteRef }}
       listError={listError}
       send={() => onConfirm({ not_a_fit_reason: reason || null, not_a_fit_note: note })}
@@ -54,21 +56,21 @@ export default function NotAFitDialog({ onConfirm, onClose, returnFocus }) {
       {({ fieldErrors }) => (
         <>
           <div className="form-field">
-            <label htmlFor={`${id}-reason`}>Reason</label>
+            <label htmlFor={`${id}-reason`}>{t('Reason')}</label>
             <select id={`${id}-reason`} ref={reasonRef} value={reason}
               onChange={(e) => setReason(e.target.value)}
               aria-invalid={Boolean(fieldErrors.not_a_fit_reason)}>
-              <option value="">Choose a reason</option>
+              <option value="">{t('Choose a reason')}</option>
               {reasons.map((r) => (
                 <option key={r} value={r}>
-                  {r}
+                  {tw('not_a_fit_reasons', r)}
                 </option>
               ))}
             </select>
             <FieldError message={fieldErrors.not_a_fit_reason} />
           </div>
           <div className="form-field">
-            <label htmlFor={`${id}-note`}>Note</label>
+            <label htmlFor={`${id}-note`}>{t('Note')}</label>
             <textarea id={`${id}-note`} ref={noteRef} rows={3} value={note}
               onChange={(e) => setNote(e.target.value)}
               aria-invalid={Boolean(fieldErrors.not_a_fit_note)} />

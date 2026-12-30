@@ -55,6 +55,8 @@
 //   without reload: the card's "Move to…". A dialog's returnFocus is that button too.
 // - Phone (useIsPhone): one column at a time, chosen with stage buttons with counts, starting
 //   with New and kept through every reload.
+// - 015: only the shown words are translated. phoneStage, dropStage, every data- attribute, the ids of
+//   the headings, the comparisons and the requests keep the English stage.
 
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -64,13 +66,14 @@ import { NewIcon } from '../components/Icons.jsx'
 import LostDialog from '../components/LostDialog.jsx'
 import MoveToMenu from '../components/MoveToMenu.jsx'
 import ReopenDialog from '../components/ReopenDialog.jsx'
-import { formatDate } from '../dates.js'
+import { useLanguage } from '../i18n/language.jsx'
+import { mark } from '../i18n/translate.js'
 import { formatYen } from '../money.js'
 import { useIsPhone } from '../screen.js'
 
 const VIEWS = [
-  { value: 'all', label: 'All' },
-  { value: 'mine', label: 'My Opportunities' },
+  { value: 'all', label: mark('All') },
+  { value: 'mine', label: mark('My Opportunities') },
 ]
 
 // Refusals after which the board is loaded again: someone else deleted, closed or reopened the
@@ -91,8 +94,9 @@ function shouldReload(card, error) {
   return error.code === 'amount_required_for_won' && card.amount !== null
 }
 
-function countLabel(count) {
-  return count === 1 ? '1 Opportunity' : `${count} Opportunities`
+// `t` is from useLanguage().
+function countLabel(t, count) {
+  return count === 1 ? t('1 Opportunity') : t('{count} Opportunities', { count })
 }
 
 // The data type a dragged card carries. Our own type, so a card dropped into another program
@@ -116,6 +120,7 @@ function focusWithRoom(element) {
 
 export default function OpportunityBoardPage() {
   const { user } = useAuth()
+  const { t, tm, tw, formatDate } = useLanguage()
   const isPhone = useIsPhone()
   const [board, setBoard] = useState(null)
   const [firstLoadError, setFirstLoadError] = useState(null)
@@ -284,7 +289,7 @@ export default function OpportunityBoardPage() {
     if (!fromClosed && !toClosed) {
       runMove(card, targetStage, () => api.post(`${base}/move`, { stage: targetStage }))
     } else if (!fromClosed && targetStage === 'Won') {
-      if (window.confirm('Mark this Opportunity as Won?')) {
+      if (window.confirm(t('Mark this Opportunity as Won?'))) {
         runMove(card, targetStage, () => api.post(`${base}/won`))
       } else {
         setPendingFocus({ cardId: card.id }) // Cancel: nothing changes
@@ -295,7 +300,11 @@ export default function OpportunityBoardPage() {
       setDialog({ kind: 'reopen', card, target: targetStage, returnFocus: moveButtonOf(card.id) })
     } else {
       // Won <-> Lost: refused at once, without a question or a request (US2-12).
-      setMessages([`Reopen this Opportunity before marking it as ${targetStage}.`])
+      setMessages([
+        targetStage === 'Won'
+          ? mark('Reopen this Opportunity before marking it as Won.')
+          : mark('Reopen this Opportunity before marking it as Lost.'),
+      ])
       setPendingFocus({ cardId: card.id })
     }
   }
@@ -423,20 +432,24 @@ export default function OpportunityBoardPage() {
           {card.name}
         </Link>
         <p className="board-card__line">
-          <span className="visually-hidden">Account: </span>
-          {card.account ? card.account.name : <span className="muted">Account not available</span>}
+          <span className="visually-hidden">{t('Account: ')}</span>
+          {card.account ? (
+            card.account.name
+          ) : (
+            <span className="muted">{t('Account not available')}</span>
+          )}
         </p>
         <p className="board-card__line board-card__amount">
-          <span className="visually-hidden">Amount: </span>
+          <span className="visually-hidden">{t('Amount: ')}</span>
           {formatYen(card.amount)}
         </p>
         <p className="board-card__line">
-          <span className="visually-hidden">Expected close date: </span>
+          <span className="visually-hidden">{t('Expected close date: ')}</span>
           <span className="cell-nowrap">{formatDate(card.expected_close_date)}</span>
-          {card.is_overdue && <span className="overdue-mark">Overdue</span>}
+          {card.is_overdue && <span className="overdue-mark">{t('Overdue')}</span>}
         </p>
         <p className="board-card__line muted">
-          <span className="visually-hidden">Owner: </span>
+          <span className="visually-hidden">{t('Owner: ')}</span>
           {card.owner.full_name}
         </p>
         {card.allowed?.edit && (
@@ -458,11 +471,11 @@ export default function OpportunityBoardPage() {
   return (
     <section ref={pageRef} className="board-page">
       <div className="page-header">
-        <h1>Pipeline board</h1>
+        <h1>{t('Pipeline board')}</h1>
         {user?.allowed?.create?.opportunity && (
           <Link to="/opportunities/new" className="btn btn-primary">
             <NewIcon />
-            New Opportunity
+            {t('New Opportunity')}
           </Link>
         )}
       </div>
@@ -472,9 +485,9 @@ export default function OpportunityBoardPage() {
       <div className="board-message-area" ref={messageAreaRef}>
         {messages.length > 0 && (
           <div className="alert alert-error top-message" role="alert">
-            {messages.map((text, i) => (
+            {messages.map((message, i) => (
               <p key={i} className="alert-line">
-                {text}
+                {tm(message)}
               </p>
             ))}
           </div>
@@ -483,26 +496,26 @@ export default function OpportunityBoardPage() {
 
       <div className="board-toolbar">
         {board && (
-          <div className="board-views" role="group" aria-label="Which Opportunities">
+          <div className="board-views" role="group" aria-label={t('Which Opportunities')}>
             {VIEWS.map((v) => (
               <button key={v.value} type="button" className="btn board-view-button"
                 aria-pressed={view === v.value} disabled={busy}
                 onClick={() => chooseView(v.value)}>
-                {v.label}
+                {t(v.label)}
               </button>
             ))}
           </div>
         )}
         <Link to="/opportunities/list" className="board-toolbar__link">
-          Show as list
+          {t('Show as list')}
         </Link>
       </div>
 
-      {!board && firstLoadError && <p className="alert alert-error">{firstLoadError}</p>}
-      {!board && !firstLoadError && <p className="muted">Loading…</p>}
+      {!board && firstLoadError && <p className="alert alert-error">{tm(firstLoadError)}</p>}
+      {!board && !firstLoadError && <p className="muted">{t('Loading…')}</p>}
 
       {board && isPhone && (
-        <div className="board-stage-chooser" role="group" aria-label="Stage">
+        <div className="board-stage-chooser" role="group" aria-label={t('Stage')}>
           {columns.map((c) => (
             <button key={c.stage} type="button" className="btn board-stage-button"
               aria-pressed={c.stage === phoneStage}
@@ -510,7 +523,8 @@ export default function OpportunityBoardPage() {
                 setOpenMenuId(null)
                 setPhoneStage(c.stage)
               }}>
-              {c.stage} <span className="board-stage-button__count">{c.count}</span>
+              {tw('opportunity_stages', c.stage)}{' '}
+              <span className="board-stage-button__count">{c.count}</span>
             </button>
           ))}
         </div>
@@ -528,20 +542,20 @@ export default function OpportunityBoardPage() {
                 <div className="board-column__header">
                   <h2 id={`board-heading-${column.stage}`} className="board-column__heading"
                     tabIndex={-1} data-stage-heading={column.stage}>
-                    {column.stage}{' '}
+                    {tw('opportunity_stages', column.stage)}{' '}
                     <span className="board-column__probability">{column.probability}%</span>
                   </h2>
                   <p className="board-column__summary">
-                    {countLabel(column.count)} · {formatYen(column.total)}
+                    {countLabel(t, column.count)} · {formatYen(column.total)}
                   </p>
                   {column.is_closed && (
-                    <p className="board-column__note">Closed in the last 30 days</p>
+                    <p className="board-column__note">{t('Closed in the last 30 days')}</p>
                   )}
                 </div>
                 {column.cards.length === 0 ? (
-                  <p className="board-column__empty muted">No Opportunities</p>
+                  <p className="board-column__empty muted">{t('No Opportunities')}</p>
                 ) : (
-                  <ul className="board-cards">{column.cards.map(renderCard)}</ul>
+                  <ul className="board-cards">{column.cards.map((card) => renderCard(card))}</ul>
                 )}
               </section>
             ))}

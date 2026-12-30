@@ -71,7 +71,8 @@ Numbers continue from 001's endpoints 1 to 9. All of 10 to 22 are added to
 
 - `q` (10, 15): search text. Trimmed; empty or missing = no filter. Matches any part of the name,
   ignoring upper/lower case; `%`, `_` and `/` are matched literally. Accounts: `name`. Contacts:
-  first name, last name or "First Last".
+  first name, last name or "First Last". *(2026-12-30, from 015)* Contacts: also "Last First", and both orders also with
+  a full-width space typed between the names (015 FR-014a, 015 contracts/api.md). Accounts: no change.
 - `account_id` (15): only Contacts linked to that Account (the Account's Contacts section). Still
   limited by `visible_records`. An unknown id gives an empty list.
 

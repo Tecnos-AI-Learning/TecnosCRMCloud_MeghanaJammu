@@ -15,11 +15,14 @@
 // never shown, so "Save anyway" is never offered for values that were not checked.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { contactFullName } from '../contactName.js'
+import { useLanguage } from '../i18n/language.jsx'
+import { mark } from '../i18n/translate.js'
 import NewTabLink from './NewTabLink.jsx'
 
-export const HIDDEN_ACCOUNT_SENTENCE =
-  'An Account with this name already exists, but you do not have access to it. Ask your manager.'
+// Shown with t, here and on the Convert page (015).
+export const HIDDEN_ACCOUNT_SENTENCE = mark(
+  'An Account with this name already exists, but you do not have access to it. Ask your manager.',
+)
 
 // The compared fields of each form, as one text (spec Edge Cases): changing any of them
 // removes the warning; changing another field keeps it.
@@ -82,24 +85,25 @@ export function useDuplicateWarning(currentKey) {
 }
 
 function MatchLine({ kind, record }) {
+  const { t, personName } = useLanguage()
   if (kind === 'account') {
     return (
       <>
         <NewTabLink to={`/accounts/${record.id}`}>{record.name}</NewTabLink>
-        <span className="duplicate-warning__detail">City: {record.city || '—'}</span>
-        <span className="duplicate-warning__detail">Owner: {record.owner.full_name}</span>
+        <span className="duplicate-warning__detail">{t('City: {city}', { city: record.city || '—' })}</span>
+        <span className="duplicate-warning__detail">{t('Owner: {name}', { name: record.owner.full_name })}</span>
       </>
     )
   }
   if (kind === 'contact') {
     return (
       <>
-        <NewTabLink to={`/contacts/${record.id}`}>{contactFullName(record)}</NewTabLink>
-        <span className="duplicate-warning__detail">{record.email || 'No email'}</span>
+        <NewTabLink to={`/contacts/${record.id}`}>{personName(record)}</NewTabLink>
+        <span className="duplicate-warning__detail">{record.email || t('No email')}</span>
         {/* The Contact's Account only when the user may see it (FR-027). */}
         {record.account && (
           <span className="duplicate-warning__detail">
-            Account:{' '}
+            {t('Account:')}{' '}
             <NewTabLink to={`/accounts/${record.account.id}`}>{record.account.name}</NewTabLink>
           </span>
         )}
@@ -108,19 +112,20 @@ function MatchLine({ kind, record }) {
   }
   return (
     <>
-      <NewTabLink to={`/leads/${record.id}`}>{contactFullName(record)}</NewTabLink>
+      <NewTabLink to={`/leads/${record.id}`}>{personName(record)}</NewTabLink>
       <span className="duplicate-warning__detail">{record.company}</span>
-      <span className="duplicate-warning__detail">{record.email || 'No email'}</span>
+      <span className="duplicate-warning__detail">{record.email || t('No email')}</span>
     </>
   )
 }
 
 export default function DuplicateWarning({ kind, warning, boxRef, onSaveAnyway, disabled }) {
+  const { t, tm } = useLanguage()
   return (
     <div className="duplicate-warning" role="alert" tabIndex={-1} ref={boxRef}>
       {warning.records.length > 0 && (
         <>
-          <p className="duplicate-warning__heading">{warning.message}</p>
+          <p className="duplicate-warning__heading">{tm(warning.message)}</p>
           <ul className="duplicate-warning__list">
             {warning.records.map((record) => (
               <li key={record.id}>
@@ -130,10 +135,12 @@ export default function DuplicateWarning({ kind, warning, boxRef, onSaveAnyway, 
           </ul>
         </>
       )}
-      {warning.hiddenAccount && <p className="duplicate-warning__hidden">{HIDDEN_ACCOUNT_SENTENCE}</p>}
+      {warning.hiddenAccount && (
+        <p className="duplicate-warning__hidden">{t(HIDDEN_ACCOUNT_SENTENCE)}</p>
+      )}
       <p className="duplicate-warning__actions">
         <button type="button" className="btn" onClick={onSaveAnyway} disabled={disabled}>
-          Save anyway
+          {t('Save anyway')}
         </button>
       </p>
     </div>

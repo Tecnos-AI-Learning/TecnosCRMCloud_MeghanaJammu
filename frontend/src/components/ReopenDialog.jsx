@@ -16,18 +16,24 @@
 //        onClose={handleClose} returnFocus={button} />}
 
 import { useEffect, useId, useRef, useState } from 'react'
+import { useLanguage } from '../i18n/language.jsx'
 import { loadOpenStages } from '../opportunityChoices.js'
 import ActionDialog from './ActionDialog.jsx'
 import FieldError from './FieldError.jsx'
 
-function warningFor(closedStage, stage) {
+// `closedStage` is the stored English stage; `stage` comes as it is shown (015). `t` is from useLanguage().
+function warningFor(t, closedStage, stage) {
   if (closedStage === 'Lost') {
-    return `Reopen this Opportunity in ${stage}? Its closed date, lost reason and note will be cleared.`
+    return t(
+      'Reopen this Opportunity in {stage}? Its closed date, lost reason and note will be cleared.',
+      { stage },
+    )
   }
-  return `Reopen this Opportunity in ${stage}? Its closed date will be cleared.`
+  return t('Reopen this Opportunity in {stage}? Its closed date will be cleared.', { stage })
 }
 
 export default function ReopenDialog({ closedStage, initialStage = '', onConfirm, onClose, returnFocus }) {
+  const { t, tw } = useLanguage()
   const [stages, setStages] = useState([])
   const [listError, setListError] = useState(null)
   const [stage, setStage] = useState(initialStage)
@@ -54,8 +60,8 @@ export default function ReopenDialog({ closedStage, initialStage = '', onConfirm
 
   return (
     <ActionDialog
-      title="Reopen"
-      confirmLabel="Reopen"
+      title={t('Reopen')}
+      confirmLabel={t('Reopen')}
       fieldRefs={{ stage: stageRef }}
       listError={listError}
       send={() => onConfirm({ stage: stage || null })}
@@ -65,21 +71,21 @@ export default function ReopenDialog({ closedStage, initialStage = '', onConfirm
       {({ fieldErrors }) => (
         <>
           <div className="form-field">
-            <label htmlFor={`${id}-stage`}>Reopen in stage</label>
+            <label htmlFor={`${id}-stage`}>{t('Reopen in stage')}</label>
             <select id={`${id}-stage`} ref={stageRef} value={stage}
               onChange={(e) => setStage(e.target.value)}
               aria-invalid={Boolean(fieldErrors.stage)}>
-              {!initialStage && <option value="">Choose a stage</option>}
-              {names.map((name) => (
-                <option key={name} value={name}>
-                  {name}
+              {!initialStage && <option value="">{t('Choose a stage')}</option>}
+              {names.map((stageName) => (
+                <option key={stageName} value={stageName}>
+                  {tw('opportunity_stages', stageName)}
                 </option>
               ))}
             </select>
             <FieldError message={fieldErrors.stage} />
           </div>
           <p className="dialog-warning" aria-live="polite">
-            {stage ? warningFor(closedStage, stage) : ''}
+            {stage ? warningFor(t, closedStage, tw('opportunity_stages', stage)) : ''}
           </p>
         </>
       )}

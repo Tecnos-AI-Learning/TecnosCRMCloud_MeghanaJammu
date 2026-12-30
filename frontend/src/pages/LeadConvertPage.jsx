@@ -61,15 +61,16 @@ import { AccountsIcon, ContactsIcon, OpportunitiesIcon } from '../components/Ico
 import NewTabLink from '../components/NewTabLink.jsx'
 import NoPermission from '../components/NoPermission.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
-import { contactFullName } from '../contactName.js'
+import { useLanguage } from '../i18n/language.jsx'
+import { mark } from '../i18n/translate.js'
 
 const ID_PATTERN = /^[1-9][0-9]*$/
-const CHOOSE_ACCOUNT = 'Choose an Account.'
-const CHOOSE_ACCOUNT_FROM_LIST = 'Choose an Account from the list.'
-const CHOOSE_ACCOUNT_FIRST = 'Choose an Account first.'
-const CHOOSE_CONTACT = 'Choose a Contact.'
-const CHOOSE_CONTACT_FROM_LIST = 'Choose a Contact from the list.'
-const DATE_INVALID_MESSAGE = 'Enter a valid date.'
+const CHOOSE_ACCOUNT = mark('Choose an Account.')
+const CHOOSE_ACCOUNT_FROM_LIST = mark('Choose an Account from the list.')
+const CHOOSE_ACCOUNT_FIRST = mark('Choose an Account first.')
+const CHOOSE_CONTACT = mark('Choose a Contact.')
+const CHOOSE_CONTACT_FROM_LIST = mark('Choose a Contact from the list.')
+const DATE_INVALID_MESSAGE = mark('Enter a valid date.')
 
 // 409 codes about the Lead's state: the message gets a link to the Lead's page.
 const LEAD_STATE_CONFLICTS = new Set(['lead_already_converted', 'lead_reopen_before_convert'])
@@ -97,7 +98,7 @@ const OPPORTUNITY_FIELD_IDS = {
   'opportunity.amount': 'convert-amount',
 }
 
-const LEADS_LINK = { to: '/leads', label: 'Go to Leads' }
+const LEADS_LINK = { to: '/leads', label: mark('Go to Leads') }
 
 // The states of the Contact part in which "Convert" cannot be used (research.md §12).
 const CONTACT_PART_BLOCKS = new Set(['loading', 'failed', 'refused'])
@@ -150,8 +151,9 @@ export default function LeadConvertPage() {
 
 function LeadConvert({ id }) {
   const navigate = useNavigate()
+  const { t, tm, tw, personName } = useLanguage()
   const leadPath = `/leads/${id}`
-  const leadLink = { to: leadPath, label: 'Open the Lead' }
+  const leadLink = { to: leadPath, label: mark('Open the Lead') }
 
   const [data, setData] = useState(null) // the answer of 42
   const [openError, setOpenError] = useState(null)
@@ -172,7 +174,7 @@ function LeadConvert({ id }) {
     amount: '',
   })
   const [fields, setFields] = useState({})
-  const [top, setTop] = useState(null) // the message at the top: { text, link } or null
+  const [top, setTop] = useState(null) // the message at the top: { message, link } or null
   const [busy, setBusy] = useState(false)
 
   const mounted = useRef(true)
@@ -276,7 +278,7 @@ function LeadConvert({ id }) {
         }
         // 403, 404 or 409: the Lead changed meanwhile (research.md §12, 2026-12-24).
         setContactPart({ status: 'refused', key })
-        setTop({ text: err.message, link: err.status === 404 ? LEADS_LINK : leadLink })
+        setTop({ message: err.message, link: err.status === 404 ? LEADS_LINK : leadLink })
         focusLater(focusHeading)
       })
   }
@@ -375,7 +377,7 @@ function LeadConvert({ id }) {
       const firstError = FIELD_ORDER.find((name) => errorFields[name])
       if (err.status === 422 && firstError) {
         setFields(errorFields)
-        setTop({ text: err.message, link: null })
+        setTop({ message: err.message, link: null })
         focusLater(() => fieldElement(firstError)?.focus())
         return
       }
@@ -383,7 +385,7 @@ function LeadConvert({ id }) {
       if (err.status === 404) link = LEADS_LINK
       else if (err.status === 403) link = leadLink
       else if (err.status === 409 && LEAD_STATE_CONFLICTS.has(err.code)) link = leadLink
-      setTop({ text: err.message, link })
+      setTop({ message: err.message, link })
       focusLater(focusHeading)
     }
   }
@@ -395,24 +397,24 @@ function LeadConvert({ id }) {
     return (
       <section>
         <p>
-          <Link to={leadPath}>← Back to the Lead</Link>
+          <Link to={leadPath}>{t('← Back to the Lead')}</Link>
         </p>
         {openError ? (
           <>
-            <h1>Convert Lead</h1>
+            <h1>{t('Convert Lead')}</h1>
             <p className="alert alert-error" role="alert">
-              {openError} <Link to={leadPath}>Open the Lead</Link>
+              {tm(openError)} <Link to={leadPath}>{t('Open the Lead')}</Link>
             </p>
           </>
         ) : (
-          <p className="muted">Loading…</p>
+          <p className="muted">{t('Loading…')}</p>
         )}
       </section>
     )
   }
 
   const { lead, account_matches: accountMatches, accounts } = data
-  const leadName = contactFullName(lead)
+  const leadName = personName(lead)
   const contactReady = contactPart.status === 'ready' && contactPart.key === accountKey
   const contacts = contactReady ? contactPart.contacts : []
   const contactMatches = contacts.filter((c) => c.is_match)
@@ -421,23 +423,23 @@ function LeadConvert({ id }) {
   return (
     <section>
       <p>
-        <Link to={leadPath}>← Back to the Lead</Link>
+        <Link to={leadPath}>{t('← Back to the Lead')}</Link>
       </p>
 
       {top && (
         <div className="alert alert-error top-message" role="alert">
-          {top.text}
+          {tm(top.message)}
           {top.link && (
             <>
               {' '}
-              <Link to={top.link.to}>{top.link.label}</Link>
+              <Link to={top.link.to}>{t(top.link.label)}</Link>
             </>
           )}
         </div>
       )}
 
       <h1 ref={headingRef} tabIndex={-1}>
-        Convert {leadName}
+        {t('Convert {name}', { name: leadName })}
       </h1>
       <p className="muted convert-lead">
         {lead.company}
@@ -452,12 +454,14 @@ function LeadConvert({ id }) {
               <legend>
                 <h2>
                   <AccountsIcon size={18} />
-                  Account
+                  {t('Account')}
                 </h2>
               </legend>
-              {data.hidden_account && <p className="field-note">{HIDDEN_ACCOUNT_SENTENCE}</p>}
+              {data.hidden_account && <p className="field-note">{t(HIDDEN_ACCOUNT_SENTENCE)}</p>}
               {accountMatches.length > 0 && (
-                <p className="field-note">Accounts with the same name as the Lead's company:</p>
+                <p className="field-note">
+                  {t("Accounts with the same name as the Lead's company:")}
+                </p>
               )}
               <div className="choice-list">
                 {accountMatches.map((match) => (
@@ -468,8 +472,10 @@ function LeadConvert({ id }) {
                       aria-invalid={Boolean(fields.account_choice || fields.account_id)} />
                     <span className="choice__text">
                       <span className="choice__title">{match.name}</span>
-                      <span className="choice__detail">City: {match.city || '—'}</span>
-                      <span className="choice__detail">Owner: {match.owner.full_name}</span>
+                      <span className="choice__detail">{t('City: {city}', { city: match.city || '—' })}</span>
+                      <span className="choice__detail">
+                        {t('Owner: {name}', { name: match.owner.full_name })}
+                      </span>
                     </span>
                   </label>
                 ))}
@@ -480,18 +486,18 @@ function LeadConvert({ id }) {
                       onChange={() => changeAccount(LIST, accountListId)}
                       aria-invalid={Boolean(fields.account_choice || fields.account_id)} />
                     <span className="choice__text">
-                      <span className="choice__title">Use existing</span>
-                      <span className="choice__detail">Choose any Account from the list.</span>
+                      <span className="choice__title">{t('Use existing')}</span>
+                      <span className="choice__detail">{t('Choose any Account from the list.')}</span>
                     </span>
                   </label>
                 )}
                 {accountChoice === LIST && (
                   <div className="form-field choice-indent">
-                    <label htmlFor={ACCOUNT_SELECT_ID}>Account from the list</label>
+                    <label htmlFor={ACCOUNT_SELECT_ID}>{t('Account from the list')}</label>
                     <select id={ACCOUNT_SELECT_ID} value={accountListId}
                       onChange={(e) => changeAccount(LIST, e.target.value)}
                       aria-invalid={Boolean(fields.account_id)}>
-                      <option value="">Choose an Account</option>
+                      <option value="">{t('Choose an Account')}</option>
                       {accounts.map((a) => (
                         <option key={a.id} value={String(a.id)}>
                           {a.name}
@@ -507,8 +513,10 @@ function LeadConvert({ id }) {
                     onChange={() => changeAccount(NEW, accountListId)}
                     aria-invalid={Boolean(fields.account_choice || fields.account_id)} />
                   <span className="choice__text">
-                    <span className="choice__title">Create new</span>
-                    <span className="choice__detail">A new Account named {lead.company}.</span>
+                    <span className="choice__title">{t('Create new')}</span>
+                    <span className="choice__detail">
+                      {t('A new Account named {name}.', { name: lead.company })}
+                    </span>
                   </span>
                 </label>
               </div>
@@ -522,27 +530,29 @@ function LeadConvert({ id }) {
               <legend>
                 <h2 ref={contactHeadingRef} tabIndex={-1}>
                   <ContactsIcon size={18} />
-                  Contact
+                  {t('Contact')}
                 </h2>
               </legend>
               <div aria-live="polite">
-                {contactPart.status === 'waiting' && <p className="muted">{CHOOSE_ACCOUNT_FIRST}</p>}
-                {contactPart.status === 'loading' && <p className="muted">Loading Contacts…</p>}
+                {contactPart.status === 'waiting' && <p className="muted">{t(CHOOSE_ACCOUNT_FIRST)}</p>}
+                {contactPart.status === 'loading' && <p className="muted">{t('Loading Contacts…')}</p>}
                 {contactPart.status === 'failed' && (
-                  <p className="alert alert-error">{contactPart.message}</p>
+                  <p className="alert alert-error">{tm(contactPart.message)}</p>
                 )}
               </div>
               {contactPart.status === 'failed' && (
                 <p>
                   <button type="button" className="btn" onClick={retryContactPart}>
-                    Try again
+                    {t('Try again')}
                   </button>
                 </p>
               )}
               {contactReady && (
                 <>
                   {contactMatches.length > 0 && (
-                    <p className="field-note">Contacts of this Account with the Lead's email or name:</p>
+                    <p className="field-note">
+                      {t("Contacts of this Account with the Lead's email or name:")}
+                    </p>
                   )}
                   <div className="choice-list">
                     {contactMatches.map((match) => (
@@ -552,8 +562,8 @@ function LeadConvert({ id }) {
                           onChange={() => changeContact(`${MATCH}${match.id}`, contactListId)}
                           aria-invalid={Boolean(fields.contact_choice || fields.contact_id)} />
                         <span className="choice__text">
-                          <span className="choice__title">{contactFullName(match)}</span>
-                          <span className="choice__detail">{match.email || 'No email'}</span>
+                          <span className="choice__title">{personName(match)}</span>
+                          <span className="choice__detail">{match.email || t('No email')}</span>
                         </span>
                       </label>
                     ))}
@@ -564,23 +574,23 @@ function LeadConvert({ id }) {
                           onChange={() => changeContact(LIST, contactListId)}
                           aria-invalid={Boolean(fields.contact_choice || fields.contact_id)} />
                         <span className="choice__text">
-                          <span className="choice__title">Use existing</span>
+                          <span className="choice__title">{t('Use existing')}</span>
                           <span className="choice__detail">
-                            Choose any Contact of this Account from the list.
+                            {t('Choose any Contact of this Account from the list.')}
                           </span>
                         </span>
                       </label>
                     )}
                     {contactChoice === LIST && (
                       <div className="form-field choice-indent">
-                        <label htmlFor={CONTACT_SELECT_ID}>Contact from the list</label>
+                        <label htmlFor={CONTACT_SELECT_ID}>{t('Contact from the list')}</label>
                         <select id={CONTACT_SELECT_ID} value={contactListId}
                           onChange={(e) => changeContact(LIST, e.target.value)}
                           aria-invalid={Boolean(fields.contact_id)}>
-                          <option value="">Choose a Contact</option>
+                          <option value="">{t('Choose a Contact')}</option>
                           {contacts.map((c) => (
                             <option key={c.id} value={String(c.id)}>
-                              {contactFullName(c)}
+                              {personName(c)}
                               {c.email ? ` (${c.email})` : ''}
                             </option>
                           ))}
@@ -594,23 +604,25 @@ function LeadConvert({ id }) {
                         onChange={() => changeContact(NEW, contactListId)}
                         aria-invalid={Boolean(fields.contact_choice || fields.contact_id)} />
                       <span className="choice__text">
-                        <span className="choice__title">Create new</span>
-                        <span className="choice__detail">A new Contact for {leadName}.</span>
+                        <span className="choice__title">{t('Create new')}</span>
+                        <span className="choice__detail">
+                          {t('A new Contact for {name}.', { name: leadName })}
+                        </span>
                       </span>
                     </label>
                   </div>
                   {contactPart.emailElsewhere.length > 0 && (
                     <div className="field-note">
-                      <p className="alert-line">A Contact with this email already exists:</p>
+                      <p className="alert-line">{t('A Contact with this email already exists:')}</p>
                       <ul className="convert-elsewhere">
                         {contactPart.emailElsewhere.map((c) => (
                           <li key={c.id}>
                             {/* New tab: nothing chosen or typed here is lost (research §12 (a)). */}
-                            <NewTabLink to={`/contacts/${c.id}`}>{contactFullName(c)}</NewTabLink>
+                            <NewTabLink to={`/contacts/${c.id}`}>{personName(c)}</NewTabLink>
                             {/* The Contact's Account only when the user may see it (FR-013). */}
                             {c.account && (
                               <>
-                                {', Account: '}
+                                {t(', Account: ')}
                                 <NewTabLink to={`/accounts/${c.account.id}`}>
                                   {c.account.name}
                                 </NewTabLink>
@@ -633,21 +645,21 @@ function LeadConvert({ id }) {
               <legend>
                 <h2>
                   <OpportunitiesIcon size={18} />
-                  Opportunity
+                  {t('Opportunity')}
                 </h2>
               </legend>
               <label className="choice choice-checkbox">
                 <input type="checkbox" checked={withOpportunity}
                   onChange={(e) => setWithOpportunity(e.target.checked)} />
                 <span className="choice__text">
-                  <span className="choice__title">Create an Opportunity</span>
+                  <span className="choice__title">{t('Create an Opportunity')}</span>
                 </span>
               </label>
               {withOpportunity && (
                 <>
                   <div className="form-field">
                     <label htmlFor={OPPORTUNITY_FIELD_IDS['opportunity.name']}>
-                      Opportunity name
+                      {t('Opportunity name')}
                     </label>
                     <input id={OPPORTUNITY_FIELD_IDS['opportunity.name']} type="text"
                       value={opportunity.name} onChange={setOpportunityField('name')}
@@ -655,12 +667,12 @@ function LeadConvert({ id }) {
                     <FieldError message={fields['opportunity.name']} />
                   </div>
                   <div className="form-field">
-                    <span className="form-label">Stage</span>
-                    <p className="form-static">New</p>
+                    <span className="form-label">{t('Stage')}</span>
+                    <p className="form-static">{tw('opportunity_stages', 'New')}</p>
                   </div>
                   <div className="form-field">
                     <label htmlFor={OPPORTUNITY_FIELD_IDS['opportunity.expected_close_date']}>
-                      Expected close date
+                      {t('Expected close date')}
                     </label>
                     <input id={OPPORTUNITY_FIELD_IDS['opportunity.expected_close_date']}
                       type="date" ref={dateInput} value={opportunity.expected_close_date}
@@ -670,7 +682,7 @@ function LeadConvert({ id }) {
                   </div>
                   <div className="form-field">
                     <label htmlFor={OPPORTUNITY_FIELD_IDS['opportunity.amount']}>
-                      Amount (¥)
+                      {t('Amount (¥)')}
                     </label>
                     <input id={OPPORTUNITY_FIELD_IDS['opportunity.amount']} type="text"
                       inputMode="numeric" value={opportunity.amount}
@@ -685,13 +697,13 @@ function LeadConvert({ id }) {
 
           <div className="form-actions">
             <button type="submit" className="btn btn-primary" disabled={convertDisabled}>
-              {busy ? 'Converting…' : 'Convert'}
+              {busy ? t('Converting…') : t('Convert')}
             </button>
             <Link to={leadPath} className="btn" aria-disabled={busy || undefined}
               onClick={(event) => {
                 if (busy) event.preventDefault()
               }}>
-              Cancel
+              {t('Cancel')}
             </Link>
           </div>
         </fieldset>

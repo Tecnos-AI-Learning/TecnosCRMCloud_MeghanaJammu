@@ -29,19 +29,19 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
 
 ## 4. Build order (one spec per feature, each one a safe stopping point)
 
-**The build order that is valid now (2026-12-28, developer). Nothing is cut.** The days and hours are in section 2.
+**The build order that is valid now (2026-12-29, developer). Nothing is cut.** The days and hours are in section 2.
 
 | Order | Step | State |
 |---|---|---|
 | – | 001 Foundation, 002 Accounts + Contacts, 003 Opportunities + board, 001 review fixes and company style, 004 Leads + conversion | done |
 | – | 009 Activities, part 1 (phases 1 to 3) | done |
 | 1 | Icons and our own app logo (001, T072 to T076) | done |
-| 2 | 005 Roles and access (required) | done (the pull request and the merge come next) |
+| 2 | 005 Roles and access (required) | done |
 | 3 | **015 Japanese switch** (`specs/015-japanese`), a must | **now** |
 | 4 | 013 Activities page (before the presentation) | later |
-| 5 | 007 Expected revenue (`specs/007-expected-revenue`): a Forecast field and one chart on Home | later |
-| 6 | 008 AI assistant | later |
-| 7 | 011 Opportunity filter and sort (the stage filter is a must-have of the training guide) | later |
+| 5 | 011 Opportunity filter and sort (the stage filter is a must-have of the training guide) | later |
+| 6 | 007 Expected revenue (`specs/007-expected-revenue`): a Forecast field and one chart on Home | later |
+| 7 | 008 AI assistant | later |
 | 8 | Gradient backgrounds, light only, a small step of 001 | later |
 | 9 | 010 Demo data and full check | later |
 | 10 | 009 part 2 (My Day, quiet panel, edit, move, final phase), then **010 is run again** | later |
@@ -65,21 +65,15 @@ When there is time left on Jan 1, 009 part 2 is built before 010.
 - **004 Leads + lead conversion** ([specs/004-leads](specs/004-leads/)): also the duplicate warning and the 5-second undo on delete (frontend only, no soft delete).
 - **009 part 1** ([specs/009-activities](specs/009-activities/)): log and delete an Activity, Done / Not done, on Accounts and Opportunities.
 - **005 Roles and access** ([specs/005-roles-access](specs/005-roles-access/)): four fixed roles (Sales Rep, Sales Manager, CEO, Administrator), who sees and does what, new owner, the page "Who can do what". Licenses with a seat limit are not part of it *(2026-12-29, developer)*: see 016.
+- **015 Japanese switch** ([specs/015-japanese](specs/015-japanese/)): "EN / 日本語" in the header and on the login page, all texts and messages in both languages. Stored values stay English, and what users typed is never translated. Rules for new texts: [contracts/texts.md](specs/015-japanese/contracts/texts.md).
+  - *(2026-12-28 and 2026-12-29, developer)* Decided words: Account = 会社, Contact = 担当者, Lead = 見込み客, Opportunity = 商談, Owner = 所有者; the other words as in the vocabulary sheet of the training tracker (for example フェーズ, 提案, 交渉, 受注, 失注, 金額, 完了予定日, 活動履歴).
 
 ### Features that are not finished
-
-**015 Japanese switch** (`specs/015-japanese`, its own small spec, right after 005, so later screens come in both languages from the start) *(2026-12-28, developer)*. It is a must.
-- A switch "EN / 日本語" in the header and on the login page. The browser remembers the choice.
-- One dictionary in the frontend. The messages of the server are translated in one place, also those next to a field.
-- Stages, roles and other fixed lists stay English in the database and are only shown in Japanese. What users typed is not translated.
-- A check finds every text without Japanese. Our own simple words, no typical words of other CRM products. The developer checks the Japanese.
-- *(2026-12-28, developer)* The Japanese words are decided: Account = 会社, Contact = 担当者, Lead = 見込み客, Opportunity = 商談; the other words as in the vocabulary sheet of the training tracker (for example フェーズ, 提案, 交渉, 受注, 失注, 金額, 完了予定日, 活動履歴). This wins over "no typical words of other CRM products" above. Owner = 所有者 is a proposal, to be confirmed in the spec of 015.
-- 008 answers in the chosen language.
 
 **013 Activities page** (`specs/013-activities-page`, its own small spec, before the presentation)
 - A read-only list in the menu, newest first, with a link to each record. (009 says such a page is out of scope; dated note there.)
 
-**007 Expected revenue** (`specs/007-expected-revenue`, its own small spec, after 013 and before 010). It replaces the dashboard *(2026-12-28, developer)*.
+**007 Expected revenue** (`specs/007-expected-revenue`, its own small spec, after 011 and before 008). It replaces the dashboard *(2026-12-28, developer)*.
 - An Opportunity gets the field **Forecast**: "By stage" (default) counts the amount x the probability of the stage; "Commit" counts 100% of the amount.
 - One chart on Home: expected revenue by month of the expected close date. No other charts. When My Day exists, it stands above the chart.
 - Everyone sees only the money of records they may see (`permissions.visible_records`).
@@ -92,6 +86,7 @@ When there is time left on Jan 1, 009 part 2 is built before 010.
 - Also: the AI turns a rough note into an Activity, which the user checks and saves.
 - Then, if time allows: filling in an Account or Contact form from a photo.
 - It is built after 005 and tested with each role from the start (see "Connected effects").
+- It answers in the chosen language (015).
 
 **010 Demo data** (`specs/010-demo-data`, its own small spec) **and a full check of the whole app**. It comes after 005 and 008, because it needs all the tables.
 - A setup command fills a separate demo database, never the normal or the test database, and refuses to run on any other one. It can be reset and run again.
@@ -108,7 +103,7 @@ When there is time left on Jan 1, 009 part 2 is built before 010.
 - An Activity has a type (call, visit, email or note), a next action and a due date, and logging takes about 10 seconds. It belongs to exactly one Account or one Opportunity and is deleted with it. A follow-up belongs to the record's owner, not to the person who logged it. Leads are not part of My Day.
 - Part 2 is built on a new branch from `main` that the developer creates. T035 sets `MY_DAY_EXISTS` to `true`. T046 to T052 are done again for the whole feature and only then ticked. `/speckit-converge` runs only at the end of part 2; 009 is done only when part 2 is Converged.
 
-**011 Filter and sort for Opportunities** (`specs/011-opportunity-filters`), list and board, small version
+**011 Filter and sort for Opportunities** (`specs/011-opportunity-filters`), list and board, small version (after 013 and before 007) *(2026-12-29, developer: the stage filter is a must-have of the training guide, 007 is an extra)*
 - Filters: owner, Account, amount from / to, expected close date from / to, overdue only; stage on the list only. And a "Sort by" choice.
 
 **012 Stage bar on the Lead and Opportunity pages** (`specs/012-stage-bar`): clickable, our own design
@@ -194,17 +189,15 @@ One row for each step, at most 600 characters, without phases or findings. The s
 | 004 Leads + lead conversion | Done, Converged. Branch `004-leads`, pull request #3 (2f17dbd, Dec 24). 1987 tests passed. Open: M13 (first-time user), SC-003 by hand. Details: PROJECT_HISTORY.md |
 | 009 Activities, part 1 | Part 1 done, 009 is **not done**. Branch `009-activities`, pull request #4 (e8ea41a, Dec 28). 2514 tests passed, migration 0006. Open: part 2 (phases 4 to 8), T046 to T052, `/speckit-converge`, M13. Details: PROJECT_HISTORY.md |
 | Icons and app logo (001, T072 to T076) | Done. Branch `001-icons-logo`, pull request #5 (838d048, Dec 28). No backend change, so the tests were not run again; the frontend builds. Details: PROJECT_HISTORY.md |
-| 005 Roles and access | Done, Converged. Branch `005-roles-access`. 4384 tests passed, migration 0007. Licenses are left for later (016). **Next**: the pull request and the merge (T086), then the backup file (T087). Details: PROJECT_HISTORY.md |
-| 007, 008, 010, 011, 012, 013, 014, 015, 016 | Not started (006 is not used, see section 4) |
+| 005 Roles and access | Done, Converged. Branch `005-roles-access`, pull request #6 (142c9b0, Dec 29). 4384 tests passed, migration 0007. Licenses are left for later (016). Details: PROJECT_HISTORY.md |
+| 015 Japanese switch | Built, Converged (Dec 30), not merged. Branch `015-japanese`. Browser checks, both reviews, their fixes and the final proof are done. 4489 tests passed, no migration, no new package. No English text changed, except sentences that are now whole instead of built from pieces, with the same words. **Next**: the pull request (T082). Details: PROJECT_HISTORY.md |
+| 007, 008, 010, 011, 012, 013, 014, 016 | Not started (006 is not used, see section 4) |
 
 **001 review findings (Dec 22)**: all five fixed (001 T064 to T068, `research.md` §18): login blocking counted atomically, a limit on wrong current passwords, the logout race, settings of at least 1, expired attempt rows deleted.
 
 **Company style** (001 `research.md` §16): wine red `#A61C4B`; amber `#FBAE40` for lines and marks only; errors, Delete and "Overdue" burnt orange `#B43A00`; orange `#F26B43` not used for now; white background, dark grey text, font Meiryo UI, a thin wine red line under page headings. Company logo only if the manager allows it. The template file is not added to the repository.
 
 ### Still open
-
-**After the merge of 005**
-- [ ] Delete the backup file `before-0007.sql` (T087).
 
 **Before Jan 5**
 - [ ] The manager's answer about the company logo.

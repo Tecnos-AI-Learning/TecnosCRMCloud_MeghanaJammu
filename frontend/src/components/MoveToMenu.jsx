@@ -13,11 +13,13 @@
 // - `disabled` while any card is moving or a view loads; `moving` shows "Moving…" on this card.
 // - The board finds this button again after a reload by the card's id (the card has
 //   data-card-id, the button the class move-to__button), never through a saved element.
+// - 015: `stages` and onChoose keep the English stage; only the shown word goes through tw.
 //
 // e.g. <MoveToMenu cardName={c.name} stages={['Discovery', …]} open={open} disabled={busy}
 //        moving={false} onToggle={…} onClose={…} onChoose={(stage) => …} />
 
 import { useId, useRef } from 'react'
+import { useLanguage } from '../i18n/language.jsx'
 
 export default function MoveToMenu({
   cardName,
@@ -29,6 +31,7 @@ export default function MoveToMenu({
   onClose,
   onChoose,
 }) {
+  const { t, tw } = useLanguage()
   const listId = useId()
   const buttonRef = useRef(null)
 
@@ -52,14 +55,14 @@ export default function MoveToMenu({
         disabled={disabled}
         onClick={onToggle}
       >
-        {moving ? 'Moving…' : 'Move to…'}
+        {moving ? t('Moving…') : t('Move to…')}
       </button>
       {open && (
-        <ul id={listId} className="move-to__list" aria-label={`Move ${cardName} to`}>
+        <ul id={listId} className="move-to__list" aria-label={t('Move {name} to', { name: cardName })}>
           {stages.map((stage) => (
             <li key={stage}>
               <button type="button" className="move-to__stage" onClick={() => onChoose(stage)}>
-                {stage}
+                {tw('opportunity_stages', stage)}
               </button>
             </li>
           ))}

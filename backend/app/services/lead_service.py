@@ -21,7 +21,7 @@ for a converted Lead (research.md §10): null ("—"), {"available": false} ("No
 {"available": true, "id", "name"} (a link).
 """
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
 from app import permissions
@@ -49,7 +49,7 @@ from app.schemas.lead import (
     LinkShown,
 )
 from app.services import duplicates, owners, record_access
-from app.services.search import name_contains
+from app.services.search import person_name_contains
 
 # The fields of a Lead that an edit copies as they were sent (the stage, owner, reason and
 # note have their own rules below).
@@ -190,9 +190,10 @@ def list_leads(
     - not_a_fit: newest first by created time; converted: newest first by converted time;
     - all: newest first by created time.
     Ties: last name, first name, then id (data-model.md "GROUPS"). ?q= keeps only Leads whose
-    first name, last name, "First Last" or company contains the text, inside the group and in
-    its order. An unknown group -> 422 field `group` (a simple field rule, checked first, as
-    003's board view; API only, research.md §2)."""
+    first name, last name, "First Last", "Last First" or company contains the text, inside the
+    group and in its order; the names also with a full-width space between them, the company only
+    with the text as typed (015 FR-014a). An unknown group -> 422 field `group` (a simple field
+    rule, checked first, as 003's board view; API only, research.md §2)."""
     if group not in GROUPS:
         raise _field_error({"group": fields.LEAD_GROUP_MESSAGE})
     permissions.require(user, "read", "lead")
@@ -208,14 +209,8 @@ def list_leads(
     else:  # all
         query = query.order_by(Lead.created_at.desc(), *ties)
 
-    condition = name_contains(
-        [
-            Lead.first_name,
-            Lead.last_name,
-            func.concat(func.coalesce(Lead.first_name, ""), " ", Lead.last_name),
-            Lead.company,
-        ],
-        q,
+    condition = person_name_contains(
+        Lead.first_name, Lead.last_name, q, other_columns=[Lead.company]
     )
     if condition is not None:
         query = query.where(condition)

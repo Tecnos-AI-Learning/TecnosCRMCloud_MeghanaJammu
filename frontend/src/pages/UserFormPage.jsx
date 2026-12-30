@@ -14,6 +14,8 @@
 //   Edit: `busy` locks both forms, also while Deactivate or Reactivate runs.
 // - 005 (T081, research.md §8): New user: when the user has left the form before the answer comes, the
 //   answer does nothing (`mounted`). Edit: Deactivate and Reactivate keep what was typed (keepTyped).
+// - 015: errors, notices and the two sentences for the login page are kept in English and translated where they
+//   are shown. A notice is a text and its values, so a name in it is never translated and the text follows a switch.
 
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -22,10 +24,12 @@ import { useAuth } from '../auth.jsx'
 import FieldError from '../components/FieldError.jsx'
 import FormFields from '../components/FormFields.jsx'
 import { SaveIcon } from '../components/Icons.jsx'
+import { useLanguage } from '../i18n/language.jsx'
+import { mark } from '../i18n/translate.js'
 import { statusLabel } from '../userLabels.js'
 import NotFoundPage from './NotFoundPage.jsx'
 
-const PASSWORDS_DIFFER = 'The two passwords do not match.'
+const PASSWORDS_DIFFER = mark('The two passwords do not match.')
 // A user id is a positive whole number: /users/abc is not a user page at all.
 const USER_ID_PATTERN = /^[1-9][0-9]*$/
 
@@ -72,6 +76,7 @@ const needsManager = (choices, role) =>
 // both as text; '' = nothing chosen. `target` is the user who is edited: they cannot be their own
 // manager, and their saved manager stays a choice even if the list lacks them.
 function RoleFields({ choices, value, onChange, fields, target = null }) {
+  const { t, tw } = useLanguage()
   let managers = choices.managers.filter((m) => m.id !== target?.id)
   if (target?.manager && !managers.some((m) => m.id === target.manager.id)) {
     managers = [target.manager, ...managers]
@@ -79,17 +84,17 @@ function RoleFields({ choices, value, onChange, fields, target = null }) {
   return (
     <>
       <div className="form-field">
-        <label htmlFor="role">Role</label>
+        <label htmlFor="role">{t('Role')}</label>
         <select
           id="role"
           value={value.role}
           onChange={(e) => onChange({ role: e.target.value })}
           aria-invalid={Boolean(fields.role)}
         >
-          {!target && <option value="">Choose a role</option>}
+          {!target && <option value="">{t('Choose a role')}</option>}
           {choices.roles.map((option) => (
             <option key={option.name} value={option.name}>
-              {option.name}
+              {tw('roles', option.name)}
             </option>
           ))}
         </select>
@@ -97,7 +102,7 @@ function RoleFields({ choices, value, onChange, fields, target = null }) {
       </div>
       {needsManager(choices, value.role) && (
         <div className="form-field">
-          <label htmlFor="manager_id">Manager</label>
+          <label htmlFor="manager_id">{t('Manager')}</label>
           <select
             id="manager_id"
             value={value.manager_id}
@@ -105,7 +110,7 @@ function RoleFields({ choices, value, onChange, fields, target = null }) {
             aria-invalid={Boolean(fields.manager_id)}
             aria-describedby={managers.length === 0 ? 'no-managers' : undefined}
           >
-            <option value="">Choose a manager</option>
+            <option value="">{t('Choose a manager')}</option>
             {managers.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.full_name}
@@ -114,7 +119,7 @@ function RoleFields({ choices, value, onChange, fields, target = null }) {
           </select>
           {managers.length === 0 && (
             <p id="no-managers" className="field-note">
-              There is no active Sales Manager yet. Create one first.
+              {t('There is no active Sales Manager yet. Create one first.')}
             </p>
           )}
           <FieldError message={fields.manager_id} />
@@ -126,12 +131,13 @@ function RoleFields({ choices, value, onChange, fields, target = null }) {
 
 // Shown until everything the page needs is loaded.
 function NotLoaded({ error }) {
+  const { t, tm } = useLanguage()
   return (
     <section>
       <p>
-        <Link to="/users">← Back to Users</Link>
+        <Link to="/users">{t('← Back to Users')}</Link>
       </p>
-      {error ? <p className="alert alert-error">{error}</p> : <p className="muted">Loading…</p>}
+      {error ? <p className="alert alert-error">{tm(error)}</p> : <p className="muted">{t('Loading…')}</p>}
     </section>
   )
 }
@@ -140,6 +146,7 @@ function NotLoaded({ error }) {
 // New user
 
 function NewUser() {
+  const { t, tm } = useLanguage()
   const navigate = useNavigate()
   const [form, setForm] = useState({
     full_name: '',
@@ -208,34 +215,34 @@ function NewUser() {
   return (
     <section>
       <p>
-        <Link to="/users">← Back to Users</Link>
+        <Link to="/users">{t('← Back to Users')}</Link>
       </p>
-      <h1>New user</h1>
-      {error && <p className="alert alert-error">{error}</p>}
+      <h1>{t('New user')}</h1>
+      {error && <p className="alert alert-error">{tm(error)}</p>}
 
       <form className="card form-card" onSubmit={handleSubmit} noValidate>
         <FormFields locked={saving}>
-          <TextField id="full_name" label="Full name" value={form.full_name}
+          <TextField id="full_name" label={t('Full name')} value={form.full_name}
             onChange={set('full_name')} error={fields.full_name} />
-          <TextField id="email" label="Email" type="email" autoComplete="off" value={form.email}
+          <TextField id="email" label={t('Email')} type="email" autoComplete="off" value={form.email}
             onChange={set('email')} error={fields.email} />
           <RoleFields choices={choices} value={form} fields={fields}
             onChange={(changed) => setForm((f) => ({ ...f, ...changed }))} />
-          <TextField id="password" label="Starting password" type="password"
+          <TextField id="password" label={t('Starting password')} type="password"
             autoComplete="new-password" value={form.password} onChange={set('password')}
             error={fields.password} />
-          <TextField id="password_confirm" label="Starting password again" type="password"
+          <TextField id="password_confirm" label={t('Starting password again')} type="password"
             autoComplete="new-password" value={form.password_confirm}
             onChange={set('password_confirm')} error={fields.password_confirm} />
-          <p className="muted form-hint">At least 8 characters.</p>
+          <p className="muted form-hint">{t('At least 8 characters.')}</p>
         </FormFields>
         <div className="form-actions">
           <button type="submit" className="btn btn-primary" disabled={saving}>
             <SaveIcon />
-            {saving ? 'Saving…' : 'Create user'}
+            {saving ? t('Saving…') : t('Create user')}
           </button>
           <Link to="/users" className="btn">
-            Cancel
+            {t('Cancel')}
           </Link>
         </div>
       </form>
@@ -270,12 +277,13 @@ function keepTyped(details, before, updated) {
 
 function EditUser({ id }) {
   const { user: me, refreshUser } = useAuth()
+  const { t, tm, tw } = useLanguage()
   const [target, setTarget] = useState(null) // the user as last saved
   const [choices, setChoices] = useState(null) // roles and managers
   const [details, setDetails] = useState(null) // the details form
   const [passwords, setPasswords] = useState({ new_password: '', new_password_confirm: '' })
   const [error, setError] = useState(null)
-  const [notice, setNotice] = useState(null)
+  const [notice, setNotice] = useState(null) // { message, values }: English, with its values
   const [detailFields, setDetailFields] = useState({})
   const [passwordFields, setPasswordFields] = useState({})
   const [busy, setBusy] = useState(false)
@@ -312,7 +320,7 @@ function EditUser({ id }) {
   function saved(updated, message, newDetails) {
     setTarget(updated)
     setDetails(newDetails)
-    setNotice(message)
+    setNotice({ message })
     setBusy(false)
   }
 
@@ -332,10 +340,10 @@ function EditUser({ id }) {
       const updated = await api.patch(`/users/${target.id}`, body)
       if (isSelf && updated.email !== target.email) {
         // Changing your own email ends your own login (FR-025, US5-13).
-        goToLogin('Your email was changed. Please log in with the new email.')
+        goToLogin(mark('Your email was changed. Please log in with the new email.'))
         return
       }
-      saved(updated, 'Changes saved.', detailsFrom(updated))
+      saved(updated, mark('Changes saved.'), detailsFrom(updated))
       if (isSelf) refreshUser().catch(() => {}) // show the new name in the header
     } catch (err) {
       showApiError(err, setError, setDetailFields)
@@ -347,7 +355,9 @@ function EditUser({ id }) {
     if (
       !isActive &&
       !window.confirm(
-        `Deactivate ${target.full_name}? They will be logged out and cannot log in until reactivated.`,
+        t('Deactivate {name}? They will be logged out and cannot log in until reactivated.', {
+          name: target.full_name,
+        }),
       )
     ) {
       return
@@ -355,7 +365,7 @@ function EditUser({ id }) {
     startAction()
     try {
       const updated = await api.patch(`/users/${target.id}`, { is_active: isActive })
-      const message = isActive ? 'User reactivated.' : 'User deactivated.'
+      const message = isActive ? mark('User reactivated.') : mark('User deactivated.')
       // `details` is still what the form shows: its fields are locked while this runs.
       saved(updated, message, keepTyped(details, target, updated))
     } catch (err) {
@@ -377,10 +387,13 @@ function EditUser({ id }) {
       setPasswords({ new_password: '', new_password_confirm: '' })
       if (isSelf) {
         // Setting your own password here ends your own login (FR-025, US5-13).
-        goToLogin('Your password was changed. Please log in with the new password.')
+        goToLogin(mark('Your password was changed. Please log in with the new password.'))
         return
       }
-      setNotice(`Password set. ${target.full_name} has been logged out and must log in with the new password.`)
+      setNotice({
+        message: mark('Password set. {name} has been logged out and must log in with the new password.'),
+        values: { name: target.full_name },
+      })
       setBusy(false)
     } catch (err) {
       showApiError(err, setError, setPasswordFields)
@@ -388,35 +401,38 @@ function EditUser({ id }) {
     }
   }
 
+  // One whole sentence, divided where the status stands, so the status can be bold in both languages.
+  const [beforeStatus, afterStatus] = t('This user is {status}.', { status: '\n' }).split('\n')
+
   return (
     <section>
       <p>
-        <Link to="/users">← Back to Users</Link>
+        <Link to="/users">{t('← Back to Users')}</Link>
       </p>
       <h1>{target.full_name}</h1>
       <p className="muted">
-        {target.role} ·{' '}
+        {tw('roles', target.role)} ·{' '}
         <span className={target.is_active ? 'badge badge-active' : 'badge badge-inactive'}>
-          {statusLabel(target.is_active)}
+          {t(statusLabel(target.is_active))}
         </span>
       </p>
 
-      {error && <p className="alert alert-error">{error}</p>}
-      {notice && <p className="alert alert-success">{notice}</p>}
+      {error && <p className="alert alert-error">{tm(error)}</p>}
+      {notice && <p className="alert alert-success">{t(notice.message, notice.values)}</p>}
 
       <form className="card form-card" onSubmit={saveDetails} noValidate>
-        <h2>Details</h2>
+        <h2>{t('Details')}</h2>
         <FormFields locked={busy}>
-          <TextField id="full_name" label="Full name" value={details.full_name}
+          <TextField id="full_name" label={t('Full name')} value={details.full_name}
             onChange={(v) => setDetails((d) => ({ ...d, full_name: v }))}
             error={detailFields.full_name} />
-          <TextField id="email" label="Email" type="email" autoComplete="off" value={details.email}
+          <TextField id="email" label={t('Email')} type="email" autoComplete="off" value={details.email}
             onChange={(v) => setDetails((d) => ({ ...d, email: v }))} error={detailFields.email} />
           {isSelf ? (
             <div className="form-field">
-              <span className="form-label">Role</span>
+              <span className="form-label">{t('Role')}</span>
               <p className="form-static">
-                {target.role} <span className="muted">(you cannot change your own role)</span>
+                {tw('roles', target.role)} <span className="muted">{t('(you cannot change your own role)')}</span>
               </p>
             </div>
           ) : (
@@ -424,28 +440,28 @@ function EditUser({ id }) {
               onChange={(changed) => setDetails((d) => ({ ...d, ...changed }))} />
           )}
           {isSelf && (
-            <p className="muted form-hint">Changing your email logs you out.</p>
+            <p className="muted form-hint">{t('Changing your email logs you out.')}</p>
           )}
         </FormFields>
         <div className="form-actions">
           <button type="submit" className="btn btn-primary" disabled={busy}>
             <SaveIcon />
-            Save changes
+            {t('Save changes')}
           </button>
         </div>
       </form>
 
       <form className="card form-card" onSubmit={savePassword} noValidate>
-        <h2>Set a new password</h2>
+        <h2>{t('Set a new password')}</h2>
         <p className="muted form-hint">
-          {isSelf ? 'This logs you out.' : 'This logs the user out everywhere.'}
+          {isSelf ? t('This logs you out.') : t('This logs the user out everywhere.')}
         </p>
         <FormFields locked={busy}>
-          <TextField id="new_password" label="New password" type="password"
+          <TextField id="new_password" label={t('New password')} type="password"
             autoComplete="new-password" value={passwords.new_password}
             onChange={(v) => setPasswords((p) => ({ ...p, new_password: v }))}
             error={passwordFields.new_password} />
-          <TextField id="new_password_confirm" label="New password again" type="password"
+          <TextField id="new_password_confirm" label={t('New password again')} type="password"
             autoComplete="new-password" value={passwords.new_password_confirm}
             onChange={(v) => setPasswords((p) => ({ ...p, new_password_confirm: v }))}
             error={passwordFields.new_password_confirm} />
@@ -453,29 +469,31 @@ function EditUser({ id }) {
         <div className="form-actions">
           <button type="submit" className="btn btn-primary" disabled={busy}>
             <SaveIcon />
-            Set password
+            {t('Set password')}
           </button>
         </div>
       </form>
 
       <div className="card form-card">
-        <h2>Status</h2>
+        <h2>{t('Status')}</h2>
         <p>
-          This user is <strong>{statusLabel(target.is_active)}</strong>.
+          {beforeStatus}
+          <strong>{t(statusLabel(target.is_active))}</strong>
+          {afterStatus}
         </p>
         {target.is_active && isSelf && (
-          <p className="muted">You cannot deactivate your own account.</p>
+          <p className="muted">{t('You cannot deactivate your own account.')}</p>
         )}
         {target.is_active && !isSelf && (
           <button type="button" className="btn btn-danger" disabled={busy}
             onClick={() => setActive(false)}>
-            Deactivate
+            {t('Deactivate')}
           </button>
         )}
         {!target.is_active && (
           <button type="button" className="btn btn-primary" disabled={busy}
             onClick={() => setActive(true)}>
-            Reactivate
+            {t('Reactivate')}
           </button>
         )}
       </div>

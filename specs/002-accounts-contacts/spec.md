@@ -417,6 +417,8 @@ Every logged-in user finds Accounts and Contacts in the sidebar.
   name, ignoring upper/lower case and spaces at the start and end (Edge Cases). Results keep the
   list's sort order; an empty search shows the full list; no matches shows a clear "no matches"
   message.
+  *Note (2026-12-30, 015): the search of Contacts also finds "Last First", and both orders also with a full-width space
+  between the names (佐藤　健); see `specs/015-japanese/spec.md` FR-014a.*
 
 **Owner and permissions**
 
@@ -517,6 +519,7 @@ Every logged-in user finds Accounts and Contacts in the sidebar.
 - Only English wording is needed; the app is used in a desktop browser.
   *Note (2026-12-22, 003): from 003 on, every page, including the 002 pages, must work on a phone,
   a tablet and a PC; see `specs/003-opportunities/spec.md` User Story 9, FR-038.*
+  *Note (2026-12-30, 015): English and Japanese since 015; see `specs/015-japanese/spec.md`.*
 - Out of scope: Opportunities (003), Leads (004), Profiles (005), Roles (006), the AI assistant
   (008), importing or exporting records, merging duplicates, account hierarchies (parent
   companies), a Contact belonging to more than one Account, activity history, and any Salesforce

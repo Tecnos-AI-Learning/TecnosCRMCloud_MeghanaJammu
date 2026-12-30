@@ -11,10 +11,11 @@ import { api } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import { ContactsIcon, NewIcon } from '../components/Icons.jsx'
 import SearchBox from '../components/SearchBox.jsx'
-import { contactFullName } from '../contactName.js'
+import { useLanguage } from '../i18n/language.jsx'
 
 export default function ContactsPage() {
   const { user } = useAuth()
+  const { t, tm, tw, personName } = useLanguage()
   const [contacts, setContacts] = useState(null)
   const [error, setError] = useState(null)
   const [query, setQuery] = useState('')
@@ -41,31 +42,31 @@ export default function ContactsPage() {
   return (
     <section>
       <div className="page-header">
-        <h1>Contacts</h1>
+        <h1>{t('Contacts')}</h1>
         {user?.allowed?.create?.contact && (
           <Link to="/contacts/new" className="btn btn-primary">
             <NewIcon />
-            New Contact
+            {t('New Contact')}
           </Link>
         )}
       </div>
 
-      <SearchBox label="Search Contacts by name" value={query} onSearch={setQuery} />
+      <SearchBox label={t('Search Contacts by name')} value={query} onSearch={setQuery} />
 
-      {error && <p className="alert alert-error">{error}</p>}
-      {!error && contacts === null && <p className="muted">Loading…</p>}
+      {error && <p className="alert alert-error">{tm(error)}</p>}
+      {!error && contacts === null && <p className="muted">{t('Loading…')}</p>}
 
       {contacts && contacts.length === 0 && !query && (
         <p className="muted empty-list">
           <ContactsIcon size={24} />
-          No Contacts yet.
+          {t('No Contacts yet.')}
         </p>
       )}
       {contacts && contacts.length === 0 && query && (
         <p className="muted">
-          No records match your search.{' '}
+          {t('No records match your search.')}{' '}
           <button type="button" className="link-button" onClick={() => setQuery('')}>
-            Clear search
+            {t('Clear search')}
           </button>
         </p>
       )}
@@ -76,34 +77,34 @@ export default function ContactsPage() {
           <table className="data-table">
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Account</th>
-                <th>Job title</th>
-                <th>Email</th>
-                <th>Phone</th>
-                <th>Owner</th>
+                <th>{tw('person', 'Name')}</th>
+                <th>{t('Account')}</th>
+                <th>{t('Job title')}</th>
+                <th>{t('Email')}</th>
+                <th>{t('Phone')}</th>
+                <th>{t('Owner')}</th>
               </tr>
             </thead>
             <tbody>
               {contacts.map((c) => (
                 <tr key={c.id}>
-                  <td data-label="Name" className="cell-text">
-                    <Link to={`/contacts/${c.id}`}>{contactFullName(c)}</Link>
+                  <td data-label={tw('person', 'Name')} className="cell-text">
+                    <Link to={`/contacts/${c.id}`}>{personName(c)}</Link>
                   </td>
-                  <td data-label="Account" className="cell-text">
+                  <td data-label={t('Account')} className="cell-text">
                     {c.account && <Link to={`/accounts/${c.account.id}`}>{c.account.name}</Link>}
-                    {c.account_hidden && <span className="muted">Account not available</span>}
+                    {c.account_hidden && <span className="muted">{t('Account not available')}</span>}
                   </td>
-                  <td data-label="Job title" className="cell-text">
+                  <td data-label={t('Job title')} className="cell-text">
                     {c.job_title}
                   </td>
-                  <td data-label="Email" className="cell-text">
+                  <td data-label={t('Email')} className="cell-text">
                     {c.email}
                   </td>
-                  <td data-label="Phone" className="cell-text">
+                  <td data-label={t('Phone')} className="cell-text">
                     {c.phone}
                   </td>
-                  <td data-label="Owner" className="cell-text">
+                  <td data-label={t('Owner')} className="cell-text">
                     {c.owner.full_name}
                   </td>
                 </tr>

@@ -10,8 +10,10 @@ import FieldError from '../components/FieldError.jsx'
 import FormFields from '../components/FormFields.jsx'
 import { SaveIcon } from '../components/Icons.jsx'
 import { api } from '../api.js'
+import { useLanguage } from '../i18n/language.jsx'
+import { mark } from '../i18n/translate.js'
 
-const PASSWORDS_DIFFER = 'The two passwords do not match.'
+const PASSWORDS_DIFFER = mark('The two passwords do not match.')
 const EMPTY_FORM = { current_password: '', new_password: '', new_password_confirm: '' }
 
 function PasswordField({ id, label, value, onChange, error, autoComplete }) {
@@ -32,6 +34,7 @@ function PasswordField({ id, label, value, onChange, error, autoComplete }) {
 }
 
 export default function MyPasswordPage() {
+  const { t, tm } = useLanguage()
   const [form, setForm] = useState(EMPTY_FORM)
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState(null)
@@ -56,7 +59,7 @@ export default function MyPasswordPage() {
         new_password: form.new_password,
       })
       setForm(EMPTY_FORM)
-      setNotice('Your password was changed. Use the new password the next time you log in.')
+      setNotice(mark('Your password was changed. Use the new password the next time you log in.'))
     } catch (err) {
       setError(err.message)
       setFields(err.fields ?? {})
@@ -67,26 +70,26 @@ export default function MyPasswordPage() {
 
   return (
     <section>
-      <h1>My Password</h1>
-      {error && <p className="alert alert-error">{error}</p>}
-      {notice && <p className="alert alert-success">{notice}</p>}
+      <h1>{t('My Password')}</h1>
+      {error && <p className="alert alert-error">{tm(error)}</p>}
+      {notice && <p className="alert alert-success">{tm(notice)}</p>}
 
       <form className="card form-card" onSubmit={handleSubmit} noValidate>
         <FormFields locked={saving}>
-          <PasswordField id="current_password" label="Current password"
+          <PasswordField id="current_password" label={t('Current password')}
             autoComplete="current-password" value={form.current_password}
             onChange={set('current_password')} error={fields.current_password} />
-          <PasswordField id="new_password" label="New password" autoComplete="new-password"
+          <PasswordField id="new_password" label={t('New password')} autoComplete="new-password"
             value={form.new_password} onChange={set('new_password')} error={fields.new_password} />
-          <PasswordField id="new_password_confirm" label="New password again"
+          <PasswordField id="new_password_confirm" label={t('New password again')}
             autoComplete="new-password" value={form.new_password_confirm}
             onChange={set('new_password_confirm')} error={fields.new_password_confirm} />
-          <p className="muted form-hint">At least 8 characters. You stay logged in.</p>
+          <p className="muted form-hint">{t('At least 8 characters. You stay logged in.')}</p>
         </FormFields>
         <div className="form-actions">
           <button type="submit" className="btn btn-primary" disabled={saving}>
             <SaveIcon />
-            {saving ? 'Saving…' : 'Change password'}
+            {saving ? t('Saving…') : t('Change password')}
           </button>
         </div>
       </form>

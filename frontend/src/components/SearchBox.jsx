@@ -3,11 +3,14 @@
 // e.g. <SearchBox label="Search Accounts by name" value={query} onSearch={setQuery} />
 // `value` is the search in force; the box follows it when it changes from outside
 // (for example the page's "Clear search" link).
+// 015: the page translates `label`.
 
 import { useEffect, useState } from 'react'
+import { useLanguage } from '../i18n/language.jsx'
 import { SearchIcon } from './Icons.jsx'
 
 export default function SearchBox({ label, value = '', onSearch }) {
+  const { t } = useLanguage()
   const [text, setText] = useState(value)
 
   useEffect(() => {
@@ -38,10 +41,10 @@ export default function SearchBox({ label, value = '', onSearch }) {
       />
       <button type="submit" className="btn btn-primary">
         <SearchIcon />
-        Search
+        {t('Search')}
       </button>
       <button type="button" className="btn" onClick={handleClear} disabled={!text && !value}>
-        Clear
+        {t('Clear')}
       </button>
     </form>
   )

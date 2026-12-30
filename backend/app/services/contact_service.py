@@ -15,7 +15,7 @@ ONE query for all the Accounts of the result.
 The owner is loaded together with the records (joinedload), so a list needs no query per row.
 """
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
@@ -29,7 +29,7 @@ from app.schemas.choices import AccountChoice, RecordOwner
 from app.schemas.contact import ContactCreate, ContactOut, ContactUpdate
 from app.schemas.fields import is_id
 from app.services import duplicates, owners, record_access
-from app.services.search import name_contains
+from app.services.search import person_name_contains
 
 ACCOUNT_MESSAGE = "Choose an Account from the list."
 
@@ -128,9 +128,10 @@ def list_contacts(
     """Every Contact the user may see, optionally only those of one Account, sorted by last
     name, first name (any case; collation), then id (US2-4, US3-1, FR-010, FR-011). An
     unknown account_id simply matches nothing. With a search text, only Contacts whose
-    first name, last name or "First Last" contains it (US4, FR-013); an empty or
-    spaces-only text means no filter. An account_id of an Account the user may not see
-    gives [] too, so it looks like an unknown one (FR-016)."""
+    first name, last name, "First Last" or "Last First" contains it, also with a full-width
+    space between the names (US4, FR-013; 015 FR-014a); an empty or spaces-only text means no
+    filter. An account_id of an Account the user may not see gives [] too, so it looks like an
+    unknown one (FR-016)."""
     permissions.require(user, "read", "contact")
     query = permissions.visible_records(user, "contact", select(Contact))
     account_names = None
@@ -141,14 +142,7 @@ def list_contacts(
         if not account_names:
             return []
         query = query.where(Contact.account_id == account_id)
-    condition = name_contains(
-        [
-            Contact.first_name,
-            Contact.last_name,
-            func.concat(func.coalesce(Contact.first_name, ""), " ", Contact.last_name),
-        ],
-        q,
-    )
+    condition = person_name_contains(Contact.first_name, Contact.last_name, q)
     if condition is not None:
         query = query.where(condition)
     query = query.options(joinedload(Contact.owner)).order_by(

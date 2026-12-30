@@ -5,16 +5,33 @@
 //      <NoPermission backTo={`/accounts/${id}`} backLabel="the Account" />
 
 import { Link } from 'react-router-dom'
+import { useLanguage } from '../i18n/language.jsx'
+import { mark } from '../i18n/translate.js'
 
 // The only place of this sentence in the frontend.
-const NO_PERMISSION_MESSAGE = 'You do not have permission to do this.'
+const NO_PERMISSION_MESSAGE = mark('You do not have permission to do this.')
+
+// The text of the link for each `backLabel`, also for RecordNotFound.jsx. Whole sentences, because Japanese has
+// another word order (015 contracts/texts.md, rule 1). A new `backLabel` needs its sentence here.
+export const BACK_SENTENCES = {
+  Home: mark('← Back to Home'),
+  Accounts: mark('← Back to Accounts'),
+  Contacts: mark('← Back to Contacts'),
+  Leads: mark('← Back to Leads'),
+  Opportunities: mark('← Back to Opportunities'),
+  'the Account': mark('← Back to the Account'),
+  'the Contact': mark('← Back to the Contact'),
+  'the Lead': mark('← Back to the Lead'),
+  'the Opportunity': mark('← Back to the Opportunity'),
+}
 
 export default function NoPermission({ backTo, backLabel }) {
+  const { t, tm } = useLanguage()
   return (
     <section>
-      <p className="alert alert-error">{NO_PERMISSION_MESSAGE}</p>
+      <p className="alert alert-error">{tm(NO_PERMISSION_MESSAGE)}</p>
       <p>
-        <Link to={backTo}>← Back to {backLabel}</Link>
+        <Link to={backTo}>{t(BACK_SENTENCES[backLabel])}</Link>
       </p>
     </section>
   )

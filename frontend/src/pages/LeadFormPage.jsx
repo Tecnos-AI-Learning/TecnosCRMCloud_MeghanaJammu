@@ -56,15 +56,16 @@ import { SaveIcon } from '../components/Icons.jsx'
 import NoPermission from '../components/NoPermission.jsx'
 import OwnerSelect from '../components/OwnerSelect.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
-import { contactFullName } from '../contactName.js'
+import { useLanguage } from '../i18n/language.jsx'
+import { mark } from '../i18n/translate.js'
 import { loadLeadLists } from '../leadChoices.js'
 
 const ID_PATTERN = /^[1-9][0-9]*$/
-const CONVERTED_MESSAGE = 'This Lead has been converted and can no longer be changed.'
-const FIELDS_NOT_VALID = 'Some fields are not valid.'
-const LAST_NAME_REQUIRED = 'Last name is required.'
-const COMPANY_REQUIRED = 'Company is required.'
-const EMAIL_OR_PHONE = 'Enter an email or a phone number.'
+const CONVERTED_MESSAGE = mark('This Lead has been converted and can no longer be changed.')
+const FIELDS_NOT_VALID = mark('Some fields are not valid.')
+const LAST_NAME_REQUIRED = mark('Last name is required.')
+const COMPANY_REQUIRED = mark('Company is required.')
+const EMAIL_OR_PHONE = mark('Enter an email or a phone number.')
 // Codes of a save refused because the Lead's state changed since the form was opened (FR-019).
 const STATE_CONFLICTS = new Set(['lead_converted', 'lead_not_a_fit', 'lead_reopened_by_someone_else'])
 
@@ -114,6 +115,7 @@ function checkBeforeSending(form) {
 function LeadForm({ id }) {
   const isEdit = id !== undefined
   const navigate = useNavigate()
+  const { t, tm, tw, personName } = useLanguage()
 
   const [lead, setLead] = useState(null) // edit: the Lead as loaded
   const [form, setForm] = useState(null)
@@ -173,7 +175,7 @@ function LeadForm({ id }) {
   }, [id, isEdit])
 
   const backTo = isEdit ? `/leads/${id}` : '/leads'
-  const backLabel = isEdit ? 'Back to the Lead' : 'Back to Leads'
+  const backLabel = isEdit ? t('← Back to the Lead') : t('← Back to Leads')
 
   if (notFound) return <NotFound />
 
@@ -181,9 +183,9 @@ function LeadForm({ id }) {
     return (
       <section>
         <p>
-          <Link to={backTo}>← Back</Link>
+          <Link to={backTo}>{t('← Back')}</Link>
         </p>
-        {error ? <p className="alert alert-error">{error}</p> : <p className="muted">Loading…</p>}
+        {error ? <p className="alert alert-error">{tm(error)}</p> : <p className="muted">{t('Loading…')}</p>}
       </section>
     )
   }
@@ -198,11 +200,11 @@ function LeadForm({ id }) {
     return (
       <section>
         <p>
-          <Link to={backTo}>← {backLabel}</Link>
+          <Link to={backTo}>{backLabel}</Link>
         </p>
-        <h1>Edit {contactFullName(lead)}</h1>
+        <h1>{t('Edit {name}', { name: personName(lead) })}</h1>
         <p className="alert alert-error" role="alert">
-          {CONVERTED_MESSAGE} <Link to={`/leads/${id}`}>Open the Lead</Link>
+          {tm(CONVERTED_MESSAGE)} <Link to={`/leads/${id}`}>{t('Open the Lead')}</Link>
         </p>
       </section>
     )
@@ -266,9 +268,9 @@ function LeadForm({ id }) {
       setError(err.message)
       setFields(err.fields ?? {})
       if (isEdit && err.status === 409 && STATE_CONFLICTS.has(err.code)) {
-        setLinkAfterError({ to: `/leads/${id}`, label: 'Open the Lead' })
+        setLinkAfterError({ to: `/leads/${id}`, label: mark('Open the Lead') })
       } else if (isEdit && err.status === 404) {
-        setLinkAfterError({ to: '/leads', label: 'Go to Leads' })
+        setLinkAfterError({ to: '/leads', label: mark('Go to Leads') })
       }
       if (!saveAnyway) {
         duplicate.clear()
@@ -301,16 +303,16 @@ function LeadForm({ id }) {
   return (
     <section>
       <p>
-        <Link to={backTo}>← {backLabel}</Link>
+        <Link to={backTo}>{backLabel}</Link>
       </p>
-      <h1>{isEdit ? `Edit ${contactFullName(lead)}` : 'New Lead'}</h1>
+      <h1>{isEdit ? t('Edit {name}', { name: personName(lead) }) : t('New Lead')}</h1>
       {error && (
         <div className="alert alert-error" role="alert">
-          {error}
+          {tm(error)}
           {linkAfterError && (
             <>
               {' '}
-              <Link to={linkAfterError.to}>{linkAfterError.label}</Link>
+              <Link to={linkAfterError.to}>{t(linkAfterError.label)}</Link>
             </>
           )}
         </div>
@@ -318,21 +320,21 @@ function LeadForm({ id }) {
 
       <form className="card form-card" onSubmit={handleSubmit} noValidate>
         <FormFields locked={saving}>
-          {textField('first_name', 'First name', { autoComplete: 'off' })}
-          {textField('last_name', 'Last name', { autoComplete: 'off' })}
-          {textField('company', 'Company', { autoComplete: 'off' })}
-          {textField('job_title', 'Job title', { autoComplete: 'off' })}
-          {textField('email', 'Email', { type: 'email', autoComplete: 'off' })}
-          {textField('phone', 'Phone', { type: 'tel', autoComplete: 'off' })}
+          {textField('first_name', t('First name'), { autoComplete: 'off' })}
+          {textField('last_name', t('Last name'), { autoComplete: 'off' })}
+          {textField('company', t('Company'), { autoComplete: 'off' })}
+          {textField('job_title', t('Job title'), { autoComplete: 'off' })}
+          {textField('email', t('Email'), { type: 'email', autoComplete: 'off' })}
+          {textField('phone', t('Phone'), { type: 'tel', autoComplete: 'off' })}
 
           <div className="form-field">
-            <label htmlFor="source">Source</label>
+            <label htmlFor="source">{t('Source')}</label>
             <select id="source" value={form.source} onChange={(e) => set('source')(e.target.value)}
               aria-invalid={Boolean(fields.source)}>
-              <option value="">No source</option>
+              <option value="">{t('No source')}</option>
               {sourceOptions.map((s) => (
                 <option key={s} value={s}>
-                  {s}
+                  {tw('lead_sources', s)}
                 </option>
               ))}
             </select>
@@ -341,12 +343,12 @@ function LeadForm({ id }) {
 
           {isEdit && (isOpen ? (
             <div className="form-field">
-              <label htmlFor="stage">Stage</label>
+              <label htmlFor="stage">{t('Stage')}</label>
               <select id="stage" value={stage} onChange={(e) => setStage(e.target.value)}
                 aria-invalid={Boolean(fields.stage)}>
                 {openStages.map((s) => (
                   <option key={s} value={s}>
-                    {s}
+                    {tw('lead_stages', s)}
                   </option>
                 ))}
               </select>
@@ -355,29 +357,29 @@ function LeadForm({ id }) {
           ) : (
             // A Not a fit Lead: the stage as text; it changes only by reopening (FR-005).
             <div className="form-field">
-              <span className="form-label">Stage</span>
-              <p className="form-static">{lead.stage}</p>
+              <span className="form-label">{t('Stage')}</span>
+              <p className="form-static">{tw('lead_stages', lead.stage)}</p>
             </div>
           ))}
 
           {isNotAFit && (
             <>
               <div className="form-field">
-                <label htmlFor="not_a_fit_reason">Reason</label>
+                <label htmlFor="not_a_fit_reason">{t('Reason')}</label>
                 <select id="not_a_fit_reason" value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   aria-invalid={Boolean(fields.not_a_fit_reason)}>
-                  {!reason && <option value="">Choose a reason</option>}
+                  {!reason && <option value="">{t('Choose a reason')}</option>}
                   {reasonOptions.map((r) => (
                     <option key={r} value={r}>
-                      {r}
+                      {tw('not_a_fit_reasons', r)}
                     </option>
                   ))}
                 </select>
                 <FieldError message={fields.not_a_fit_reason} />
               </div>
               <div className="form-field">
-                <label htmlFor="not_a_fit_note">Note</label>
+                <label htmlFor="not_a_fit_note">{t('Note')}</label>
                 <textarea id="not_a_fit_note" rows={3} value={note}
                   onChange={(e) => setNote(e.target.value)}
                   aria-invalid={Boolean(fields.not_a_fit_note)} />
@@ -387,7 +389,7 @@ function LeadForm({ id }) {
           )}
 
           <div className="form-field">
-            <label htmlFor="description">Description</label>
+            <label htmlFor="description">{t('Description')}</label>
             <textarea id="description" rows={4} value={form.description}
               onChange={(e) => set('description')(e.target.value)}
               aria-invalid={Boolean(fields.description)} />
@@ -416,10 +418,10 @@ function LeadForm({ id }) {
         <div className="form-actions">
           <button type="submit" className="btn btn-primary" disabled={saving}>
             <SaveIcon />
-            {saving ? 'Saving…' : isEdit ? 'Save changes' : 'Create Lead'}
+            {saving ? t('Saving…') : isEdit ? t('Save changes') : t('Create Lead')}
           </button>
           <Link to={backTo} className="btn">
-            Cancel
+            {t('Cancel')}
           </Link>
         </div>
       </form>

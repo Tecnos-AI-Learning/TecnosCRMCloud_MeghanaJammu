@@ -47,7 +47,8 @@ import LostDialog from '../components/LostDialog.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
 import ReopenDialog from '../components/ReopenDialog.jsx'
 import UndoBar from '../components/UndoBar.jsx'
-import { formatDate, formatDateTime } from '../dates.js'
+import { useLanguage } from '../i18n/language.jsx'
+import { mark } from '../i18n/translate.js'
 import { formatYen } from '../money.js'
 import { useDelayedDelete } from '../useDelayedDelete.js'
 
@@ -69,11 +70,12 @@ export default function OpportunityDetailPage() {
 }
 
 function OpportunityDetail({ id }) {
+  const { t, tm, tw, formatDate, formatDateTime } = useLanguage()
   const location = useLocation()
   const fromAccountId = location.state?.fromAccountId
   const back = fromAccountId
-    ? { to: `/accounts/${fromAccountId}`, label: '← Back to the Account' }
-    : { to: '/opportunities', label: '← Back to Opportunities' }
+    ? { to: `/accounts/${fromAccountId}`, label: mark('← Back to the Account') }
+    : { to: '/opportunities', label: mark('← Back to Opportunities') }
 
   const navigate = useNavigate()
   const [opportunity, setOpportunity] = useState(null)
@@ -160,7 +162,7 @@ function OpportunityDetail({ id }) {
 
   async function handleWon() {
     startAction()
-    if (!window.confirm('Mark this Opportunity as Won?')) return // FR-016; Cancel: nothing
+    if (!window.confirm(t('Mark this Opportunity as Won?'))) return // FR-016; Cancel: nothing
     setBusy(true)
     try {
       showSaved(await api.post(`/opportunities/${opportunity.id}/won`))
@@ -204,7 +206,7 @@ function OpportunityDetail({ id }) {
     startAction()
     const name = opportunity.name
     // FR-004, 009 FR-013; Cancel: nothing
-    if (!window.confirm(`Delete ${name}? Its Activities will be deleted too.`)) return
+    if (!window.confirm(t('Delete {name}? Its Activities will be deleted too.', { name }))) return
     const opportunityId = opportunity.id // the Opportunity whose question was confirmed
     delayedDelete.start({
       name,
@@ -227,12 +229,12 @@ function OpportunityDetail({ id }) {
     return (
       <section>
         <p>
-          <Link to={back.to}>{back.label}</Link>
+          <Link to={back.to}>{t(back.label)}</Link>
         </p>
         {loadError ? (
-          <p className="alert alert-error">{loadError}</p>
+          <p className="alert alert-error">{tm(loadError)}</p>
         ) : (
-          <p className="muted">Loading…</p>
+          <p className="muted">{t('Loading…')}</p>
         )}
       </section>
     )
@@ -245,14 +247,14 @@ function OpportunityDetail({ id }) {
   return (
     <section>
       <p>
-        <Link to={back.to}>{back.label}</Link>
+        <Link to={back.to}>{t(back.label)}</Link>
       </p>
 
       {messages.length > 0 && (
         <div className="alert alert-error top-message" role="alert">
-          {messages.map((text, i) => (
+          {messages.map((message, i) => (
             <p key={i} className="alert-line">
-              {text}
+              {tm(message)}
             </p>
           ))}
         </div>
@@ -275,23 +277,23 @@ function OpportunityDetail({ id }) {
                 }}
               >
                 <EditIcon />
-                Edit
+                {t('Edit')}
               </Link>
             )}
             {canEdit && o.is_closed && (
               <button type="button" className="btn" ref={reopenButtonRef}
                 onClick={() => openDialog('reopen')} disabled={locked}>
-                Reopen
+                {t('Reopen')}
               </button>
             )}
             {canEdit && !o.is_closed && (
               <>
                 <button type="button" className="btn" onClick={handleWon} disabled={locked}>
-                  Mark as Won
+                  {t('Mark as Won')}
                 </button>
                 <button type="button" className="btn" ref={lostButtonRef}
                   onClick={() => openDialog('lost')} disabled={locked}>
-                  Mark as Lost
+                  {t('Mark as Lost')}
                 </button>
               </>
             )}
@@ -299,7 +301,7 @@ function OpportunityDetail({ id }) {
               <button type="button" className="btn btn-danger" ref={delayedDelete.deleteButtonRef}
                 onClick={handleDelete} disabled={locked}>
                 <DeleteIcon />
-                Delete
+                {t('Delete')}
               </button>
             )}
           </div>
@@ -317,44 +319,44 @@ function OpportunityDetail({ id }) {
       <div className="card">
         <dl className="detail-grid">
           <Detail
-            label="Account"
+            label={t('Account')}
             value={
               o.account ? (
                 <Link to={`/accounts/${o.account.id}`}>{o.account.name}</Link>
               ) : (
-                'Account not available'
+                t('Account not available')
               )
             }
           />
-          <Detail label="Stage" value={o.stage} />
-          <Detail label="Probability" value={`${o.probability}%`} />
-          <Detail label="Amount" value={o.amount === null ? null : formatYen(o.amount)} />
+          <Detail label={t('Stage')} value={tw('opportunity_stages', o.stage)} />
+          <Detail label={t('Probability')} value={`${o.probability}%`} />
+          <Detail label={t('Amount')} value={o.amount === null ? null : formatYen(o.amount)} />
           <Detail
-            label="Expected close date"
+            label={t('Expected close date')}
             value={
               <>
                 {formatDate(o.expected_close_date)}
-                {o.is_overdue && <span className="overdue-mark">Overdue</span>}
+                {o.is_overdue && <span className="overdue-mark">{t('Overdue')}</span>}
               </>
             }
           />
-          <Detail label="Closed date" value={formatDate(o.closed_date)} />
+          <Detail label={t('Closed date')} value={formatDate(o.closed_date)} />
           {o.stage === 'Lost' && (
             <>
-              <Detail label="Lost reason" value={o.lost_reason} />
+              <Detail label={t('Lost reason')} value={tw('lost_reasons', o.lost_reason)} />
               <Detail
-                label="Note"
+                label={t('Note')}
                 value={o.lost_note && <span className="pre-wrap">{o.lost_note}</span>}
               />
             </>
           )}
           <Detail
-            label="Description"
+            label={t('Description')}
             value={o.description && <span className="pre-wrap">{o.description}</span>}
           />
-          <Detail label="Owner" value={o.owner.full_name} />
-          <Detail label="Created" value={formatDateTime(o.created_at)} />
-          <Detail label="Last changed" value={formatDateTime(o.updated_at)} />
+          <Detail label={t('Owner')} value={o.owner.full_name} />
+          <Detail label={t('Created')} value={formatDateTime(o.created_at)} />
+          <Detail label={t('Last changed')} value={formatDateTime(o.updated_at)} />
         </dl>
       </div>
 

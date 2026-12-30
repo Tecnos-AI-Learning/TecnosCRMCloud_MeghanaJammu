@@ -5,6 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "texts:check": "node scripts/texts.mjs check",
+    "texts:prove": "node scripts/texts.mjs prove",
+    "texts:list": "node scripts/texts.mjs list",
+    "prebuild": "node scripts/texts.mjs check",
     "build": "vite build",
     "preview": "vite preview"
   },

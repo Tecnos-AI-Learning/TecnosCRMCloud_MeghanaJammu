@@ -758,6 +758,8 @@ compare the numbers on the Users page.
   the feature is not shown to others before User Story 5 is done.
 - The rules decide by role, manager and owner only. There is no right for a single user or a single record.
 - The names of the roles are English and are written exactly as in FR-001.
+  *Note (2026-12-30, 015): English and Japanese since 015. The names stay English in the data and are shown in both
+  languages; see `specs/015-japanese/spec.md` FR-010.*
 - An Administrator cannot do more than one thing at a time with a team: every Sales Rep gets a new manager in
   their own user form.
 - The user list stays small (001), so the page "Who can do what" needs no search and no pages.
