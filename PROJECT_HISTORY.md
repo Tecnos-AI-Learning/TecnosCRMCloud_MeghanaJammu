@@ -389,4 +389,7 @@ Foundation design decisions (details in `specs/001-foundation/`):
   backgrounds are not built (professional look, white company style). 016 is optional, decided on 2027-01-02. The Forecast field of
   007 has three choices: "By stage", "Commit" and "Not counted".
 - T040: the last browser checks of the developer, in Chrome, were all correct, and the test data is deleted.
-- Still to do: `/speckit-converge` (T043), the pull request and the merge (T044).
+- The first `/speckit-converge` found T045: after "Clear" in the calendar of the browser, the message at a half date stays until the field is left. The
+  developer accepted it as a limit of the browser (D21); no code changed.
+- T043: the second `/speckit-converge` says Converged: 23 FR, 7 SC, 40 scenarios, 17 edge cases, D1 to D21, the plan and the constitution, no findings.
+- Still to do: the pull request and the merge (T044).
