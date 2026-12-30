@@ -35,6 +35,7 @@ import {
   dropUnknown,
   isFiltered,
   isSavedFor,
+  keepMessages,
   matches,
   NO_FILTERS,
   readLimits,
@@ -308,8 +309,9 @@ function useFinishedPress(leave, stays) {
 // `matchesWith(id, limits)`: does this record match the other filters and these limits?
 // - A date applies at every change that makes it complete and right. An amount applies when its field is left, or
 //   with Enter (not the Enter that ends a Japanese input).
-// - A message appears when a field is left, never while typing, and goes away as soon as that value is right. Every
-//   later change is read with the amounts as they were when they were left.
+// - A message appears when a field is left, never while typing, and goes away as soon as it is not true any more, also
+//   when the value has another mistake now (keepMessages). Every later change is read with the amounts as they were when
+//   they were left.
 // - They start with the limits that apply (`filters`): those that were kept (D10), or none, also after "Clear filters",
 //   which mounts them again. All three memories below start with the same values; otherwise the next change of a date
 //   would read empty amounts and remove a kept limit.
@@ -342,11 +344,7 @@ function LimitFields({ filters, onLimits, matchesWith }) {
   function apply(left) {
     const { limits, errors } = read(amounts.current)
     onLimits(limits)
-    setMessages((shown) =>
-      left
-        ? errors
-        : Object.fromEntries(Object.entries(shown).map(([name, message]) => [name, errors[name] && message])),
-    )
+    setMessages((shown) => (left ? errors : keepMessages(shown, errors)))
   }
 
   function leave() {

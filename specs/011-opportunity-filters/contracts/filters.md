@@ -28,6 +28,12 @@ The cases are in `frontend/tests/amount-cases.json`, read by both sides (researc
 - Both right, but "from" above "to": **both** `null`, and the message is at the "to" field. Equal limits are right.
 - The controls decide **when** a message is shown (research §5).
 
+## `keepMessages(shown, errors)` → messages *(2026-12-31)*
+
+Which messages stay while the user types. `shown`: the messages at the four fields now; `errors`: those of `readLimits` for the newest texts. Each
+field by itself: a shown message stays only when it is **still exactly** the error of this field; otherwise `null`. So an error that became another one
+is not shown yet, and where no message is shown, none appears. A new message comes only when a field is left (D14).
+
 ## `matches(record, filters)` → true / false
 
 All that are set must be true:

@@ -13,6 +13,8 @@
 //   stage has just "All stages", and the message is at that field; the next search asks for them again (D20).
 // - The controls appear with the first answer and then stay, also during a search, after an error and on an empty
 //   list (D17). Their choices for owner and Account keep the last answer until the next one is there.
+// - The answer remembers its search (`query`). While it is not the one of the search now, there is only "Loading…":
+//   otherwise an empty answer would be shown for a moment as "No Opportunities yet." after "Clear search" (2026-12-31).
 // - Above the table: the number of its rows, or the message for no match, in one role="status", so a screen reader is
 //   told once when it changes. It never says that others are hidden. "Clear filters" is outside it.
 // - The page has no rule for a role: the choices and the number come only from what the server sent.
@@ -56,7 +58,7 @@ export default function OpportunitiesPage() {
 function OpportunityList({ opening }) {
   const { user } = useAuth()
   const { t, tm, tw, formatDate } = useLanguage()
-  const [answer, setAnswer] = useState(null) // the last one: { records, stages, stagesError }
+  const [answer, setAnswer] = useState(null) // the last one: { query, records, stages, stagesError }
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [query, setQuery] = useState(opening.values.query)
@@ -71,7 +73,7 @@ function OpportunityList({ opening }) {
     Promise.all([api.get(path), loadStageNames()])
       .then(([records, stageNames]) => {
         if (cancelled) return
-        setAnswer({ records, ...stageNames })
+        setAnswer({ query, records, ...stageNames })
         controls.checkFirstAnswer(records, stageNames.stages)
         setLoading(false)
       })
@@ -86,7 +88,10 @@ function OpportunityList({ opening }) {
     }
   }, [query])
 
-  const opportunities = loading || error ? null : answer.records // all that the server found
+  // All that the server found for this search. `loading` alone comes one render too late: the effect sets it after the
+  // render with the new search.
+  const isReady = !loading && !error && answer.query === query
+  const opportunities = isReady ? answer.records : null
   const shown = useMemo(
     () => (opportunities ? filterAndSort(opportunities, filters, sort) : []),
     [opportunities, filters, sort],

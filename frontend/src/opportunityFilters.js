@@ -112,6 +112,15 @@ export function readLimits(typed) {
   return { limits: each((one) => one.value), errors: each((one) => one.error) }
 }
 
+// The messages that stay while the user types (2026-12-31). Both have the four names: `shown`, the messages at the fields
+// now, and `errors`, those of readLimits for the newest texts. A message stays only when it is still exactly the error of
+// its field. Another error is not shown yet: a new message comes only when a field is left (D14).
+export function keepMessages(shown, errors) {
+  return Object.fromEntries(
+    Object.entries(shown).map(([name, message]) => [name, errors[name] === message ? message : null]),
+  )
+}
+
 // ---- The filters that apply, and the order (T006) ---------------------------------------------------------
 
 // Within the limits, which are included; null = no limit on this side. A record without a value (an amount of null)

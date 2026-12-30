@@ -13,15 +13,14 @@ Features, built one at a time so the app works after each one, in this order:
 7. Roles and access: who sees and may do what (005): **done**
 8. Japanese switch: every screen in English and Japanese (015): **done**
 9. Activities page (013): **done**
-10. Filter and sort for Opportunities (011): next
-11. Expected revenue (007)
-12. AI assistant (008)
-13. Light gradient backgrounds (001)
-14. Demo data and a full check of the app (010)
-15. My Day and the panel for quiet deals (009, part 2)
-16. Stage bar on Leads and Opportunities (012)
-17. Automatic log of stage changes (014)
-18. Licenses with a seat limit (016)
+10. Filter and sort for Opportunities (011): **done**
+11. AI assistant (008): next
+12. Expected revenue (007)
+13. Demo data and a full check of the app (010)
+14. My Day and the panel for quiet deals (009, part 2)
+15. Stage bar on Leads and Opportunities (012)
+16. Automatic log of stage changes (014)
+17. Licenses with a seat limit (016), optional
 
 ## Tech stack
 
@@ -80,6 +79,8 @@ cd frontend
 npm run texts:check
 npm run texts:list
 ```
+
+Frontend tests, with Node's own test runner: `npm test` in the folder `frontend`.
 
 Backend tests (they use the separate test database from `TEST_DATABASE_URL`):
 

@@ -127,6 +127,8 @@ All on 商談 → 一覧で表示. "Search Filter" = 商談名で検索 "Filter"
   - Search "kobe" and フェーズ 提案 → only names with "kobe" in 提案; clear the search → 提案 is still chosen. A chosen owner who is not in the result of a search keeps
     the name. Search "zzz" with a filter → only the message of the search with 検索をクリア. 受注 and 期限切れのみ → the message for no match. No
     Opportunity at all → "No Opportunities yet." as today, in Japanese.
+  - *(2026-12-31, FR-005)* The other filters do not shorten the choices, on the list **and on the board**: choose an owner → all Accounts are still choices; choose
+    an Account → all owners are still choices.
   - A record without a visible Account: no choice for it, and it is gone with every chosen Account. The answers of `/me` of the four roles: the same controls.
   - Every case: the number above the table = the number of rows; the number on 絞り込み from 0 to 5, the stage is not counted.
 - **A7 [VS Code] Wrong input and dates**:
@@ -136,6 +138,8 @@ All on 商談 → 一覧で表示. "Search Filter" = 商談名で検索 "Filter"
     message and open it → the message is still there, and it was not counted.
   - A date digit by digit → no message, the focus stays, it applies when the year is complete. A half date, then Tab → 正しい日付を入力してください。 Complete it →
     the message is gone before the field is left. 1999, 2101 and Feb 30 → the message after Tab.
+  - *(2026-12-31)* A wrong date at 完了予定日（終了）, for example 1999, then Tab → the message. Change it to a valid date before 完了予定日（開始） → the old message is gone at
+    once and no new one appears while typing; Tab → 完了予定日は開始日以降の日付を入力してください。
   - "From" after "to" → 完了予定日は開始日以降の日付を入力してください。, only when a field is left. 絞り込みをクリア → messages, wrong amounts and half dates are gone.
 - **A8 [VS Code] The finished press** (mouse, then touch), each time with an amount that is typed and not applied yet:
   - on a name that matches → this page opens; on one that does not match → it disappears, no page opens; on ホーム in the menu → ホーム opens;
@@ -259,6 +263,8 @@ All on 商談 → 一覧で表示. "Search Filter" = 商談名で検索 "Filter"
 - **D2 [Developer] The other browser** (3 minutes): the two clicks of A5, and B4, once in Chrome if the rounds before were in Edge, or the other way round.
 - **D3 [Developer] The old pages** (Mari, 2 minutes): the page of "Filter Kobe" shows its 商談 as before; 活動履歴 has its own filters as before.
 - **D4 [Developer] Moves as in 003** (Mari, no filter, 5 minutes): one move with 移動…, one drag, one 失注 with a reason, 失注 → 受注 (refused), one reopen.
+- **D5 [Developer] The choices stay complete (FR-005)** *(2026-12-31)* (Mari, the list): 絞り込み, 所有者 Rin → 会社 still offers "Filter Kobe" and "Filter Osaka".
+  "Filter Nagoya" is not there, because it belongs to Taro since C4.
 
 **Clean up at the end** (Aiko; an Administrator may delete every record). The first command only shows what will be deleted: look at it, then run the second one.
 
@@ -322,6 +328,7 @@ one. The columns Automatic and [VS Code] are extra.
 | SC-004 | – | – | A2, A3 |
 | SC-005 | N (functions) | D1 | – |
 | SC-006 | `texts:check` | A9, B9 | A12 |
+| FR-005 | N (choices) | A6 | D5 |
 | FR-023, SC-007 | full suite | A11 | D3, D4 |
 | D17 (controls with the first answer) | – | A10, C8 | – |
 | D18 (same address again) | – | C6 | C2 |

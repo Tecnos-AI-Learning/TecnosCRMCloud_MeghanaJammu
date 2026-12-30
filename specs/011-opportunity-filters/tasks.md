@@ -164,21 +164,21 @@ browser checks of constitution V. Tasks for the whole feature have no story labe
 **Goal**: fast, reviewed, proved, documented, Converged and merged.
 
 - [x] T035 (VS Code) D1, the speed with 1,000 invented answers on the list and on the board; times into "Results". Before the reviews, because a time over 1 second needs a memo for the card and the row (§10) in `frontend/src/pages/OpportunityBoardPage.jsx` and `frontend/src/pages/OpportunitiesPage.jsx` (SC-005) (2026-12-31) all under 1 second
-- [ ] T036 [P] `/code-review high`, in its own chat, **report only**. Areas: the finished press and every other end of it; the full and the shown board; the drag and its clean-up; the notice; the history entry, `StrictMode` and the typed address; the first load with a failed request; the tests: what could pass by mistake
-- [ ] T037 [P] `/security-review`, in its own chat, **report only**. Areas: names or numbers that hint at hidden records (choices, messages, notice, after Back); the kept values of another user; broken kept values; no rule for a role in the screen
-- [ ] T038 Sort the findings with the developer, then **one** fix step: a test first where one is possible, the spec first if a rule changes. The checks of a changed screen are repeated
-- [ ] T039 Everything once more, after the fixes: the full suite **once, in the background**, with no other pytest beside it; then the commands of T013 without pytest. Numbers into "Results". `git diff --stat main -- backend` shows only the new `backend/tests/test_amount_cases.py` (FR-023, SC-007)
+- [x] T036 [P] (2026-12-31: 3 small findings) `/code-review high`, in its own chat, **report only**. Areas: the finished press and every other end of it; the full and the shown board; the drag and its clean-up; the notice; the history entry, `StrictMode` and the typed address; the first load with a failed request; the tests: what could pass by mistake
+- [x] T037 [P] (2026-12-31: no findings) `/security-review`, in its own chat, **report only**. Areas: names or numbers that hint at hidden records (choices, messages, notice, after Back); the kept values of another user; broken kept values; no rule for a role in the screen
+- [x] T038 (2026-12-31: all 3 fixed) Sort the findings with the developer, then **one** fix step: a test first where one is possible, the spec first if a rule changes. The checks of a changed screen are repeated
+- [x] T039 (2026-12-31) Everything once more, after the fixes: the full suite **once, in the background**, with no other pytest beside it; then the commands of T013 without pytest. Numbers into "Results". `git diff --stat main -- backend` shows only the new `backend/tests/test_amount_cases.py` (FR-023, SC-007)
 
   ```powershell
   cd backend
   uv run pytest
   ```
 
-- [ ] T040 **(developer)** D2 to D4, about 10 minutes, then the clean-up of quickstart section 6: first the command that shows, then the one that deletes (FR-015, FR-023; US2-8, US3-9, US3-10)
-- [ ] T041 `specs/003-opportunities/spec.md`: the dated note that 011 is built, one line at each: US1-12, US1-13, US2-3, US2-4, US2-15, US9-4, US9-5, FR-005, FR-006, FR-020, FR-021, FR-024, FR-025, FR-038. Nothing else in it changes
-- [ ] T042 Documents: `PROJECT_CONTEXT.md` (the 011 row, at most 600 characters; build order: 011 done, 007 now; "Finished features"; section 4, "010 Demo data": one line that the demo needs the records named in `specs/011-opportunity-filters/spec.md`, "Connected effects"), `PROJECT_HISTORY.md` (a few lines at the end, with the date), `README.md` (011 done, 007 next)
+- [x] T040 **(developer)** D2 to D4, about 10 minutes, then the clean-up of quickstart section 6: first the command that shows, then the one that deletes (FR-015, FR-023; US2-8, US3-9, US3-10) (2026-12-31) all correct, in Chrome; the rounds before were in Edge. The test data is deleted
+- [x] T041 `specs/003-opportunities/spec.md`: the dated note that 011 is built, one line at each: US1-12, US1-13, US2-3, US2-4, US2-15, US9-4, US9-5, FR-005, FR-006, FR-020, FR-021, FR-024, FR-025, FR-038. Nothing else in it changes
+- [x] T042 Documents: `PROJECT_CONTEXT.md` (the 011 row, at most 600 characters; build order: 011 done, 007 now; "Finished features"; section 4, "010 Demo data": one line that the demo needs the records named in `specs/011-opportunity-filters/spec.md`, "Connected effects"), `PROJECT_HISTORY.md` (a few lines at the end, with the date), `README.md` (011 done, 007 next). *(2026-12-31: 008 comes next, not 007; decided by the developer on 2026-12-30)*
 - [ ] T043 `/speckit-converge`. New tasks are done and it runs again until it says Converged; then "Converged" goes into the 011 row of `PROJECT_CONTEXT.md`
-- [ ] T044 **(developer)** The pull request and the merge into `main`. 007 starts only after it
+- [ ] T044 **(developer)** The pull request and the merge into `main`. 007 starts only after it. *(2026-12-31: 008 comes next, not 007)*
 
 ---
 
@@ -205,6 +205,7 @@ Filled in while building.
 | T005, T008, T009, T011 (texts) | `texts:check` named exactly the new texts: 2, 12, 4 and 1 = 19 | After adding them it was green each time. `npm test` after T005: 87 passed, 29 red (the functions of T006); after T006: 116 passed |
 | T017 | `npm test`: 11 of 127, all of `filterBoard` (8) and `movedCardIsHidden` (3): the functions are missing | 116: the tests of phase 1, whose code exists. After T018: 127 passed |
 | T021 (texts) | `texts:check` named exactly 1 new text, "Moved to {stage}. …" (and the word `"true"` of `aria-atomic`, now written as `{true}`, so no exception) | After adding the text it was green. T019 and T020 have no new text and were green |
+| T038 (finding 1) | `npm test`: all 5 new tests of `keepMessages`, because the function was missing. With the old rule in the new function 2 of the 5 were red: "another error now" and "each field by itself" | 160: the tests of phases 1 to 3. With the old rule also the other 3 new ones, which that rule already did right. After the fix: 165 passed |
 | T027 | `npm test`: 33 of 160, all of `toSaved` (4), `readSaved` (21), `isSavedFor` (1) and `dropUnknown` (7): the functions are missing | 127: the tests of phases 1 and 2, whose code exists. After T028: 160 passed |
 
 **Other results**
@@ -218,7 +219,9 @@ Filled in while building.
 | T032 | `npm test` 160 passed. `texts:check` OK: 68 files, 272 texts, 86 messages of the server. `texts:prove` OK: 792 proofs. `texts:list`: no new text; the four orders of "Sort by" only moved. Build OK. `test_amount_cases.py` 51 passed, `test_texts.py` 18 passed. No change in `backend`, `RequireLogin.jsx`, `Layout.jsx`, `auth.jsx`, `main.jsx`, `SearchBox.jsx`, `MoveToMenu.jsx`, `LostDialog.jsx`, `ReopenDialog.jsx`, `opportunityChoices.js`. New exceptions in `texts.mjs`: only technical words, each with a reason |
 | T033 | On the last build: C6 137 checks passed, with `npm run dev` also 137; C7 72, C8 14, A8 20, B7 11 passed. The four extra cases are in C6: (a) a date changed after Back, (b) "Clear filters" after Back, (c) a jump while the Lost question is open, while its request runs and with the Reopen question, (d) a broken stage on the board. **Proof that C6 can fail**, with changed copies in the memory of `npm run dev`: without the `key`, without the comparison of the keys, with empty amounts after Back, without the removal at a typed address and without `dropUnknown`, each one gave red checks. The comparison of the keys was not noticed at first; the missing case was added. A normal effect in place of the layout effect gave no red check: `flushSync` finishes both. **No mistake in the code found**; the red checks on the way were mistakes of the check scripts. **Not repeated**: A6, A7, A9 to A11, B6, B8, B9. Of A8: a release on a disabled button or outside the window, and touch on a name that does not match. Of B7: touch on "Move to…", a drag ended with Escape or outside the board, a cancelled question and the refusals. In headless Edge the same address again says `navigate`, so the defaults come; what Enter in a real address bar does is C2 |
 | T035 (limit 1 s) | A new build in headless Edge at 1280 px, 1,000 invented Opportunities (all stages, equal and empty amounts; on the board every card with "Move to…"), nothing in a database. Each change 5 times, from the change until the second frame after it; middle / slowest in ms. **List**: closing date earliest first 71 / 91, latest first 72 / 87, amount highest first 76 / 97, lowest first 66 / 86; one owner (125 shown) 18 / 23; "Clear filters" 70 / 79; an amount with Enter (172 shown) 24 / 30. **Board**: 102 / 123, 109 / 115, 106 / 124, 97 / 103; 20 / 31; 93 / 99; 24 / 29. The slowest of all: 124 ms, so no memo is needed. In all 70 measurements the shown records and their order were the expected ones. Typing an amount changed no row and no card (5 times on each page) |
-| T039 | |
+| T038 | **1.** A shown message stays only when it is still exactly the error of its field: `keepMessages` in `opportunityFilters.js`. A7 with the new line on the old build: 4 checks red (2 on the list, 2 on the board). **2.** The list shows only "Loading…" until the answer of the new search is there. On the old build 30 of 30 times "No Opportunities yet." after "Clear search" (12 checks red), on the new one never (43 passed), also with a failed request, a search after another search and a new search before the answer. No extra request. **3.** FR-005 "the other filters must not shorten the choices" is now in A6, on the list and on the board: it was right already. Accepted points: research §3 and §7 |
+| T039 | Full suite once, after the fixes: **4704 passed** in 8:56 (4653 of 013 and the 51 of `test_amount_cases.py`). `npm test` 165 passed. `texts:check` OK: 68 files, 272 texts, 86 messages of the server. `texts:prove` OK: 792 proofs. `texts:list`: no change of the word list. Build OK. `git diff --stat main -- backend`: only `test_amount_cases.py`. On the last build in headless Edge: A6 40, A7 51 (the wrong dates on the list and the board), C6 short round on the list 13 (Back, Forward, refresh, a slow answer, "Clear search" after a refresh) and finding 2 43 checks passed. The red checks on the way were mistakes of the check scripts (order of day and month, a wrong invented answer, no "Clear filters" button when nothing applies) |
+| T040 | D2 to D5 correct, done by the developer in Chrome (2026-12-31). The clean-up is done: the test data is deleted |
 
 ## Coverage
 
@@ -228,7 +231,7 @@ Filled in while building.
 | FR-002 | T003, T006, T011, T019; A4, A6, B6 | FR-014 | T011, T019, T027 to T031; A4, A12, B3, B6, C1 to C3, C6 |
 | FR-003 | T003, T005, T006, T009; A3, A4, A6 | FR-015 | T010, T019, T020, T023; B4, B7, D4 |
 | FR-004 | T003, T006; A3, A6 | FR-016 | T019, T021; B5, B8 |
-| FR-005 | T003, T006, T008; A4, A6 | FR-017 | T017, T018, T021, T022; B5, B8 |
+| FR-005 | T003, T006, T008, T038; A4, A6, D5 | FR-017 | T017, T018, T021, T022; B5, B8 |
 | FR-006 | T003, T006, T008, T011; A2, A3, A6 | FR-018 | T008 to T010, T020; A5, A7, A8, B7 |
 | FR-007 | T003, T006, T008, T027, T028, T030, T031; A4, C4, C7 | FR-019 | T007 to T009, T011, T021; A9, A12, B5, B9 |
 | FR-008 | T003, T006, T008, T009; A2, A7 | FR-020 | T005, T008, T009, T011, T013, T015, T021, T023, T025, T032; A9, A12, B9 |

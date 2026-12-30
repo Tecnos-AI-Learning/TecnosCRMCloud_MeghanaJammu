@@ -156,6 +156,40 @@ describe('readLimits', () => {
   })
 })
 
+// Which messages stay while the user types (D14; research.md §5). `shown` are the messages at the fields now, `errors`
+// what readLimits says about the newest texts.
+describe('keepMessages', () => {
+  const keep = (shown, errors) => filters.keepMessages({ ...NO_ERRORS, ...shown }, { ...NO_ERRORS, ...errors })
+
+  test('the same error: the message stays', () => {
+    assert.deepEqual(keep({ dateTo: DATE_ORDER }, { dateTo: DATE_ORDER }), { ...NO_ERRORS, dateTo: DATE_ORDER })
+  })
+
+  test('right now: the message is gone', () => {
+    assert.deepEqual(keep({ dateTo: DATE_INVALID }, {}), NO_ERRORS)
+  })
+
+  test('another error now: the message is gone, and the new one is not shown', () => {
+    assert.deepEqual(keep({ dateTo: DATE_INVALID }, { dateTo: DATE_ORDER }), NO_ERRORS)
+    assert.deepEqual(keep({ dateTo: DATE_ORDER }, { dateTo: DATE_INVALID }), NO_ERRORS)
+  })
+
+  test('no message shown: none appears, also with an error', () => {
+    assert.deepEqual(keep({}, {}), NO_ERRORS)
+    assert.deepEqual(keep({}, { dateFrom: DATE_INVALID, amountTo: AMOUNT_ORDER }), NO_ERRORS)
+  })
+
+  test('each field by itself: the other messages do not change, nor does the input', () => {
+    const shown = { amountFrom: AMOUNT_FORMAT, amountTo: null, dateFrom: DATE_INVALID, dateTo: DATE_INVALID }
+    const errors = { amountFrom: AMOUNT_FORMAT, amountTo: null, dateFrom: DATE_INVALID, dateTo: DATE_ORDER }
+    const before = structuredClone([shown, errors])
+    assert.deepEqual(filters.keepMessages(shown, errors), {
+      amountFrom: AMOUNT_FORMAT, amountTo: null, dateFrom: DATE_INVALID, dateTo: null,
+    })
+    assert.deepEqual([shown, errors], before)
+  })
+})
+
 describe('matches', () => {
   const is = (values, chosen) => filters.matches(record('X', values), { ...NONE, ...chosen })
 

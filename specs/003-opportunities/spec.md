@@ -221,12 +221,14 @@ order, the shown stage, probability, amount, dates and owner.
     open Opportunities first, then closed ones, each group sorted by expected close date (earliest
     first), showing at least name, Account, stage, amount, expected close date and owner, each row
     linking to the Opportunity's page.
+    *Note (2026-12-31, 011): this is the list as it opens; it now has filters, "Sort by" and its number.*
 13. **Given** Opportunities "Kobe Steel renewal", "Osaka Foods trial" and "kobe bakery POS",
     **When** a user searches the list for "kobe", **Then** only the two Kobe Opportunities are
     shown, still in the list's order (open first, then closed, each by expected close date); a
     search that matches nothing says that no Opportunities match and offers a way to clear the
     search; spaces at the start and end of the search are ignored and an empty search shows the
     full list.
+    *Note (2026-12-31, 011): the search works together with the filters and "Sort by", which stay chosen.*
 14. **Given** a user editing an Opportunity, **When** they cancel, **Then** nothing is changed.
 15. **Given** an amount field left empty on an open or Lost Opportunity, **When** it is saved,
     **Then** the amount is stored as empty (not 0) and shown as "—".
@@ -259,9 +261,11 @@ browser, change Opportunities behind the first browser's back and move them on i
    close date, the owner's full name, and "Overdue" when the Opportunity is overdue.
 3. **Given** a column with several cards, **When** the board is shown, **Then** the cards are
    sorted by expected close date, earliest first.
+   *Note (2026-12-31, 011): this is the default; "Sort by" offers three other orders.*
 4. **Given** a column with amounts ¥1,000,000, ¥250,000 and one empty amount, **When** the board is
    shown, **Then** the column says "3 Opportunities" and its total is "¥1,250,000"; an empty
    column says "0 Opportunities" and "¥0".
+   *Note (2026-12-31, 011): with filters, the number and the total are those of the cards that match.*
 5. **Given** Won and Lost Opportunities closed today, 30 days ago and 31 days ago, **When** the
    board is shown, **Then** the Won and Lost columns show only those closed today and 30 days ago,
    each column says "Closed in the last 30 days", and its count and total include only the shown
@@ -310,6 +314,7 @@ browser, change Opportunities behind the first browser's back and move them on i
     they own are shown, and every count and total covers only those; **When** they choose "All",
     **Then** every Opportunity they may see is shown again. "All" is chosen when the board opens;
     a reload of the board after a move or a refusal keeps the chosen view.
+    *Note (2026-12-31, 011): after Back, Forward or a refresh the board opens with the view it was left with.*
 16. **Given** the board, **When** the user chooses the link to the list, **Then** the Opportunities
     list opens; the list has a link back to the board.
 17. **Given** a card dropped back on its own column, **When** it is dropped, **Then** nothing
@@ -667,11 +672,13 @@ menu on a phone, and "Move to" by touch.
    column has its stage name, probability, count and total (and "Closed in the last 30 days" for
    Won and Lost); choosing another stage shows that stage's column. The counts follow the same
    rules as the columns on a PC ("All" or "My Opportunities", the 30-day limit for Won and Lost).
+   *Note (2026-12-31, 011): the counts of the stage chooser follow the filters too.*
 5. **Given** the board on a phone, **When** the user moves a card with "Move to", **Then** the
    move follows exactly the same rules, questions and messages as on a PC (User Stories 2 and 3),
    and the counts in the stage chooser and the shown column's count and total are updated;
    after the move (and after any reload) the board stays on the stage that was shown, even when
    the moved card has left it.
+   *Note (2026-12-31, 011): a moved card that the filters hide is explained by a notice (011 FR-017).*
 6. **Given** a tablet, **When** the user opens the board, **Then** its columns may scroll sideways
    inside the board, but the page as a whole (header, menu button, "All" / "My Opportunities",
    link to the list) does not.
@@ -829,10 +836,12 @@ menu on a phone, and "Move to" by touch.
   open Opportunities first, then closed ones, each group sorted by expected close date (earliest
   first; ties per Edge Cases), with at least name, Account, stage, amount, expected close date and
   owner, each row linking to the Opportunity's page. It MUST link to the board.
+  *Note (2026-12-31, 011): filters can shorten the list, and "Sort by" can change the order; open ones still come first.*
 - **FR-006**: The list MUST have a search by name with the same rules as 002 (FR-013 there): part
   of the name, ignoring upper/lower case and spaces at the start and end; results keep the list's
   order; an empty search shows the full list; no matches shows a clear "no matches" message with a
   way to clear the search.
+  *Note (2026-12-31, 011): results also follow the filters and "Sort by"; when only the filters match nothing, there is a message of its own.*
 
 **Stages and probability**
 
@@ -946,9 +955,11 @@ menu on a phone, and "Move to" by touch.
   its probability, its number of Opportunities ("1 Opportunity" / "N Opportunities") and its total
   amount. Counts and totals MUST include only the cards the column shows. On a phone the board
   MUST show one stage at a time instead (FR-038).
+  *Note (2026-12-31, 011): counts and totals follow the filters, because a column shows only the cards that match.*
 - **FR-021**: Each card MUST show the name (linking to the Opportunity's page), the Account, the
   amount, the expected close date, "Overdue" when overdue, and the owner's full name. Cards MUST be
   sorted by expected close date, earliest first (ties per Edge Cases).
+  *Note (2026-12-31, 011): this is the default; "Sort by" offers three other orders, for each column by itself.*
 - **FR-022**: The Won and Lost columns MUST show only Opportunities whose closed date is within the
   last 30 days (Edge Cases) and MUST say "Closed in the last 30 days". This limits the board only:
   older closed Opportunities MUST NOT be changed or deleted and MUST stay in the list and on their
@@ -979,12 +990,14 @@ menu on a phone, and "Move to" by touch.
     an open Lost or Reopen question) MUST be shown at the top of the board or page, MUST stay
     visible through the reload, and MUST go away at the user's next action there or when another
     page opens.
+  *Note (2026-12-31, 011): a reload also keeps the filters and "Sort by".*
 - **FR-025**: The board MUST offer "All" (every Opportunity the user may see; chosen when the board
   opens) and "My Opportunities" (only those the user owns). A reload of the board after a move or
   a refusal MUST keep the chosen view. A request for any other view MUST be refused with "Choose
   All or My Opportunities." *(Added 2026-12-23, before phase 4:)* If the other view cannot be
   loaded, the board shown MUST stay, the message MUST be shown at the top of the board, and the
   chosen view MUST go back to the view of the board that is shown.
+  *Note (2026-12-31, 011): after Back, Forward or a refresh the board opens with the view it was left with, not always with "All".*
 - **FR-026**: The board MUST link to the Opportunities list. *(Added 2026-12-23, before phase
   4:)* The board MUST also offer "New Opportunity", which opens the new Opportunity form, as the
   list does.
@@ -1084,6 +1097,7 @@ menu on a phone, and "Move to" by touch.
   plain lists, not tables. On a phone each entry is one block in one column, without table labels
   (`specs/009-activities/research.md` §9). All other rules above apply to them. (2026-12-28: the
   Activities section exists from part 1 of 009; My Day and the panel come from part 2 of 009.)*
+  *Note (2026-12-31, 011): the counts in the stage chooser follow the filters.*
 
 ### Key Entities
 

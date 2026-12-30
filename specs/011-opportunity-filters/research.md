@@ -131,6 +131,10 @@ How each case works:
   for it. Wrong limits are not kept, because the page does not know them (§0).
 - **Checked before use** (`readSaved`): every value by itself. A broken one gives its default, never a crash. Reading and writing are inside
   `try`: when the browser refuses, nothing is remembered.
+- **Accepted** (2026-12-31, developer):
+  - `isWellFormed` (the check of the kept search) is missing in browsers from before about 2023. There the list could fail when it opens with a kept search.
+  - The ids and the search text of a user stay in the history entries of the tab after a log out. They are never shown or sent for another user (the
+    user id above), and the token is deleted at log out.
 
 **A chosen owner or Account after Back** (FR-007): the values come back with the id only. The controls appear with the first answer
 (below), in the same step in which `dropUnknown` puts a choice that is not in this answer back to "All". So there is no moment with a
@@ -228,6 +232,9 @@ on the user; `setTimeout(…, 0)` does not wait, it only lets the `click` go fir
   "Enter a valid date." An empty field is right: **measured**, `badInput` is false.
 - **The message goes away** at the change that makes the value right or empty, also inside the field. If the value then becomes wrong
   again, there is no message until the field is left again.
+- *(2026-12-31, found in `/code-review`)* The message also goes away when the value has **another** mistake now, for example "Enter a valid date." when the
+  date became valid but is before "from". Before, the old, wrong sentence stayed. The new message comes when a field is left. The rule is the pure function
+  `keepMessages` (contracts/filters.md); D14 does not change.
 - **"From" above "to"**: both are right by themselves, but neither applies, from the moment on when it is so. The message is at "to" and
   appears when one of the two fields is left. It goes away at the change that makes the pair right. The amounts have the
   same rule; they are read only when their field is left.
@@ -280,6 +287,12 @@ filter and own ones with a filter (two ways that can differ).
 - **On the list** the line with the number, or the message for no match, is itself the `role="status"`; the button "Clear filters" is
   outside it. The region appears with the first answer, so opening the page is not a change. During a search the old number goes
   away, so the new one is told, also when it is the same (D19).
+- *(2026-12-31, found in `/code-review`)* **The answer of the list remembers its search.** The effect that starts the request runs after the first render with
+  the new search. In this one render the list showed the old answer: after a search without a result, "Clear search" gave "No Opportunities yet." for a
+  moment. Now there is only "Loading…" as long as the search of the answer is not the search of the page and there is no error. The controls keep the last
+  answer as before (D17), and there is no extra request.
+  - **Measured** in headless Edge, 30 times search "zzz" and "Clear search", every change of the page read: before 30 times the wrong text, now never.
+  - **Accepted** (2026-12-31, developer): the older lists (Accounts, Contacts, Leads) have the same short render. They do not change.
 
 **Texts, rule by rule** ([015 contracts/texts.md](../015-japanese/contracts/texts.md)):
 
