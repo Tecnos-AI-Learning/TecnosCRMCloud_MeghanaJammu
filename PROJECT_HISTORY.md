@@ -363,4 +363,33 @@ Foundation design decisions (details in `specs/001-foundation/`):
 - C1 to C6 are correct (T027), also the way back in B4.
 - 4653 tests passed in 9:59, no migration, no new package, 0 texts without Japanese, the frontend builds.
 - T029: `/speckit-converge` said Converged: 21 FR, 7 SC, 30 scenarios, 11 edge cases, no gaps, no new tasks.
-- Still to do: the pull request and the merge (T030).
+
+## 2026-12-30: 013 merged (T030)
+
+- Pull request #8, branch `013-activities-page`, merged into `main` on Dec 30 at 20:59 (merge commit 1906d37).
+- 013 is done. Next is 011 Opportunity filter and sort, on the branch `011-opportunity-filters`.
+
+## 2026-12-31: 011, built, both reviews, fixes and final proof (T001 to T039, T040, T041, T042)
+
+- Built on Dec 30: phase 1 the list (stage, filters, "Sort by", the number), phase 2 the board (its numbers follow the filters, a
+  notice when a moved card is not shown), phase 3 the values after Back, Forward and a refresh. All in the browser: no change in
+  `backend/app`, no migration, no new package. The developer's browser rounds of the three phases were all correct.
+- Speed (T035): 1,000 invented Opportunities, the slowest change took 124 ms; the limit is 1 second.
+- 013: the cards of the Activities page now stand side by side, up to 3 (D19), built on the same branch.
+- `/security-review`: no findings. `/code-review high`: 3 small findings, all fixed:
+  - a message at a date stayed when the date had another mistake now;
+  - "No Opportunities yet." was shown for a moment after "Clear search" (30 of 30 times in Edge, now never);
+  - FR-005 "the other filters must not shorten the choices" had no check; it is in A6 now, and it was right already.
+- Accepted: `isWellFormed` is missing in browsers from before about 2023; the ids and the search text of a user stay in the history
+  entries of the tab after a log out, never shown or sent for another user; the older lists have the same short render as the second
+  finding.
+- 4704 backend tests passed in 8:56, 165 frontend tests (`npm test`), 792 proofs, 0 texts without Japanese, the frontend builds.
+- **New order** (developer, Dec 30): 008 AI assistant, 007 Expected revenue, 010, 009 part 2, 012, 014, and last 016. Mr. Okazaki
+  suggested the AI summary; forecasting is an extra. 009 part 2 is still built before 010 when we are ahead. The gradient
+  backgrounds are not built (professional look, white company style). 016 is optional, decided on 2027-01-02. The Forecast field of
+  007 has three choices: "By stage", "Commit" and "Not counted".
+- T040: the last browser checks of the developer, in Chrome, were all correct, and the test data is deleted.
+- The first `/speckit-converge` found T045: after "Clear" in the calendar of the browser, the message at a half date stays until the field is left. The
+  developer accepted it as a limit of the browser (D21); no code changed.
+- T043: the second `/speckit-converge` says Converged: 23 FR, 7 SC, 40 scenarios, 17 edge cases, D1 to D21, the plan and the constitution, no findings.
+- Still to do: the pull request and the merge (T044).

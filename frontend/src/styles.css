@@ -1042,8 +1042,17 @@ h1[tabindex="-1"]:focus {
    keep a top scroll margin of the message area's height (set by the board page) plus a gap. */
 .board-page a,
 .board-page button,
+.board-page input,
+.board-page select,
 .board-page [tabindex] {
   scroll-margin-top: calc(var(--board-message-space, 0px) + 8px);
+}
+
+/* The moved card is not shown because of the filters (011 D12): a neutral notice, not an error. */
+.alert-notice {
+  background: var(--color-subtle);
+  border-color: var(--color-text-muted);
+  color: var(--color-text);
 }
 
 /* "Move to…": the list opens INSIDE the card, in the normal page flow (no position:
@@ -1386,10 +1395,124 @@ h1[tabindex="-1"]:focus {
   font-size: 14px;
 }
 
+/* The cards side by side, at most 3 (013 D19); only here, the section of a record's page keeps one column.
+   A column is at least 290 px and at least a third of the row, so a 4th never fits; 1 px less than a third, or
+   rounding could give 2 columns. min(100%, ...): never wider than the page. The smallest width is a fixed value, not
+   the content, so a long name never widens a column. On a phone 1 column: the phone rules below. */
+.activities-page .activity-list {
+  --activity-gap: 0.75rem;
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, max(290px, (100% - 2 * var(--activity-gap)) / 3 - 1px)), 1fr)
+  );
+  gap: var(--activity-gap);
+}
+
+/* The gap makes the space between the cards; the space above "Show more" is the margin of the list.
+   scroll-margin: after "Show more" the browser scrolls a little further, so the ring of the card is not cut off at
+   the edge of the window. */
+.activities-page .activity {
+  margin-bottom: 0;
+  scroll-margin: 0.5rem;
+}
+
 /* "Show more" while it runs: it takes the second click of a double click (which does nothing), so the
    focus stays on it (013 research.md §10). */
 .activities-page .btn[aria-disabled="true"] {
   pointer-events: auto;
+}
+
+/* ---- Filters of the Opportunities pages (011 research.md §9) ----
+   A row that wraps ("Sort by", the stage, the buttons), and below it the fields of "Filters" in a grid that takes
+   as many columns as fit: 4 on a PC, 2 on a tablet, 1 on a phone. min-width: 0 and the full width of a list keep a
+   very long name of an Account inside its column. A fieldset without the browser's frame, as .form-fields. */
+.opportunity-filters {
+  min-width: 0;
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+}
+
+/* While a card is moved on the board: like the disabled buttons. */
+.opportunity-filters:disabled .form-field,
+.opportunity-filters:disabled .opportunity-filters__overdue {
+  opacity: 0.6;
+}
+
+.opportunity-filters__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem 1rem;
+}
+
+.opportunity-filters__row > .form-field,
+.opportunity-filters__fields > .form-field {
+  min-width: 0;
+  max-width: 100%;
+  margin-bottom: 0;
+}
+
+/* Next to the lists, not next to their names. Without an empty space above them when they stand in their own line. */
+.opportunity-filters__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: flex-end;
+  gap: 0.5rem;
+}
+
+/* "Clear filters" puts the focus here, also after a click with the mouse: the ring shows where. */
+.opportunity-filters__toggle:focus {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 1px;
+}
+
+.opportunity-filters__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 0.75rem 1rem;
+  margin-top: 0.75rem;
+}
+
+/* Closed: `display: grid` above would win over the attribute. */
+.opportunity-filters__fields[hidden] {
+  display: none;
+}
+
+/* The check box with its text; it is not as wide as the other fields. */
+.opportunity-filters__overdue {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.opportunity-filters__overdue input {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+  accent-color: var(--color-brand);
+}
+
+.opportunity-filters__overdue input:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+/* Above the table: the number, or the message for no match with "Clear filters". */
+.opportunity-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.5rem;
+}
+
+.opportunity-result__text:not(:empty) {
+  margin-bottom: 0.5rem;
 }
 
 /* A message directly above the buttons it belongs to. */
@@ -1562,6 +1685,16 @@ label:lang(ja),
   /* The Activity form (009): one column. */
   .activity-form__row {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The Activities page (013 D19): one card in a row, also on a wide phone. */
+  .activities-page .activity-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The filters of the Opportunities (011): "Sort by" over the full width, the others below it. */
+  .opportunity-filters__sort {
+    flex: 1 0 100%;
   }
 
   /* Lists: every row of a table INSIDE A TABLE BOX becomes a card, each cell labelled from

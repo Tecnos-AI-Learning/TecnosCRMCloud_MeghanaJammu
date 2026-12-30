@@ -152,7 +152,15 @@ and `npm run build` green**. A task with new texts runs `texts:check` once befor
 - [X] T027 **(developer)** C1 to C6, with C6 as the very last one; before it steps 2 and 3 of Rin (quickstart section 2), after it "Clean up" (FR-005, FR-012, FR-014, FR-017, FR-021; US1-6, US2-8, US2-9, US3-5, US3-8). (2026-12-30) C1 to C6 correct, also the way back in B4. The check of the empty page with Rin (B6) was done on the same evening before C6, because Rin was created only then
 - [X] T028 Documents: `PROJECT_CONTEXT.md` (the 013 row, at most 600 characters; build order: 013 done, 011 now; "Finished features"), `PROJECT_HISTORY.md` (a few lines at the end, with the date), `README.md` (013 done, 011 next), a dated note at the end of `specs/009-activities/spec.md` that 013 is built. `specs/015-japanese/contracts/texts.md` only if something in it is no longer right
 - [X] T029 `/speckit-converge`. New tasks are done and it runs again until it says Converged; then "Converged" goes into the 013 row. (2026-12-30) Converged: 21 FR, 7 SC, 30 scenarios, 11 edge cases, no gaps, no new tasks
-- [ ] T030 **(developer)** The pull request and the merge into `main`. 011 starts only after it
+- [X] T030 **(developer)** The pull request and the merge into `main`. 011 starts only after it. (2026-12-30) pull request #8, merge commit 1906d37
+
+---
+
+## After the merge: the cards side by side
+
+*(2026-12-30, decided by the developer: D19. Built on the branch of 011, between its phases 3 and 4.)*
+
+- [X] T037 The documents first: spec.md (D19, the note at FR-019), the note in "Connected effects" of `specs/011-opportunity-filters/spec.md`, this file. Then only `frontend/src/styles.css`: a grid for the cards under `.activities-page`; `.activity-list` and `.activity` do not change, so the pages of an Account and an Opportunity stay as they are. Proof: `npm test`, `texts:check`, the build, and the built page in headless Edge. Numbers into "Results" (FR-019, D19, SC-006). (2026-12-30) done. Browser check of the developer (2026-12-31): all correct
 
 ---
 
@@ -201,6 +209,7 @@ Filled in while building.
 | T025, after the fixes | (a) 1 request, the focus is on the button, Enter tries again. (b) 1 request, the focus is on the button, Enter tries again. Also correct: a normal click, Enter, Space, the focus after success, a double click with success, D13, D16 |
 | T025, accepted | (b2) At the first failure the new message moves the button down by 59 px, and the button is 38 px high. A second click at the same place then hits the message, not the button: 1 request, but the focus is lost. A stopped backend answers in 5 to 56 ms through the proxy of Vite, so the new step of C3 can meet this. Decision of the developer (2026-12-30): accepted, the message stays directly above the button; one more click tries again (research.md §10) |
 | T026 | Full suite 4653 passed in 9:59, none failed; `texts:check` OK (65 files, 252 texts, 86 messages of the server); `texts:prove` 752 proofs, 255 texts; `texts:list` written, no change; build OK. `git diff --stat main -- backend/tests`: two new files, and `test_access_rules.py` and `test_role_matrix.py` with new cases only (971 lines added, none removed) |
+| T037 | `npm test` 160 passed; `texts:check` OK (68 files, 272 texts, 86 messages of the server); build OK; no backend change, so no pytest. The built page in headless Edge with invented answers: 4270 checks passed. Columns: 375 px 1; 768 px 1 (2 with the menu hidden); 1280 and 1920 px 3. Every width from 320 to 1920 px in steps of 5, menu shown and hidden: never more than 3, never fewer than at a smaller width of the same layout, never sideways. The pages of an Account and an Opportunity: HTML and picture the same as before in 16 comparisons. Found and fixed: with one column the ring after "Show more" was cut off at the bottom edge of the window, also before this change (`scroll-margin`) |
 
 ## Coverage
 
@@ -213,7 +222,7 @@ Filled in while building.
 | FR-005 | T019; B1, C1 | FR-016 | T016, T018; B3, B7 |
 | FR-006 | T016; B1 | FR-017 | T017, T018, T025; B3, C3, C4, C6 |
 | FR-007 | T001, T007, T011; B2 | FR-018 | T009, T016 to T018, T020 to T022, T034 to T036; B5, B7, B8 |
-| FR-008 | T001, T002, T011, T032, T033; B8 | FR-019 | T019; B5 |
+| FR-008 | T001, T002, T011, T032, T033; B8 | FR-019 | T019, T037; B5 |
 | FR-009 | T007, T016; B2 | FR-020 | T013, T015, T025, T026, T035; B4 |
 | FR-010 | T003, T017; B2 | FR-021 | T004, T006, T009, T010, T011, T012; C5 |
 | FR-011 | T003, T007, T011; B2 | | |

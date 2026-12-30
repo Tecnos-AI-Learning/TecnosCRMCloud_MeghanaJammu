@@ -2,9 +2,9 @@
 // research.md §13, §14, §16).
 // - GET /api/opportunities/board?view=all|mine: six columns in stage order, each with its stage,
 //   probability, "N Opportunities", total and (Won, Lost) "Closed in the last 30 days"; the
-//   counts and totals come from the server, from exactly the cards it sends.
-// - "All" / "My Opportunities" (aria-pressed; "All" when the board opens), "New Opportunity" (only
-//   when the user may create one, 005 FR-026) and a link to the list.
+//   counts and totals are calculated from exactly the shown cards (011, filterBoard).
+// - "All" / "My Opportunities" (aria-pressed; "All" when the board opens, except after Back, Forward or a
+//   refresh, see 011 below), "New Opportunity" (only when the user may create one, 005 FR-026) and a link to the list.
 // - Rights (005 FR-026): only a card with allowed.edit has "Move to…" and can be dragged. The board
 //   does not load again after a 403, so the button goes away with the next load. The server decides.
 // - Cards: name (link), Account or "Account not available", amount or "—", expected close date,
@@ -55,20 +55,53 @@
 //   without reload: the card's "Move to…". A dialog's returnFocus is that button too.
 // - Phone (useIsPhone): one column at a time, chosen with stage buttons with counts, starting
 //   with New and kept through every reload.
+// - 011 (specs/011-opportunity-filters/research.md §6): the filters and "Sort by", all in the browser.
+//   The state keeps the FULL board, as the server sent it; filterBoard makes the SHOWN one.
+//   - Full: boardRef, findCard at a drop, the closed stages in requestMove, the stages of "Move to…",
+//     the view after a failed change, the choices for owner and Account.
+//   - Shown: the cards, the counts and totals, the counts of the stage buttons, "No Opportunities", and
+//     the open "Move to…" list, which closes when its card is not shown any more.
+//   - "No Opportunities match the filters." only when the full board has cards. No stage filter here.
+//   - The controls are disabled while a move runs, as the view buttons are. They stay in the page, so
+//     nothing that is typed is lost. While a view loads they work.
+//   - A typed amount that is not applied yet (§4): OpportunityFilters.jsx stops the drag of a card that
+//     does not match it; otherwise it applies just after this page has handled the drop, or at dragend,
+//     and before requestMove starts. So no card moves in the page during a drag.
+//   - After a SAVED move with a good reload: when the fresh board has the card but the filters hide it, one
+//     neutral notice in the message area says so (§7). Never after a refusal, and never when the card is
+//     not in the answer (that would hint at a hidden record). The newest filters decide (filtersRef),
+//     because an amount can apply between the drop and the move. The notice belongs to the filters it was
+//     made with, so any change of them removes it; the next move and another view do too.
+//   - One role="status" in the message area, there from the first board on: the notice and, visually
+//     hidden, the number of all columns or the message for no match, so both are read together, once.
+//   - Every mousedown ends a drag too: the browser sends none during a drag, so none is running.
+//   - After Back, Forward and a refresh (011 §3, D10): the board opens with the view, filters, order and open or
+//     closed "Filters" it was left with; the first request already asks for that view. The first good answer puts a kept
+//     owner or Account that is not on the board back to "All" (D11), and always a kept stage: there is no stage filter
+//     here, so it would hide cards invisibly. The stage on a phone starts with New.
+//   - OpportunityBoardPage is only the outer part: a jump to another entry of the board mounts OpportunityBoard again,
+//     so a request, a move or an open question of the old one is ignored as when the page is left (`mounted`).
 // - 015: only the shown words are translated. phoneStage, dropStage, every data- attribute, the ids of
 //   the headings, the comparisons and the requests keep the English stage.
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import { NewIcon } from '../components/Icons.jsx'
 import LostDialog from '../components/LostDialog.jsx'
 import MoveToMenu from '../components/MoveToMenu.jsx'
+import OpportunityCount from '../components/OpportunityCount.jsx'
+import OpportunityFilters, {
+  ClearFiltersButton,
+  useOpening,
+  useOpportunityFilters,
+} from '../components/OpportunityFilters.jsx'
 import ReopenDialog from '../components/ReopenDialog.jsx'
 import { useLanguage } from '../i18n/language.jsx'
 import { mark } from '../i18n/translate.js'
 import { formatYen } from '../money.js'
+import { filterBoard, movedCardIsHidden } from '../opportunityFilters.js'
 import { useIsPhone } from '../screen.js'
 
 const VIEWS = [
@@ -94,11 +127,6 @@ function shouldReload(card, error) {
   return error.code === 'amount_required_for_won' && card.amount !== null
 }
 
-// `t` is from useLanguage().
-function countLabel(t, count) {
-  return count === 1 ? t('1 Opportunity') : t('{count} Opportunities', { count })
-}
-
 // The data type a dragged card carries. Our own type, so a card dropped into another program
 // or a text field gives it no text.
 const DRAG_TYPE = 'application/x-tecnos-opportunity'
@@ -119,22 +147,28 @@ function focusWithRoom(element) {
 }
 
 export default function OpportunityBoardPage() {
+  const opening = useOpening('board')
+  return <OpportunityBoard key={opening.number} opening={opening} />
+}
+
+function OpportunityBoard({ opening }) {
   const { user } = useAuth()
   const { t, tm, tw, formatDate } = useLanguage()
   const isPhone = useIsPhone()
-  const [board, setBoard] = useState(null)
+  const [board, setBoard] = useState(null) // the full board, as the server sent it
   const [firstLoadError, setFirstLoadError] = useState(null)
-  const [view, setView] = useState('all') // the pressed view button
+  const [view, setView] = useState(opening.values.view) // the pressed view button
   const [loadingView, setLoadingView] = useState(false)
   const [movingId, setMovingId] = useState(null) // the card whose move (and reload) runs
   const [messages, setMessages] = useState([]) // the top message area
+  const [notice, setNotice] = useState(null) // { stage, filters }: the moved card that these filters hide
   const [openMenuId, setOpenMenuId] = useState(null) // the one card whose list is open
   const [dialog, setDialog] = useState(null) // { kind: 'lost' | 'reopen', card, target, returnFocus }
   const [phoneStage, setPhoneStage] = useState('New')
   const [pendingFocus, setPendingFocus] = useState(null) // { cardId, target?, reloaded? }
   const [dropStage, setDropStage] = useState(null) // the column marked as the drop target
 
-  const viewRef = useRef('all') // the chosen view, read when a load starts
+  const viewRef = useRef(view) // the chosen view, read when a load starts
   const boardRef = useRef(null) // the board shown, for answers that arrive later
   const loadNumber = useRef(0)
   const mounted = useRef(true)
@@ -142,6 +176,18 @@ export default function OpportunityBoardPage() {
   const messageAreaRef = useRef(null)
   const dragRef = useRef(null) // { id, stage } of OUR card being dragged, else null
   const dropTimer = useRef(null) // the requestMove that starts just after a drop
+
+  const controls = useOpportunityFilters(opening, { view })
+  const { filters, sort } = controls
+  const filtersRef = useRef(filters) // the newest filters, for a move that started earlier
+  useLayoutEffect(() => {
+    filtersRef.current = filters
+  }, [filters])
+  const shownBoard = useMemo(
+    () => board && filterBoard(board, filters, sort),
+    [board, filters, sort],
+  )
+  const loadedCards = useMemo(() => board?.columns.flatMap((c) => c.cards) ?? [], [board])
 
   function showBoard(fresh) {
     boardRef.current = fresh
@@ -165,8 +211,12 @@ export default function OpportunityBoardPage() {
     mounted.current = true
     fetchBoard().then(({ stale, fresh, error }) => {
       if (stale) return
-      if (error) setFirstLoadError(error.message)
-      else showBoard(fresh)
+      if (error) {
+        setFirstLoadError(error.message)
+        return
+      }
+      showBoard(fresh)
+      controls.checkFirstAnswer(fresh.columns.flatMap((c) => c.cards), []) // [] = no stage filter
     })
     return () => {
       mounted.current = false
@@ -213,6 +263,12 @@ export default function OpportunityBoardPage() {
     return () => document.removeEventListener('dragover', handleDragOver)
   }, [])
 
+  // A drag whose dragend never came (011 research.md §4): a mousedown proves that no drag is running.
+  useEffect(() => {
+    document.addEventListener('mousedown', endDrag, true)
+    return () => document.removeEventListener('mousedown', endDrag, true)
+  }, [])
+
   // Focus after a move, a refusal or a cancel, once nothing runs and the buttons are enabled.
   useEffect(() => {
     if (!pendingFocus || movingId !== null || loadingView) return
@@ -245,6 +301,12 @@ export default function OpportunityBoardPage() {
     focusHeading(phoneStage)
   }, [pendingFocus, movingId, loadingView, isPhone, phoneStage])
 
+  // An open "Move to…" list closes when its card is not shown any more; otherwise it would be open
+  // when the card comes back (011).
+  useEffect(() => {
+    if (openMenuId !== null && shownBoard && !findCard(shownBoard, openMenuId)) setOpenMenuId(null)
+  }, [shownBoard, openMenuId])
+
   function moveButtonOf(cardId) {
     return pageRef.current?.querySelector(`[data-card-id="${cardId}"] .move-to__button`) ?? null
   }
@@ -254,6 +316,7 @@ export default function OpportunityBoardPage() {
   function chooseView(next) {
     if (movingId !== null || next === viewRef.current) return
     setMessages([])
+    setNotice(null)
     setOpenMenuId(null)
     viewRef.current = next
     setView(next)
@@ -280,6 +343,7 @@ export default function OpportunityBoardPage() {
     if (!card.allowed?.edit) return // a drop: the card on the board NOW shown (005 FR-026)
     if (targetStage === card.stage) return // its own column: nothing changes (US2-17)
     setMessages([])
+    setNotice(null)
     setOpenMenuId(null)
     const closed = new Set(boardRef.current.columns.filter((c) => c.is_closed).map((c) => c.stage))
     const fromClosed = closed.has(card.stage)
@@ -318,17 +382,22 @@ export default function OpportunityBoardPage() {
       await handleRefusal(card, target, error)
       return
     }
-    await reloadAfterMove(card.id, saved.stage)
+    await reloadAfterMove(card.id, saved.stage, true)
   }
 
-  // Load the board again after a move (saved or refused). The old board stays visible
-  // meanwhile; if the load fails it stays, and the message is added.
-  async function reloadAfterMove(cardId, target) {
+  // Load the board again after a move (`saved`, or refused). The old board stays visible
+  // meanwhile; if the load fails it stays, and the message is added. Only a saved move can give
+  // the notice that the filters hide the card.
+  async function reloadAfterMove(cardId, target, saved) {
     const { stale, fresh, error } = await fetchBoard()
     if (!mounted.current) return
     if (!stale) {
       if (error) setMessages((current) => [...current, error.message])
       else showBoard(fresh)
+      const newest = filtersRef.current
+      if (saved && fresh && movedCardIsHidden(fresh, cardId, newest)) {
+        setNotice({ stage: target, filters: newest })
+      }
     }
     setMovingId(null)
     setPendingFocus({ cardId, target, reloaded: !error })
@@ -337,7 +406,7 @@ export default function OpportunityBoardPage() {
   async function handleRefusal(card, target, error) {
     setMessages([error.message])
     if (shouldReload(card, error)) {
-      await reloadAfterMove(card.id, target)
+      await reloadAfterMove(card.id, target, false)
     } else {
       // The card stays where it was; counts and totals as before.
       setMovingId(null)
@@ -367,7 +436,7 @@ export default function OpportunityBoardPage() {
     setDialog(null)
     if (result) {
       setMovingId(card.id)
-      reloadAfterMove(card.id, result.stage) // after a reopen: the stage in the saved answer
+      reloadAfterMove(card.id, result.stage, true) // after a reopen: the stage in the saved answer
     } else if (error) {
       setMovingId(card.id)
       handleRefusal(card, target, error)
@@ -387,8 +456,8 @@ export default function OpportunityBoardPage() {
     event.dataTransfer.setData(DRAG_TYPE, String(card.id))
   }
 
-  // Always comes at the end of a drag: after a drop, Escape, or a drop outside the board.
-  function handleDragEnd() {
+  // At the end of every drag (after a drop, Escape, or a drop outside the board) and at every mousedown.
+  function endDrag() {
     dragRef.current = null
     setDropStage(null)
   }
@@ -416,8 +485,11 @@ export default function OpportunityBoardPage() {
   const busy = movingId !== null
   const canDragCard = (card) =>
     !busy && !loadingView && !isPhone && Boolean(card.allowed?.edit)
-  const columns = board?.columns ?? []
+  const stages = board?.columns.map((c) => c.stage) ?? []
+  const columns = shownBoard?.columns ?? []
   const shownColumns = isPhone ? columns.filter((c) => c.stage === phoneStage) : columns
+  const shownCount = columns.reduce((sum, c) => sum + c.count, 0) // of all columns, also on a phone
+  const noMatch = loadedCards.length > 0 && shownCount === 0
 
   function renderCard(card) {
     const moving = movingId === card.id
@@ -426,7 +498,7 @@ export default function OpportunityBoardPage() {
         data-card-id={card.id} aria-busy={moving || undefined}
         draggable={canDragCard(card)}
         onDragStart={(event) => handleDragStart(event, card)}
-        onDragEnd={handleDragEnd}>
+        onDragEnd={endDrag}>
         {/* draggable={false}: browsers drag a link by themselves, instead of the card. */}
         <Link to={`/opportunities/${card.id}`} className="board-card__name" draggable={false}>
           {card.name}
@@ -455,7 +527,7 @@ export default function OpportunityBoardPage() {
         {card.allowed?.edit && (
           <MoveToMenu
             cardName={card.name}
-            stages={columns.map((c) => c.stage).filter((stage) => stage !== card.stage)}
+            stages={stages.filter((stage) => stage !== card.stage)}
             open={openMenuId === card.id}
             disabled={busy || loadingView}
             moving={moving}
@@ -481,7 +553,8 @@ export default function OpportunityBoardPage() {
       </div>
 
       {/* Sticky: stays visible while the page scrolls (research.md §13 (a)). Always present,
-          so its height can be measured; empty (0 px high) when there is no message. */}
+          so its height can be measured; 0 px high when there is no message and no notice (the
+          hidden number for screen readers takes no height). */}
       <div className="board-message-area" ref={messageAreaRef}>
         {messages.length > 0 && (
           <div className="alert alert-error top-message" role="alert">
@@ -490,6 +563,25 @@ export default function OpportunityBoardPage() {
                 {tm(message)}
               </p>
             ))}
+          </div>
+        )}
+        {board && (
+          <div role="status" aria-atomic={true}>
+            {notice?.filters === filters && (
+              <p className="alert alert-notice top-message">
+                {t(
+                  'Moved to {stage}. The Opportunity is not shown because it does not match the filters.',
+                  { stage: tw('opportunity_stages', notice.stage) },
+                )}
+              </p>
+            )}
+            <span className="visually-hidden">
+              {noMatch ? (
+                t('No Opportunities match the filters.')
+              ) : (
+                <OpportunityCount count={shownCount} />
+              )}
+            </span>
           </div>
         )}
       </div>
@@ -513,6 +605,14 @@ export default function OpportunityBoardPage() {
 
       {!board && firstLoadError && <p className="alert alert-error">{tm(firstLoadError)}</p>}
       {!board && !firstLoadError && <p className="muted">{t('Loading…')}</p>}
+
+      {board && <OpportunityFilters controls={controls} records={loadedCards} disabled={busy} />}
+      {noMatch && (
+        <p className="muted">
+          {t('No Opportunities match the filters.')}{' '}
+          <ClearFiltersButton controls={controls} className="link-button" disabled={busy} />
+        </p>
+      )}
 
       {board && isPhone && (
         <div className="board-stage-chooser" role="group" aria-label={t('Stage')}>
@@ -546,7 +646,7 @@ export default function OpportunityBoardPage() {
                     <span className="board-column__probability">{column.probability}%</span>
                   </h2>
                   <p className="board-column__summary">
-                    {countLabel(t, column.count)} · {formatYen(column.total)}
+                    <OpportunityCount count={column.count} /> · {formatYen(column.total)}
                   </p>
                   {column.is_closed && (
                     <p className="board-column__note">{t('Closed in the last 30 days')}</p>

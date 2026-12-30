@@ -85,6 +85,30 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | --- | --- |
 | ← Back to Home | ← ホームに戻る |
 
+### components/OpportunityCount.jsx
+
+| English | Japanese |
+| --- | --- |
+| 1 Opportunity | 商談1件 |
+| {count} Opportunities | 商談{count}件 |
+
+### components/OpportunityFilters.jsx
+
+| English | Japanese |
+| --- | --- |
+| Filters | 絞り込み |
+| Filters ({count}) | 絞り込み（{count}） |
+| Clear filters | 絞り込みをクリア |
+| All stages | すべてのフェーズ |
+| All owners | すべての所有者 |
+| All Accounts | すべての会社 |
+| Overdue only | 期限切れのみ |
+| Sort by | 並べ替え |
+| Amount from (¥) | 金額（下限・円） |
+| Amount to (¥) | 金額（上限・円） |
+| Expected close date from | 完了予定日（開始） |
+| Expected close date to | 完了予定日（終了） |
+
 ### components/ReopenDialog.jsx
 
 | English | Japanese |
@@ -117,6 +141,17 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | English | Japanese |
 | --- | --- |
 | Home | ホーム |
+
+### opportunityFilters.js
+
+| English | Japanese |
+| --- | --- |
+| This amount must not be lower than "Amount from". | 金額は下限以上の値を入力してください。 |
+| This date must not be before "Expected close date from". | 完了予定日は開始日以降の日付を入力してください。 |
+| Expected close date (earliest first) | 完了予定日が早い順 |
+| Expected close date (latest first) | 完了予定日が遅い順 |
+| Amount (highest first) | 金額が高い順 |
+| Amount (lowest first) | 金額が低い順 |
 
 ### pages/AccessOverviewPage.jsx
 
@@ -277,8 +312,6 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | Pipeline board | 商談ボード |
 | Which Opportunities | 表示する商談 |
 | My Opportunities | 自分の商談 |
-| 1 Opportunity | 商談1件 |
-| {count} Opportunities | 商談{count}件 |
 | No Opportunities | 商談なし |
 | Closed in the last 30 days | 過去30日以内に完了 |
 | Show as list | 一覧で表示 |
@@ -286,6 +319,7 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | Amount:  | 金額： |
 | Expected close date:  | 完了予定日： |
 | Owner:  | 所有者： |
+| Moved to {stage}. The Opportunity is not shown because it does not match the filters. | フェーズを「{stage}」に変更しました。条件に一致しないため、この商談は表示されていません。 |
 
 ### pages/OpportunityDetailPage.jsx
 
@@ -450,6 +484,7 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | Go to Opportunities | 商談一覧へ |
 | Done | 完了 |
 | Mark this Opportunity as Won? | この商談を受注に変更しますか？ |
+| No Opportunities match the filters. | 条件に一致する商談はありません。 |
 
 ## Messages of the server
 

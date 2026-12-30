@@ -29,7 +29,7 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
 
 ## 4. Build order (one spec per feature, each one a safe stopping point)
 
-**The build order that is valid now (2026-12-29, developer). Nothing is cut.** The days and hours are in section 2.
+**The build order that is valid now (2026-12-30, developer).** 008 comes before 007, because Mr. Okazaki suggested the AI summary and forecasting is an extra. The gradient backgrounds are not built (professional look, white company style). 016 is optional. The days and hours are in section 2.
 
 | Order | Step | State |
 |---|---|---|
@@ -39,16 +39,16 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
 | 2 | 005 Roles and access (required) | done |
 | 3 | **015 Japanese switch** (`specs/015-japanese`), a must | done |
 | 4 | 013 Activities page (before the presentation) | done |
-| 5 | 011 Opportunity filter and sort (the stage filter is a must-have of the training guide) | **now** |
-| 6 | 007 Expected revenue (`specs/007-expected-revenue`): a Forecast field and one chart on Home | later |
-| 7 | 008 AI assistant | later |
-| 8 | Gradient backgrounds, light only, a small step of 001 | later |
-| 9 | 010 Demo data and full check | later |
-| 10 | 009 part 2 (My Day, quiet panel, edit, move, final phase), then **010 is run again** | later |
-| 11 | 012 Stage bar | later |
-| 12 | 014 Log stage changes automatically, then 016 Licenses (`specs/016-licenses`) | later |
+| 5 | 011 Opportunity filter and sort (the stage filter is a must-have of the training guide) | done |
+| 6 | 008 AI assistant | **now** |
+| 7 | 007 Expected revenue (`specs/007-expected-revenue`): a Forecast field and one chart on Home | later |
+| 8 | 010 Demo data and full check | later |
+| 9 | 009 part 2 (My Day, quiet panel, edit, move, final phase), then **010 is run again** | later |
+| 10 | 012 Stage bar | later |
+| 11 | 014 Log stage changes automatically (an extra) | later |
+| 12 | 016 Licenses (`specs/016-licenses`) | optional, decided on Jan 2 |
 
-When there is time left on Jan 1, 009 part 2 is built before 010.
+When we are ahead, 009 part 2 is built before 010.
 
 **Rules for folders and merges**
 
@@ -67,18 +67,19 @@ When there is time left on Jan 1, 009 part 2 is built before 010.
 - **005 Roles and access** ([specs/005-roles-access](specs/005-roles-access/)): four fixed roles (Sales Rep, Sales Manager, CEO, Administrator), who sees and does what, new owner, the page "Who can do what". Licenses with a seat limit are not part of it *(2026-12-29, developer)*: see 016.
 - **015 Japanese switch** ([specs/015-japanese](specs/015-japanese/)): "EN / 日本語" in the header and on the login page, all texts and messages in both languages. Stored values stay English, and what users typed is never translated. Rules for new texts: [contracts/texts.md](specs/015-japanese/contracts/texts.md).
   - *(2026-12-28 and 2026-12-29, developer)* Decided words: Account = 会社, Contact = 担当者, Lead = 見込み客, Opportunity = 商談, Owner = 所有者; the other words as in the vocabulary sheet of the training tracker (for example フェーズ, 提案, 交渉, 受注, 失注, 金額, 完了予定日, 活動履歴).
-- **013 Activities page** ([specs/013-activities-page](specs/013-activities-page/)): a read-only list of all visible Activities in the menu, newest first, with a link to each record, filters, "Show more" and the total number. The decisions (D1 to D18) are in its spec.
+- **013 Activities page** ([specs/013-activities-page](specs/013-activities-page/)): a read-only list of all visible Activities in the menu, newest first, with a link to each record, filters, "Show more" and the total number. The decisions (D1 to D19) are in its spec. Its cards stand side by side, up to 3 (D19).
+- **011 Opportunity filter and sort** ([specs/011-opportunity-filters](specs/011-opportunity-filters/)): on the list and the board, filters for owner, Account, amount, expected close date and "Overdue only", on the list also the stage, and "Sort by". All in the browser; numbers and totals follow the filters. After Back, Forward and a refresh the values are there again.
 
 ### Features that are not finished
 
-**007 Expected revenue** (`specs/007-expected-revenue`, its own small spec, after 011 and before 008). It replaces the dashboard *(2026-12-28, developer)*.
-- An Opportunity gets the field **Forecast**: "By stage" (default) counts the amount x the probability of the stage; "Commit" counts 100% of the amount.
+**007 Expected revenue** (`specs/007-expected-revenue`, its own small spec, after 008 and before 010). It replaces the dashboard *(2026-12-28, developer)*.
+- An Opportunity gets the field **Forecast** with three choices *(2026-12-30, developer)*: "By stage" (default) counts the amount x the probability of the stage; "Commit" counts 100% of the amount; "Not counted" counts 0. There is no "Best Case".
 - One chart on Home: expected revenue by month of the expected close date. No other charts. When My Day exists, it stands above the chart.
 - Everyone sees only the money of records they may see (`permissions.visible_records`).
 - Proposals, to decide in its spec: bars with the parts Won, Commit and By stage; this month and the next five; an own bar for overdue deals; a line with the number of Opportunities without an amount; Won counts in the month it was closed; Lost counts 0, and reopening sets Forecast back to "By stage".
-- The 003 spec gets a dated note when it is built. 010 needs some deals with Commit.
+- The 003 spec gets a dated note when it is built. 010 needs at least one deal with each Forecast choice.
 
-**008 AI assistant**
+**008 AI assistant** (after 011 and before 007) *(2026-12-30, developer: Mr. Okazaki suggested the AI summary)*
 - Anthropic API, key in `backend/.env` only. It reads CRM data only through the central permission check (`permissions.require` and `permissions.visible_records`), so the rights of 005 apply to it without changes.
 - First: a "Prepare me for a visit" summary on the Account and Opportunity pages, reading only records the user may see.
 - Also: the AI turns a rough note into an Activity, which the user checks and saves.
@@ -86,12 +87,13 @@ When there is time left on Jan 1, 009 part 2 is built before 010.
 - It is built after 005 and tested with each role from the start (see "Connected effects").
 - It answers in the chosen language (015).
 
-**010 Demo data** (`specs/010-demo-data`, its own small spec) **and a full check of the whole app**. It comes after 005 and 008, because it needs all the tables.
+**010 Demo data** (`specs/010-demo-data`, its own small spec) **and a full check of the whole app**. It comes after 005, 008 and 007, because it needs all the tables and the Forecast field.
 - A setup command fills a separate demo database, never the normal or the test database, and refuses to run on any other one. It can be reset and run again.
 - All dates are counted back from the day it runs, so quiet, overdue and recently closed deals are always right. It is run again on Jan 4 or 5.
 - It is also run again after My Day and the panel (009 part 2) are built. They are then checked with the demo data and with each role.
 - It creates one CEO, two Sales Managers and four Sales Reps, plus an Administrator, each rep with their own Leads, Accounts, Contacts, Opportunities and Activities. A few deals have a realistic history for the AI summary. Seats count only when 016 is built *(2026-12-29, developer)*; these users then use 4 of 4 CRM Platform seats (Administrator, CEO, two Sales Managers) and 4 of 5 Standard seats (four Sales Reps).
 - Every demo Activity must have **exactly one record**: an Account or an Opportunity, never both and never none. The database does not check this (only the app's service does), so the setup command must do it itself, and its tests check it.
+- It needs the records named in `specs/011-opportunity-filters/spec.md`, "Connected effects", and at least one deal with each Forecast choice (007).
 - All company and person names are invented; no real companies.
 - The password for the demo users is typed in the terminal when it runs. It is never stored in code or documents.
 
@@ -101,18 +103,15 @@ When there is time left on Jan 1, 009 part 2 is built before 010.
 - An Activity has a type (call, visit, email or note), a next action and a due date, and logging takes about 10 seconds. It belongs to exactly one Account or one Opportunity and is deleted with it. A follow-up belongs to the record's owner, not to the person who logged it. Leads are not part of My Day.
 - Part 2 is built on a new branch from `main` that the developer creates. T035 sets `MY_DAY_EXISTS` to `true`. T046 to T052 are done again for the whole feature and only then ticked. `/speckit-converge` runs only at the end of part 2; 009 is done only when part 2 is Converged.
 
-**011 Filter and sort for Opportunities** (`specs/011-opportunity-filters`), list and board, small version (after 013 and before 007) *(2026-12-29, developer: the stage filter is a must-have of the training guide, 007 is an extra)*
-- Filters: owner, Account, amount from / to, expected close date from / to, overdue only; stage on the list only. And a "Sort by" choice.
-
 **012 Stage bar on the Lead and Opportunity pages** (`specs/012-stage-bar`): clickable, our own design
 - PC and tablet: dots joined by a wine red line, with a check mark on finished stages.
 - Phone: the current stage, "Step 3 of 5", a "Move to <next stage>" button and a list for the other stages.
 - Lost and Not a fit are a mark at the end, not a step. It uses the existing actions and questions; "Converted" opens the Convert page.
 - The 004 spec gets a dated note then, because today a Lead's open stage is chosen only in the edit form.
 
-**014 Log stage changes automatically** (`specs/014-stage-log`, its own small spec). Until then the app logs nothing automatically.
+**014 Log stage changes automatically** (`specs/014-stage-log`, its own small spec), an extra. Until then the app logs nothing automatically.
 
-**016 Licenses with a seat limit** (`specs/016-licenses`, its own small spec, built last, after 014) *(2026-12-29, developer)*
+**016 Licenses with a seat limit** (`specs/016-licenses`, its own small spec), **optional**: the developer decides on 2027-01-02 if it is built. If so, it is built last, after 014 *(2026-12-30, developer)*
 - The role decides the license; a license gives no rights. CRM Platform has 4 seats (Administrator, CEO, Sales Manager), Standard has 5 seats (Sales Rep). Only active users use a seat.
 - The rules are already written in `specs/005-roles-access/spec.md`, User Story 9. The new spec starts from them; its folder is created only then.
 
@@ -129,7 +128,7 @@ When there is time left on Jan 1, 009 part 2 is built before 010.
 
 ### Cut order, planned additions, out of scope
 
-**If we run late, cut in this order** (nothing is cut now): (1) photo to fields (008), (2) moving the quiet panel (009), (3) editing an Activity (009; delete it and log it again). Logging, Done, My Day and the panel itself are not cut. The licenses are no longer part of 005; they are built last (016). **Tests and browser checks are never skipped to save time.**
+**If we run late, cut in this order** (none of these is cut now): (1) photo to fields (008), (2) moving the quiet panel (009), (3) editing an Activity (009; delete it and log it again). Logging, Done, My Day and the panel itself are not cut. The licenses are no longer part of 005; they are optional (016). **Tests and browser checks are never skipped to save time.**
 
 **Planned additions (only if time is left, after the demo data and full check):**
 - Linking Contacts to an Opportunity (which people take part in a deal): out of scope in 003's spec; a possible later addition.
@@ -140,7 +139,7 @@ When there is time left on Jan 1, 009 part 2 is built before 010.
 - **Every business record has an owner (a user) from the start**, so roles (005) only changed who can see and do what, with no changes to the business tables. (005 added a role and a manager to the `users` table.)
 - **One central permission-check layer exists from 001.** Since 005 it holds the rights of the four roles. Every new screen and endpoint must use it.
 
-**Out of scope** (put on a "future work" slide): record types, page layouts, permission sets and permission set groups, custom roles made by an administrator, a report builder, profile picture, data-science features (predicting win probability or revenue). **In scope**: the AI assistant (008) and the simple calculation of 007 (amount x probability of the stage, or Commit). Only predictions with data science stay out.
+**Out of scope** (put on a "future work" slide): record types, page layouts, permission sets and permission set groups, custom roles made by an administrator, a report builder, profile picture, data-science features (predicting win probability or revenue). **In scope**: the AI assistant (008) and the simple calculation of 007 (amount x probability of the stage, Commit or Not counted). Only predictions with data science stay out.
 
 ## 5. Decisions so far
 
@@ -189,8 +188,9 @@ One row for each step, at most 600 characters, without phases or findings. The s
 | Icons and app logo (001, T072 to T076) | Done. Branch `001-icons-logo`, pull request #5 (838d048, Dec 28). No backend change, so the tests were not run again; the frontend builds. Details: PROJECT_HISTORY.md |
 | 005 Roles and access | Done, Converged. Branch `005-roles-access`, pull request #6 (142c9b0, Dec 29). 4384 tests passed, migration 0007. Licenses are left for later (016). Details: PROJECT_HISTORY.md |
 | 015 Japanese switch | Done, Converged. Branch `015-japanese`, pull request #7 (e13b5ec, Dec 30). 4489 tests passed, no migration, no new package. Details: PROJECT_HISTORY.md |
-| 013 Activities page | Done, Converged (Dec 30), not merged yet. Branch `013-activities-page`. 4653 tests passed, no migration, no new package. **Next**: the pull request. Details: PROJECT_HISTORY.md |
-| 007, 008, 010, 011, 012, 014, 016 | Not started (006 is not used, see section 4) |
+| 013 Activities page | Done, Converged. Branch `013-activities-page`, pull request #8 (1906d37, Dec 30). 4653 tests passed, no migration, no new package. Details: PROJECT_HISTORY.md |
+| 011 Opportunity filter and sort | Built, Converged (Dec 31). Branch `011-opportunity-filters`. 4704 backend tests and 165 frontend tests (`npm test`) passed, no migration, no new package. The browser checks of the developer are done. **Next**: only the merge (T044). Details: PROJECT_HISTORY.md |
+| 008, 007, 010, 012, 014, 016 | Not started; 008 is next, 016 is optional (006 is not used, see section 4) |
 
 **001 review findings (Dec 22)**: all five fixed (001 T064 to T068, `research.md` §18): login blocking counted atomically, a limit on wrong current passwords, the logout race, settings of at least 1, expired attempt rows deleted.
 
