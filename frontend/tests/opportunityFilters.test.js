@@ -1,0 +1,391 @@
+// Tests of src/opportunityFilters.js with Node's own test runner: `npm test` (011 research.md §1).
+// The rules: specs/011-opportunity-filters/contracts/filters.md. Every expected result is written by hand.
+// The file is imported as a whole, so a missing function makes only its own tests red.
+
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { describe, test } from 'node:test'
+import * as filters from '../src/opportunityFilters.js'
+
+const AMOUNT_FORMAT = 'Amount must be a whole number of yen, 0 or more.'
+const DATE_INVALID = 'Enter a valid date.'
+const AMOUNT_ORDER = 'This amount must not be lower than "Amount from".'
+const DATE_ORDER = 'This date must not be before "Expected close date from".'
+
+// No filter at all (data-model.md §1), and the four fields as they are when nothing is typed.
+const NONE = {
+  stage: '', owner: null, account: null,
+  amountFrom: null, amountTo: null, dateFrom: null, dateTo: null, overdue: false,
+}
+const EMPTY = { amountFrom: '', amountTo: '', dateFrom: '', dateTo: '' }
+const NO_LIMITS = { amountFrom: null, amountTo: null, dateFrom: null, dateTo: null }
+const NO_ERRORS = NO_LIMITS
+
+const KEN = { id: 1, full_name: 'Ken' }
+const RIN = { id: 2, full_name: 'Rin' }
+const KOBE = { id: 11, name: 'Filter Kobe' }
+const OSAKA = { id: 12, name: 'Filter Osaka' }
+const NAGOYA = { id: 13, name: 'Filter Nagoya' }
+
+function record(name, values) {
+  return {
+    id: 100, name, stage: 'New', owner: KEN, account: KOBE, amount: null,
+    expected_close_date: '2027-01-10', is_overdue: false, is_closed: false, ...values,
+  }
+}
+
+// The nine records of quickstart.md section 2, counted from 2026-12-30, in the order of the server: open before
+// closed, then by date, name and id.
+const NINE = [
+  record('K5', { id: 5, stage: 'Proposal', account: OSAKA, expected_close_date: '2026-12-25', is_overdue: true }),
+  record('R1', { id: 8, stage: 'Proposal', owner: RIN, account: NAGOYA, amount: 1000000, expected_close_date: '2026-12-26', is_overdue: true }),
+  record('K6', { id: 6, stage: 'Proposal', account: OSAKA, amount: 1000000, expected_close_date: '2026-12-27', is_overdue: true }),
+  record('K1', { id: 1, stage: 'Negotiation', amount: 999999, expected_close_date: '2027-01-09' }),
+  record('R2', { id: 9, owner: RIN, account: NAGOYA, expected_close_date: '2027-01-14' }),
+  record('K2', { id: 2, stage: 'Negotiation', amount: 1000000, expected_close_date: '2027-01-19' }),
+  record('K4', { id: 4, stage: 'Negotiation', account: OSAKA, amount: 2000001, expected_close_date: '2027-01-19' }),
+  record('K3', { id: 3, stage: 'Proposal', amount: 2000000, expected_close_date: '2027-01-29' }),
+  record('K7', { id: 7, stage: 'Won', account: OSAKA, amount: 0, expected_close_date: '2027-02-08', is_closed: true }),
+]
+
+const names = (records) => records.map((r) => r.name).join(' ')
+const found = (chosen, sort = 'date_first', records = NINE) =>
+  names(filters.filterAndSort(records, { ...NONE, ...chosen }, sort))
+
+describe('readAmount', () => {
+  const cases = JSON.parse(readFileSync(new URL('./amount-cases.json', import.meta.url), 'utf8'))
+
+  test('the shared list has cases', () => {
+    assert.ok(cases.length >= 25)
+  })
+
+  for (const [text, result] of cases) {
+    const name = text.length > 30 ? `${text.length} characters` : JSON.stringify(text)
+    test(name, () => {
+      const expected = typeof result === 'string' ? { value: null, error: result } : { value: result, error: null }
+      assert.deepEqual(filters.readAmount(text), expected)
+    })
+  }
+})
+
+describe('readDate', () => {
+  for (const text of [
+    '2000-01-01', '2026-12-25', '2100-12-31', '2028-02-29', '2000-02-29', '2026-02-28', '2026-04-30',
+  ]) {
+    test(`${text} is right`, () => {
+      assert.deepEqual(filters.readDate(text), { value: text, error: null })
+    })
+  }
+
+  for (const text of [
+    '0002-12-25', '0020-12-25', '0202-12-25', // while a year is typed
+    '1999-12-31', '2101-01-01', '52026-12-25',
+    '2026-02-30', '2026-02-29', '2100-02-29', '2026-04-31', '2026-13-01', '2026-00-10', '2026-01-00',
+    '2026-1-5', '2026/12/25', '2026-12', ' 2026-12-25', '２０２６-12-25', 'abc',
+  ]) {
+    test(`${text} is wrong`, () => {
+      assert.deepEqual(filters.readDate(text), { value: null, error: DATE_INVALID })
+    })
+  }
+
+  test('empty is no limit and no error', () => {
+    assert.deepEqual(filters.readDate(''), { value: null, error: null })
+    assert.deepEqual(filters.readDate('', false), { value: null, error: null })
+  })
+
+  test('incomplete is an error, although the browser gives an empty text', () => {
+    assert.deepEqual(filters.readDate('', true), { value: null, error: DATE_INVALID })
+  })
+})
+
+describe('readLimits', () => {
+  const read = (typed) => filters.readLimits({ ...EMPTY, ...typed })
+
+  test('nothing typed', () => {
+    assert.deepEqual(read({}), { limits: NO_LIMITS, errors: NO_ERRORS })
+  })
+
+  test('each limit works without the other', () => {
+    assert.deepEqual(read({ amountFrom: '1,000' }), { limits: { ...NO_LIMITS, amountFrom: 1000 }, errors: NO_ERRORS })
+    assert.deepEqual(read({ amountTo: '0' }), { limits: { ...NO_LIMITS, amountTo: 0 }, errors: NO_ERRORS })
+    assert.deepEqual(read({ dateFrom: '2027-01-09' }), { limits: { ...NO_LIMITS, dateFrom: '2027-01-09' }, errors: NO_ERRORS })
+    assert.deepEqual(read({ dateTo: '2027-01-09' }), { limits: { ...NO_LIMITS, dateTo: '2027-01-09' }, errors: NO_ERRORS })
+  })
+
+  test('equal limits are right', () => {
+    assert.deepEqual(
+      read({ amountFrom: '1000000', amountTo: '１，０００，０００', dateFrom: '2027-01-09', dateTo: '2027-01-09' }),
+      { limits: { amountFrom: 1000000, amountTo: 1000000, dateFrom: '2027-01-09', dateTo: '2027-01-09' }, errors: NO_ERRORS },
+    )
+  })
+
+  test('amount "from" above "to": neither applies, the message is at "to", the dates still apply', () => {
+    assert.deepEqual(read({ amountFrom: '2000000', amountTo: '1000000', dateFrom: '2027-01-09' }), {
+      limits: { ...NO_LIMITS, dateFrom: '2027-01-09' },
+      errors: { ...NO_ERRORS, amountTo: AMOUNT_ORDER },
+    })
+  })
+
+  test('amounts are compared as numbers, not as text', () => {
+    assert.deepEqual(read({ amountFrom: '9', amountTo: '10' }).limits, { ...NO_LIMITS, amountFrom: 9, amountTo: 10 })
+  })
+
+  test('date "from" after "to": neither applies, the message is at "to", the amounts still apply', () => {
+    assert.deepEqual(read({ dateFrom: '2027-01-10', dateTo: '2027-01-09', amountTo: '5' }), {
+      limits: { ...NO_LIMITS, amountTo: 5 },
+      errors: { ...NO_ERRORS, dateTo: DATE_ORDER },
+    })
+  })
+
+  test('one wrong and one right: the right one applies', () => {
+    assert.deepEqual(read({ amountFrom: '1.5', amountTo: '10', dateFrom: '2027-01-09', dateTo: '1999-01-01' }), {
+      limits: { ...NO_LIMITS, amountTo: 10, dateFrom: '2027-01-09' },
+      errors: { ...NO_ERRORS, amountFrom: AMOUNT_FORMAT, dateTo: DATE_INVALID },
+    })
+  })
+
+  test('an incomplete date is wrong at its own field only', () => {
+    assert.deepEqual(read({ dateFromIncomplete: true, dateTo: '2027-01-09' }), {
+      limits: { ...NO_LIMITS, dateTo: '2027-01-09' },
+      errors: { ...NO_ERRORS, dateFrom: DATE_INVALID },
+    })
+    assert.deepEqual(read({ dateFrom: '2027-01-09', dateToIncomplete: true }), {
+      limits: { ...NO_LIMITS, dateFrom: '2027-01-09' },
+      errors: { ...NO_ERRORS, dateTo: DATE_INVALID },
+    })
+  })
+})
+
+describe('matches', () => {
+  const is = (values, chosen) => filters.matches(record('X', values), { ...NONE, ...chosen })
+
+  test('without a filter everything matches', () => {
+    for (const r of NINE) assert.equal(filters.matches(r, NONE), true)
+    assert.equal(is({ account: null, amount: null }, {}), true)
+  })
+
+  test('stage', () => {
+    assert.equal(is({ stage: 'Won' }, { stage: 'Won' }), true)
+    assert.equal(is({ stage: 'New' }, { stage: 'Won' }), false)
+  })
+
+  test('owner: by id, two owners with the same name are two owners', () => {
+    const chosen = { owner: { id: 1, name: 'Ken' } }
+    assert.equal(is({ owner: KEN }, chosen), true)
+    assert.equal(is({ owner: { id: 3, full_name: 'Ken' } }, chosen), false)
+  })
+
+  test('Account: by id, two Accounts with the same name are two Accounts', () => {
+    const chosen = { account: { id: 11, name: 'Filter Kobe' } }
+    assert.equal(is({ account: KOBE }, chosen), true)
+    assert.equal(is({ account: { id: 14, name: 'Filter Kobe' } }, chosen), false)
+  })
+
+  test('an Account that is not available never matches a chosen Account', () => {
+    assert.equal(is({ account: null }, { account: { id: 11, name: 'Filter Kobe' } }), false)
+  })
+
+  test('amount: the limits are included', () => {
+    const both = { amountFrom: 1000000, amountTo: 2000000 }
+    assert.equal(is({ amount: 999999 }, both), false)
+    assert.equal(is({ amount: 1000000 }, both), true)
+    assert.equal(is({ amount: 2000000 }, both), true)
+    assert.equal(is({ amount: 2000001 }, both), false)
+  })
+
+  test('amount: without an amount never within a limit, also not within "from 0" or "to 0"', () => {
+    assert.equal(is({ amount: null }, { amountFrom: 0 }), false)
+    assert.equal(is({ amount: null }, { amountTo: 0 }), false)
+    assert.equal(is({ amount: null }, { amountTo: 5 }), false)
+  })
+
+  test('amount: ¥0 is an amount and 0 is a limit', () => {
+    assert.equal(is({ amount: 0 }, { amountFrom: 0 }), true)
+    assert.equal(is({ amount: 0 }, { amountTo: 0 }), true)
+    assert.equal(is({ amount: 0 }, { amountFrom: 1 }), false)
+    assert.equal(is({ amount: 1 }, { amountTo: 0 }), false)
+  })
+
+  test('date: the limits are included', () => {
+    const both = { dateFrom: '2027-01-09', dateTo: '2027-01-19' }
+    assert.equal(is({ expected_close_date: '2027-01-08' }, both), false)
+    assert.equal(is({ expected_close_date: '2027-01-09' }, both), true)
+    assert.equal(is({ expected_close_date: '2027-01-12' }, both), true)
+    assert.equal(is({ expected_close_date: '2027-01-19' }, both), true)
+    assert.equal(is({ expected_close_date: '2027-01-20' }, both), false)
+  })
+
+  test('overdue: only the mark of the server counts', () => {
+    assert.equal(is({ is_overdue: true, expected_close_date: '2099-01-01' }, { overdue: true }), true)
+    assert.equal(is({ is_overdue: false, expected_close_date: '2000-01-01' }, { overdue: true }), false)
+  })
+
+  test('all that are set must be true', () => {
+    const all = {
+      stage: 'Proposal', owner: { id: 1, name: 'Ken' }, account: { id: 12, name: 'Filter Osaka' },
+      amountFrom: 1000000, amountTo: 1000000, dateFrom: '2026-12-27', dateTo: '2026-12-27', overdue: true,
+    }
+    assert.equal(found(all), 'K6')
+    for (const wrong of [
+      { stage: 'New' }, { owner: { id: 2, name: 'Rin' } }, { account: { id: 11, name: 'Filter Kobe' } },
+      { amountFrom: 1000001, amountTo: null }, { amountTo: 999999, amountFrom: null },
+      { dateFrom: '2026-12-28', dateTo: null }, { dateTo: '2026-12-26', dateFrom: null },
+    ]) {
+      assert.equal(found({ ...all, ...wrong }), '', JSON.stringify(wrong))
+    }
+  })
+})
+
+describe('filterAndSort', () => {
+  test('without a filter: the order of the server', () => {
+    assert.equal(found({}), 'K5 R1 K6 K1 R2 K2 K4 K3 K7')
+  })
+
+  test('each filter alone', () => {
+    assert.equal(found({ stage: 'Negotiation' }), 'K1 K2 K4')
+    assert.equal(found({ owner: { id: 2, name: 'Rin' } }), 'R1 R2')
+    assert.equal(found({ account: { id: 12, name: 'Filter Osaka' } }), 'K5 K6 K4 K7')
+    assert.equal(found({ amountFrom: 1000000, amountTo: 2000000 }), 'R1 K6 K2 K3')
+    assert.equal(found({ dateFrom: '2027-01-09', dateTo: '2027-01-19' }), 'K1 R2 K2 K4')
+    assert.equal(found({ overdue: true }), 'K5 R1 K6')
+  })
+
+  test('filters that can never match together', () => {
+    assert.equal(found({ stage: 'Won', overdue: true }), '')
+  })
+
+  test('the four orders of the nine records: open before closed, no amount last, equal ones as before', () => {
+    assert.equal(found({}, 'date_last'), 'K3 K2 K4 R2 K1 K6 R1 K5 K7')
+    assert.equal(found({}, 'amount_high'), 'K4 K3 R1 K6 K2 K1 K5 R2 K7')
+    assert.equal(found({}, 'amount_low'), 'K1 R1 K6 K2 K3 K4 K5 R2 K7')
+  })
+
+  // Open: a to d and n; closed: e to h and m. b and c are equal in amount and date, f and g too.
+  const closed = { is_closed: true, stage: 'Lost' }
+  const MIXED = [
+    record('a', { amount: 5, expected_close_date: '2027-01-01' }),
+    record('n', { amount: null, expected_close_date: '2027-01-02' }),
+    record('b', { amount: 0, expected_close_date: '2027-01-03' }),
+    record('c', { amount: 0, expected_close_date: '2027-01-03' }),
+    record('d', { amount: 10, expected_close_date: '2027-01-04' }),
+    record('e', { amount: 99, expected_close_date: '2026-01-01', ...closed }),
+    record('m', { amount: null, expected_close_date: '2026-01-02', ...closed }),
+    record('f', { amount: 7, expected_close_date: '2028-01-03', ...closed }),
+    record('g', { amount: 7, expected_close_date: '2028-01-03', ...closed }),
+    record('h', { amount: 0, expected_close_date: '2028-01-04', ...closed }),
+  ]
+
+  test('open and closed ones with equal and empty amounts', () => {
+    assert.equal(found({}, 'date_first', MIXED), 'a n b c d e m f g h')
+    assert.equal(found({}, 'date_last', MIXED), 'd b c n a h f g m e')
+    assert.equal(found({}, 'amount_high', MIXED), 'd a b c n e f g h m')
+    assert.equal(found({}, 'amount_low', MIXED), 'b c a d n h f g e m')
+  })
+
+  test('amounts are sorted as numbers', () => {
+    const three = [9, 10, 100].map((amount) => record(String(amount), { amount }))
+    assert.equal(found({}, 'amount_high', three), '100 10 9')
+  })
+
+  test('the input list and its records do not change; the result is a new list', () => {
+    const input = structuredClone(MIXED)
+    const result = filters.filterAndSort(input, NONE, 'amount_high')
+    assert.deepEqual(input, MIXED)
+    assert.notEqual(result, input)
+    assert.notEqual(filters.filterAndSort(input, NONE, 'date_first'), input)
+  })
+
+  test('1,000 records in under 100 ms', () => {
+    const many = Array.from({ length: 1000 }, (_, i) =>
+      record(`M${i}`, {
+        id: i, amount: i % 7 === 0 ? null : (i * 7919) % 500, is_closed: i % 5 === 0,
+        expected_close_date: `2027-01-${String((i % 28) + 1).padStart(2, '0')}`,
+      }),
+    )
+    const start = performance.now()
+    const result = filters.filterAndSort(many, { ...NONE, amountFrom: 0, dateFrom: '2027-01-01' }, 'amount_high')
+    const time = performance.now() - start
+    assert.equal(result.length, 857) // 1000 without the 143 that have no amount
+    assert.ok(time < 100, `${time} ms`)
+  })
+})
+
+describe('countActive and isFiltered', () => {
+  const steps = [
+    [{}, 0],
+    [{ owner: { id: 1, name: 'Ken' } }, 1],
+    [{ account: { id: 11, name: 'Filter Kobe' } }, 2],
+    [{ amountFrom: 0 }, 3],
+    [{ dateTo: '2027-01-09' }, 4],
+    [{ overdue: true }, 5],
+    [{ amountTo: 0, dateFrom: '2027-01-01', stage: 'New' }, 5], // both limits count 1, the stage 0
+  ]
+
+  test('from 0 to 5', () => {
+    let chosen = NONE
+    for (const [more, count] of steps) {
+      chosen = { ...chosen, ...more }
+      assert.equal(filters.countActive(chosen), count, JSON.stringify(more))
+      assert.equal(filters.isFiltered(chosen), count > 0)
+    }
+  })
+
+  test('each limit alone counts, also 0', () => {
+    for (const limit of [{ amountFrom: 0 }, { amountTo: 0 }, { dateFrom: '2027-01-01' }, { dateTo: '2027-01-01' }]) {
+      assert.equal(filters.countActive({ ...NONE, ...limit }), 1)
+    }
+  })
+
+  test('the stage alone is a filter, but it is not counted', () => {
+    const chosen = { ...NONE, stage: 'Proposal' }
+    assert.equal(filters.countActive(chosen), 0)
+    assert.equal(filters.isFiltered(chosen), true)
+  })
+})
+
+describe('choicesOf', () => {
+  test('owners: each once, sorted by name, with the full name', () => {
+    assert.deepEqual(filters.choicesOf([...NINE].reverse(), 'owner', null), [
+      { id: 1, name: 'Ken' }, { id: 2, name: 'Rin' },
+    ])
+  })
+
+  test('Accounts: each once, sorted by name', () => {
+    assert.deepEqual(filters.choicesOf(NINE, 'account', null), [
+      { id: 11, name: 'Filter Kobe' }, { id: 13, name: 'Filter Nagoya' }, { id: 12, name: 'Filter Osaka' },
+    ])
+  })
+
+  test('an Account that is not available is no choice', () => {
+    assert.deepEqual(filters.choicesOf([record('X', { account: null })], 'account', null), [])
+    assert.deepEqual(filters.choicesOf([record('X', { account: null }), record('Y', {})], 'account', null), [
+      { id: 11, name: 'Filter Kobe' },
+    ])
+  })
+
+  test('two with the same name are two choices, by id', () => {
+    const same = [30, 4, 200].map((id) => record('X', { owner: { id, full_name: 'Ken' } }))
+    assert.deepEqual(filters.choicesOf(same, 'owner', null), [
+      { id: 4, name: 'Ken' }, { id: 30, name: 'Ken' }, { id: 200, name: 'Ken' },
+    ])
+  })
+
+  test('the order is that of Japanese, on every device: 愛 (ai) before 一 (ichi)', () => {
+    const two = ['一', '愛'].map((name, i) => record('X', { account: { id: i + 1, name } }))
+    assert.deepEqual(filters.choicesOf(two, 'account', null), [{ id: 2, name: '愛' }, { id: 1, name: '一' }])
+  })
+
+  test('the chosen one that is not loaded is added at its place, with its name', () => {
+    const chosen = { id: 9, name: 'Mari' }
+    assert.deepEqual(filters.choicesOf(NINE, 'owner', chosen), [
+      { id: 1, name: 'Ken' }, { id: 9, name: 'Mari' }, { id: 2, name: 'Rin' },
+    ])
+    assert.deepEqual(filters.choicesOf([], 'owner', chosen), [chosen])
+  })
+
+  test('the chosen one that is loaded is there once, with the name of the records', () => {
+    assert.deepEqual(filters.choicesOf(NINE, 'owner', { id: 1, name: 'Old name' }), [
+      { id: 1, name: 'Ken' }, { id: 2, name: 'Rin' },
+    ])
+  })
+})

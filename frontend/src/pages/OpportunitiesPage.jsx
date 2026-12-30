@@ -6,41 +6,80 @@
 // shown as a card (styles.css). An Account the user may not see is "Account not available",
 // with no link. A link goes back to the board (/opportunities; US2-16, FR-005). "New Opportunity"
 // only when the server says that the user may create one (005 FR-026).
+// 011 (specs/011-opportunity-filters): filters, stage and "Sort by" below the search box.
+// - All in the browser, on the records of the last answer: a change sends no request. They work together with the
+//   search, which the server answers, and stay chosen after a search and a switch of the language.
+// - The first load waits for the Opportunities and the stages. When only the stages fail, the list is shown, the
+//   stage has just "All stages", and the message is at that field; the next search asks for them again (D20).
+// - The controls appear with the first answer and then stay, also during a search, after an error and on an empty
+//   list (D17). Their choices for owner and Account keep the last answer until the next one is there.
+// - Above the table: the number of its rows, or the message for no match, in one role="status", so a screen reader is
+//   told once when it changes. It never says that others are hidden. "Clear filters" is outside it.
+// - The page has no rule for a role: the choices and the number come only from what the server sent.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api.js'
 import { useAuth } from '../auth.jsx'
 import { NewIcon, OpportunitiesIcon } from '../components/Icons.jsx'
+import OpportunityCount from '../components/OpportunityCount.jsx'
+import OpportunityFilters, {
+  ClearFiltersButton,
+  useOpportunityFilters,
+} from '../components/OpportunityFilters.jsx'
 import SearchBox from '../components/SearchBox.jsx'
 import { useLanguage } from '../i18n/language.jsx'
 import { formatYen } from '../money.js'
+import { loadStages } from '../opportunityChoices.js'
+import { filterAndSort } from '../opportunityFilters.js'
+
+// The names of the stages, or none with the message why.
+async function loadStageNames() {
+  try {
+    return { stages: (await loadStages()).map((stage) => stage.name), stagesError: null }
+  } catch (err) {
+    return { stages: [], stagesError: err.message }
+  }
+}
 
 export default function OpportunitiesPage() {
   const { user } = useAuth()
   const { t, tm, tw, formatDate } = useLanguage()
-  const [opportunities, setOpportunities] = useState(null)
+  const [answer, setAnswer] = useState(null) // the last one: { records, stages, stagesError }
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [query, setQuery] = useState('')
+  const controls = useOpportunityFilters()
+  const { filters, sort } = controls
 
   useEffect(() => {
     let cancelled = false
-    setOpportunities(null)
+    setLoading(true)
     setError(null)
     const path = query ? `/opportunities?q=${encodeURIComponent(query)}` : '/opportunities'
-    api
-      .get(path)
-      .then((list) => {
-        if (!cancelled) setOpportunities(list)
+    Promise.all([api.get(path), loadStageNames()])
+      .then(([records, stageNames]) => {
+        if (cancelled) return
+        setAnswer({ records, ...stageNames })
+        setLoading(false)
       })
       .catch((err) => {
         // e.g. 403 from the central permission check. 401s are handled by api.js.
-        if (!cancelled) setError(err.message)
+        if (cancelled) return
+        setError(err.message)
+        setLoading(false)
       })
     return () => {
       cancelled = true
     }
   }, [query])
+
+  const opportunities = loading || error ? null : answer.records // all that the server found
+  const shown = useMemo(
+    () => (opportunities ? filterAndSort(opportunities, filters, sort) : []),
+    [opportunities, filters, sort],
+  )
+  const noMatch = opportunities !== null && opportunities.length > 0 && shown.length === 0
 
   return (
     <section>
@@ -60,6 +99,11 @@ export default function OpportunitiesPage() {
 
       <SearchBox label={t('Search Opportunities by name')} value={query} onSearch={setQuery} />
 
+      {answer && (
+        <OpportunityFilters controls={controls} records={answer.records} stages={answer.stages}
+          stagesError={answer.stagesError} />
+      )}
+
       {error && <p className="alert alert-error">{tm(error)}</p>}
       {!error && opportunities === null && <p className="muted">{t('Loading…')}</p>}
 
@@ -78,7 +122,18 @@ export default function OpportunitiesPage() {
         </p>
       )}
 
-      {opportunities && opportunities.length > 0 && (
+      {/* There from the first answer on, so opening the page is no change for a screen reader. */}
+      {answer && (
+        <div className="opportunity-result">
+          <div role="status" className="opportunity-result__text muted">
+            {shown.length > 0 && <OpportunityCount count={shown.length} />}
+            {noMatch && t('No Opportunities match the filters.')}
+          </div>
+          {noMatch && <ClearFiltersButton controls={controls} className="link-button" />}
+        </div>
+      )}
+
+      {shown.length > 0 && (
         <div className="table-box">
           <table className="data-table">
             <thead>
@@ -92,8 +147,8 @@ export default function OpportunitiesPage() {
               </tr>
             </thead>
             <tbody>
-              {opportunities.map((o) => (
-                <tr key={o.id}>
+              {shown.map((o) => (
+                <tr key={o.id} data-card-id={o.id}>
                   <td data-label={tw('opportunity', 'Name')} className="cell-text">
                     <Link to={`/opportunities/${o.id}`}>{o.name}</Link>
                   </td>

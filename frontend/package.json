@@ -10,7 +10,8 @@
     "texts:list": "node scripts/texts.mjs list",
     "prebuild": "node scripts/texts.mjs check",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test"
   },
   "dependencies": {
     "lucide-react": "^1.96.0",

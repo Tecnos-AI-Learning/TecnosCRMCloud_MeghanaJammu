@@ -202,6 +202,27 @@ export const CONFIG = {
     { file: 'nav.js', values: ['manage_users'], reason: 'the name of a right in the answer of the server' },
     { file: 'screen.js', values: ['(max-width: 767.98px)'], reason: 'a rule for the width of the window' },
     { file: 'useDelayedDelete.js', values: ['idle', 'waiting', 'sending'], reason: 'the states of the wait' },
+    {
+      file: 'components/OpportunityFilters.jsx',
+      values: ['date_first', 'date_last', 'amount_high', 'amount_low'],
+      reason: 'the codes of the sort orders; shown with t(choice.label)',
+    },
+    {
+      file: 'components/OpportunityFilters.jsx',
+      values: ['owner', 'account'],
+      reason: 'the names of fields in a record',
+    },
+    {
+      file: 'components/OpportunityFilters.jsx',
+      values: ['amountFrom', 'amountTo', 'dateFrom', 'dateTo'],
+      reason: 'the names of the limits',
+    },
+    { file: 'components/OpportunityFilters.jsx', values: ['{}-{}-error'], reason: 'an id in the page' },
+    {
+      file: 'opportunityFilters.js',
+      values: ['NFKC', 'ja'],
+      reason: 'the name of a Unicode form (full-width digits), and the language of the order of names',
+    },
     { file: 'i18n/translate.js', values: ['en', 'ja'], reason: 'the codes of the languages' },
     { file: 'i18n/translate.js', values: ['(?<label>{})'], reason: 'a part of a search pattern' },
     { file: 'i18n/language.jsx', values: ['tecnos_crm_language'], reason: 'the key of the browser storage' },
@@ -548,6 +569,13 @@ export const CONFIG = {
       file: 'pages/OpportunitiesPage.jsx',
       expression: 'o.account.name',
       reason: 'the name of an Account, typed (FR-012)',
+    },
+    { file: 'components/OpportunityFilters.jsx', expression: 'label', reason: 'OpportunityFilters translates it' },
+    { file: 'components/OpportunityFilters.jsx', expression: 'all', reason: 'OpportunityFilters translates it' },
+    {
+      file: 'components/OpportunityFilters.jsx',
+      expression: 'choice.name',
+      reason: 'the name of an owner (FR-014) or an Account (FR-012), as typed',
     },
     {
       file: 'pages/OpportunityFormPage.jsx',

@@ -159,6 +159,9 @@ goes to the box around both. So never another card reacts, but the pressed card 
      the browser opens the link of a removed card otherwise.
    - **"Clear filters" is the exception**: a press on it clears directly, without applying the typed amount first. Otherwise the amount would
      filter for a moment, or its message would move the button. The focus goes to "Filters" also then.
+   - **A click directly on a checkbox is the other exception** *(2026-12-30, found in A8)*: the amount applies directly **after** the click (point 4,
+     `pointerup` or `mouseup`), not before it. The browser changes the box before the `click` event. A render at this moment puts the old value
+     back, so React sees no change and the box stays as it was. A click on the text next to the box needs no exception.
 3. `dragstart` → here the amount cannot apply first, because no card may move in the page during a drag. So the record of the pressed card is
    compared with `matches()` and the typed amount: a card that does not match is not dragged (`preventDefault`) and the amount applies. A card
    that matches is dragged, and the amount applies at `drop` or `dragend`.

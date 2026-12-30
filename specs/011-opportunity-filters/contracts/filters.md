@@ -21,6 +21,8 @@ The cases are in `frontend/tests/amount-cases.json`, read by both sides (researc
 
 ## `readLimits(typed)` → `{ limits, errors }`
 
+- `typed`: the four texts `amountFrom`, `amountTo`, `dateFrom`, `dateTo`, and for the two dates `dateFromIncomplete` and `dateToIncomplete` (`incomplete` of
+  `readDate`).
 - `limits`: `amountFrom`, `amountTo`, `dateFrom`, `dateTo`; a wrong one is `null`.
 - `errors`: the message for each of the four fields, or `null`.
 - Both right, but "from" above "to": **both** `null`, and the message is at the "to" field. Equal limits are right.
