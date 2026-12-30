@@ -78,6 +78,11 @@ Decisions of the developer in the review of the plan:
 - **D20** (Q4, FR-001): When the stages cannot be loaded, the list works. The stage has only "All stages", and the message is at the
   field. A stage that came back with Back goes to "All stages".
 
+Decision of the developer after `/speckit-converge` (2026-12-31):
+
+- **D21** (FR-013, US3-8): When "Clear" in the calendar of the browser empties a half date, the message "Enter a valid date." may stay
+  until the field is left, because the browser tells the page nothing. Accepted.
+
 ## User Scenarios & Testing *(mandatory)*
 
 *In all scenarios, Ken and Yui are Sales Reps in the team of the Sales Manager Mori.*
@@ -213,7 +218,8 @@ A user gets a clear message for a wrong limit and can use everything on every de
 8. **Given** a date field, **When** the user types a date digit by digit, **Then** there is no message while typing, the focus stays in
    the field, and the limit applies as soon as the date is complete and valid, before the field is left. **When** the user leaves
    the field with an incomplete date or a year outside 2000 to 2100, **Then** "Enter a valid date." is at the field; **When** the
-   date becomes right, **Then** the message goes away at once, before the field is left. (D14)
+   date becomes right, **Then** the message goes away at once, before the field is left. (D14) Exception: after "Clear" in the
+   calendar of the browser it may stay until the field is left. (D21)
 9. **Given** a typed amount that is not applied yet, **When** the user presses on a card's name, a link or "Move to…", **Then** the
    amount applies, and only the pressed card or link can react, never another card that is now at that place. (D15)
 10. **Given** a typed amount that does not match a card, **When** the user presses on this card or starts to drag it, **Then** the card
@@ -298,7 +304,8 @@ A user gets a clear message for a wrong limit and can use everything on every de
 - **FR-013**: A wrong amount, a wrong date and "from" above "to" MUST show a message at the field (for "from" above "to": at the
   "to" field). A wrong limit MUST NOT apply and MUST NOT be counted; with "from" above "to" neither of the two applies. The amount
   MUST accept the same input as the form (003 FR-009) (D7). A message about a date MUST appear only when the user leaves the field,
-  never while typing, and MUST go away as soon as the value is right (D14).
+  never while typing, and MUST go away as soon as the value is right (D14). Exception: when "Clear" in the calendar of the browser
+  empties a half date, the message MAY stay until the field is left (D21).
 
 **Staying and leaving**
 

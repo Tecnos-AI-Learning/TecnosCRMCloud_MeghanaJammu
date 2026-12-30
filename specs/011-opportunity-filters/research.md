@@ -241,6 +241,13 @@ on the user; `setTimeout(…, 0)` does not wait, it only lets the `click` go fir
 - **Typing never moves the focus**: no field is mounted again while typing.
 - **"Filters" closed**: the fields stay in the page with `hidden`, so a half-typed date and its message are still there. "Clear filters"
   mounts the two date fields again (`key` with a counter), which also empties a half-typed date.
+- *(2026-12-31, found in `/speckit-converge`, T045)* **"Clear" in the calendar of the browser** empties a half date, but the message "Enter a valid
+  date." stays until the field is left. **Accepted** by the developer (D21).
+  - **Measured** in headless Edge 159, list and board, both date fields: the page gets none of 151 listened events. `value` stays `""`, `badInput` goes
+    from `true` to `false`. The developer saw the same in Chrome with a real mouse.
+  - **Reason**: the browser tells the page nothing, so the page cannot react. Only the message is out of date; no wrong filter ever applies.
+  - **Rejected**: a timer that reads the field again and again, and an own calendar. Both are too much for a message that is out of date only until the
+    field is left.
 
 **Rejected**: own text fields for dates (no calendar, another input than in the form).
 

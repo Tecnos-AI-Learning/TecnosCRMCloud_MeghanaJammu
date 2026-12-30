@@ -11,7 +11,7 @@ description: "Task list for 011 Opportunity Filters and Sorting"
 **Tests**: required (constitution V), written before the code they test.
 
 **Organization**: the phases of plan.md. The stories share one file of functions and one component, so each task names its story. "§" = a section of
-research.md. A1 to A12, B1 to B9, C1 to C8, D1 to D4 = checks of quickstart.md. EC = Edge Cases of the spec.
+research.md. A1 to A12, B1 to B9, C1 to C8, D1 to D5 = checks of quickstart.md. EC = Edge Cases of the spec.
 
 **Format**: `- [ ] ID [P?] [Story] Description`. **[P]** = the files do not overlap with other open tasks. **(VS Code)** = extra checks in the built
 page in headless Edge with invented answers. **(developer)** = done by the developer, not by the chat; the rounds in the browser are the written manual
@@ -222,12 +222,13 @@ Filled in while building.
 | T038 | **1.** A shown message stays only when it is still exactly the error of its field: `keepMessages` in `opportunityFilters.js`. A7 with the new line on the old build: 4 checks red (2 on the list, 2 on the board). **2.** The list shows only "Loading…" until the answer of the new search is there. On the old build 30 of 30 times "No Opportunities yet." after "Clear search" (12 checks red), on the new one never (43 passed), also with a failed request, a search after another search and a new search before the answer. No extra request. **3.** FR-005 "the other filters must not shorten the choices" is now in A6, on the list and on the board: it was right already. Accepted points: research §3 and §7 |
 | T039 | Full suite once, after the fixes: **4704 passed** in 8:56 (4653 of 013 and the 51 of `test_amount_cases.py`). `npm test` 165 passed. `texts:check` OK: 68 files, 272 texts, 86 messages of the server. `texts:prove` OK: 792 proofs. `texts:list`: no change of the word list. Build OK. `git diff --stat main -- backend`: only `test_amount_cases.py`. On the last build in headless Edge: A6 40, A7 51 (the wrong dates on the list and the board), C6 short round on the list 13 (Back, Forward, refresh, a slow answer, "Clear search" after a refresh) and finding 2 43 checks passed. The red checks on the way were mistakes of the check scripts (order of day and month, a wrong invented answer, no "Clear filters" button when nothing applies) |
 | T040 | D2 to D5 correct, done by the developer in Chrome (2026-12-31). The clean-up is done: the test data is deleted |
+| T045 | Measured in headless Edge 159, list and board, both date fields: when "Clear" in the calendar of the browser empties a half date, the page gets none of 151 listened events. `value` stays `""`, `badInput` goes from `true` to `false`. The developer saw the same in Chrome with a real mouse. No wrong filter ever applies. Accepted (D21; research §5), no code changed |
 
 ## Coverage
 
 | Requirement | Tasks; checks | Requirement | Tasks; checks |
 |---|---|---|---|
-| FR-001 | T008, T011, T019, T027, T030; A6, A10, B1, C8 | FR-013 | T002, T003, T005, T009; A5, A7 |
+| FR-001 | T008, T011, T019, T027, T030; A6, A10, B1, C8 | FR-013 | T002, T003, T005, T009, T045; A5, A7 |
 | FR-002 | T003, T006, T011, T019; A4, A6, B6 | FR-014 | T011, T019, T027 to T031; A4, A12, B3, B6, C1 to C3, C6 |
 | FR-003 | T003, T005, T006, T009; A3, A4, A6 | FR-015 | T010, T019, T020, T023; B4, B7, D4 |
 | FR-004 | T003, T006; A3, A6 | FR-016 | T019, T021; B5, B8 |
@@ -259,7 +260,7 @@ Filled in while building.
 | US1-16 | T003, T006, T008, T011; A4, A6 | US3-5 | T007, T009, T021; A9, B5, B9 |
 | US1-17 | T027, T028, T030; C4, C7 | US3-6 | T009, T013; A9, A12, B9 |
 | US2-1 | T019; B1, B6, C6 | US3-7 | T012, T022; A9, A12, B9 |
-| US2-2 | T017 to T019; B2, B6 | US3-8 | T003, T005, T009; A5, A7 |
+| US2-2 | T017 to T019; B2, B6 | US3-8 | T003, T005, T009, T045; A5, A7 |
 | US2-3 | T017 to T019; B2, B6 | US3-9 | T010, T020; A5, A8, B4, B7, C6 |
 | | | US3-10 | T020; B4, B7 |
 
@@ -289,3 +290,7 @@ Filled in while building.
 | SC-002 | T014, T017, T024; A6, B2, B6 | SC-006 | T012, T014, T022, T024; A9, A12, B9 |
 | SC-003 | T014, T033; A4, A6, C4, C7 | SC-007 | T001, T013, T023, T032, T039 |
 | SC-004 | T016; A2, A3 | | |
+
+## Phase 5: Convergence
+
+- [x] T045 `frontend/src/components/OpportunityFilters.jsx`, `LimitFields`: when a half date with "Enter a valid date." is emptied with "Clear" in the calendar of the browser by mouse, remove the message at once, not only when the field is left. This way sends no `change` to React and no `keyup`. Prove it first red, then green, in the browser, for both date fields per FR-013, D14 (partial) (2026-12-31: accepted by the developer, D21; no code changed)
