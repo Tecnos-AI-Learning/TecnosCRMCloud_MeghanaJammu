@@ -68,6 +68,16 @@ Decisions of the developer in `/speckit-clarify`:
   disappears because of the new filter, nothing happens to it, and drag and drop still works afterwards. The plan decides how.
 - **D16**: All Japanese texts of the table "New texts" are confirmed.
 
+Decisions of the developer in the review of the plan:
+
+- **D17** (Q1, FR-006): The controls appear with the first answer of the server. Before that there is only "Loading…", as with "All" /
+  "My Opportunities" today.
+- **D18** (Q2, FR-014): When the user opens the same address again and the browser makes a refresh out of it, the values stay as after
+  F5. Accepted.
+- **D19** (Q3, FR-019): After a search, a screen reader may be told the number again, also when it is the same.
+- **D20** (Q4, FR-001): When the stages cannot be loaded, the list works. The stage has only "All stages", and the message is at the
+  field. A stage that came back with Back goes to "All stages".
+
 ## User Scenarios & Testing *(mandatory)*
 
 *In all scenarios, Ken and Yui are Sales Reps in the team of the Sales Manager Mori.*
@@ -86,7 +96,8 @@ every filter alone and several together, with each of the four sort orders and w
 
 1. **Given** the list was left with other choices, or was never open, **When** the user opens it with "Show as list" or its
    address, **Then** the search is empty, "All stages" and "Expected close date (earliest first)" are chosen, no filter is active,
-   "Filters" is closed, and the rows and their order are the same as before this feature.
+   "Filters" is closed, and the rows and their order are the same as before this feature. (The same address opened again while the
+   list is shown: D18.)
 2. **Given** Opportunities in all six stages, **When** the user chooses "Negotiation" and "Amount (highest first)", **Then** only
    those in Negotiation are shown, the highest amount first, and the number above the table is the number of rows.
 3. **Given** Mori sees Opportunities of Ken and Yui, **When** Mori opens "Filters" and chooses Ken and "Overdue only", **Then**
@@ -229,7 +240,14 @@ A user gets a clear message for a wrong limit and can use everything on every de
 - The user goes from the list to the board or back with "Show as board" / "Show as list": the other page starts with the defaults.
   With the browser's Back or Forward button, the page has the values it was left with (D10).
 - The user chooses the menu entry of the page that is already open: no page is opened, so everything stays, as today.
+- Back or Forward goes directly from one entry of a page to another entry of the same page (for example, Back is held down and a record is
+  jumped over): the page starts again with the values of that entry, and the Opportunities are loaded fresh (D10).
 - The user leaves an amount field by pressing on a link: the amount applies first, so it is there again after Back (D10, D15).
+- The user presses the mouse with a typed amount and releases it outside the window or on a disabled button, or the window loses the
+  focus: the amount applies all the same, and nothing is opened or moved (D15).
+- The user opens the same address again, and the browser makes a refresh out of it: the values stay (D18).
+- The stages cannot be loaded: the Opportunities are shown, the stage has only "All stages", and "Something went wrong, please try
+  again." is at the field. A stage that came back with Back goes to "All stages" (D20).
 
 ## Requirements *(mandatory)*
 
@@ -239,6 +257,8 @@ A user gets a clear message for a wrong limit and can use everything on every de
 
 - **FR-001**: The list and the board MUST have the filters owner, Account, amount from / to, expected close date from / to and
   "Overdue only". The list MUST also have the stage: "All stages" or one of the six. The board MUST NOT have a stage filter (D1).
+  When the stages cannot be loaded, the list MUST still work: the stage then has only "All stages", with the message at the field, and a
+  stage that came back (FR-014) goes to "All stages" (D20).
 - **FR-002**: An Opportunity MUST be shown exactly when it matches all active filters and the search of the list, or the chosen
   "All" / "My Opportunities" of the board (D1).
 - **FR-003**: Limits MUST be included, and each limit MUST work without the other. With a limit of the amount, an Opportunity
@@ -248,7 +268,8 @@ A user gets a clear message for a wrong limit and can use everything on every de
 - **FR-005**: The choices for owner and Account MUST come only from the Opportunities that the page has loaded, sorted by name,
   with "All owners" and "All Accounts" first. The only exception is the choice that is chosen now (FR-007). The other filters MUST
   NOT shorten them. "Account not available" MUST NOT be a choice, and such an Opportunity MUST NOT match a chosen Account (D5).
-- **FR-006**: "Sort by" and, on the list, the stage MUST always be visible. "Filters" MUST open and close the others, and it MUST
+- **FR-006**: "Sort by" and, on the list, the stage MUST always be visible, from the first answer of the server on; before it there is only
+  "Loading…" (D17). "Filters" MUST open and close the others, and it MUST
   be closed when the page opens, except after Back, Forward or a refresh (FR-014). When filters inside it are active, it
   MUST show their number, open or closed: owner, Account, amount, expected close date and "Overdue only" count 1 each, so 5 at
   most. The stage is not counted (D2).
@@ -288,7 +309,8 @@ A user gets a clear message for a wrong limit and can use everything on every de
     Opportunities" of the board. The records MUST be loaded fresh. A wrong limit MUST NOT come back, and the shown stage on a phone
     MUST start with New (D10);
   - when the page is opened in any other way (menu, "Show as list" / "Show as board", "← Back to Opportunities", an address), it MUST
-    start with the defaults: no filter, "Expected close date (earliest first)", "Filters" closed, no search, "All" (D10);
+    start with the defaults: no filter, "Expected close date (earliest first)", "Filters" closed, no search, "All" (D10). When the same
+    address is opened again and the browser makes a refresh out of it, the values MAY stay as after a refresh (D18);
   - the values MUST NOT be part of the address, and another user who logs in on the same browser MUST NOT get them (D10).
 
 **The board**
@@ -313,7 +335,8 @@ A user gets a clear message for a wrong limit and can use everything on every de
   the field; an amount when the user leaves the field in any way or presses Enter. Typing MUST NOT move the focus. There MUST NOT be
   an extra button to apply (D14, D15).
 - **FR-019**: When the number of results changes, a screen reader MUST be told the new number once (on the board: of all columns
-  together), or the message for no match, without moving the focus. The notice of FR-017 MUST also be told once, in addition to the
+  together), or the message for no match, without moving the focus. After a search it MAY be told again, also when the number is the
+  same (D19). The notice of FR-017 MUST also be told once, in addition to the
   number, and the focus rule of FR-016 stays the same. Everything MUST work with only the keyboard. Every filter MUST
   have a name, and a message at a field MUST belong to that field for a screen reader.
 - **FR-020**: All texts MUST exist in English and Japanese (table "New texts", rules in
@@ -390,7 +413,8 @@ messages for a wrong amount.
   4. The server sorts the names. So equal ones keep the order of the answer, and the browser never sorts by the name of the
      Opportunity.
 - "Filters" does not count the stage, because the stage is always visible.
-- When the number of results stays the same after a change, a screen reader is told nothing new.
+- When the number of results stays the same after a change of a filter, a screen reader is told nothing new. After a search it may be told
+  the number again (D19).
 - An owner is shown with the full name only, as in the list, also when the user is inactive.
 
 **Connected effects**
