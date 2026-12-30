@@ -1,6 +1,7 @@
 """Activities: the list of a record, log, delete, Done and Not done (specs/009-activities: spec
 US1, US2, US4, US6; FR-001..FR-010, FR-014, FR-016, FR-037..FR-040; contracts/api.md endpoints
-46-50; research.md §1-§5, §7; 005 FR-037 and its research.md §3 to §5).
+46-50; research.md §1-§5, §7; 005 FR-037 and its research.md §3 to §5). The list of the Activities
+page, endpoint 57: specs/013-activities-page (contracts/api.md, research.md §1 to §6).
 
 Every decision about who may do what is asked of the central module (app/permissions.py)
 through `permissions.<function>`, never decided here. The `record` argument of require() is
@@ -19,7 +20,7 @@ Changes at the same moment (research.md §3):
 
 from datetime import date
 
-from sqlalchemy import or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, joinedload
 from sqlalchemy.orm.attributes import set_committed_value
 
@@ -27,23 +28,30 @@ from app import permissions
 from app.db_errors import try_again_on_lock_conflict
 from app.errors import ACTIVITY_NO_NEXT_ACTION, NOT_FOUND, VALIDATION_ERROR, AppError
 from app.models.account import Account
-from app.models.activity import Activity
+from app.models.activity import ACTIVITY_TYPES, Activity
 from app.models.opportunity import Opportunity
 from app.models.user import User
+from app.schemas import fields
 from app.schemas.activity import (
     ActivityCreate,
     ActivityOut,
     ActivityRecord,
     ActivityValues,
+    RecentActivities,
     RecordActivities,
     one_record,
 )
 from app.schemas.choices import OwnerChoice, RecordOwner
 from app.schemas.fields import is_id
 from app.services import record_access
+from app.services.activity_places import Place, place_of, read_place
 
 # The two kinds of record, by the object type used in app/permissions.py.
 RECORD_MODELS = {"account": Account, "opportunity": Opportunity}
+
+# The Activities page (013 FR-010, FR-013).
+RECENT_VIEWS = ("all", "mine")  # "all" is the default
+RECENT_SIZE = 50
 
 # The rules with two fields (data-model.md "Messages").
 DUE_DATE_REQUIRED_MESSAGE = "Enter a due date for the next action."
@@ -108,6 +116,16 @@ def _check_id(value: int) -> None:
         raise AppError(404, *NOT_FOUND)
 
 
+def _newest_first(query):
+    """The order of every list of Activities (009 FR-009, 013 FR-002), and what an answer needs: the
+    people who logged, the records and their owners come with the same query (research.md §7)."""
+    return query.options(
+        joinedload(Activity.owner),
+        joinedload(Activity.account).joinedload(Account.owner),
+        joinedload(Activity.opportunity).joinedload(Opportunity.owner),
+    ).order_by(Activity.activity_date.desc(), Activity.created_at.desc(), Activity.id.desc())
+
+
 def list_for_record(db: Session, user: User, record: Account | Opportunity) -> list[Activity]:
     """The Activities of a record that the user may see, newest first (FR-009, FR-010): for an
     Account its own and those of its visible Opportunities, for an Opportunity only its own.
@@ -126,12 +144,7 @@ def list_for_record(db: Session, user: User, record: Account | Opportunity) -> l
     else:
         belongs = Activity.opportunity_id == record.id
     query = permissions.visible_records(user, "activity", select(Activity).where(belongs))
-    query = query.options(
-        joinedload(Activity.owner),
-        joinedload(Activity.account).joinedload(Account.owner),
-        joinedload(Activity.opportunity).joinedload(Opportunity.owner),
-    ).order_by(Activity.activity_date.desc(), Activity.created_at.desc(), Activity.id.desc())
-    return list(db.scalars(query))
+    return list(db.scalars(_newest_first(query)))
 
 
 def record_activities(
@@ -150,6 +163,64 @@ def record_activities(
     activities = list_for_record(db, user, record)
     return RecordActivities(
         record=_record_out(record), activities=[_answer(user, activity) for activity in activities]
+    )
+
+
+def _after(place: Place):
+    """The condition "comes after this place" in the order of _newest_first. Only values are compared, so
+    the entry of the place may be deleted or hidden by now (013 research.md §2)."""
+    return or_(
+        Activity.activity_date < place.activity_date,
+        and_(
+            Activity.activity_date == place.activity_date,
+            or_(
+                Activity.created_at < place.created_at,
+                and_(Activity.created_at == place.created_at, Activity.id < place.id),
+            ),
+        ),
+    )
+
+
+def recent_activities(
+    db: Session, user: User, view: str = "all", type: str | None = None, after: str | None = None
+) -> RecentActivities:
+    """57: the next 50 of all Activities the user may see (specs/013-activities-page). The three values
+    are checked first, all wrong ones together (422), then the right (403). The view and the type only make
+    the visible list shorter; they are never a right. Without `after` also the number of all that match
+    (D17); "Show more" does not count again (D18)."""
+    errors: dict[str, str] = {}
+    place = None
+    if view not in RECENT_VIEWS:
+        errors["view"] = fields.LEAD_GROUP_MESSAGE
+    if type is not None and type not in ACTIVITY_TYPES:
+        errors["type"] = fields.ACTIVITY_TYPE_MESSAGE
+    if after is not None:
+        try:
+            place = read_place(after)
+        except ValueError as exc:
+            errors["after"] = str(exc)
+    if errors:
+        raise _field_error(errors)
+
+    permissions.require(user, "read", "activity")
+    query = permissions.visible_records(user, "activity", select(Activity))
+    if view == "mine":
+        query = query.where(Activity.owner_id == user.id)
+    if type is not None:
+        query = query.where(Activity.type == type)
+    total = None
+    if place is None:
+        # From the same query as the list, so hidden ones are never counted (013 FR-008, research.md §3).
+        total = db.scalar(query.with_only_columns(func.count(Activity.id)))
+    else:
+        query = query.where(_after(place))
+    # One more than is sent: only a visible one can say that more follow (013 FR-008).
+    found = list(db.scalars(_newest_first(query).limit(RECENT_SIZE + 1)))
+    sent = found[:RECENT_SIZE]
+    return RecentActivities(
+        activities=[to_out(activity) for activity in sent],
+        next=place_of(sent[-1]) if len(found) > RECENT_SIZE else None,
+        total=total,
     )
 
 

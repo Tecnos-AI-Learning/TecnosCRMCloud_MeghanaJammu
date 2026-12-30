@@ -345,8 +345,8 @@ page; each one is ticked off by eye.
   Expected: `0007 (head)`, no failed test, 0 texts without Japanese
 - [x] T080 `PROJECT_CONTEXT.md` (the 015 row of section 6, at most 600 characters; build order; "Finished features"), `PROJECT_HISTORY.md` (a few lines at the end, with the date), `README.md` (015 done; the order of 007, 008 and 011 as in `PROJECT_CONTEXT.md`; the commands `texts:check` and `texts:list`). `REVIEW.md`: one rule under "Always check": every new text has both languages and passes both checks (`texts:check`, `test_texts.py`) (FR-021). Check that contracts/texts.md is still right for the later features
 - [x] T081 `/speckit-converge`. New tasks are done and it runs again until it says Converged; then "Converged" goes into the 015 row
-- [ ] T082 **(developer)** The pull request
-- [ ] T083 **(developer)** The merge into `main`. 013 starts only after it
+- [x] T082 **(developer)** The pull request (2026-12-30) pull request #7, merge e13b5ec
+- [x] T083 **(developer)** The merge into `main`. 013 starts only after it (2026-12-30) pull request #7, merge e13b5ec
 
 ---
 

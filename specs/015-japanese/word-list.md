@@ -8,24 +8,25 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 
 | English | Japanese |
 | --- | --- |
-| Activities | 活動履歴 |
-| No Activities yet. | 活動はまだありません。 |
 | The Activity was saved, but the list could not be loaded. Please open this page again. | 活動は保存されましたが、一覧を読み込めませんでした。このページを開き直してください。 |
 | Go to Accounts | 会社一覧へ |
 | Delete this Activity? | この活動を削除しますか？ |
 | Show all ({count}) | すべて表示（{count}件） |
+| Not done | 未完了 |
+
+### components/ActivityCard.jsx
+
+| English | Japanese |
+| --- | --- |
 | Opportunity: | 商談： |
 | Next action: | 次のアクション： |
 | (due {date}) | （期限：{date}） |
 | Logged by {name} | 記録者：{name} |
-| Done | 完了 |
-| Not done | 未完了 |
 
 ### components/ActivityForm.jsx
 
 | English | Japanese |
 | --- | --- |
-| Type | 種類 |
 | Date | 日付 |
 | Text | 内容 |
 | Next action | 次のアクション |
@@ -37,7 +38,6 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 
 | English | Japanese |
 | --- | --- |
-| Account: | 会社： |
 | Save anyway | このまま保存 |
 
 ### components/Header.jsx
@@ -152,6 +152,18 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | --- | --- |
 | Search Accounts by name | 会社名で検索 |
 | No Accounts yet. | 会社はまだありません。 |
+
+### pages/ActivitiesPage.jsx
+
+| English | Japanese |
+| --- | --- |
+| Activities are logged on the page of an Account or an Opportunity. | 活動は、会社または商談のページで記録します。 |
+| Which Activities | 表示する活動 |
+| Logged by me | 自分の記録 |
+| All types | すべての種類 |
+| No Activities match the filters. | 条件に一致する活動はありません。 |
+| Show more | さらに表示 |
+| Total: {count} | 全{count}件 |
 
 ### pages/ContactFormPage.jsx
 
@@ -374,6 +386,7 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | An Account with this name already exists, but you do not have access to it. Ask your manager. | この名前の会社はすでに登録されていますが、閲覧する権限がありません。上司に確認してください。 |
 | City: {city} | 市区町村：{city} |
 | Owner: {name} | 所有者：{name} |
+| Account: | 会社： |
 | No email | メールアドレスなし |
 | Mark as Not a fit | 対象外に変更 |
 | Reason | 理由 |
@@ -431,7 +444,11 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | Mark as Lost | 失注に変更 |
 | Lost reason | 失注理由 |
 | Log activity | 活動を記録 |
+| Type | 種類 |
+| Activities | 活動履歴 |
+| No Activities yet. | 活動はまだありません。 |
 | Go to Opportunities | 商談一覧へ |
+| Done | 完了 |
 | Mark this Opportunity as Won? | この商談を受注に変更しますか？ |
 
 ## Messages of the server
@@ -523,6 +540,7 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | Enter a due date for the next action. | 次のアクションの期限を選択してください。 |
 | Due date cannot be before the date of the Activity. | 期限には、活動の日付以降の日を選択してください。 |
 | This Activity has no next action. | この活動には次のアクションがありません。 |
+| This place in the list is not valid. Please open this page again. | 一覧の位置が正しくありません。このページを開き直してください。 |
 
 ## Field labels in the message about the length
 

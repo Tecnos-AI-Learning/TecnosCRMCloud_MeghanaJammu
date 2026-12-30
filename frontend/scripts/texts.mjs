@@ -328,6 +328,11 @@ export const CONFIG = {
       reason: 'a fixed word of the browser for scrolling',
     },
     {
+      file: 'pages/ActivitiesPage.jsx',
+      values: ['all', 'mine', 'type', 'after'],
+      reason: 'the filters and the place in the list, in the address of the request',
+    },
+    {
       file: 'components/ActivityForm.jsx',
       values: ['type', 'activity_date', 'text', 'next_action', 'due_date'],
       reason: 'the technical names of the fields',
@@ -520,17 +525,17 @@ export const CONFIG = {
       reason: 'the name of an Account, typed (FR-012)',
     },
     {
-      file: 'components/ActivitiesSection.jsx',
+      file: 'components/ActivityCard.jsx',
       expression: 'activity.record.name',
-      reason: 'the name of an Opportunity, typed (FR-012)',
+      reason: 'the name of an Account or an Opportunity, typed (FR-012)',
     },
     {
-      file: 'components/ActivitiesSection.jsx',
+      file: 'components/ActivityCard.jsx',
       expression: 'activity.text',
       reason: 'typed (FR-012)',
     },
     {
-      file: 'components/ActivitiesSection.jsx',
+      file: 'components/ActivityCard.jsx',
       expression: 'activity.next_action',
       reason: 'typed (FR-012)',
     },

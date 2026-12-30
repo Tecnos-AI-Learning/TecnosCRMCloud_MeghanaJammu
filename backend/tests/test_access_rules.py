@@ -122,6 +122,8 @@ PROTECTED_ENDPOINTS = [
     # 009 phase 3 (T025): Done and Not done, endpoints 49 and 50.
     ("POST", "/api/activities/1/done", None),
     ("POST", "/api/activities/1/not-done", None),
+    # 013 phase 1 (T006): the Activities page, endpoint 57.
+    ("GET", "/api/activities/recent", None),
 ]
 
 

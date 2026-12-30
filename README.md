@@ -12,8 +12,8 @@ Features, built one at a time so the app works after each one, in this order:
 6. Icons and our own app logo (001): **done**
 7. Roles and access: who sees and may do what (005): **done**
 8. Japanese switch: every screen in English and Japanese (015): **done**
-9. Activities page (013): next
-10. Filter and sort for Opportunities (011)
+9. Activities page (013): **done**
+10. Filter and sort for Opportunities (011): next
 11. Expected revenue (007)
 12. AI assistant (008)
 13. Light gradient backgrounds (001)

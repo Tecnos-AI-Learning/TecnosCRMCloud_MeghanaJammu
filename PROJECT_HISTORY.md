@@ -346,3 +346,21 @@ Foundation design decisions (details in `specs/001-foundation/`):
 - All English texts were compared with `bfa7cda`: only the sentences built from pieces are different, with the same words.
 - 4489 tests passed, migration 0007, 738 proofs, 0 texts without Japanese, the frontend builds.
 - T081: `/speckit-converge` said Converged: 23 FR, 7 SC, 43 scenarios, 7 edge cases, no gaps, no new tasks.
+
+## 2026-12-30: 015 merged (T082, T083)
+
+- Pull request #7, branch `015-japanese`, merged into `main` on Dec 30 at 14:01 (merge commit e13b5ec).
+- 015 is done. Next is 013 Activities page, on the branch `013-activities-page`.
+
+## 2026-12-30: 013, built, both reviews, fixes and final proof (T001 to T028, T031 to T036)
+
+- The page "Activities": all visible Activities, newest first, with filters and "Show more". After the browser check B2 the
+  developer added the total number above the cards (D17, D18, phase 2b).
+- `/security-review`: no findings; accepted: the answer time and note A. Note B (no `Cache-Control`) is in "Still open".
+- `/code-review high`: six small findings. Four were gaps in the documents and the browser checks. Two were about a double click on
+  "Show more" that fails: the focus was lost, or a second request was sent. Both were first shown in Edge, then fixed.
+- T025 is decided: the message of a failed "Show more" stays above the button; a double click that then loses the focus is accepted.
+- C1 to C6 are correct (T027), also the way back in B4.
+- 4653 tests passed in 9:59, no migration, no new package, 0 texts without Japanese, the frontend builds.
+- T029: `/speckit-converge` said Converged: 21 FR, 7 SC, 30 scenarios, 11 edge cases, no gaps, no new tasks.
+- Still to do: the pull request and the merge (T030).

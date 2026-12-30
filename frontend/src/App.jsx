@@ -7,6 +7,7 @@ import AccessOverviewPage from './pages/AccessOverviewPage.jsx'
 import AccountDetailPage from './pages/AccountDetailPage.jsx'
 import AccountFormPage from './pages/AccountFormPage.jsx'
 import AccountsPage from './pages/AccountsPage.jsx'
+import ActivitiesPage from './pages/ActivitiesPage.jsx'
 import ContactDetailPage from './pages/ContactDetailPage.jsx'
 import ContactFormPage from './pages/ContactFormPage.jsx'
 import ContactsPage from './pages/ContactsPage.jsx'
@@ -65,6 +66,8 @@ export default function App() {
             <Route path="opportunities/new" element={<OpportunityFormPage />} />
             <Route path="opportunities/:id" element={<OpportunityDetailPage />} />
             <Route path="opportunities/:id/edit" element={<OpportunityFormPage />} />
+            {/* 013: Activities, every logged-in user (the API asks the permission check) */}
+            <Route path="activities" element={<ActivitiesPage />} />
             {/* US5: administrators only (FR-013) */}
             <Route
               path="users"

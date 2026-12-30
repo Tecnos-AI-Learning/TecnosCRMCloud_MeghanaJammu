@@ -549,6 +549,64 @@ def test_an_activity_follows_its_record_not_the_person_who_logged_it(ask, world)
         assert (response.status_code, response.json()) == (404, NOT_FOUND), request
 
 
+@pytest.mark.parametrize("viewer", SEES)
+def test_recent_activities_with_every_filter(db, world, ask, viewer):
+    """013 (specs/013-activities-page US1-7, US2-2, US2-3, FR-007, FR-011, SC-001): endpoint 57 shows exactly
+    the Activities on the records of the people in SEES, with every view and type, and their number (D17).
+
+    In `world` every Activity is a Call, and nobody logged one on a record they may see. So here the viewer
+    and someone else each log one of every type on the Account and the Opportunity of everybody, also on the
+    hidden ones (the CEO and the Administrator have none)."""
+    w = world()
+    me = w.people[viewer]
+    someone = w.people["Taro" if viewer == "Nao" else "Nao"]
+    logged = []  # (the owner of the record, the type, logged by the viewer?, the Activity)
+    for owner in PEOPLE:
+        for link, kind in (("account_id", "account"), ("opportunity_id", "opportunity")):
+            for type_ in ("Call", "Visit", "Email", "Note"):
+                for logger in (me, someone):
+                    activity = Activity(
+                        owner_id=logger.id, type=type_, activity_date=date(2026, 12, 21), text="New.",
+                        **{link: w.ids[kind][owner]},
+                    )
+                    logged.append((owner, type_, logger is me, activity))
+    db.add_all(activity for *_, activity in logged)
+    db.commit()
+    entries = [(owner, type_, is_mine, activity.id) for owner, type_, is_mine, activity in logged]
+    # Those of `world`: Calls, and none that the viewer both logged and may see.
+    entries += [
+        (owner, "Call", False, w.ids[kind][owner])
+        for kind in ("account activity", "opportunity activity") for owner in SEES[viewer]
+    ]
+
+    def shown(**params):
+        """The ids of all steps, and `total` of the first one; every later one has none (D18)."""
+        found, totals, after = [], [], {}
+        for _ in range(10):
+            query = "&".join(f"{name}={value}" for name, value in (params | after).items())
+            response = ask(me, "GET", f"activities/recent?{query}")
+            assert response.status_code == 200, response.text
+            answer = response.json()
+            found += [activity["id"] for activity in answer["activities"]]
+            totals.append(answer["total"])
+            if answer["next"] is None:
+                assert len(found) == len(set(found))
+                assert totals[1:] == [None] * (len(totals) - 1)
+                return set(found), totals[0]
+            after = {"after": answer["next"]}
+        raise AssertionError("the list does not end")
+
+    for view in ("all", "mine"):
+        for type_ in (None, "Call", "Visit", "Email", "Note"):
+            expected = {
+                activity_id for owner, of, is_mine, activity_id in entries
+                if owner in SEES[viewer] and (view == "all" or is_mine) and type_ in (None, of)
+            }
+            assert expected
+            params = {"view": view} | ({"type": type_} if type_ else {})
+            assert shown(**params) == (expected, len(expected)), params
+
+
 # ===========================================================================
 # Part 2: who does what (US3), and hidden = unknown (US2-5, SC-003)
 

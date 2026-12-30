@@ -8,6 +8,7 @@
 
 import {
   AccountsIcon,
+  ActivitiesIcon,
   ContactsIcon,
   HomeIcon,
   LeadsIcon,
@@ -29,6 +30,8 @@ const nav = [
   // 003: marked as current on every /opportunities/... page (the board, the list, a page, the
   // form).
   { label: mark('Opportunities'), path: '/opportunities', icon: OpportunitiesIcon },
+  // 013: for all four roles, so without `needs`.
+  { label: mark('Activities'), path: '/activities', icon: ActivitiesIcon },
   { label: mark('Users'), path: '/users', icon: UsersIcon, needs: 'manage_users' },
   { label: mark('My Password'), path: '/my-password', icon: PasswordIcon },
 ]

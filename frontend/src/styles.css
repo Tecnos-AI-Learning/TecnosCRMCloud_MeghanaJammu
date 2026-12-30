@@ -1346,6 +1346,52 @@ h1[tabindex="-1"]:focus {
   border-radius: 999px;
 }
 
+/* ---- Activities page (013 research.md §9) ----
+   The cards of the section above; only here a long text ends with "…" after 3 shown lines. Its line
+   breaks stay (pre-wrap above). -webkit-line-clamp needs exactly these properties. */
+.activities-page .activity__text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+/* The two filters stand next to each other, "Type" with its name before the list; where there is no
+   room, "Type" wraps below the buttons. */
+.activities-page .board-toolbar {
+  justify-content: flex-start;
+}
+
+.activities-page .form-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.activities-page .form-field label {
+  flex-shrink: 0;
+  margin-bottom: 0;
+}
+
+.activities-page .form-field select {
+  width: auto;
+  min-width: 0;
+}
+
+/* The total number above the cards: 14 px, never smaller. */
+.activities-page__total {
+  margin: 0 0 0.5rem;
+  font-size: 14px;
+}
+
+/* "Show more" while it runs: it takes the second click of a double click (which does nothing), so the
+   focus stays on it (013 research.md §10). */
+.activities-page .btn[aria-disabled="true"] {
+  pointer-events: auto;
+}
+
 /* A message directly above the buttons it belongs to. */
 .activity-message {
   margin: 0 0 0.5rem;
