@@ -363,4 +363,8 @@ Foundation design decisions (details in `specs/001-foundation/`):
 - C1 to C6 are correct (T027), also the way back in B4.
 - 4653 tests passed in 9:59, no migration, no new package, 0 texts without Japanese, the frontend builds.
 - T029: `/speckit-converge` said Converged: 21 FR, 7 SC, 30 scenarios, 11 edge cases, no gaps, no new tasks.
-- Still to do: the pull request and the merge (T030).
+
+## 2026-12-30: 013 merged (T030)
+
+- Pull request #8, branch `013-activities-page`, merged into `main` on Dec 30 at 20:59 (merge commit 1906d37).
+- 013 is done. Next is 011 Opportunity filter and sort, on the branch `011-opportunity-filters`.
