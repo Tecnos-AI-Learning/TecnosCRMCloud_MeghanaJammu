@@ -80,7 +80,7 @@ These are the complete checks of phase 8. The short looks at the end of phases 1
 - **B6 Converted Lead** (Network tab open): the first converted Lead in English → no request for the Contact. Switch → 佐藤 健.
   Switch twice more → no new request. In DevTools block the address `*/api/contacts/*`, load the page again → 健 佐藤 as a link,
   no error message. The second converted Lead as Ken → the words for "Not available", no request for the Contact. With
-  `npm run dev`, React sends the first request twice; this is normal. *(US2-15 to 2-17)*
+  `npm run dev` it is also only one request. *(US2-15 to 2-17)*
 - **B7 Messages and switching**, each time switch and look: the messages stay and change their language.
   1. Login with a wrong password. As Aiko, set a new password for Ken; Ken's next click goes to the login page with a message.
   2. A Contact form with an empty last name, a wrong email and a phone of 300 characters: message at the top and next to the

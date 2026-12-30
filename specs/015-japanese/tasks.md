@@ -303,10 +303,10 @@ page; each one is ticked off by eye.
 
 **Goal**: the developer has approved all Japanese texts.
 
-- [ ] T064 [US5] **(developer)** Read `specs/015-japanese/word-list.md` ([quickstart section 2](./quickstart.md#2-the-word-list-before-the-browser-checks)), from the end of phase 5 on: the words, and polite and simple sentences. The formats of dates, times and amounts are already decided (spec, Assumptions). Send the corrections (FR-017, FR-020, US5-4)
-- [ ] T065 [US5] The corrections in `frontend/src/i18n/ja.json`, a changed word everywhere it appears; the word table of `specs/015-japanese/spec.md` first when one of its words changes. Then `npm run texts:list` again (FR-017, FR-020)
-- [ ] T066 [US5] **Stop 7**: the commands of stop 5. Expected: all pass, and the diff of `word-list.md` shows only the corrections
-- [ ] T067 [US5] **(developer)** Read the changed lines and approve the list. **Phase 8 does not start before this** (US5-4, SC-007)
+- [x] T064 [US5] **(developer)** Read `specs/015-japanese/word-list.md` ([quickstart section 2](./quickstart.md#2-the-word-list-before-the-browser-checks)), from the end of phase 5 on *(done 2026-12-30)*: the words, and polite and simple sentences. The formats of dates, times and amounts are already decided (spec, Assumptions). Send the corrections (FR-017, FR-020, US5-4)
+- [x] T065 [US5] The corrections in `frontend/src/i18n/ja.json`, a changed word everywhere it appears; the word table of `specs/015-japanese/spec.md` first when one of its words changes. Then `npm run texts:list` again (FR-017, FR-020)
+- [x] T066 [US5] **Stop 7**: the commands of stop 5. Expected: all pass, and the diff of `word-list.md` shows only the corrections
+- [x] T067 [US5] **(developer)** Read the changed lines and approve the list. **Phase 8 does not start before this** (US5-4, SC-007) *(done 2026-12-30: the list is approved)*
 
 ---
 
@@ -314,13 +314,13 @@ page; each one is ticked off by eye.
 
 **Goal**: every scenario with a manual check has been seen in the browser.
 
-- [ ] T068 **(developer)** The data of [quickstart section 3](./quickstart.md#3-data-for-the-checks)
-- [ ] T069 [US1] **(developer)** B1, B2, B3: first language, switch, keyboard and phone (US1-1 to US1-8, SC-004, EC "Another user")
-- [ ] T070 [US2] **(developer)** B4 and B8 in one round, all four roles, 375, 768 and 1280 px (US2-1 to US2-8, SC-001, SC-006, EC "Long names", "The browser's own questions")
-- [ ] T071 [US2] **(developer)** B5 and B6: names, search, converted Lead (US2-10 to US2-17, US3-5)
-- [ ] T072 [US4] **(developer)** B7: messages and switching, also with two tabs (US3-1 to US3-3, US3-6, US4-1 to US4-6, SC-003, EC "An open question of the app")
-- [ ] T073 [US2] **(developer)** B9: every page once in English (US2-9, SC-005)
-- [ ] T074 Fix what the checks found, one point at a time; the spec first if a rule changes. Then the commands of stop 5, `texts:list` again if a text changed, and the full suite if `backend/app` changed. The developer repeats the check of each fixed point
+- [x] T068 **(developer)** The data of [quickstart section 3](./quickstart.md#3-data-for-the-checks) *(done 2026-12-30)*
+- [x] T069 [US1] **(developer)** B1, B2, B3: first language, switch, keyboard and phone (US1-1 to US1-8, SC-004, EC "Another user") *(done 2026-12-30)*
+- [x] T070 [US2] **(developer)** B4 and B8 in one round, all four roles, 375, 768 and 1280 px (US2-1 to US2-8, SC-001, SC-006, EC "Long names", "The browser's own questions") *(done 2026-12-30)*
+- [x] T071 [US2] **(developer)** B5 and B6: names, search, converted Lead (US2-10 to US2-17, US3-5) *(done 2026-12-30)*
+- [x] T072 [US4] **(developer)** B7: messages and switching, also with two tabs (US3-1 to US3-3, US3-6, US4-1 to US4-6, SC-003, EC "An open question of the app") *(done 2026-12-30)*
+- [x] T073 [US2] **(developer)** B9: every page once in English (US2-9, SC-005) *(done 2026-12-30)*
+- [x] T074 Fix what the checks found, one point at a time; the spec first if a rule changes. Then the commands of stop 5, `texts:list` again if a text changed, and the full suite if `backend/app` changed. The developer repeats the check of each fixed point *(2026-12-30: the checks found nothing to fix)*
 
 ---
 
@@ -395,6 +395,8 @@ Filled in while building.
 | T060, T061 `ContactLink.jsx` | Measured in Edge with invented answers of the server, the built app and development mode, the same results: every row of the table of §9 is right. Requests for the Contact: 0 in English, for "Not available" and for no link; otherwise 1, also after a failed request (404, 403, 500, connection lost), after a late answer on an English screen, after a switch back during the first request and after six switches. In development mode also 1, not 2: the effect has no "cancelled" flag, so StrictMode does not throw the answer away. An expired login goes to the login page with its Japanese message. The Account and the Opportunity do not wait |
 | T061 `word-list.md` | Not written again in phase 6, because the developer is reading it. "Not available" now stands in two files, so it moves to "Texts on several pages" when the list is written again in phase 7. Its Japanese does not change |
 | T062 stop 6 | Full suite: 4486 passed, 0 failed, 10 min 9 s (4384 old tests, 15 of `test_texts.py`, 87 new ones); `texts:check` 63 files, 245 texts and 85 messages with Japanese, 0 problems; `texts:prove` 664 proofs; the build passes. In `backend`, only `search.py`, `contact_service.py`, `lead_service.py` and the two new test files are different from `bfa7cda` |
+| T066 stop 7 | All commands pass (`test_texts.py` 15 passed, `texts:prove` 664 proofs); `word-list.md` shows only the five corrections and the move of "Not available" (T061) |
+| T068 to T073 browser checks | B1 to B9 done by the developer on 2026-12-30, all points work, nothing to fix |
 | T078 comparison of the English texts | |
 
 ## Coverage
