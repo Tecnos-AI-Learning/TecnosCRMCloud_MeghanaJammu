@@ -235,13 +235,13 @@ page; each one is ticked off by eye.
 
 **Independent test**: User Stories 3 and 5, "Independent Test".
 
-- [ ] T046 [US5] `backend/tests/test_texts.py`, second part, first: the messages of Pydantic for the kinds of fields the request models have, an unknown kind fails; `technical`: an entry passes, a message taken out of it is named, an entry without a reason is named; the numbers and labels of the length message. Run it once; red ones into "Results" (FR-009, FR-019, SC-002, US5-5, US5-6, §7)
-- [ ] T047 [US3] `frontend/src/i18n/ja.json`, `server` and `labels`: Japanese for all messages of `backend/app`, with the S-texts, the two "String should ..." messages of §7 and the places for numbers (FR-009, FR-011, FR-017, US3-1 to US3-4, US3-6)
-- [ ] T048 [US5] `frontend/src/i18n/ja.json`, `technical`: the messages of the table in §7, each with the reason why no screen can cause it. Not sure → translate it (FR-009, US5-5, US5-6, EC "Technical messages")
-- [ ] T049 [US5] `backend/tests/test_texts.py` and `frontend/scripts/texts.mjs`: both lists "not yet" are deleted, with the code that reads them. The proof for "not yet" in `texts:prove` goes together with the list. From now on `mark` needs an entry in `texts` or in `server`, also for the S-texts; `api.js:13` stays the only text without `mark`, with its reason (FR-018, FR-019, US5-1, US5-2)
-- [ ] T050 [US3] Search for places without `tm`, with the Grep tool in `frontend/src`: `.message`, `alert`, `role="alert"`, `FieldError`, `setError`, `setNotice`, `setMessages`, `setTop`, `failure`. Compare with "Messages" in T009 to T043. The number of places and every one that was missing go into "Results" (FR-007, FR-009, US3-2, US4-2)
-- [ ] T051 [P] [US5] Dated notes "English and Japanese since 015": `specs/001-foundation/spec.md` (632), `specs/002-accounts-contacts/spec.md` (517), `specs/003-opportunities/spec.md` (1173), `specs/004-leads/spec.md` (967), `specs/009-activities/spec.md` (1026): "Only English wording is needed"; `specs/005-roles-access/spec.md` (760): the names of the roles are English in the data, shown in both languages. Also `specs/004-leads/spec.md` (119, 120), the name of a Lead is "First Last": in Japanese the last name comes first (FR-014) (spec, "Connected effects")
-- [ ] T052 [US5] **Stop 5**, then `npm run texts:list` as the last step of the phase:
+- [x] T046 [US5] `backend/tests/test_texts.py`, second part, first: the messages of Pydantic for the kinds of fields the request models have, an unknown kind fails; `technical`: an entry passes, a message taken out of it is named, an entry without a reason is named; the numbers and labels of the length message. Run it once; red ones into "Results" (FR-009, FR-019, SC-002, US5-5, US5-6, §7)
+- [x] T047 [US3] `frontend/src/i18n/ja.json`, `server` and `labels`: Japanese for all messages of `backend/app`, with the S-texts, the two "String should ..." messages of §7 and the places for numbers (FR-009, FR-011, FR-017, US3-1 to US3-4, US3-6)
+- [x] T048 [US5] `frontend/src/i18n/ja.json`, `technical`: the messages of the table in §7, each with the reason why no screen can cause it. Not sure → translate it (FR-009, US5-5, US5-6, EC "Technical messages")
+- [x] T049 [US5] `backend/tests/test_texts.py` and `frontend/scripts/texts.mjs`: both lists "not yet" are deleted, with the code that reads them. The proof for "not yet" in `texts:prove` goes together with the list. From now on `mark` needs an entry in `texts` or in `server`, also for the S-texts; `api.js:13` stays the only text without `mark`, with its reason (FR-018, FR-019, US5-1, US5-2)
+- [x] T050 [US3] Search for places without `tm`, with the Grep tool in `frontend/src`: `.message`, `alert`, `role="alert"`, `FieldError`, `setError`, `setNotice`, `setMessages`, `setTop`, `failure`. Compare with "Messages" in T009 to T043. The number of places and every one that was missing go into "Results" (FR-007, FR-009, US3-2, US4-2)
+- [x] T051 [P] [US5] Dated notes "English and Japanese since 015": `specs/001-foundation/spec.md` (632), `specs/002-accounts-contacts/spec.md` (517), `specs/003-opportunities/spec.md` (1173), `specs/004-leads/spec.md` (967), `specs/009-activities/spec.md` (1026): "Only English wording is needed"; `specs/005-roles-access/spec.md` (760): the names of the roles are English in the data, shown in both languages. Also `specs/004-leads/spec.md` (119, 120), the name of a Lead is "First Last": in Japanese the last name comes first (FR-014) (spec, "Connected effects")
+- [x] T052 [US5] **Stop 5**, then `npm run texts:list` as the last step of the phase:
 
   ```powershell
   cd backend
@@ -254,7 +254,7 @@ page; each one is ticked off by eye.
   ```
 
   Expected: all pass without any "not yet", none of the four parts of `test_texts.py` is open; `specs/015-japanese/word-list.md` exists and has every section of §7 (FR-020, US5-1)
-- [ ] T053 [US3] **(developer)** Short look, before the commit, in Japanese:
+- [x] T053 [US3] **(developer)** Short look, before the commit, in Japanese *(done 2026-12-30: all five points work)*:
   1. Login with a wrong password → Japanese; switch → the message changes (US3-3, US4-2).
   2. A Contact with a wrong email and a phone of 300 characters → messages at the top and next to the fields, with the number (US3-1, US3-4).
   3. As Aiko set a new password for Ken; Ken's next click → a Japanese message on the login page (US3-3).
@@ -375,7 +375,7 @@ Filled in while building.
 | T013 dates | `texts:prove`: 4 of 31, the date, the date with one digit, the time and the time after midnight in Japanese; `dates.js` knew only English | The other 27: English stays as today, also without a language; an empty or wrong value gives an empty text; the amounts are the same in both languages (`money.js` does not change) |
 | T023 names | `texts:prove`: 3 of 11, the name 佐藤 健 in Japanese, the question for deleting and the "Deleting" bar with it; `contactName.js` knew only one order and `ja.json` did not have the two sentences | The other 8: English stays as today, also without a language; without a first name there is only one name, in both languages |
 | T037 sentences, "Email" | `texts:prove`: 6 of 12, "商談1件" and "商談12件" (also with 0), the two questions "Reopen this Opportunity in ヒアリング? ..." and "Email" as an Activity type; `ja.json` did not have them. Run with the code of `595c8cb` in a copy outside the project | The other 6: English stays as today; "Email" as a field and as a Lead source has been there since phases 1 and 3 |
-| T046 technical messages | | |
+| T046 technical messages | `test_texts.py`: 1 of 16, the comparison with the real `ja.json`. It named 11 messages of Pydantic and FastAPI without Japanese and not in `technical` (which was empty): 10 technical ones and "Input should be a valid string, unable to parse raw data as a unicode string" | The other 15: 10 old ones, and the 5 new ones for `technical`, the kinds of fields and the values in a message, which test the check itself with small samples. "String should have at most 254 characters" fits the text in `schemas/auth.py`, which was still in "not yet" |
 | T055 search | | |
 
 **Other results**
@@ -388,7 +388,9 @@ Filled in while building.
 | T043 line breaks | Three small rules more in `styles.css`, only `:lang(ja)`: the lines of a card and the note of a column, texts of the app in table cells, the warning in a question and all messages wrap between phrases, because 完了 and 表示できません broke in the middle at 768 px |
 | T037 the check itself | `texts.mjs` reads the same code only once in a run: `texts:prove` needs about 9 s instead of 26 s, with the same results. The exception by place for `value` is gone, nothing needs it any more |
 | T044 stop 4 | `test_texts.py` 11 passed; `texts:check` 62 files done, 0 in "not yet", 15 messages wait for phase 5; `texts:prove` 668 proofs; the build passes. Also measured with the built app in Edge and invented answers of the server, 49 screens: every English text is the same as in the build of `595c8cb`; at 375, 768 and 1280 px in Japanese nothing is cut off, no word is divided, and tables scroll as far as in English. A drag, "Move to…", Lost, Reopen and an Activity send the English words; an open question and an open Activity form keep everything after a switch in the other tab; the focus after a move and after a failed save is as before |
-| T050 places without `tm` | |
+| T046 the real messages | Two differences from the table of §7, corrected there: FastAPI sends "JSON decode error", not "Invalid JSON: ...", and there is one more, "Input should be a finite number". Seven kinds of fields; the messages come from a small app with the real error handlers |
+| T050 places without `tm` | 93 places: 47 with `tm` (one of them inside `FieldError.jsx`) and 46 `FieldError`. They are the places named in T009 to T043; **none was missing**. The one green message with a name (`UserFormPage.jsx`, "Password set. {name} ...") goes through `t`, with its values, as planned (§2) |
+| T052 stop 5 | `test_texts.py` 15 passed; `texts:check` 62 files, 245 texts and 85 messages with Japanese, 0 problems; `texts:prove` 664 proofs (668 without the 4 for "not yet"); the build passes. `word-list.md` has every section of §7. All 85 messages were also sent once through the real `tm`, with a number and a label in their places: all Japanese, with the same number |
 | T078 comparison of the English texts | |
 
 ## Coverage

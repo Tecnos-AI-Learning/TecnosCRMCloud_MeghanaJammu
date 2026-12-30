@@ -118,6 +118,8 @@ FR-013), and the screens hide what the user may not use (FR-026).*
 
 "Today" and every shown time use Japan time (JST), as in 003. A Lead's **name** is its full name
 "First Last" (only the last name when there is no first name), as for Contacts in 002.
+*Note (2026-12-30, 015): in Japanese the last name comes first (佐藤 健); see `specs/015-japanese/spec.md`
+FR-014.*
 
 ### User Story 1 - Record and manage Leads (Priority: P1)
 
@@ -965,6 +967,7 @@ hidden, and one whose Opportunities section failed to load.
 - The undo is frontend only (PROJECT_CONTEXT.md, section 4): nothing is stored about the wait,
   and the server's delete rules are unchanged.
 - Only English wording is needed; the app is used in a web browser on a phone, a tablet or a PC.
+  *Note (2026-12-30, 015): English and Japanese since 015; see `specs/015-japanese/spec.md`.*
 - Out of scope: a board for Leads, Leads in My Day (009), import, merging duplicates, matching
   similar names, undoing a conversion, lead scoring, assigning Leads automatically, roles (005),
   a duplicate warning on edit or on Opportunities, changing an existing record during Convert,

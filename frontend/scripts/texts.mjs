@@ -107,43 +107,9 @@ const FORBIDDEN_WORDS = ['取引先責任者', '取引先', 'リード', '取引
 const SAME_IN_JAPANESE = new Set(['CEO']) // the word table
 
 // ---------------------------------------------------------------------------------------------------------------
-// Exceptions one by one, and what is not finished yet.
+// Exceptions one by one.
 
 export const CONFIG = {
-  // Files with texts that are not translated yet; none is left since phase 4. A file without an open text may not be
-  // here. Deleted in phase 5.
-  notYet: [],
-
-  // English texts of the screens that are also messages of the server: they stand only in "server", so they wait for
-  // phase 5. Deleted there.
-  serverTextsNotYet: {
-    'components/NoPermission.jsx': ['You do not have permission to do this.'],
-    'components/RecordNotFound.jsx': ['The requested item was not found.'],
-    'components/ActivityForm.jsx': ['Enter a valid date.'],
-    'pages/AccountDetailPage.jsx': [
-      'This Account has Opportunities. Delete them or move them to another Account first.',
-    ],
-    'pages/LeadFormPage.jsx': [
-      'This Lead has been converted and can no longer be changed.',
-      'Some fields are not valid.',
-      'Last name is required.',
-      'Company is required.',
-      'Enter an email or a phone number.',
-    ],
-    'pages/LeadConvertPage.jsx': [
-      'Choose an Account.',
-      'Choose an Account from the list.',
-      'Choose a Contact.',
-      'Choose a Contact from the list.',
-      'Enter a valid date.',
-    ],
-    'pages/OpportunityFormPage.jsx': ['Enter a valid date.'],
-    'pages/OpportunityBoardPage.jsx': [
-      'Reopen this Opportunity before marking it as Won.',
-      'Reopen this Opportunity before marking it as Lost.',
-    ],
-  },
-
   // A text that may stand in the code as it is: { file, text, reason }.
   texts: [
     {
@@ -686,9 +652,8 @@ function checkFile(info, { files, ja, config, uses }) {
     if (findings.some((finding) => finding.line === line && finding.problem === problem)) return
     findings.push({ file, line, problem })
   }
-  const serverNotYet = new Set(Object.values(config.serverTextsNotYet).flat())
   const inTexts = (text) => Boolean(ja.texts[text])
-  const inServer = (text) => Boolean(ja.server[text]) || serverNotYet.has(text)
+  const inServer = (text) => Boolean(ja.server[text])
 
   // The text of a marked constant, also of an imported one; null when the name is not one.
   function markedText(name) {
@@ -989,11 +954,6 @@ function checkFile(info, { files, ja, config, uses }) {
       findings.push({ file, line: 1, problem: `imports ${imported} directly: take it from useLanguage()` })
     }
   }
-  for (const text of config.serverTextsNotYet[file] ?? []) {
-    if (!source.includes(text)) {
-      findings.push({ file, line: 1, problem: `in serverTextsNotYet, but not in the file: ${text}` })
-    }
-  }
   return findings
 }
 
@@ -1042,17 +1002,8 @@ export function check({ sources, css = '', raw, config }) {
     places: new Set(),
   }
   const errors = checkDictionary(raw, ja)
-  const open = new Map() // the files of "not yet" -> their findings
 
-  for (const info of files.values()) {
-    const findings = checkFile(info, { files, ja, config, uses })
-    if (!config.notYet.includes(info.file)) errors.push(...findings)
-    else if (findings.length > 0) open.set(info.file, findings)
-    else errors.push({ file: info.file, problem: 'in "not yet", but it has no open text: take it out' })
-  }
-  for (const file of config.notYet) {
-    if (!files.has(file)) errors.push({ file, problem: 'in "not yet", but there is no such file' })
-  }
+  for (const info of files.values()) errors.push(...checkFile(info, { files, ja, config, uses }))
   for (const [, text] of css.matchAll(/content:\s*["']([^"']*)["']/g)) {
     if (LETTER.test(text)) errors.push({ file: 'styles.css', problem: `text in the styles: ${text}` })
   }
@@ -1068,9 +1019,6 @@ export function check({ sources, css = '', raw, config }) {
       }
     }
   }
-  for (const text of Object.values(config.serverTextsNotYet).flat()) {
-    if (ja.server[text]) errors.push({ file: 'i18n/ja.json', problem: `in serverTextsNotYet, but it has Japanese: ${text}` })
-  }
   for (const entry of [...config.texts, ...config.values, ...config.shown]) {
     const what = entry.text ?? entry.expression ?? entry.values.join(', ')
     if (!entry.reason) errors.push({ file: entry.file, problem: `exception without a reason: ${what}` })
@@ -1081,7 +1029,7 @@ export function check({ sources, css = '', raw, config }) {
       }
     }
   }
-  return { errors, open, uses, ja, files }
+  return { errors, uses, ja, files }
 }
 
 export function readProject() {
@@ -1149,7 +1097,7 @@ export function wordList({ uses, ja }) {
 // happens in memory.
 
 const EMPTY_JA = { texts: {}, server: {}, labels: {}, lists: {}, contexts: {}, technical: {} }
-const EMPTY_CONFIG = { notYet: [], serverTextsNotYet: {}, texts: [], values: [], shown: [] }
+const EMPTY_CONFIG = { texts: [], values: [], shown: [] }
 
 const USE = "import { useLanguage } from './i18n/language.jsx'\nimport { mark } from './i18n/translate.js'\n"
 
@@ -1244,11 +1192,7 @@ const FORGOTTEN = [
   ['an English text as Japanese', { ja: { server: { Known: 'Known' } } }, 'not Japanese: Known'],
   ['a text in two sections', { body: "<p>{t('Known')}</p>", ja: { texts: { Known: '既知' }, server: { Known: '既知' } } }, 'in "texts" and in "server": Known'],
   ['the same key twice', { raw: JSON.stringify({ ...EMPTY_JA, server: { Known: '既知' } }).replace('"Known"', '"Known":"別","Known"') }, 'twice: Known'],
-  // Exceptions and "not yet"
-  ['"not yet" without an open text', { config: { notYet: ['A.jsx'] } }, 'it has no open text'],
-  ['"not yet" without a file', { config: { notYet: ['B.jsx'] } }, 'there is no such file'],
-  ['a waiting message that has Japanese', { body: "<p>{tm('Known')}</p>", ja: { server: { Known: '既知' } }, config: { serverTextsNotYet: { 'A.jsx': ['Known'] } } }, 'but it has Japanese: Known'],
-  ['a waiting message that is gone', { config: { serverTextsNotYet: { 'A.jsx': ['Known'] } } }, 'but not in the file: Known'],
+  // Exceptions
   ['an exception without a reason', { body: '<p>EN</p>', config: { texts: [{ file: 'A.jsx', text: 'EN' }] } }, 'without a reason: EN'],
   ['an exception that nothing needs', { config: { texts: [{ file: 'A.jsx', text: 'EN', reason: 'r' }] } }, 'nothing needs: EN'],
   ['a stored value that is shown', { before: "const A1 = 'New'", body: '<p>New</p>', config: { values: [{ file: 'A.jsx', values: ['New'], reason: 'r' }] } }, 'mark: New'],
@@ -1256,17 +1200,17 @@ const FORGOTTEN = [
 
 // Right code: no problem at all.
 const RIGHT = {
-  before: "const A1 = mark('Known')\nconst A2 = mark('Waiting')\nconst save = (setError, err) => setError(err.message)",
+  before: "const A1 = mark('Known')\nconst A2 = mark('From the server')\nconst save = (setError, err) => setError(err.message)",
   body: `<section className="a" aria-label={t('Known')}>
     {x ? t('Delete {name}?', { name: x.name }) : t(A1)} {tm(x.message)} {tm(A2)} {tw('lead_stages', lead.stage)}
     {lead.owner.full_name} {x === 'New' && <b>{formatYen(3)}</b>} {tw('dates', 'Converted')} — ({x.length})
   </section>`,
   ja: {
     texts: { Known: '既知', 'Delete {name}?': '{name}を削除しますか？' },
+    server: { 'From the server': 'サーバーから' },
     lists: { lead_stages: { New: '新規' } },
     contexts: { dates: { Converted: '変換日時' } },
   },
-  config: { serverTextsNotYet: { 'A.jsx': ['Waiting'] } },
 }
 
 // The rules of translate.js: [what, the result, what is expected]. `make` = createTranslator.
@@ -1484,11 +1428,6 @@ function main(command) {
   if (command === 'prove') return prove()
   const result = check(readProject())
   const errors = [...result.errors, ...unusedPlaces(result.uses)]
-  if (command === 'open') {
-    // What is still open in the files of "not yet", for the phase that opens them.
-    for (const findings of result.open.values()) console.log(findings.map(show).join('\n'))
-    return
-  }
   if (errors.length > 0) {
     console.error(`texts: ${errors.length} problems\n${errors.map(show).join('\n')}`)
     process.exitCode = 1
@@ -1499,10 +1438,10 @@ function main(command) {
     console.log(`texts: written ${path.relative(process.cwd(), LIST_FILE)}`)
     return
   }
-  const waiting = new Set(Object.values(CONFIG.serverTextsNotYet).flat()).size
+  const { texts, server } = result.ja
   console.log(
-    `texts: OK. ${result.files.size - result.open.size} files done, ${result.open.size} files in "not yet"; ` +
-      `${Object.keys(result.ja.texts).length} texts with Japanese; ${waiting} messages of the server wait for phase 5.`,
+    `texts: OK. ${result.files.size} files; ` +
+      `${Object.keys(texts).length} texts and ${Object.keys(server).length} messages of the server with Japanese.`,
   )
 }
 

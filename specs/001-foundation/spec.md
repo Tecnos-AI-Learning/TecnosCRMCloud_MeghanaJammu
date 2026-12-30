@@ -630,6 +630,7 @@ log in with the new password.
 - The user list is small (one company, fewer than 100 users), so no search or paging is needed in
   this feature.
 - Only English wording is needed.
+  *Note (2026-12-30, 015): English and Japanese since 015; see `specs/015-japanese/spec.md`.*
 - The app is used in a desktop browser; a phone layout is not required.
   *Note (2026-12-22, 003): from 003 on, the login page and every page after login, including the
   001 pages, must work on a phone, a tablet and a PC; see `specs/003-opportunities/spec.md`

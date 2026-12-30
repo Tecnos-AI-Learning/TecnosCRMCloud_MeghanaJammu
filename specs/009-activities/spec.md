@@ -1024,6 +1024,7 @@ tablet and a PC width; refresh and log in again; check a phone width.
   003. Only the choices are stored there, never deals or names.
 - 005 will use the right of the record for an Activity, never "own records" by the user who logged it.
 - Only English wording is needed; the app is used in a web browser on a phone, a tablet or a PC.
+  *Note (2026-12-30, 015): English and Japanese since 015; see `specs/015-japanese/spec.md`.*
 - Out of scope: Activities on Leads or Contacts, times, a calendar, reminders by email, attachments,
   assigning a follow-up to another person, a list page of all Activities, a team view of My Day,
   dragging the panel, search or filters for Activities, roles (005), the AI assistant (008), demo data

@@ -229,7 +229,8 @@ were looked through:
 | "Input should be a valid integer", two longer variants of it, and "Unable to parse input string as an integer, exceeded maximum size" | No: numbers come from choices, or the page checks the address first. For a very long number only the message at the top is shown | `technical` |
 | "Input should be a valid boolean", and one variant | No: the pages send only true or false | `technical` |
 | "Input should be a valid dictionary or object to extract fields from" | No: the pages always send an object | `technical` |
-| "Invalid JSON: ..." | No: the pages always send correct JSON | `technical` |
+| "Input should be a finite number" | No: numbers as above, and `JSON.stringify` never writes NaN or Infinity | `technical` *(found 2026-12-30, T046)* |
+| "JSON decode error" *(corrected 2026-12-30, T046: this is what FastAPI sends, not "Invalid JSON: ...")* | No: the pages always send correct JSON | `technical` |
 
 The test gets these messages from Pydantic itself, for the kinds of fields that the request models have. A new kind of field
 that the test does not know makes it fail. An entry in `technical` without a reason fails too.

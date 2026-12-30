@@ -517,6 +517,7 @@ Every logged-in user finds Accounts and Contacts in the sidebar.
 - Only English wording is needed; the app is used in a desktop browser.
   *Note (2026-12-22, 003): from 003 on, every page, including the 002 pages, must work on a phone,
   a tablet and a PC; see `specs/003-opportunities/spec.md` User Story 9, FR-038.*
+  *Note (2026-12-30, 015): English and Japanese since 015; see `specs/015-japanese/spec.md`.*
 - Out of scope: Opportunities (003), Leads (004), Profiles (005), Roles (006), the AI assistant
   (008), importing or exporting records, merging duplicates, account hierarchies (parent
   companies), a Contact belonging to more than one Account, activity history, and any Salesforce

@@ -7,152 +7,40 @@ without telling the test about it. The screens are checked by `npm run texts:che
 
 What is compared:
 - messages: every text in the code that looks like a sentence (`sentences`) -> "server" in ja.json;
+- messages that errors.py passes on from Pydantic: a small app with one field of each kind is asked with wrong
+  values (`pydantic_messages`) -> "server", or "technical" with the reason why no screen can cause it;
 - fixed lists: the tuples of the models -> "lists", in both directions;
 - field labels: the label inside "... must be at most N characters." -> "labels", in both directions;
 - the words of "Who can do what": rights_overview() -> "lists", in both directions.
-
-NOT_YET names what has no Japanese yet, in the same four parts. An entry that has Japanese must leave it, so
-it only gets shorter; phase 5 deletes it.
 """
 
 import ast
 import copy
 import importlib
+import inspect
 import json
 import pkgutil
 import re
-from dataclasses import dataclass, field
+import types
+import typing
+from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
+from fastapi import FastAPI, params
+from fastapi.security import HTTPBearer
+from fastapi.testclient import TestClient
+from pydantic import BaseModel, create_model
 
 import app.models
+import app.routers
 from app import permissions
+from app.errors import register_error_handlers
 from app.models import account, activity, lead, opportunity, user
+from app.schemas.fields import length_message
 
 APP = Path(app.models.__file__).parents[1]
 JA_FILE = APP.parents[1] / "frontend" / "src" / "i18n" / "ja.json"
-
-# ---------------------------------------------------------------------------
-# What has no Japanese yet
-
-
-@dataclass
-class NotYet:
-    messages: set[str] = field(default_factory=set)
-    lists: set[str] = field(default_factory=set)  # names of groups
-    labels: set[str] = field(default_factory=set)
-    rights: set[str] = field(default_factory=set)  # names of groups
-
-
-NOT_YET = NotYet(
-    messages={
-        "A Won Opportunity must have an amount.",
-        "Account name is required.",
-        "Administrators cannot remove their own access.",
-        "Amount must be a whole number of yen, 0 or more.",
-        "Amount must be at most 999,999,999,999 yen.",
-        "At least one active administrator must remain.",
-        "Choose All or My Opportunities.",
-        "Choose a Contact from the list.",
-        "Choose a Contact.",
-        "Choose a group from the list.",
-        "Choose a lost reason.",
-        "Choose a reason.",
-        "Choose a role.",
-        "Choose a source from the list.",
-        "Choose a stage from the list.",
-        "Choose a type from the list.",
-        "Choose an Account from the list.",
-        "Choose an Account.",
-        "Choose an active Sales Manager as manager.",
-        "Choose an industry from the list.",
-        "Choose an open stage.",
-        "Choose an owner from the list.",
-        "Choose one Account or one Opportunity.",
-        "Company is required.",
-        "Current password is incorrect.",
-        "Date cannot be in the future.",
-        "Date is required.",
-        "Due date cannot be before the date of the Activity.",
-        "Email or password is incorrect.",
-        "Enter a due date for the next action.",
-        "Enter a valid date.",
-        "Enter a valid email address.",
-        "Enter a web address starting with http:// or https://.",
-        "Enter an amount before marking this Opportunity as Won.",
-        "Enter an email or a phone number.",
-        "Enter the next action.",
-        "Expected close date is required.",
-        "Full name must be 1 to 100 characters.",
-        "JPY is the only currency available.",
-        "Last name is required.",
-        "Only a Sales Rep has a manager.",
-        "Opportunity name is required.",
-        "Password must be at least 8 characters.",
-        "Password must be at most 72 bytes (fewer if it has non-English characters).",
-        "Phone may contain only digits, spaces and + - ( ).",
-        "Please log in.",
-        "Postal code may contain only letters, digits, spaces and hyphens.",
-        "Reopen this Lead before converting it.",
-        "Reopen this Opportunity before marking it as Lost.",
-        "Reopen this Opportunity before marking it as Won.",
-        "Some fields are not valid.",
-        "Someone else changed these records at the same moment. Please try again.",
-        "Something went wrong, please try again.",
-        "String should have at most {max_length} characters",
-        "Text is required.",
-        "The requested item was not found.",
-        "This Account has Opportunities. Delete them or move them to another Account first.",
-        "This Account may already exist:",
-        "This Activity has no next action.",
-        "This Contact may already exist:",
-        "This Lead has already been converted.",
-        "This Lead has been converted and can no longer be changed.",
-        "This Lead is already Not a fit.",
-        "This Lead is already Not a fit. Reopen it to change its stage.",
-        "This Lead is already open.",
-        "This Lead may already exist:",
-        "This Lead was reopened by someone else. Open it again to edit it.",
-        "This Opportunity is already Lost.",
-        "This Opportunity is already Won.",
-        "This Opportunity is already closed. Reopen it to change its stage.",
-        "This Opportunity is already open.",
-        "This Opportunity was reopened by someone else. Open it again to edit it.",
-        "This Sales Manager still has a team. Give the team another manager first.",
-        "This email is already used by another user.",
-        "This field cannot be empty.",
-        "This field is required.",
-        "This text contains a character that cannot be saved.",
-        "Too many failed attempts. Login is blocked for {minutes} minutes; please try again later.",
-        "Too many wrong attempts. Changing your password is blocked for {minutes} minutes; please try again later.",
-        "Write a note to explain the reason.",
-        "You do not have permission to do this.",
-        "You have been logged out. Please log in again.",
-        "Your session has expired. Please log in again.",
-        "{label} must be at most {max_len} characters.",
-    },
-    labels={
-        "Account name",
-        "City",
-        "Company",
-        "Country",
-        "Description",
-        "Email",
-        "First name",
-        "Job title",
-        "Last name",
-        "Next action",
-        "Note",
-        "Opportunity name",
-        "Phone",
-        "Postal code",
-        "Prefecture/State",
-        "Street",
-        "Text",
-        "Website",
-    },
-)
 
 # ---------------------------------------------------------------------------
 # Texts in the code that are not a message for a user: (file, text) -> reason. An entry that is no longer
@@ -313,15 +201,148 @@ def label_calls(sources: list[str]) -> set[str]:
     return labels
 
 
+# ---------------------------------------------------------------------------
+# The messages of Pydantic
+
+# The kinds of fields for which WRONG_VALUES causes every message that Pydantic has. For a new kind: look which
+# messages it can cause, add the values for them, then add the kind.
+KNOWN_KINDS = {"Any", "model", "str", "str MaxLen", "int", "bool", "bool Strict"}
+
+# JSON. Each value is sent for every kind.
+WRONG_VALUES = [
+    *("null", "true", "2", "1.5", "NaN", "1e999", "[]", "{}"),
+    *('""', '"x"', '"1.5"', r'"\ud83d"'),  # the last one: half of a character pair
+    f'"{"a" * 5000}"',
+    f'"{"9" * 5000}"',
+]
+BROKEN_JSON = '{"value": '
+
+
+def is_model(kind) -> bool:
+    return isinstance(kind, type) and issubclass(kind, BaseModel)
+
+
+def kind_of(annotation, metadata) -> str:
+    """The name of a kind of field: "str" for `str` and `str | None`, "str MaxLen" with a maximum length."""
+    is_union = typing.get_origin(annotation) in (typing.Union, types.UnionType)
+    parts = [p for p in typing.get_args(annotation) if p is not type(None)] if is_union else [annotation]
+    if len(parts) > 1 or typing.get_origin(parts[0]) is not None:
+        name = repr(annotation)
+    elif is_model(parts[0]):
+        name = "model"
+    else:
+        name = parts[0].__name__
+    return " ".join([name, *sorted(type(rule).__name__ for rule in metadata)])
+
+
+def kinds_of(functions) -> dict[str, tuple]:
+    """Every kind of value that these endpoints read from a request, also through Depends and inside the
+    request models: its name -> one example (annotation, metadata)."""
+    kinds = {}
+
+    def add(annotation, metadata):
+        kinds.setdefault(kind_of(annotation, metadata), (annotation, metadata))
+        for part in (annotation, *typing.get_args(annotation)):
+            if is_model(part):
+                for model_field in part.model_fields.values():
+                    add(model_field.annotation, model_field.metadata)
+
+    def read(function):
+        if isinstance(function, HTTPBearer):
+            return  # reads only the header with the token
+        hints = typing.get_type_hints(function, include_extras=True)
+        for name, parameter in inspect.signature(function).parameters.items():
+            if isinstance(parameter.default, params.Depends):
+                read(parameter.default.dependency)
+            else:
+                add(hints[name], getattr(parameter.default, "metadata", []))
+
+    for function in functions:
+        read(function)
+    return kinds
+
+
+def endpoints() -> list:
+    """The functions of every endpoint, with the dependencies of its router."""
+    routes = [
+        route
+        for info in pkgutil.iter_modules(app.routers.__path__)
+        for route in importlib.import_module(f"app.routers.{info.name}").router.routes
+    ]
+    return [f for route in routes for f in (route.endpoint, *(d.dependency for d in route.dependencies))]
+
+
+def sent_messages(kinds: dict[str, tuple]) -> set[str]:
+    """What a client gets next to a field for wrong values, through the real error handlers. The small app
+    has one body with one field of each kind, and one address with one value for each kind that is no body."""
+    small_app = FastAPI()
+    register_error_handlers(small_app)
+    types_of = {
+        f"field_{i}": typing.Annotated[annotation, *metadata] if metadata else annotation
+        for i, (annotation, metadata) in enumerate(kinds.values())
+    }
+    Body = create_model("Body", **{name: (kind, ...) for name, kind in types_of.items()})
+
+    def with_body(body: Body): ...
+
+    def with_address(**values): ...
+
+    in_address = {n: t for (n, t), kind in zip(types_of.items(), kinds, strict=True) if kind != "model"}
+    with_address.__signature__ = inspect.Signature(
+        [inspect.Parameter(n, inspect.Parameter.KEYWORD_ONLY, annotation=t) for n, t in in_address.items()]
+    )
+    small_app.post("/body")(with_body)
+    small_app.get("/address")(with_address)
+
+    messages = set()
+    with TestClient(small_app) as client:
+
+        def collect(response):
+            if response.status_code != 200:
+                messages.update(response.json()["error"]["fields"].values())
+
+        def post(content):
+            collect(client.post("/body", content=content, headers={"Content-Type": "application/json"}))
+
+        post(BROKEN_JSON)
+        for value in WRONG_VALUES:
+            post(value)
+            post("{" + ", ".join(f'"{name}": {value}' for name in types_of) + "}")
+            text = value.strip('"')
+            if "\\" not in text:
+                collect(client.get("/address", params=dict.fromkeys(in_address, text)))
+    return messages
+
+
+def fits(message: str, text: str, labels: set[str]) -> bool:
+    """Is this message the text with values in its places? The same rule as in translate.js: {label} is one
+    of the labels, every other place is a number such as 15 or 1,000."""
+    pattern = ""
+    for i, part in enumerate(re.split(r"\{([^{}]*)\}", text)):
+        if i % 2 == 0:
+            pattern += re.escape(part)
+        else:
+            pattern += f"({'|'.join(map(re.escape, sorted(labels)))})" if part == "label" else "[0-9][0-9,]*"
+    return re.fullmatch(pattern, message) is not None
+
+
+def pydantic_messages(in_code: set[str], labels: set[str]) -> set[str]:
+    """The messages a client can get that are not written in backend/app."""
+    sent = sent_messages(kinds_of(endpoints()))
+    return {message for message in sent if not any(fits(message, text, labels) for text in in_code)}
+
+
 def _code() -> dict[str, str]:
     return {p.relative_to(APP).as_posix(): p.read_text("utf-8") for p in sorted(APP.rglob("*.py"))}
 
 
 @dataclass
 class Needed:
-    """Every text that needs Japanese."""
+    """Every text that needs Japanese. `pydantic` is the part of `messages` that is not written in our code;
+    only these may stay English, in "technical"."""
 
     messages: set[str]
+    pydantic: set[str]
     lists: dict[str, set[str]]
     labels: set[str]
     rights: dict[str, set[str]]
@@ -340,7 +361,8 @@ def needed_texts() -> Needed:
         for text in sentences(source)
         if (name, text) not in NOT_A_MESSAGE and text not in words
     }
-    return Needed(messages, lists, labels, rights)
+    pydantic = pydantic_messages(messages, labels)
+    return Needed(messages | pydantic, pydantic, lists, labels, rights)
 
 
 # ---------------------------------------------------------------------------
@@ -352,36 +374,33 @@ def shape(text: str) -> str:
     return re.sub(r"\{[^{}]*\}", "{}", text)
 
 
-def find_problems(ja: dict, needed: Needed, not_yet: NotYet) -> list[str]:
+def find_problems(ja: dict, needed: Needed) -> list[str]:
     """Every problem as one line that names the text. An empty Japanese text is a missing one."""
     problems = []
+    technical = ja["technical"]
 
-    def compare(what: str, words: set[str], japanese: dict, still_open: set[str]):
+    def compare(what: str, words: set[str], japanese: dict, may_miss=()):
         translated = {shape(word) for word, text in japanese.items() if text}
         for word in sorted(words):
-            if shape(word) in translated:
-                if word in still_open:
-                    problems.append(f"{what}: in NOT_YET, but it has Japanese: {word}")
-            elif word not in still_open:
+            if shape(word) not in translated and word not in may_miss:
                 problems.append(f"{what}: no Japanese: {word}")
         shapes = {shape(word) for word in words}
         for word in japanese:
             if shape(word) not in shapes:
                 problems.append(f"{what}: in ja.json, but not in the code: {word}")
-        for word in sorted(still_open - words):
-            problems.append(f"{what}: in NOT_YET, but not in the code: {word}")
 
-    compare("message", needed.messages, ja["server"], not_yet.messages)
-    compare("label", needed.labels, ja["labels"], not_yet.labels)
-    for part, groups, open_groups in (
-        ("list", needed.lists, not_yet.lists),
-        ("rights", needed.rights, not_yet.rights),
-    ):
+    compare("message", needed.messages, ja["server"], needed.pydantic & set(technical))
+    for message, reason in technical.items():
+        if message not in needed.pydantic:
+            problems.append(f"technical: not a message of Pydantic for our fields: {message}")
+        if not (isinstance(reason, str) and reason.strip()):
+            problems.append(f"technical: no reason: {message}")
+        if message in ja["server"]:
+            problems.append(f"technical: also in \"server\": {message}")
+    compare("label", needed.labels, ja["labels"])
+    for part, groups in (("list", needed.lists), ("rights", needed.rights)):
         for group, words in groups.items():
-            still_open = words if group in open_groups else set()
-            compare(f"{part} {group}", words, ja["lists"].get(group, {}), still_open)
-        for group in sorted(open_groups - set(groups)):
-            problems.append(f"{part}: in NOT_YET, but there is no such group: {group}")
+            compare(f"{part} {group}", words, ja["lists"].get(group, {}))
     for group in ja["lists"]:
         if group not in needed.lists and group not in needed.rights:
             problems.append(f"list: in ja.json, but there is no such group: {group}")
@@ -405,13 +424,14 @@ def complete(needed) -> dict:
         "server": dict.fromkeys(needed.messages, "あ"),
         "labels": dict.fromkeys(needed.labels, "あ"),
         "lists": {group: dict.fromkeys(words, "あ") for group, words in lists.items()},
+        "technical": {},
     }
 
 
 def test_every_text_of_the_server_has_japanese(needed):
-    """US5-1: the real file. Without NOT_YET it would name every text that is still open."""
+    """US5-1: the real file."""
     ja = json.loads(JA_FILE.read_text("utf-8"))
-    assert find_problems(ja, needed, NOT_YET) == []
+    assert find_problems(ja, needed) == []
 
 
 def test_the_code_was_really_read(needed):
@@ -431,7 +451,7 @@ def test_the_code_was_really_read(needed):
 def test_each_text_taken_away_is_named(part, complete, needed):
     """US5-2, SC-002: in memory, one after the other; exactly that text is named. An empty text counts as
     taken away."""
-    assert find_problems(complete, needed, NotYet()) == []
+    assert find_problems(complete, needed) == []
     groups = complete["lists"] if part == "lists" else {part: complete[part]}
     tried = 0
     for group, entries in groups.items():
@@ -439,7 +459,7 @@ def test_each_text_taken_away_is_named(part, complete, needed):
             for change in (lambda e, t: e.pop(t), lambda e, t: e.update({t: ""})):
                 changed = copy.deepcopy(complete)
                 change(changed["lists"][group] if part == "lists" else changed[part], text)
-                (problem,) = find_problems(changed, needed, NotYet())
+                (problem,) = find_problems(changed, needed)
                 assert problem.endswith(f"no Japanese: {text}")
                 assert part != "lists" or group in problem
                 tried += 1
@@ -452,7 +472,7 @@ def test_a_text_that_is_not_in_the_code_is_named(complete, needed):
     complete["labels"]["Fax"] = "あ"
     complete["lists"]["roles"]["Guest"] = "あ"
     complete["lists"]["colours"] = {"Red": "あ"}
-    assert find_problems(complete, needed, NotYet()) == [
+    assert find_problems(complete, needed) == [
         "message: in ja.json, but not in the code: This was removed.",
         "label: in ja.json, but not in the code: Fax",
         "list roles: in ja.json, but not in the code: Guest",
@@ -460,22 +480,74 @@ def test_a_text_that_is_not_in_the_code_is_named(complete, needed):
     ]
 
 
-def test_not_yet_only_gets_shorter(complete, needed):
-    """An open entry of each of the four parts passes without Japanese and fails with it. An entry that is
-    not in the code fails too."""
-    open_parts = {
-        "messages": ("server", "Please log in."),
-        "labels": ("labels", "Phone"),
-        "lists": ("lists", "roles"),
-        "rights": ("lists", "rights_values"),
-    }
-    for part, (section, entry) in open_parts.items():
-        with_japanese = find_problems(complete, needed, NotYet(**{part: {entry}}))
-        assert with_japanese and all("in NOT_YET, but it has Japanese" in p for p in with_japanese)
-        without = copy.deepcopy(complete)
-        del without[section][entry]
-        assert find_problems(without, needed, NotYet(**{part: {entry}})) == []
-        assert len(find_problems(complete, needed, NotYet(**{part: {"Nothing"}}))) == 1
+def test_a_technical_message_needs_a_reason(complete, needed):
+    """US5-5, US5-6: without Japanese it passes with a reason; taken out of the list, or without a reason, it is
+    named. So is an entry that Pydantic does not send for our fields, also a message of our own code."""
+    message = "Input should be a valid integer"
+    del complete["server"][message]
+    assert find_problems(complete, needed) == [f"message: no Japanese: {message}"]
+    complete["technical"][message] = "a reason"
+    assert find_problems(complete, needed) == []
+    for no_reason in ("", " ", None):
+        complete["technical"][message] = no_reason
+        assert find_problems(complete, needed) == [f"technical: no reason: {message}"]
+    complete["technical"][message] = "a reason"
+
+    own = "Please log in."
+    del complete["server"][own]
+    complete["technical"] |= {own: "a reason", "Input should be a valid colour": "a reason"}
+    assert find_problems(complete, needed) == [
+        f"message: no Japanese: {own}",
+        f"technical: not a message of Pydantic for our fields: {own}",
+        "technical: not a message of Pydantic for our fields: Input should be a valid colour",
+    ]
+
+
+def test_a_technical_message_has_no_japanese(complete, needed):
+    message = "Input should be a valid integer"
+    complete["technical"][message] = "a reason"
+    assert find_problems(complete, needed) == [f'technical: also in "server": {message}']
+
+
+def test_the_messages_of_pydantic(needed):
+    """They come from Pydantic itself. The two that a screen can cause: a login email that is too long fits the
+    text in schemas/auth.py; the one for half of a character pair is not written in our code."""
+    sent = sent_messages(kinds_of(endpoints()))
+    too_long = "String should have at most 254 characters"
+    assert too_long in sent and too_long not in needed.messages
+    assert fits(too_long, "String should have at most {max_length} characters", needed.labels)
+    assert {
+        "Input should be a valid string, unable to parse raw data as a unicode string",
+        "Input should be a valid integer",
+        "Input should be a valid boolean",
+    } <= needed.pydantic
+
+
+def test_every_kind_of_field_is_known():
+    """A new kind of field may have messages that WRONG_VALUES does not cause: look at it, then add it."""
+
+    class Changed(BaseModel):
+        colours: list[str]
+        size: float | None = None
+
+    def changed(body: Changed, account_id: int): ...
+
+    assert set(kinds_of(endpoints())) == KNOWN_KINDS
+    assert set(kinds_of([changed])) - KNOWN_KINDS == {"list[str]", "float"}
+
+
+def test_the_values_in_a_message(needed):
+    """The number and the label of the length message, and the number of a blocked login. The numbers come from
+    the message, so every setting is right."""
+    length = "{label} must be at most {max_len} characters."
+    for label in needed.labels:
+        for number in (40, 1000):
+            assert fits(length_message(label, number), length, needed.labels)
+    assert length_message("Note", 1000) == "Note must be at most 1,000 characters."
+    assert not fits(length_message("Fax", 40), length, needed.labels)
+    assert fits("Blocked for 7 minutes.", "Blocked for {minutes} minutes.", needed.labels)
+    assert not fits("Blocked for ever minutes.", "Blocked for {minutes} minutes.", needed.labels)
+    assert not fits("Blocked for 7 minutes. More.", "Blocked for {minutes} minutes.", needed.labels)
 
 
 def test_a_new_message_is_collected():
