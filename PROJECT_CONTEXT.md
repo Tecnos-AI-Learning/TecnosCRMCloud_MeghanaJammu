@@ -189,7 +189,7 @@ One row for each step, at most 600 characters, without phases or findings. The s
 | Icons and app logo (001, T072 to T076) | Done. Branch `001-icons-logo`, pull request #5 (838d048, Dec 28). No backend change, so the tests were not run again; the frontend builds. Details: PROJECT_HISTORY.md |
 | 005 Roles and access | Done, Converged. Branch `005-roles-access`, pull request #6 (142c9b0, Dec 29). 4384 tests passed, migration 0007. Licenses are left for later (016). Details: PROJECT_HISTORY.md |
 | 015 Japanese switch | Done, Converged. Branch `015-japanese`, pull request #7 (e13b5ec, Dec 30). 4489 tests passed, no migration, no new package. Details: PROJECT_HISTORY.md |
-| 013 Activities page | Built and reviewed (Dec 30), not merged yet. Branch `013-activities-page`. 4653 tests passed, no migration, no new package. C1 to C6 correct. **Next**: `/speckit-converge`, then the merge. Details: PROJECT_HISTORY.md |
+| 013 Activities page | Done, Converged (Dec 30), not merged yet. Branch `013-activities-page`. 4653 tests passed, no migration, no new package. **Next**: the pull request. Details: PROJECT_HISTORY.md |
 | 007, 008, 010, 011, 012, 014, 016 | Not started (006 is not used, see section 4) |
 
 **001 review findings (Dec 22)**: all five fixed (001 T064 to T068, `research.md` §18): login blocking counted atomically, a limit on wrong current passwords, the logout race, settings of at least 1, expired attempt rows deleted.

@@ -362,4 +362,5 @@ Foundation design decisions (details in `specs/001-foundation/`):
 - T025 is decided: the message of a failed "Show more" stays above the button; a double click that then loses the focus is accepted.
 - C1 to C6 are correct (T027), also the way back in B4.
 - 4653 tests passed in 9:59, no migration, no new package, 0 texts without Japanese, the frontend builds.
-- Still to do: `/speckit-converge` (T029), the pull request and the merge (T030).
+- T029: `/speckit-converge` said Converged: 21 FR, 7 SC, 30 scenarios, 11 edge cases, no gaps, no new tasks.
+- Still to do: the pull request and the merge (T030).

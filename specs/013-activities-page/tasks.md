@@ -151,7 +151,7 @@ and `npm run build` green**. A task with new texts runs `texts:check` once befor
 - [X] T026 Everything once more: the full suite once, in the background; after it `npm run texts:check`, `npm run texts:prove` and `npm run build` in `frontend`. Numbers into "Results". `git diff --stat main -- backend/tests` shows only two new files and two old ones with new cases (FR-020, SC-007)
 - [X] T027 **(developer)** C1 to C6, with C6 as the very last one; before it steps 2 and 3 of Rin (quickstart section 2), after it "Clean up" (FR-005, FR-012, FR-014, FR-017, FR-021; US1-6, US2-8, US2-9, US3-5, US3-8). (2026-12-30) C1 to C6 correct, also the way back in B4. The check of the empty page with Rin (B6) was done on the same evening before C6, because Rin was created only then
 - [X] T028 Documents: `PROJECT_CONTEXT.md` (the 013 row, at most 600 characters; build order: 013 done, 011 now; "Finished features"), `PROJECT_HISTORY.md` (a few lines at the end, with the date), `README.md` (013 done, 011 next), a dated note at the end of `specs/009-activities/spec.md` that 013 is built. `specs/015-japanese/contracts/texts.md` only if something in it is no longer right
-- [ ] T029 `/speckit-converge`. New tasks are done and it runs again until it says Converged; then "Converged" goes into the 013 row
+- [X] T029 `/speckit-converge`. New tasks are done and it runs again until it says Converged; then "Converged" goes into the 013 row. (2026-12-30) Converged: 21 FR, 7 SC, 30 scenarios, 11 edge cases, no gaps, no new tasks
 - [ ] T030 **(developer)** The pull request and the merge into `main`. 011 starts only after it
 
 ---
