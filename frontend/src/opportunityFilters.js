@@ -120,6 +120,24 @@ function compareAmounts(a, b, direction) {
   return (a - b) * direction
 }
 
+// The board as it is shown (T018): every column, also an empty one, with the cards that match, sorted by itself. Its
+// number and its total are always those of exactly these cards, an empty amount counts as 0, as in board_service.py.
+export function filterBoard(board, filters, sort) {
+  const columns = board.columns.map((column) => {
+    const cards = filterAndSort(column.cards, filters, sort)
+    const total = cards.reduce((sum, card) => sum + (card.amount ?? 0), 0)
+    return { ...column, cards, count: cards.length, total }
+  })
+  return { ...board, columns }
+}
+
+// After a saved move: is the card on the fresh, full board, but not shown because of the filters? A card that the
+// answer does not contain gives false: nothing may hint at a record that is deleted or hidden now (D13).
+export function movedCardIsHidden(board, cardId, filters) {
+  const card = board.columns.flatMap((column) => column.cards).find((one) => one.id === cardId)
+  return card !== undefined && !matches(card, filters)
+}
+
 // The number on the button "Filters", 0 to 5: the filters inside it. The stage is always visible and not counted.
 export function countActive({ owner, account, amountFrom, amountTo, dateFrom, dateTo, overdue }) {
   return [

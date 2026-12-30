@@ -389,3 +389,99 @@ describe('choicesOf', () => {
     ])
   })
 })
+
+// The nine records as the server sends them for the board: six columns in the order of the stages, each with its
+// number and its total (an empty amount counts as 0), the cards in the order of the server.
+const card = (name) => NINE.find((r) => r.name === name)
+function boardOf(cardNames, numbers) {
+  const columns = [
+    ['New', 10, false], ['Discovery', 25, false], ['Proposal', 50, false],
+    ['Negotiation', 75, false], ['Won', 100, true], ['Lost', 0, true],
+  ].map(([stage, probability, is_closed], i) => ({
+    stage, probability, is_closed, count: numbers[i][0], total: numbers[i][1],
+    cards: cardNames[i].split(' ').filter(Boolean).map(card),
+  }))
+  return { view: 'all', columns }
+}
+const BOARD = boardOf(
+  ['R2', '', 'K5 R1 K6 K3', 'K1 K2 K4', 'K7', ''],
+  [[1, 0], [0, 0], [4, 4000000], [3, 4000000], [1, 0], [0, 0]],
+)
+
+describe('filterBoard', () => {
+  const shown = (chosen, sort = 'date_first', board = BOARD) =>
+    filters.filterBoard(board, { ...NONE, ...chosen }, sort)
+  const cardsOf = (board) => board.columns.map((c) => names(c.cards))
+  const numbersOf = (board) => board.columns.map((c) => [c.count, c.total])
+
+  test('without a filter: the same as the server sends', () => {
+    assert.deepEqual(shown({}), BOARD)
+  })
+
+  test('the Account Filter Osaka: number and total are those of the shown cards', () => {
+    const board = shown({ account: { id: 12, name: 'Filter Osaka' } })
+    assert.deepEqual(cardsOf(board), ['', '', 'K5 K6', 'K4', 'K7', ''])
+    assert.deepEqual(numbersOf(board), [[0, 0], [0, 0], [2, 1000000], [1, 2000001], [1, 0], [0, 0]])
+  })
+
+  test('overdue only', () => {
+    const board = shown({ overdue: true })
+    assert.deepEqual(cardsOf(board), ['', '', 'K5 R1 K6', '', '', ''])
+    assert.deepEqual(numbersOf(board), [[0, 0], [0, 0], [3, 2000000], [0, 0], [0, 0], [0, 0]])
+  })
+
+  test('nothing matches: all six columns stay, in their order, with their other values', () => {
+    const board = shown({ amountFrom: 999999999999 })
+    assert.equal(board.view, 'all')
+    assert.deepEqual(
+      board.columns.map((c) => [c.stage, c.probability, c.is_closed, c.count, c.total, c.cards]),
+      [
+        ['New', 10, false, 0, 0, []], ['Discovery', 25, false, 0, 0, []], ['Proposal', 50, false, 0, 0, []],
+        ['Negotiation', 75, false, 0, 0, []], ['Won', 100, true, 0, 0, []], ['Lost', 0, true, 0, 0, []],
+      ],
+    )
+  })
+
+  test('each column is sorted by itself, no amount last, equal ones as before', () => {
+    assert.deepEqual(cardsOf(shown({}, 'amount_low')), ['R2', '', 'R1 K6 K3 K5', 'K1 K2 K4', 'K7', ''])
+    assert.deepEqual(cardsOf(shown({}, 'amount_high')), ['R2', '', 'K3 R1 K6 K5', 'K4 K2 K1', 'K7', ''])
+    assert.deepEqual(cardsOf(shown({}, 'date_last')), ['R2', '', 'K3 K6 R1 K5', 'K2 K4 K1', 'K7', ''])
+  })
+
+  test('the order changes no number and no total', () => {
+    assert.deepEqual(numbersOf(shown({}, 'amount_high')), numbersOf(BOARD))
+  })
+
+  test('the largest total is exact: 1,000 cards with 999,999,999,999', () => {
+    const cards = Array.from({ length: 1000 }, (_, i) => record(`M${i}`, { id: i, amount: 999999999999 }))
+    const board = shown({}, 'date_first', { view: 'all', columns: [{ stage: 'New', cards }] })
+    assert.deepEqual(numbersOf(board), [[1000, 999999999999000]])
+  })
+
+  test('the input does not change', () => {
+    const input = structuredClone(BOARD)
+    shown({ overdue: true }, 'amount_high', input)
+    assert.deepEqual(input, BOARD)
+  })
+})
+
+describe('movedCardIsHidden', () => {
+  const isHidden = (cardId, chosen, board = BOARD) =>
+    filters.movedCardIsHidden(board, cardId, { ...NONE, ...chosen })
+
+  test('the card is on the fresh board and does not match: true', () => {
+    assert.equal(isHidden(7, { overdue: true }), true) // K7 is Won
+    assert.equal(isHidden(5, { amountTo: 5 }), true) // K5 has no amount
+  })
+
+  test('the card matches, in any column: false', () => {
+    assert.equal(isHidden(6, { overdue: true }), false)
+    assert.equal(isHidden(7, { account: { id: 12, name: 'Filter Osaka' } }), false)
+    assert.equal(isHidden(7, {}), false)
+  })
+
+  test('the card is not in the answer: false, whatever the filters are', () => {
+    assert.equal(isHidden(999, { overdue: true }), false)
+    assert.equal(isHidden(999, {}), false)
+  })
+})

@@ -10,6 +10,7 @@
 // - The choices for owner and Account come only from `records`, which the server allowed. The names of the chosen
 //   ones stay in the memory of the page, so they are still choices when a search does not find them (D11).
 // - `stages`: the names of the stages, only on the list. Without it there is no stage filter.
+// - `disabled`: only on the board, while a move runs. What is typed and its messages stay.
 // - "Clear filters" (also in the page's message for no match) clears the filters and all that is typed, never the
 //   order, and puts the focus on "Filters". The two date fields and the amounts are mounted again for it.
 // - The state and the messages are English; only what is shown is translated.
@@ -18,7 +19,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useLanguage } from '../i18n/language.jsx'
 import { mark } from '../i18n/translate.js'
-import { choicesOf, countActive, isFiltered, readLimits } from '../opportunityFilters.js'
+import { choicesOf, countActive, isFiltered, matches, readLimits } from '../opportunityFilters.js'
 import FieldError from './FieldError.jsx'
 
 const NO_FILTERS = {
@@ -67,10 +68,11 @@ export function useOpportunityFilters() {
   return { filters, change, sort, setSort, open, setOpen, clears, clear, filtersButtonRef }
 }
 
-export function ClearFiltersButton({ controls, className }) {
+export function ClearFiltersButton({ controls, className, disabled }) {
   const { t } = useLanguage()
   return (
-    <button type="button" className={className} onClick={controls.clear} data-clear-filters="">
+    <button type="button" className={className} disabled={disabled} onClick={controls.clear}
+      data-clear-filters="">
       {t('Clear filters')}
     </button>
   )
@@ -104,15 +106,22 @@ function ChoiceField({ label, all, choices, chosen, onChoose }) {
 //   browser has already changed the box, and a render before React sees that would undo it;
 // - every other end: pointerup or mouseup (after the click, which belongs to the same step of the browser), the window
 //   loses the focus, the end of a drag, or the next mousedown. NOT pointercancel: it comes when a drag starts.
+// A drag: no row or card may move in the page while it runs. So at dragstart nothing applies yet; the pressed record is
+// only compared with what is typed. One that does not match is not dragged, and the amount applies. One that matches is
+// dragged, and the amount applies at drop or dragend, AFTER the board has handled the event: the drop can be on a card
+// that the amount removes, and React gives no event to an element that is gone.
 // The listeners are on the document, because a link of the menu or the header can be pressed too. Without a field that
 // was left by the press they do nothing.
 //
-// `leave` applies what is typed. Returns what a field calls when it loses the focus.
-function useFinishedPress(leave) {
+// `leave` applies what is typed; `stays(id)`: would the record still be shown then? Returns what a field calls when it
+// loses the focus.
+function useFinishedPress(leave, stays) {
   const leaveRef = useRef(leave)
+  const staysRef = useRef(stays)
   const pressRef = useRef(null) // { element, left }: the press that is not finished; left: a field waits for it
   useEffect(() => {
     leaveRef.current = leave
+    staysRef.current = stays
   })
 
   useEffect(() => {
@@ -156,8 +165,14 @@ function useFinishedPress(leave) {
       }, 0)
     }
 
-    function handleDragStart() {
-      dragging = true
+    function handleDragStart(event) {
+      const press = pressRef.current
+      const pressed = press?.left ? press.element.closest('[data-card-id]') : null
+      dragging = !pressed || staysRef.current(Number(pressed.dataset.cardId))
+      if (dragging) return
+      event.preventDefault() // no drag
+      event.stopPropagation() // the board does not hear of it, so no column is marked
+      finish()
     }
 
     function handleDragEnd() {
@@ -169,14 +184,14 @@ function useFinishedPress(leave) {
       if (!dragging) finish()
     }
 
-    // true: before all other listeners of the page, also those of React.
+    // true: before all other listeners of the page, also those of React. drop and dragend: after them (above).
     document.addEventListener('mousedown', handleMouseDown, true)
     document.addEventListener('click', handleClick, true)
     document.addEventListener('pointerup', handleUp, true)
     document.addEventListener('mouseup', handleUp, true)
     document.addEventListener('dragstart', handleDragStart, true)
-    document.addEventListener('drop', handleDragEnd, true)
-    document.addEventListener('dragend', handleDragEnd, true)
+    document.addEventListener('drop', handleDragEnd)
+    document.addEventListener('dragend', handleDragEnd)
     window.addEventListener('blur', handleWindowBlur)
     return () => {
       document.removeEventListener('mousedown', handleMouseDown, true)
@@ -184,8 +199,8 @@ function useFinishedPress(leave) {
       document.removeEventListener('pointerup', handleUp, true)
       document.removeEventListener('mouseup', handleUp, true)
       document.removeEventListener('dragstart', handleDragStart, true)
-      document.removeEventListener('drop', handleDragEnd, true)
-      document.removeEventListener('dragend', handleDragEnd, true)
+      document.removeEventListener('drop', handleDragEnd)
+      document.removeEventListener('dragend', handleDragEnd)
       window.removeEventListener('blur', handleWindowBlur)
       pressRef.current = null
     }
@@ -198,11 +213,12 @@ function useFinishedPress(leave) {
 }
 
 // "Amount from / to" and "Expected close date from / to". They keep what is TYPED; `onLimits` gets only what applies.
+// `matchesWith(id, limits)`: does this record match the other filters and these limits?
 // - A date applies at every change that makes it complete and right. An amount applies when its field is left, or
 //   with Enter (not the Enter that ends a Japanese input).
 // - A message appears when a field is left, never while typing, and goes away as soon as that value is right. Every
 //   later change is read with the amounts as they were when they were left.
-function LimitFields({ onLimits }) {
+function LimitFields({ onLimits, matchesWith }) {
   const { t } = useLanguage()
   const id = useId()
   const [typed, setTyped] = useState(NOTHING_TYPED)
@@ -213,14 +229,18 @@ function LimitFields({ onLimits }) {
   const dateFromRef = useRef(null)
   const dateToRef = useRef(null)
 
-  // Applies what is right. `left`: a field was left, so every message is shown; otherwise messages only go away.
-  function apply(left) {
-    const { limits, errors } = readLimits({
+  function read(amountTexts) {
+    return readLimits({
       ...texts.current,
-      ...amounts.current,
+      ...amountTexts,
       dateFromIncomplete: dateFromRef.current.validity.badInput,
       dateToIncomplete: dateToRef.current.validity.badInput,
     })
+  }
+
+  // Applies what is right. `left`: a field was left, so every message is shown; otherwise messages only go away.
+  function apply(left) {
+    const { limits, errors } = read(amounts.current)
     onLimits(limits)
     setMessages((shown) =>
       left
@@ -235,7 +255,7 @@ function LimitFields({ onLimits }) {
     apply(true)
   }
 
-  const handleBlur = useFinishedPress(leave)
+  const handleBlur = useFinishedPress(leave, (cardId) => matchesWith(cardId, read().limits))
 
   function type(name, text) {
     texts.current = { ...texts.current, [name]: text }
@@ -293,14 +313,19 @@ function LimitFields({ onLimits }) {
   )
 }
 
-export default function OpportunityFilters({ controls, records, stages, stagesError }) {
+export default function OpportunityFilters({ controls, records, stages, stagesError, disabled }) {
   const { t, tw } = useLanguage()
   const id = useId()
   const { filters, change, sort, setSort, open, setOpen } = controls
   const active = countActive(filters)
 
+  function matchesWith(cardId, limits) {
+    const record = records.find((one) => one.id === cardId)
+    return !record || matches(record, { ...filters, ...limits })
+  }
+
   return (
-    <fieldset className="opportunity-filters">
+    <fieldset className="opportunity-filters" disabled={disabled}>
       <div className="opportunity-filters__row">
         <div className="form-field opportunity-filters__sort">
           <label htmlFor={`${id}-sort`}>{t('Sort by')}</label>
@@ -346,7 +371,7 @@ export default function OpportunityFilters({ controls, records, stages, stagesEr
           choices={choicesOf(records, 'account', filters.account)}
           onChoose={(account) => change({ account })} />
         {/* The key: "Clear filters" also empties wrong amounts and half-typed dates. */}
-        <LimitFields key={controls.clears} onLimits={change} />
+        <LimitFields key={controls.clears} onLimits={change} matchesWith={matchesWith} />
         <label className="opportunity-filters__overdue">
           <input type="checkbox" checked={filters.overdue}
             onChange={(event) => change({ overdue: event.target.checked })} />

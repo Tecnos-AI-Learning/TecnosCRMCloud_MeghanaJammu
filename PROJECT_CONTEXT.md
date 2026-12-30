@@ -190,7 +190,7 @@ One row for each step, at most 600 characters, without phases or findings. The s
 | 005 Roles and access | Done, Converged. Branch `005-roles-access`, pull request #6 (142c9b0, Dec 29). 4384 tests passed, migration 0007. Licenses are left for later (016). Details: PROJECT_HISTORY.md |
 | 015 Japanese switch | Done, Converged. Branch `015-japanese`, pull request #7 (e13b5ec, Dec 30). 4489 tests passed, no migration, no new package. Details: PROJECT_HISTORY.md |
 | 013 Activities page | Done, Converged. Branch `013-activities-page`, pull request #8 (1906d37, Dec 30). 4653 tests passed, no migration, no new package. Details: PROJECT_HISTORY.md |
-| 011 Opportunity filter and sort | Phase 1 of 4 done (Dec 30): the list with stage, filters and sorting. Branch `011-opportunity-filters`. **Next**: phase 2 (the board) |
+| 011 Opportunity filter and sort | Phases 1 and 2 of 4 done (Dec 30): the list and the board with filters and sorting, and the notice. Branch `011-opportunity-filters`. **Next**: phase 3 (Back, Forward and refresh) |
 | 007, 008, 010, 012, 014, 016 | Not started (006 is not used, see section 4) |
 
 **001 review findings (Dec 22)**: all five fixed (001 T064 to T068, `research.md` §18): login blocking counted atomically, a limit on wrong current passwords, the logout race, settings of at least 1, expired attempt rows deleted.

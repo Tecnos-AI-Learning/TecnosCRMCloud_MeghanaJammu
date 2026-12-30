@@ -165,6 +165,9 @@ goes to the box around both. So never another card reacts, but the pressed card 
 3. `dragstart` → here the amount cannot apply first, because no card may move in the page during a drag. So the record of the pressed card is
    compared with `matches()` and the typed amount: a card that does not match is not dragged (`preventDefault`) and the amount applies. A card
    that matches is dragged, and the amount applies at `drop` or `dragend`.
+   - *(2026-12-30, found in phase 2)* At `drop` and `dragend` the amount applies **after** the board has handled the event (a listener of the
+     document that is not `capture`), and before `requestMove`, which starts with `setTimeout`. Applied before it, the amount can remove the card
+     under the pointer; React gives no event to an element that is gone, so the column gets no `drop` and the move is lost.
 4. **The press ends in another way** → the amount applies too. It must never wait forever, so the first of these events ends the waiting:
    - `pointerup` or `mouseup`, each with `setTimeout(…, 0)`: a `click` belongs to the same step of the browser and so always comes first;
    - `blur` of the window, but not during a drag;
@@ -248,7 +251,7 @@ on the user; `setTimeout(…, 0)` does not wait, it only lets the `click` go fir
   them; check B1 compares with a real answer.
 - **All six columns stay**, also empty ones, so every stage remains a target for a drop.
 - **Disabled**: while a move runs, until the end of its reload (`movingId !== null`), all controls are in a `<fieldset disabled>`, also
-  "Clear filters" in the message for no match. During a change of the view they work, as "All" / "My Opportunities" today.
+  "Clear filters" in the message for no match *(2026-12-30: this one button is outside the fieldset and gets `disabled` itself)*. During a change of the view they work, as "All" / "My Opportunities" today.
 - **An open "Move to…" list** closes when its card is not shown any more, otherwise it would be open when the card comes back.
 
 **Rejected**: only the filtered board in the state (a drop, the notice and "All" need the others); the numbers of the server without a

@@ -46,7 +46,8 @@ The typed texts of the four limits, and which messages are shown. Never kept, ne
 
 ## 5. The notice of the board (D12)
 
-`{ stage }` or `null`: the English stage of the saved answer. In the state of the page, never kept.
+`{ stage, filters }` or `null`: the English stage of the saved answer, and the `filters` object that hid the card *(2026-12-30)*: the notice is shown only
+while this is still the object of the page, so a changed or cleared filter removes it in the same step. In the state of the page, never kept.
 
 ## 6. Steps of a kept choice (D11)
 

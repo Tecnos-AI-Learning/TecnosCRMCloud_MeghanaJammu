@@ -1042,8 +1042,17 @@ h1[tabindex="-1"]:focus {
    keep a top scroll margin of the message area's height (set by the board page) plus a gap. */
 .board-page a,
 .board-page button,
+.board-page input,
+.board-page select,
 .board-page [tabindex] {
   scroll-margin-top: calc(var(--board-message-space, 0px) + 8px);
+}
+
+/* The moved card is not shown because of the filters (011 D12): a neutral notice, not an error. */
+.alert-notice {
+  background: var(--color-subtle);
+  border-color: var(--color-text-muted);
+  color: var(--color-text);
 }
 
 /* "Move to…": the list opens INSIDE the card, in the normal page flow (no position:
@@ -1401,6 +1410,12 @@ h1[tabindex="-1"]:focus {
   margin: 0 0 1rem;
   padding: 0;
   border: 0;
+}
+
+/* While a card is moved on the board: like the disabled buttons. */
+.opportunity-filters:disabled .form-field,
+.opportunity-filters:disabled .opportunity-filters__overdue {
+  opacity: 0.6;
 }
 
 .opportunity-filters__row {

@@ -270,7 +270,8 @@
     "Amount to (¥)": "金額（上限・円）",
     "Expected close date from": "完了予定日（開始）",
     "Expected close date to": "完了予定日（終了）",
-    "No Opportunities match the filters.": "条件に一致する商談はありません。"
+    "No Opportunities match the filters.": "条件に一致する商談はありません。",
+    "Moved to {stage}. The Opportunity is not shown because it does not match the filters.": "フェーズを「{stage}」に変更しました。条件に一致しないため、この商談は表示されていません。"
   },
   "server": {
     "Please log in.": "ログインしてください。",

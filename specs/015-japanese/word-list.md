@@ -85,6 +85,13 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | --- | --- |
 | ← Back to Home | ← ホームに戻る |
 
+### components/OpportunityCount.jsx
+
+| English | Japanese |
+| --- | --- |
+| 1 Opportunity | 商談1件 |
+| {count} Opportunities | 商談{count}件 |
+
 ### components/OpportunityFilters.jsx
 
 | English | Japanese |
@@ -297,7 +304,6 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | --- | --- |
 | Show as board | ボードで表示 |
 | Search Opportunities by name | 商談名で検索 |
-| No Opportunities match the filters. | 条件に一致する商談はありません。 |
 
 ### pages/OpportunityBoardPage.jsx
 
@@ -313,6 +319,7 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | Amount:  | 金額： |
 | Expected close date:  | 完了予定日： |
 | Owner:  | 所有者： |
+| Moved to {stage}. The Opportunity is not shown because it does not match the filters. | フェーズを「{stage}」に変更しました。条件に一致しないため、この商談は表示されていません。 |
 
 ### pages/OpportunityDetailPage.jsx
 
@@ -477,8 +484,7 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | Go to Opportunities | 商談一覧へ |
 | Done | 完了 |
 | Mark this Opportunity as Won? | この商談を受注に変更しますか？ |
-| 1 Opportunity | 商談1件 |
-| {count} Opportunities | 商談{count}件 |
+| No Opportunities match the filters. | 条件に一致する商談はありません。 |
 
 ## Messages of the server
 
