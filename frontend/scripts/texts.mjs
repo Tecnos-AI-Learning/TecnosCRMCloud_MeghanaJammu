@@ -470,7 +470,12 @@ export const CONFIG = {
     {
       file: 'pages/LeadDetailPage.jsx',
       expression: 'link.name',
-      reason: 'the name of a record, typed (FR-012); the Contact: T061',
+      reason: 'the name of an Account or an Opportunity, typed (FR-012)',
+    },
+    {
+      file: 'components/ContactLink.jsx',
+      expression: 'link.name',
+      reason: 'the name of a Contact as the server sends it: English, or Japanese after a failed request (FR-014b)',
     },
     { file: 'pages/LeadConvertPage.jsx', expression: 'match.name', reason: 'the name of an Account, typed (FR-012)' },
     { file: 'pages/LeadConvertPage.jsx', expression: 'a.name', reason: 'the name of an Account, typed (FR-012)' },

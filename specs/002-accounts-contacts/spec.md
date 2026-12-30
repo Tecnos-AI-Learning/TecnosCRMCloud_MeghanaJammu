@@ -417,6 +417,8 @@ Every logged-in user finds Accounts and Contacts in the sidebar.
   name, ignoring upper/lower case and spaces at the start and end (Edge Cases). Results keep the
   list's sort order; an empty search shows the full list; no matches shows a clear "no matches"
   message.
+  *Note (2026-12-30, 015): the search of Contacts also finds "Last First", and both orders also with a full-width space
+  between the names (佐藤　健); see `specs/015-japanese/spec.md` FR-014a.*
 
 **Owner and permissions**
 

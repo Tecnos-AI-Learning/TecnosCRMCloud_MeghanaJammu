@@ -41,6 +41,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api.js'
+import ContactLink from '../components/ContactLink.jsx'
 import { DeleteIcon, EditIcon } from '../components/Icons.jsx'
 import LeadReopenDialog from '../components/LeadReopenDialog.jsx'
 import NotAFitDialog from '../components/NotAFitDialog.jsx'
@@ -342,7 +343,7 @@ function LeadDetail({ id }) {
               />
               <Detail
                 label={t('Contact')}
-                value={<LinkedRecord link={lead.converted_contact} path="/contacts" />}
+                value={<ContactLink link={lead.converted_contact} />}
               />
               <Detail
                 label={t('Opportunity')}

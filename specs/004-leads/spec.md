@@ -651,6 +651,8 @@ hidden, and one whose Opportunities section failed to load.
   company, inside the chosen group, with the rules of 002 FR-013 (part of the text, ignoring
   upper/lower case and spaces at the start and end; the group's order is kept; an empty search
   shows the whole group; no matches gives a clear message with a way to clear the search).
+  *Note (2026-12-30, 015): the search also finds "Last First", and both orders also with a full-width space between the
+  names (佐藤　健); the company is searched as before; see `specs/015-japanese/spec.md` FR-014a.*
 
 **Not a fit and reopening**
 

@@ -271,15 +271,15 @@ page; each one is ticked off by eye.
 
 **Independent test**: User Story 2, scenarios 13 to 17.
 
-- [ ] T054 [US2] New `backend/tests/test_name_order_search.py`, before the change: Contacts (15) and Leads (35) with `佐藤 健`, `健 佐藤`, `佐藤　健`, `健　佐藤`; a part of both names; without a first name; a hidden record is not found by any of the four, and the answer is the same as for an unknown name; `%`, `_` and `/`; the order of the list; `account_id` and `group` still work; the company of a Lead and the searches of Accounts and Opportunities unchanged (FR-014a, US2-13, US2-14, contracts/api.md, §8)
-- [ ] T055 [US2] Run `uv run pytest tests/test_name_order_search.py` **once before the change** and write into "Results" which tests are red and which are already green (MySQL may treat both spaces as equal, §8)
-- [ ] T056 [US2] `backend/app/services/search.py`: a second helper for the names of a person, built with SQLAlchemy; `name_contains` does not change (FR-014a, §8)
-- [ ] T057 [US2] `backend/app/services/contact_service.py` (144) and `backend/app/services/lead_service.py` (211): the new helper, after `visible_records`; the company as today. T054 is green (FR-014a, US2-13, US2-14)
-- [ ] T058 [US2] The unchanged old tests: `uv run pytest tests/test_search.py tests/test_contacts.py tests/test_leads.py` (SC-005, FR-016)
-- [ ] T059 [P] [US2] Dated notes: `specs/002-accounts-contacts/spec.md` FR-013 (416) and `contracts/api.md`, "Query parameters", `q` (72); `specs/004-leads/spec.md` FR-007 (648) and `contracts/api.md`, "Query parameters", `q` (90); not in the rows of the endpoint tables: the search also finds "Last First", and a full-width space (spec, "Connected effects")
-- [ ] T060 [US2] New `frontend/src/components/ContactLink.jsx`: the table of §9; its effect is the one that may depend on the language; a late answer and a second switch send and change nothing (FR-014b, US2-15 to US2-17, EC "An answer arrives after a switch")
-- [ ] T061 [US2] `frontend/src/pages/LeadDetailPage.jsx` (342 to 345): the Contact through `ContactLink`; nothing else in this file changes. "Not available" sends no request (FR-014b, US2-15 to US2-17)
-- [ ] T062 [US2] **Stop 6**, with the **full suite**:
+- [x] T054 [US2] New `backend/tests/test_name_order_search.py`, before the change: Contacts (15) and Leads (35) with `佐藤 健`, `健 佐藤`, `佐藤　健`, `健　佐藤`; a part of both names; without a first name; a hidden record is not found by any of the four, and the answer is the same as for an unknown name; `%`, `_` and `/`; the order of the list; `account_id` and `group` still work; the company of a Lead and the searches of Accounts and Opportunities unchanged (FR-014a, US2-13, US2-14, contracts/api.md, §8)
+- [x] T055 [US2] Run `uv run pytest tests/test_name_order_search.py` **once before the change** and write into "Results" which tests are red and which are already green (MySQL may treat both spaces as equal, §8)
+- [x] T056 [US2] `backend/app/services/search.py`: a second helper for the names of a person, built with SQLAlchemy; `name_contains` does not change (FR-014a, §8)
+- [x] T057 [US2] `backend/app/services/contact_service.py` (144) and `backend/app/services/lead_service.py` (211): the new helper, after `visible_records`; the company as today. T054 is green (FR-014a, US2-13, US2-14)
+- [x] T058 [US2] The unchanged old tests: `uv run pytest tests/test_search.py tests/test_contacts.py tests/test_leads.py` (SC-005, FR-016)
+- [x] T059 [P] [US2] Dated notes: `specs/002-accounts-contacts/spec.md` FR-013 (416) and `contracts/api.md`, "Query parameters", `q` (72); `specs/004-leads/spec.md` FR-007 (648) and `contracts/api.md`, "Query parameters", `q` (90); not in the rows of the endpoint tables: the search also finds "Last First", and a full-width space (spec, "Connected effects")
+- [x] T060 [US2] New `frontend/src/components/ContactLink.jsx`: the table of §9; its effect is the one that may depend on the language; a late answer and a second switch send and change nothing (FR-014b, US2-15 to US2-17, EC "An answer arrives after a switch")
+- [x] T061 [US2] `frontend/src/pages/LeadDetailPage.jsx` (342 to 345): the Contact through `ContactLink`; nothing else in this file changes. "Not available" sends no request (FR-014b, US2-15 to US2-17)
+- [x] T062 [US2] **Stop 6**, with the **full suite**:
 
   ```powershell
   cd backend
@@ -292,7 +292,7 @@ page; each one is ticked off by eye.
   ```
 
   Expected: all pass (4384 old tests and the new ones); the diff shows only `search.py`, `contact_service.py`, `lead_service.py` and the two new test files (FR-016, SC-005)
-- [ ] T063 [US2] **(developer)** Short look, before the commit, after a restart of the backend, in Japanese as Ken. First convert another Lead with a new Contact 健 佐藤 (for point 3):
+- [x] T063 [US2] **(developer)** Short look, before the commit, after a restart of the backend, in Japanese as Ken *(done 2026-12-30: all three points work)*. First convert another Lead with a new Contact 健 佐藤 (for point 3):
   1. Search in Contacts for 佐藤 健, then 健 佐藤 → found both times (US2-13).
   2. The same in Leads with a full-width space (US2-13).
   3. A converted Lead: the Contact is 佐藤 健; switch to English → 健 佐藤 (US2-15).
@@ -376,7 +376,7 @@ Filled in while building.
 | T023 names | `texts:prove`: 3 of 11, the name 佐藤 健 in Japanese, the question for deleting and the "Deleting" bar with it; `contactName.js` knew only one order and `ja.json` did not have the two sentences | The other 8: English stays as today, also without a language; without a first name there is only one name, in both languages |
 | T037 sentences, "Email" | `texts:prove`: 6 of 12, "商談1件" and "商談12件" (also with 0), the two questions "Reopen this Opportunity in ヒアリング? ..." and "Email" as an Activity type; `ja.json` did not have them. Run with the code of `595c8cb` in a copy outside the project | The other 6: English stays as today; "Email" as a field and as a Lead source has been there since phases 1 and 3 |
 | T046 technical messages | `test_texts.py`: 1 of 16, the comparison with the real `ja.json`. It named 11 messages of Pydantic and FastAPI without Japanese and not in `technical` (which was empty): 10 technical ones and "Input should be a valid string, unable to parse raw data as a unicode string" | The other 15: 10 old ones, and the 5 new ones for `technical`, the kinds of fields and the values in a message, which test the check itself with small samples. "String should have at most 254 characters" fits the text in `schemas/auth.py`, which was still in "not yet" |
-| T055 search | | |
+| T055 search | `test_name_order_search.py`: 35 of 87, every test that needs "Last First": the texts 佐藤 健 and 佐藤　健, the Latin names and a part of both names in this order, spaces around the text, `%`, `_` and `/` in the new order, the order of the list, `account_id`, `group`, and the rights (there only the last lines: the owner and their Sales Manager did not find the record). The search knew only "First Last" | The other 52. "First Last" with a **full-width** space (健　佐藤) was already found: MySQL treats both spaces as equal. Also green: a hidden record is not found, without a first name, a text without a space, the company of a Lead, Accounts and Opportunities. They show that nothing else changes |
 
 **Other results**
 
@@ -391,6 +391,10 @@ Filled in while building.
 | T046 the real messages | Two differences from the table of §7, corrected there: FastAPI sends "JSON decode error", not "Invalid JSON: ...", and there is one more, "Input should be a finite number". Seven kinds of fields; the messages come from a small app with the real error handlers |
 | T050 places without `tm` | 93 places: 47 with `tm` (one of them inside `FieldError.jsx`) and 46 `FieldError`. They are the places named in T009 to T043; **none was missing**. The one green message with a name (`UserFormPage.jsx`, "Password set. {name} ...") goes through `t`, with its values, as planned (§2) |
 | T052 stop 5 | `test_texts.py` 15 passed; `texts:check` 62 files, 245 texts and 85 messages with Japanese, 0 problems; `texts:prove` 664 proofs (668 without the 4 for "not yet"); the build passes. `word-list.md` has every section of §7. All 85 messages were also sent once through the real `tm`, with a number and a label in their places: all Japanese, with the same number |
+| T058 old search tests | `test_search.py`, `test_contacts.py` and `test_leads.py`, not changed: 111 passed. The new file: 87 passed |
+| T060, T061 `ContactLink.jsx` | Measured in Edge with invented answers of the server, the built app and development mode, the same results: every row of the table of §9 is right. Requests for the Contact: 0 in English, for "Not available" and for no link; otherwise 1, also after a failed request (404, 403, 500, connection lost), after a late answer on an English screen, after a switch back during the first request and after six switches. In development mode also 1, not 2: the effect has no "cancelled" flag, so StrictMode does not throw the answer away. An expired login goes to the login page with its Japanese message. The Account and the Opportunity do not wait |
+| T061 `word-list.md` | Not written again in phase 6, because the developer is reading it. "Not available" now stands in two files, so it moves to "Texts on several pages" when the list is written again in phase 7. Its Japanese does not change |
+| T062 stop 6 | Full suite: 4486 passed, 0 failed, 10 min 9 s (4384 old tests, 15 of `test_texts.py`, 87 new ones); `texts:check` 63 files, 245 texts and 85 messages with Japanese, 0 problems; `texts:prove` 664 proofs; the build passes. In `backend`, only `search.py`, `contact_service.py`, `lead_service.py` and the two new test files are different from `bfa7cda` |
 | T078 comparison of the English texts | |
 
 ## Coverage

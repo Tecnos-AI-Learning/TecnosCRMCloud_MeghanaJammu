@@ -88,7 +88,9 @@ and `/convert/contacts` are below `/{lead_id}`, so no route order matters.
 
 - `group` (35): `open` (default), `not_a_fit`, `converted`, `all`; else `422` field `group`.
 - `q` (35): as 002's search (trimmed, part of the text, any case, `%`, `_`, `/` literal) on first
-  name, last name, "First Last" and company, inside the group, in its order.
+  name, last name, "First Last" and company, inside the group, in its order. *(2026-12-30, from 015)* Also on "Last First",
+  and both orders also with a full-width space typed between the names; the company as before (015 FR-014a, 015
+  contracts/api.md).
 - `account_id` (43): a whole number; missing = a new Account (only `email_elsewhere`). *(Corrected
   2026-12-23:)* unknown or hidden = **exactly the same answer as missing** (`contacts` empty,
   `email_elsewhere` with every visible Contact with the Lead's email), so `email_elsewhere` never
