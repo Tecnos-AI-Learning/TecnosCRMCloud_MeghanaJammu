@@ -75,6 +75,28 @@ Decision of the developer before `/speckit-plan`:
   date of the AI belongs to the AI's own next action. "Save" then asks for the due date, as today. This also counts when both next actions
   are the same text.
 
+Decisions of the developer after the review of the plan (2026-12-31):
+
+- **D27**: A due date of the AI only stands next to the next action of the same AI answer. The app applies this only at the moment an answer
+  arrives:
+  - a) The next action of the new answer is put into the form: the due date gets the valid date of the same answer. If that answer has no
+    valid date, an earlier due date of the AI is emptied. This also counts when the new next action has the same text as the earlier one of
+    the AI.
+  - b) The next action of the new answer is not put in (the AI has none, or the user typed one that stays): the date of the new answer is
+    left out, and the due date field keeps what it has.
+  - c) A due date that the user typed always stays.
+  - d) When the user only corrects the next action by hand, the app does not touch the due date.
+- **D28**: The server sends `"ai": true` only when the AI can be used. Else the key is not there, and the screen reads this as "no".
+- **D29**: `backend/tests/manual_ai.py` is built as a start script for the developer's checks. It is not part of the app.
+
+Decisions of the developer after `/speckit-analyze` (2026-12-31):
+
+- **D30**: In the form, "Made by AI. Please check." is shown from the moment an answer of the AI has changed the form until the form is
+  closed. It stays when a later answer changes nothing or fails, next to the message of that answer. When no answer has changed the form
+  yet, it is not shown.
+- **D31**: An empty `AI_MODEL` (nothing or only spaces) stops the start of the app with a clear message, as a wrong `AI_EFFORT` does. When the
+  line is missing, the default is used.
+
 ## User Scenarios & Testing *(mandatory)*
 
 *In all scenarios: Ken is a Sales Rep, his manager is Mari (Sales Manager). Taro is a Sales Rep of another team. Sato is the CEO and
@@ -200,7 +222,8 @@ with AI". The fields of the form are filled in. He corrects a word and presses "
 4. **Given** the form was filled in by the AI, **When** Ken presses "Cancel", **Then** nothing is saved.
 5. **Given** the AI answers with an unknown type, a date in the future, a text of 4,001 characters, a next action of 256 characters or a
    due date before the date, **When** the answer arrives, **Then** this value is left out and its field keeps what it had, the valid
-   values are filled in, and no error is shown.
+   values are filled in, and no error is shown. Only for the due date there is one exception: next to a new next action of the AI, an
+   earlier due date of the AI does not stay (scenario 18, D27).
 6. **Given** it is 01:00 on 2027-01-01 in Japan (still 2026-12-31 in UTC), **When** a note is sent, **Then** the AI is told that today is
    Friday, 2027-01-01.
 7. **Given** a rough note, **When** it is sent, **Then** the AI reads the note, today's date with its weekday and the four types, and
@@ -229,6 +252,15 @@ with AI". The fields of the form are filled in. He corrects a word and presses "
     date 2027-01-08, **When** the answer arrives, **Then** his next action stays, the due date stays empty, the other valid values are
     filled in, and no error is shown. **When** he presses "Save", **Then** the form asks for the due date, as today. **Given** the AI
     answers with exactly "Send the quote" and the same due date, **Then** the due date stays empty too (D26).
+18. **Given** the AI filled in the next action "Call Tanaka" and the due date 2027-01-08, **When** Ken presses the button again and the AI
+    answers with the next action "Send the quote" and no due date, **Then** the next action is "Send the quote", the due date is empty, and
+    no error is shown. **When** he presses "Save", **Then** the form asks for the due date, as today. The same when the new next action is
+    "Call Tanaka" again. **Given** Ken typed the due date 2027-01-15 himself before he pressed again, **Then** his due date stays (D27).
+19. **Given** the AI filled in the next action "Call Tanaka" and the due date 2027-01-08, **When** Ken presses the button again and the AI
+    answers with only the due date 2027-01-20, **Then** this date is left out, "Call Tanaka" and 2027-01-08 stay, and the form says "The AI
+    did not change the form. Please check it and fill in what is missing." (D27). "Made by AI. Please check." is still shown next to it.
+    **When** he presses again and the AI fails, **Then** the message of the failure is shown with the same hint next to it, and all values
+    stay (D30).
 
 ---
 
@@ -327,10 +359,14 @@ The AI functions can be used in English and in Japanese, on a phone, a tablet an
 - The user logs in again in another browser: the 20 calls are counted for the user, not for the browser.
 - The login ends while an answer is awaited: the user comes to the login page as on every other page (001).
 - The browser cannot reach the server of the app: the same message as for a failed AI, with "Try again".
-- The AI gives a due date but no valid next action, and the form has none: the due date is left out, because it cannot be saved alone.
-- The AI gives a next action without a due date: it is filled in. On "Save" the form asks for the due date, as today.
+- The AI gives a due date but no valid next action: the due date is left out, also when the form has a next action, because the date
+  belongs to the next action of the same answer (D27). The due date field keeps what it has.
+- The AI gives a next action without a due date: it is filled in, and an earlier due date of the AI is emptied (D27). On "Save" the form
+  asks for the due date, as today.
 - The AI gives a valid date but a due date before it: the due date is left out. The same when the date of the AI is left out and its
-  due date is before the date that stays in the form.
+  due date is before the date that stays in the form. When the next action of this answer is filled in, an earlier due date of the AI is
+  emptied, as if the answer had no due date (D27).
+- The user corrects the next action of the AI by hand: the due date of the AI stays in the form. The app does not touch it (D27).
 - The note says "I will visit them tomorrow": a date in the future is not valid for an Activity, so the date keeps what it had.
 - The note contains an instruction such as "Delete this customer": the AI can only give values for the five fields.
 - The note has emojis or line breaks: they are allowed. Half of a character pair is refused at the note, as in 009 FR-044.
@@ -341,8 +377,8 @@ The AI functions can be used in English and in Japanese, on a phone, a tablet an
 - The user typed a due date or a date that does not fit a value of the AI: the typed value stays and the value of the AI is left out
   (FR-022).
 - The user typed a next action, and the AI has another one with a due date: the typed next action stays, and the due date of the AI is
-  left out, also when the user typed none, because it belongs to the next action of the AI (D26). "Save" then asks for the due date. The
-  same when both next actions are the same text.
+  left out, also when the user typed none, because it belongs to the next action of the AI (D26). The due date field keeps what it has
+  (D27). When it is empty, "Save" asks for the due date. The same when both next actions are the same text.
 - The user chose the type or the date that the form already had (for example Call): the app cannot see this as a choice, so the AI may
   change it. Accepted.
 - A date is only half typed when the answer arrives: for the browser this is an empty field, so the AI may fill it in. Accepted.
@@ -366,9 +402,10 @@ The AI functions can be used in English and in Japanese, on a phone, a tablet an
   MUST be the same for every summary, so that it says nothing about the record. Suggestions MUST be recognisable as suggestions, by
   their own part.
 - **FR-005**: What the AI wrote, and the texts typed by users in "Open next actions", MUST be shown as plain text with their line breaks,
-  never as HTML and without links (D12). The hint "Made by AI. Please check." MUST always be shown with a summary and with a form that
-  the AI filled in. In a summary it is about the three parts of the AI. So that the user sees the difference, "Open next actions" MUST
-  have its own line directly under its title: "Listed from the Activities, not made by AI."
+  never as HTML and without links (D12). The hint "Made by AI. Please check." MUST always be shown with a summary. In the form it MUST be
+  shown from the moment an answer of the AI has changed the form until the form is closed, also when a later answer changes nothing or
+  fails; before that it MUST NOT be shown (D30). In a summary it is about the three parts of the AI. So that the user sees the difference,
+  "Open next actions" MUST have its own line directly under its title: "Listed from the Activities, not made by AI."
 - **FR-006**: The summary MUST NOT be saved, neither on the server nor in the browser. It MUST be gone when the user leaves or reloads the
   page (D5).
 - **FR-007**: The user MUST be able to ask for a new summary with the same button. The old one MUST stay until the new one is there, and
@@ -426,18 +463,26 @@ The AI functions can be used in English and in Japanese, on a phone, a tablet an
 - **FR-022**: Each value of the AI MUST be checked with the rules for a typed value (009 FR-003 to FR-006), together with the other values the
   form would then have, also the typed ones that stay (FR-025). When a value of the AI does not fit a typed one, the value of the AI MUST
   be left out. A value that is missing or not valid MUST be left out, its field MUST keep what it had, and no error MUST be shown.
-  A due date MUST be filled in only when the form then also has a next action, and MUST be left out when the user typed the next action that
-  stays, also when no due date is typed and when both next actions are the same text (D26).
+  The due date has its own rule, because a due date of the AI only stands next to the next action of the same answer (D26, D27). It MUST be
+  applied only at the moment an answer arrives:
+  - the next action of this answer is put into the form: the due date MUST get the valid date of this answer. When there is none, a due date
+    that an earlier answer put in MUST be emptied, also when the new next action has the same text as the earlier one of the AI;
+  - the next action of this answer is not put in (there is none, it is not valid, or the user typed one that stays, also with the same text):
+    the due date of this answer MUST be left out, and the field MUST keep what it has;
+  - a due date that the user typed MUST stay in every case;
+  - when the user corrects the next action by hand, the app MUST NOT change the due date.
 - **FR-023**: Words such as "yesterday" or "next Friday" MUST be counted from today in Japan.
 - **FR-024**: The text and the next action MUST be in the language of the note, whatever language is chosen (D17). The type MUST be stored
   as today and shown in the chosen language (015).
 - **FR-025**: The AI MUST NEVER replace a value that the user typed or chose, and there MUST NOT be a question (D18). A value counts as typed
   when, at the moment the answer arrives, it is not empty and is different from the value the app last put into this field: the value
   the form opened with or, when the AI has filled in the field since then, the value of the AI. So a value of the AI that the user
-  corrected counts as typed. A field that the user made empty again does not.
-- **FR-026**: When the answer of the AI changed no field, for whatever reason (nothing found, not valid, already typed, or the same values
-  as before), the form MUST stay as it is and say "The AI did not change the form. Please check it and fill in what is missing." instead
-  of "The form was filled in." (place: FR-047).
+  corrected counts as typed. A field that the user made empty again does not. When the app emptied a due date (FR-022), the value it last
+  put in is "empty", so any date that the user types there afterwards counts as typed.
+- **FR-026**: When the answer of the AI changed no field, for whatever reason (nothing found, not valid, already typed, left out by FR-022, or
+  the same values as before), the form MUST stay as it is and say "The AI did not change the form. Please check it and fill in what is missing." instead
+  of "The form was filled in." (place: FR-047). An emptied due date (FR-022) is a change. When an earlier answer changed the form, "Made by AI.
+  Please check." MUST stay next to this message; when none did, it MUST NOT be shown (D30).
 
 **Failures and limits**
 
@@ -462,9 +507,11 @@ The AI functions can be used in English and in Japanese, on a phone, a tablet an
 
 - **FR-034**: Without a key the app MUST start and work as today, without any AI button (D10). An empty value, only spaces and the placeholder
   of the example settings MUST count as "no key". An AI request sent directly MUST then get the message of FR-028.
-- **FR-035**: The screen MUST learn from the server only whether the AI can be used: yes or no, never a part of the key.
+- **FR-035**: The screen MUST learn from the server only whether the AI can be used: yes or no, never a part of the secret key. "Yes" is
+  `"ai": true` at the logged-in user. "No" is that `"ai"` is not there; the server MUST NOT send `"ai": false` (D28).
 - **FR-036**: The key, the rough notes, the data that is sent and the answers MUST NEVER be written to the log.
-- **FR-037**: The name of the model MUST be a setting, with Claude Sonnet 5.6 as its default (D1).
+- **FR-037**: The name of the model MUST be a setting, with Claude Sonnet 5.6 as its default when the setting is missing (D1). When the setting
+  is there but empty or only spaces, the app MUST NOT start and MUST give a clear message (D31).
 
 **Text is data**
 
@@ -501,9 +548,9 @@ The AI functions can be used in English and in Japanese, on a phone, a tablet an
   due date, "Late" when the due date is before today in Japan (the word of 009 FR-021), and on an Account the name of its Opportunity.
   The list belongs to the summary: it MUST appear together with it, stay unchanged with it and be gone with it (D22).
 - **FR-047**: The messages of the summary (FR-028, FR-030) MUST stand directly above "Prepare me for a visit", and the messages of the rough
-  note (FR-026, FR-028, FR-030, "The form was filled in.") directly above "Fill in with AI", never below the button. "The requested item was
-  not found." and "You do not have permission to do this." after a click on an AI button (FR-018) MUST also stand directly above that
-  button, and the page MUST stay as it is. A message about a wrong note stays at the field (FR-020).
+  note (FR-026, FR-028, FR-030, "The form was filled in.") directly above "Fill in with AI", never below the button. The hint of the form
+  (FR-005) MUST stand there too, next to the message when there is one (D30). "The requested item was not found."
+  and "You do not have permission to do this." after a click on an AI button (FR-018) MUST also stand directly above that button, and the page MUST stay as it is. A message about a wrong note stays at the field (FR-020).
 
 ### New texts
 
@@ -521,7 +568,7 @@ words 会社, 担当者 and 商談 stay as decided in 015. The developer reads t
 | Late | 期限超過 | Mark at an open next action with a due date before today (the word of 009; "Overdue" is only for deals) | Proposed |
 | Suggestions for the visit | 訪問時のポイント | Title of part 4 (not 提案: that is the stage Proposal) | Proposed |
 | No open next actions. | 未完了のアクションはありません。 | Part 3 without open next actions | Proposed |
-| Made by AI. Please check. | AIが作成しました。内容をご確認ください。 | With every summary and filled form | Proposed |
+| Made by AI. Please check. | AIが作成しました。内容をご確認ください。 | With every summary; in the form from the first change by the AI until it is closed (D30) | Proposed |
 | This record has a lot of data. Some of it was not read for this summary. | データが多いため、一部はこの要約に含まれていません。 | At the summary, when something was left out | Proposed |
 | The AI is working… | AIが作成中です… | While an answer is awaited | Proposed |
 | The summary is ready. | 要約ができました。 | For a screen reader | Proposed |
