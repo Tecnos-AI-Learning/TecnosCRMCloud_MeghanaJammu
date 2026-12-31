@@ -115,3 +115,51 @@ def test_10_users_wait_and_another_one_works(client, ai, db, make_user, make_opp
     assert changed.json()["name"] == "Changed"
     assert still_waiting and seconds < 2
     assert statuses == [200] * 10
+
+
+def test_10_users_wait_and_another_one_opens_pages(
+    client, ai, db, make_user, make_account, make_opportunity, make_activity, auth_header
+):
+    """SC-007, T057: an Opportunity, an Account and its Activities, each in under 2 seconds."""
+    users = [make_user() for _ in range(11)]
+    account = make_account(users[0])
+    make_activity(users[0], account=account)
+    account_id, deal_id = account.id, make_opportunity(users[0], account).id
+    *waiting, other = [auth_header(user) for user in users]
+    db.close()
+    arrived, answer_now, statuses = threading.Semaphore(0), threading.Event(), []
+    pages = {
+        "Opportunity": f"/api/opportunities/{deal_id}",
+        "Account": f"/api/accounts/{account_id}",
+        "Activities": f"/api/activities?account_id={account_id}",
+    }
+    codes, seconds = {}, {}
+
+    def during():
+        arrived.release()
+        answer_now.wait(WAIT)
+
+    def summary(headers):
+        body = {"opportunity_id": deal_id, "language": "en"}
+        statuses.append(client.post("/api/ai/visit-summary", json=body, headers=headers).status_code)
+
+    ai.during = during
+    threads = [threading.Thread(target=summary, args=(headers,), daemon=True) for headers in waiting]
+    try:
+        for thread in threads:
+            thread.start()
+        for _ in threads:
+            assert arrived.acquire(timeout=WAIT), "not all 10 are waiting"
+        for name, path in pages.items():
+            start = time.monotonic()
+            codes[name] = client.get(path, headers=other).status_code
+            seconds[name] = time.monotonic() - start
+        still_waiting = statuses == []
+    finally:
+        answer_now.set()
+        for thread in threads:
+            thread.join(WAIT)
+    print("\nT057:", ", ".join(f"{name} {value:.3f} s" for name, value in seconds.items()))
+    assert codes == dict.fromkeys(pages, 200)
+    assert still_waiting and max(seconds.values()) < 2
+    assert statuses == [200] * 10
