@@ -1,13 +1,17 @@
-// "Prepare me for a visit" and the summary (008 US1, US5, US6; research.md §16, §17, §19, §20).
-// - kind: 'opportunity' (an Account comes in phase 2), with recordId. The page shows it only when user.ai is there, and
-//   is itself a new one for another record (its key is the id). So the summary and a running request survive a new
-//   load of the record or of the user, and are gone with the page. Nothing is saved.
+// "Prepare me for a visit" and the summary, on the pages of an Opportunity and an Account (008 US1, US3, US5, US6;
+// research.md §16, §17, §19, §20).
+// - kind: 'opportunity' or 'account', with recordId. The page shows it only when user.ai is there, and is itself a new
+//   one for another record (its key is the id). So the summary and a running request survive a new load of the record or
+//   of the user, and are gone with the page. Nothing is saved.
 // - disabled (delayedDelete.active of the page): a running request is dropped, and no button can be used. Nothing here
 //   moves the focus then: it belongs to "Undo".
 // - The old summary stays until the new one is there, also when the new one fails.
 // - The message stands directly above the button, never below it.
 // - Four parts: the AI wrote three, and "Open next actions" is a list of the app from what users typed. All of it is
-//   plain text and never goes through t, tm or tw. Only the three parts of the AI have `lang`.
+//   plain text and never goes through t, tm or tw. Only the three parts of the AI have `lang`. On an Account an open
+//   next action also has the name of its Opportunity, as typed; on an Opportunity the server sends null.
+// - The summary stays in the language of its click. While the app is in the other language, a hint says so (D33). It
+//   comes only from the values that are here, and it is not there while a new summary is made.
 // - Focus: no answer moves it. While the AI works the button has aria-disabled, so it keeps the focus. "Try again" goes
 //   away when it is pressed, so before that the focus goes to the main button.
 // - Screen reader: two places that are always in the page, so a new text in them is read once: role="status" for the
@@ -87,6 +91,13 @@ export default function VisitSummary({ kind, recordId, disabled }) {
         <div className="card visit-summary__card">
           <h2>{t('Visit summary')}</h2>
           <p className="visit-summary__hint">{t('Made by AI. Please check.')}</p>
+          {!working && summary.language !== language && (
+            <p className="visit-summary__hint">
+              {t(
+                'This summary was made before you changed the language. Press the button again for a new one.',
+              )}
+            </p>
+          )}
           {summary.left_out && (
             <p className="visit-summary__hint">
               {t('This record has a lot of data. Some of it was not read for this summary.')}
@@ -123,6 +134,11 @@ export default function VisitSummary({ kind, recordId, disabled }) {
                     </span>
                   )}
                   {action.late && <span className="overdue-mark">{t('Late')}</span>}
+                  {action.opportunity && (
+                    <p>
+                      {t('Opportunity:')} {action.opportunity}
+                    </p>
+                  )}
                 </li>
               ))}
             </ul>

@@ -10,7 +10,7 @@ from datetime import date
 
 from sqlalchemy import select, update
 
-from app.models import Opportunity
+from app.models import Account, Contact, Opportunity
 
 WAIT = 15  # no test hangs
 
@@ -42,6 +42,39 @@ def test_no_connection_and_no_lock_while_waiting(
     assert seen == {"checked out": 0, "locked": deal_id}
     assert response.status_code == 200
     assert ai.sent[0]["opportunity"]["name"] == "Before"
+
+
+def test_no_connection_and_no_lock_while_waiting_for_an_account(
+    client, ai, db, test_engine, TestSession, make_user, make_account, make_contact, make_opportunity,
+    make_activity, auth_header
+):  # fmt: skip
+    """The same for an Account, for everything that was read with it."""
+    user = make_user()
+    account = make_account(user, name="Before")
+    deal = make_opportunity(user, account, name="Before")
+    make_activity(user, opportunity=deal, next_action="Call", due_date=date(2027, 1, 5))
+    ids = [(Account, account.id), (Contact, make_contact(user, account).id), (Opportunity, deal.id)]
+    account_id, headers = account.id, auth_header(user)
+    db.close()
+    seen = {"locked": []}
+
+    def during():
+        seen["checked out"] = test_engine.pool.checkedout()
+        with TestSession() as other:
+            for model, id_ in ids:
+                row = select(model.id).where(model.id == id_)
+                seen["locked"].append((model, other.scalar(row.with_for_update(nowait=True))))
+            other.execute(update(Account).where(Account.id == account_id).values(name="After"))
+            other.commit()
+
+    ai.during = during
+    response = client.post(
+        "/api/ai/visit-summary", json={"account_id": account_id, "language": "en"}, headers=headers
+    )
+    assert seen == {"checked out": 0, "locked": ids}
+    assert response.status_code == 200
+    assert ai.sent[0]["account"]["name"] == "Before"
+    assert response.json()["open_next_actions"][0]["opportunity"] == "Before"
 
 
 def test_10_users_wait_and_another_one_works(client, ai, db, make_user, make_opportunity, auth_header):

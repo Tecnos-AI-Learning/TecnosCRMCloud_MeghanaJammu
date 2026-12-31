@@ -821,3 +821,109 @@ def test_a_wrong_input_is_not_in_the_log(client, ai, auth_header, ken, whole_log
     response = client.post(PATH, json={"opportunity_id": MARKER, "language": MARKER}, headers=auth_header(ken))
     assert response.status_code == 422 and MARKER not in response.text
     assert leaks(whole_log) == []
+
+
+# ---------------------------------------------------------------------------
+# The same for an Account (US3)
+
+
+@pytest.fixture
+def account_summary(client, auth_header, ken, deal, make_activity, db):
+    """account_summary() -> the response of 58 for the Account of Ken's Opportunity, with a marker word in every
+    text."""
+    from app.models import Account
+
+    account = db.get(Account, deal.account_id)
+    make_activity(ken, account=account, text=f"Text {MARKER}", next_action=MARKER, due_date=date(2027, 1, 5))
+    headers, body = auth_header(ken), {"account_id": account.id, "language": "en"}
+    return lambda: client.post(PATH, json=body, headers=headers)
+
+
+@pytest.mark.parametrize(("values", "code"), FAILURES.values(), ids=FAILURES)
+def test_each_failure_for_an_account(client, ai, account_summary, auth_header, ken, whole_log, values, code):
+    from app.services import ai_limit
+
+    ai.use_key(f"key-{MARKER}")
+    _set(ai, **values)
+    response = account_summary()
+    assert (response.status_code, response.json()) == (503, FAILED)
+    assert len(ai.received) == 1 and len(ai_limit._calls[ken.id]) == 1
+    assert client.get("/api/me", headers=auth_header(ken)).status_code == 200
+    (line,) = _the_log_line(whole_log)
+    assert f"ai_failed={code} " in line
+    assert leaks(whole_log) == []
+
+
+@pytest.mark.parametrize(
+    ("place", "code", "calls"),
+    [
+        *(step for name, step in OUR_STEPS.items() if name != "building the data"),
+        ("app.services.ai_data.account_data", "data", 0),
+    ],
+)
+def test_an_error_of_our_own_for_an_account(
+    ai, account_summary, ken, monkeypatch, whole_log, place, code, calls
+):
+    from app.services import ai_limit
+
+    monkeypatch.setattr(place, _raise_marker)
+    response = account_summary()
+    assert (response.status_code, response.json()) == (503, FAILED)
+    assert len(ai.received) == len(ai_limit._calls.get(ken.id, [])) == calls
+    (line,) = _the_log_line(whole_log)
+    assert f"ai_failed={code} " in line
+    assert not [text for text in whole_log if "Unexpected error" in text or "Traceback" in text]
+    assert leaks(whole_log) == []
+
+
+def test_a_success_for_an_account_writes_nothing_down(ai, account_summary, whole_log):
+    response = account_summary()
+    assert response.status_code == 200 and MARKER in response.json()["open_next_actions"][0]["next_action"]
+    assert _the_log_line(whole_log) == [] and leaks(whole_log) == []
+
+
+def test_without_a_key_for_an_account(ai, account_summary):
+    from app.services import ai_limit
+
+    ai.use_key("")
+    response = account_summary()
+    assert (response.status_code, response.json()) == (503, FAILED)
+    assert ai.received == [] and ai_limit._calls == {}
+
+
+def test_both_kinds_of_summary_count_together(ai, summary, account_summary):
+    """FR-030."""
+    assert [summary().status_code for _ in range(10)] == [200] * 10
+    assert [account_summary().status_code for _ in range(10)] == [200] * 10
+    for ask in (account_summary, summary):
+        response = ask()
+        assert (response.status_code, response.json()) == (429, TOO_OFTEN)
+    assert len(ai.received) == 20
+
+
+def test_the_order_of_the_errors_for_an_account(client, ai, auth_header, ken, deal):
+    from app import permissions
+    from app.services import ai_limit
+
+    for _ in range(20):
+        ai_limit.reserve(ken.id)
+    ai.use_key("")
+    headers, good, hidden = auth_header(ken), {"account_id": deal.account_id, "language": "en"}, 2_000_000_000
+
+    def status(body, headers=headers):
+        return client.post(PATH, json=body, headers=headers).status_code
+
+    assert status({"account_id": hidden, "language": "xx"}, headers={}) == 401
+    assert status({"account_id": hidden, "language": "xx"}) == 422
+    with pytest.MonkeyPatch.context() as patch:
+        real = permissions.can
+        patch.setattr(
+            permissions, "can", lambda user, action, kind, record=None:
+            kind != "opportunity" and real(user, action, kind, record)
+        )  # fmt: skip
+        assert status({**good, "account_id": hidden}) == 404
+        assert status(good) == 403
+    assert status(good) == 503
+    ai.use_key("invented")
+    assert status(good) == 429
+    assert ai.received == []

@@ -1,5 +1,5 @@
-"""The visit summary, endpoint 58 (specs/008-ai-assistant US1, US2, US5; contracts/api.md "Errors, in this order";
-contracts/functions.md, section E; research.md §5, §8, §11).
+"""The visit summary, endpoint 58, of an Opportunity or an Account (specs/008-ai-assistant US1, US2, US3, US5;
+contracts/api.md "Errors, in this order"; contracts/functions.md, section E; research.md §5, §8, §11).
 
 The one order: right (404, 403) -> key (503) -> read -> copy into plain values -> db.close() -> build the data and
 its JSON -> count (429) -> ask -> our answer and its JSON.
@@ -17,7 +17,7 @@ from datetime import date
 from pathlib import Path
 from typing import NamedTuple
 
-from sqlalchemy import select
+from sqlalchemy import case, select
 from sqlalchemy.orm import Session
 
 from app import clock, permissions
@@ -25,7 +25,7 @@ from app.errors import AI_FAILED, AI_LIMIT_REACHED, AppError
 from app.models.account import Account
 from app.models.activity import Activity
 from app.models.contact import Contact
-from app.models.opportunity import PROBABILITY, Opportunity
+from app.models.opportunity import CLOSED_STAGES, PROBABILITY, Opportunity
 from app.models.user import User
 from app.schemas.ai import (
     VisitSummary,
@@ -51,6 +51,16 @@ def _failed() -> AppError:
 # Reading. Only the columns that are sent, so an email or a phone number is not even read here.
 
 
+class Read(NamedTuple):
+    """What was read for a summary, all of it visible to the user."""
+
+    record: Account | Opportunity
+    account: object  # of an Opportunity: its Account, or None when the user may not see it
+    contacts: list
+    opportunities: list  # only for an Account
+    activities: list[Activity]
+
+
 def _visible_account(db: Session, user: User, account_id: int):
     """The Account of the Opportunity, or None when the user may not see it."""
     query = select(Account.name, Account.industry, Account.description).where(Account.id == account_id)
@@ -66,6 +76,47 @@ def _visible_contacts(db: Session, user: User, account_id: int) -> list:
     return list(db.execute(query.order_by(Contact.last_name, Contact.first_name, Contact.id)))
 
 
+def _visible_opportunities(db: Session, user: User, account_id: int) -> list:
+    """The Opportunities of the Account that the user may see (data-model.md §2). First the open ones in the order
+    of the Account page: expected close date, name, id. Then the closed ones, which that page sorts in another
+    way: closed date from new to old, id from high to low."""
+    query = select(
+        Opportunity.name,
+        Opportunity.stage,
+        Opportunity.amount,
+        Opportunity.currency_code,
+        Opportunity.expected_close_date,
+        Opportunity.closed_date,
+        Opportunity.lost_reason,
+    ).where(Opportunity.account_id == account_id)
+    query = permissions.visible_records(user, "opportunity", query)
+    closed = Opportunity.stage.in_(CLOSED_STAGES)
+    return list(
+        db.execute(
+            query.order_by(
+                case((closed, 1), else_=0),
+                # Empty for every open one, so these two sort only the closed ones.
+                case((closed, Opportunity.closed_date)).desc(),
+                case((closed, Opportunity.id)).desc(),
+                Opportunity.expected_close_date,
+                Opportunity.name,
+                Opportunity.id,
+            )
+        )
+    )
+
+
+def _read(db: Session, user: User, record: Account | Opportunity) -> Read:
+    activities = activity_service.list_for_record(db, user, record)
+    if isinstance(record, Account):
+        contacts = _visible_contacts(db, user, record.id)
+        return Read(record, record, contacts, _visible_opportunities(db, user, record.id), activities)
+    account = _visible_account(db, user, record.account_id)
+    # Of a hidden Account no Contact, also not one that the user may see (FR-010).
+    contacts = [] if account is None else _visible_contacts(db, user, record.account_id)
+    return Read(record, account, contacts, [], activities)
+
+
 # ---------------------------------------------------------------------------
 # Plain values
 
@@ -74,28 +125,41 @@ class PlainValues(NamedTuple):
     """Everything that is needed after db.close()."""
 
     user_id: int
-    values: dict  # the arguments of ai_data.opportunity_data
+    values: dict  # the arguments of ai_data.opportunity_data or account_data
 
 
-def _opportunity_values(opportunity: Opportunity, today: date) -> dict:
-    """The amount as a whole number, as schemas/opportunity.py gives it to the screen, straight from the
-    Decimal. `overdue` only for an open one."""
+def _account_values(account) -> dict:
+    return {"name": account.name, "industry": account.industry, "description": account.description}
+
+
+def _deal_values(opportunity, today: date) -> dict:
+    """What both summaries send of an Opportunity. The amount as a whole number, as schemas/opportunity.py gives
+    it to the screen, straight from the Decimal. `overdue` only for an open one."""
     return {
         "name": opportunity.name,
         "stage": opportunity.stage,
-        "probability": PROBABILITY[opportunity.stage],
         "amount": None if opportunity.amount is None else int(opportunity.amount),
         "currency": opportunity.currency_code,
         "expected_close_date": opportunity.expected_close_date,
         "overdue": None if is_closed(opportunity.stage) else is_overdue(opportunity, today),
         "closed_date": opportunity.closed_date,
         "lost_reason": opportunity.lost_reason,
+    }
+
+
+def _opportunity_values(opportunity: Opportunity, today: date) -> dict:
+    """With what only the summary of this Opportunity itself sends."""
+    return {
+        **_deal_values(opportunity, today),
+        "probability": PROBABILITY[opportunity.stage],
         "lost_note": opportunity.lost_note,
         "description": opportunity.description,
     }
 
 
-def _activity_values(activity: Activity) -> dict:
+def _activity_values(activity: Activity, *, on_account: bool) -> dict:
+    """The name of its Opportunity only on the summary of an Account, and only when it belongs to one."""
+    opportunity = activity.opportunity if on_account else None
     return {
         "type": activity.type,
         "date": activity.activity_date,
@@ -103,22 +167,24 @@ def _activity_values(activity: Activity) -> dict:
         "next_action": activity.next_action,
         "due_date": activity.due_date,
         "is_done": activity.is_done,
-        "opportunity": None,  # its name only on the summary of an Account
+        "opportunity": None if opportunity is None else opportunity.name,
     }
 
 
-def _plain_values(
-    user: User, language: str, opportunity: Opportunity, account, contacts: list, activities: list[Activity]
-) -> PlainValues:
+def _plain_values(user: User, language: str, read: Read) -> PlainValues:
     today = clock.today_jst()
+    on_account = isinstance(read.record, Account)
     values = {
         "today": today,
         "language": ai_data.LANGUAGES[language],
-        "opportunity": _opportunity_values(opportunity, today),
-        "account": None if account is None else dict(account._mapping),
-        "contacts": [dict(contact._mapping) for contact in contacts],
-        "activities": [_activity_values(activity) for activity in activities],
+        "account": None if read.account is None else _account_values(read.account),
+        "contacts": [dict(contact._mapping) for contact in read.contacts],
+        "activities": [_activity_values(activity, on_account=on_account) for activity in read.activities],
     }
+    if on_account:
+        values["opportunities"] = [_deal_values(opportunity, today) for opportunity in read.opportunities]
+    else:
+        values["opportunity"] = _opportunity_values(read.record, today)
     return PlainValues(user.id, values)
 
 
@@ -143,19 +209,15 @@ def _answer(language: str, parts, summary: ai_data.SummaryData) -> bytes:
     return answer.model_dump_json().encode()
 
 
-def _make_summary(db: Session, user: User, opportunity: Opportunity, language: str) -> bytes:
+def _make_summary(db: Session, user: User, kind: str, record: Account | Opportunity, language: str) -> bytes:
     """Everything after the rights and the key. AiFailed for a failure, 429 when no call is left."""
-    activities = activity_service.list_for_record(db, user, opportunity)
-    account = _visible_account(db, user, opportunity.account_id)
-    # Of a hidden Account no Contact, also not one that the user may see (FR-010).
-    contacts = [] if account is None else _visible_contacts(db, user, opportunity.account_id)
-    plain = ai_client.guarded(
-        "data", lambda: _plain_values(user, language, opportunity, account, contacts, activities)
-    )
+    read = _read(db, user, record)
+    plain = ai_client.guarded("data", lambda: _plain_values(user, language, read))
     db.close()
 
     def build():
-        summary = ai_data.opportunity_data(**plain.values)
+        make = ai_data.account_data if kind == "account" else ai_data.opportunity_data
+        summary = make(**plain.values)
         return summary, _data_as_json(summary.data)
 
     summary, data = ai_client.guarded("data", build)
@@ -169,13 +231,15 @@ def _make_summary(db: Session, user: User, opportunity: Opportunity, language: s
 def visit_summary(db: Session, user: User, request: VisitSummaryRequest) -> bytes:
     """58: the finished JSON of the summary. 404, 403, 503 without a key, 429, 503 for every failure."""
     kind, record_id = request.record
-    opportunity = record_access.find(db, user, kind, record_id, "read")
-    permissions.require(user, "read", "activity", opportunity)
+    record = record_access.find(db, user, kind, record_id, "read")
+    permissions.require(user, "read", "activity", record)
     permissions.require(user, "read", "contact")
+    if kind == "account":
+        permissions.require(user, "read", "opportunity")
     if not ai_client.can_be_used():
         raise _failed()
     try:
-        return _make_summary(db, user, opportunity, request.language)
+        return _make_summary(db, user, kind, record, request.language)
     except ai_client.AiFailed as error:
         code = error.code
     logger.warning("ai_failed=%s", code)

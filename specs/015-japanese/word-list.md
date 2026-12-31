@@ -18,7 +18,6 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 
 | English | Japanese |
 | --- | --- |
-| Opportunity: | 商談： |
 | Next action: | 次のアクション： |
 | Logged by {name} | 記録者：{name} |
 
@@ -149,6 +148,7 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | Suggestions for the visit | 訪問時のポイント |
 | No open next actions. | 未完了のアクションはありません。 |
 | Made by AI. Please check. | AIが作成しました。内容をご確認ください。 |
+| This summary was made before you changed the language. Press the button again for a new one. | この要約は、言語を切り替える前に作成されたものです。新しく作成するには、もう一度ボタンを押してください。 |
 | This record has a lot of data. Some of it was not read for this summary. | データが多いため、一部はこの要約に含まれていません。 |
 | The AI is working… | AIが作成中です… |
 | The summary is ready. | 要約ができました。 |
@@ -499,6 +499,7 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | Activities | 活動履歴 |
 | No Activities yet. | 活動はまだありません。 |
 | Go to Opportunities | 商談一覧へ |
+| Opportunity: | 商談： |
 | (due {date}) | （期限：{date}） |
 | Done | 完了 |
 | Mark this Opportunity as Won? | この商談を受注に変更しますか？ |

@@ -1474,9 +1474,7 @@ ID_ENTRIES = [
     # AI
     IdEntry(58, "POST", "/api/ai/visit-summary", "body", "opportunity_id", MISSING, SUMMARY,
             {"language": "en"}),
-    # Only in phase 1 of 008: an Account alone is not allowed yet.
-    IdEntry(58, "POST", "/api/ai/visit-summary", "body", "account_id",
-            _refused({"record": "Choose one Account or one Opportunity."}), SUMMARY,
+    IdEntry(58, "POST", "/api/ai/visit-summary", "body", "account_id", MISSING, SUMMARY,
             {"language": "en"}),
 ]
 

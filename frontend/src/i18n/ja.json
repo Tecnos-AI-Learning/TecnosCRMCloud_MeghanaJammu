@@ -282,6 +282,7 @@
     "Suggestions for the visit": "訪問時のポイント",
     "No open next actions.": "未完了のアクションはありません。",
     "Made by AI. Please check.": "AIが作成しました。内容をご確認ください。",
+    "This summary was made before you changed the language. Press the button again for a new one.": "この要約は、言語を切り替える前に作成されたものです。新しく作成するには、もう一度ボタンを押してください。",
     "This record has a lot of data. Some of it was not read for this summary.": "データが多いため、一部はこの要約に含まれていません。",
     "The AI is working…": "AIが作成中です…",
     "The summary is ready.": "要約ができました。"

@@ -13,7 +13,7 @@ from typing import Annotated, Any
 
 from pydantic import AfterValidator, BaseModel, Field, ValidationInfo, field_validator
 
-from app.schemas.activity import RECORD_MESSAGE, RecordChoice, one_record
+from app.schemas.activity import RecordChoice, one_record
 from app.schemas.fields import saveable_text
 from app.services.ai_data import LANGUAGES
 
@@ -37,10 +37,7 @@ class VisitSummaryRequest(BaseModel):
     @field_validator("record", mode="before")
     @classmethod
     def _record(cls, value, info: ValidationInfo) -> RecordChoice:
-        record = one_record(info.data.get("account_id"), info.data.get("opportunity_id"))
-        if record.kind == "account":  # phase 2 of 008 allows it
-            raise ValueError(RECORD_MESSAGE)
-        return record
+        return one_record(info.data.get("account_id"), info.data.get("opportunity_id"))
 
     @field_validator("language", mode="before")
     @classmethod

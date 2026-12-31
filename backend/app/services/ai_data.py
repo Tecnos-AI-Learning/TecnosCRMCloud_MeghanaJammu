@@ -12,6 +12,7 @@ TEXT_MAX = 1000  # characters of an Activity's text, a description and a lost no
 ACTIVITIES_MAX = 30
 OPEN_NEXT_ACTIONS_MAX = 20
 CONTACTS_MAX = 20
+OPPORTUNITIES_MAX = 20  # of an Account
 
 # For the key "language" of the data.
 LANGUAGES = {"en": "English", "ja": "Japanese"}
@@ -64,37 +65,21 @@ def _open_next_actions(activities: list[dict]) -> list[dict]:
     return sorted(found, key=lambda activity: activity["due_date"] or date.max)
 
 
-def opportunity_data(
-    *,
-    today: date,
-    language: str,
-    opportunity: dict,
-    account: dict | None,
-    contacts: list[dict],
-    activities: list[dict],
+def _deal(values: dict, *names: str, long_texts: tuple[str, ...] = ()) -> tuple[dict, bool]:
+    """These values of an Opportunity. The currency only with an amount; 0 is an amount."""
+    if values.get("amount") is None:
+        values = {**values, "currency": None}
+    return _record(values, *names, long_texts=long_texts)
+
+
+def _company(account: dict | None) -> tuple[dict, bool]:
+    return _record(account or {}, "name", "industry", "description", long_texts=("description",))
+
+
+def _summary_data(
+    *, today: date, language: str, records: dict, left_out: bool, contacts: list[dict], activities: list[dict]
 ) -> SummaryData:
-    """For the summary of an Opportunity. `account` is None when the user may not see it; then there are no
-    `contacts` either. The keys of the values are those of data-model.md §1, and an Activity has `is_done`."""
-    if opportunity.get("amount") is None:
-        opportunity = {**opportunity, "currency": None}
-    deal, deal_cut = _record(
-        opportunity,
-        "name",
-        "stage",
-        "probability",
-        "amount",
-        "currency",
-        "expected_close_date",
-        "overdue",
-        "closed_date",
-        "lost_reason",
-        "lost_note",
-        "description",
-        long_texts=("lost_note", "description"),
-    )
-    company, company_cut = _record(
-        account or {}, "name", "industry", "description", long_texts=("description",)
-    )
+    """What both summaries have, around their own `records`. `left_out`: something of `records` was left out."""
     people = [_record(contact, "first_name", "last_name", "job_title")[0] for contact in contacts]
     newest = [_activity(activity) for activity in activities[:ACTIVITIES_MAX]]
     next_actions = _open_next_actions(activities)
@@ -104,8 +89,7 @@ def opportunity_data(
         {
             "today": today,
             "language": language,
-            "opportunity": deal,
-            "account": company,
+            **records,
             "contacts": people[:CONTACTS_MAX],
             "activities": [sent for sent, _ in newest],
             "open_next_actions": [
@@ -114,8 +98,7 @@ def opportunity_data(
         }
     )
     left_out = (
-        deal_cut
-        or company_cut
+        left_out
         or any(was_cut for _, was_cut in newest)
         or len(contacts) > CONTACTS_MAX
         or len(activities) > ACTIVITIES_MAX
@@ -131,3 +114,77 @@ def opportunity_data(
         for entry in listed
     ]
     return SummaryData(data, for_the_page, left_out)
+
+
+def opportunity_data(
+    *,
+    today: date,
+    language: str,
+    opportunity: dict,
+    account: dict | None,
+    contacts: list[dict],
+    activities: list[dict],
+) -> SummaryData:
+    """For the summary of an Opportunity. `account` is None when the user may not see it; then there are no
+    `contacts` either. The keys of the values are those of data-model.md §1, and an Activity has `is_done`."""
+    deal, deal_cut = _deal(
+        opportunity,
+        "name",
+        "stage",
+        "probability",
+        "amount",
+        "currency",
+        "expected_close_date",
+        "overdue",
+        "closed_date",
+        "lost_reason",
+        "lost_note",
+        "description",
+        long_texts=("lost_note", "description"),
+    )
+    company, company_cut = _company(account)
+    return _summary_data(
+        today=today,
+        language=language,
+        records={"opportunity": deal, "account": company},
+        left_out=deal_cut or company_cut,
+        contacts=contacts,
+        activities=activities,
+    )
+
+
+def account_data(
+    *,
+    today: date,
+    language: str,
+    account: dict,
+    contacts: list[dict],
+    opportunities: list[dict],
+    activities: list[dict],
+) -> SummaryData:
+    """For the summary of an Account. `opportunities` in the order of data-model.md §2: the open ones, then the
+    newest closed ones. Only 8 values of each are sent, none of them a long text: so a long description or lost
+    note never counts as left out."""
+    company, company_cut = _company(account)
+    deals = [
+        _deal(
+            opportunity,
+            "name",
+            "stage",
+            "amount",
+            "currency",
+            "expected_close_date",
+            "overdue",
+            "closed_date",
+            "lost_reason",
+        )[0]
+        for opportunity in opportunities[:OPPORTUNITIES_MAX]
+    ]
+    return _summary_data(
+        today=today,
+        language=language,
+        records={"account": company, "opportunities": deals},
+        left_out=company_cut or len(opportunities) > OPPORTUNITIES_MAX,
+        contacts=contacts,
+        activities=activities,
+    )

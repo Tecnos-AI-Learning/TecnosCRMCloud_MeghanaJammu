@@ -102,6 +102,12 @@ Decision of the developer after phase 1 was built (2026-12-31):
 - **D32**: When the language is switched while a message of the AI part is shown, a screen reader may read the message again in the new
   language. This is accepted.
 
+Decision of the developer after the browser checks of phase 1 (2026-12-31):
+
+- **D33**: When the language of the shown summary is not the language of the app, the summary shows one hint: "This summary was made before you changed the language. Press the button again for a new one." No new request is
+  sent, and the text of the AI stays as it is (D11 does not change). The hint is gone when both languages are the same again, and while a new
+  answer is awaited.
+
 ## User Scenarios & Testing *(mandatory)*
 
 *In all scenarios: Ken is a Sales Rep, his manager is Mari (Sales Manager). Taro is a Sales Rep of another team. Sato is the CEO and
@@ -529,7 +535,9 @@ The AI functions can be used in English and in Japanese, on a phone, a tablet an
   [015 contracts/texts.md](../015-japanese/contracts/texts.md)). The summary MUST come in the language that was chosen at the click. After a
   switch, what the AI wrote MUST stay as it is and MUST NOT be translated; titles, hints, dates, "Late" and messages MUST follow the switch
   (D11, D16). The texts in "Open next actions" are typed by users and MUST NEVER be translated, also not when the summary is in the other
-  language (D22).
+  language (D22). When the language of the shown summary is not the language of the app and no answer is awaited, the hint "This summary was made
+  before you changed the language. Press the button again for a new one." MUST stand near "Made by AI. Please check."; else it MUST NOT be shown.
+  It is a text of the app. It MUST NOT cause a request, move the focus or be read out by itself (D33).
 - **FR-040**: The user MUST see that the AI is working. A screen reader MUST be told the start, the end and a failure. No answer MUST move the
   focus, and the focus MUST never be lost. What the AI wrote in a summary (three parts) MUST be marked with its language for a screen
   reader; "Open next actions" MUST NOT get this mark.
@@ -575,6 +583,7 @@ words 会社, 担当者 and 商談 stay as decided in 015. The developer reads t
 | No open next actions. | 未完了のアクションはありません。 | Part 3 without open next actions | Decided |
 | Made by AI. Please check. | AIが作成しました。内容をご確認ください。 | With every summary; in the form from the first change by the AI until it is closed (D30) | Decided |
 | This record has a lot of data. Some of it was not read for this summary. | データが多いため、一部はこの要約に含まれていません。 | At the summary, when something was left out | Decided |
+| This summary was made before you changed the language. Press the button again for a new one. | この要約は、言語を切り替える前に作成されたものです。新しく作成するには、もう一度ボタンを押してください。 | At the summary, when its language is not the language of the app (D33) | Decided |
 | The AI is working… | AIが作成中です… | While an answer is awaited | Decided |
 | The summary is ready. | 要約ができました。 | For a screen reader | Decided |
 | Rough note | 下書きメモ | Field in the form, also in its messages | Proposed |

@@ -11,7 +11,7 @@ description: "Task list for 008 AI Assistant"
 **Tests**: required (constitution V), written before the code they test.
 
 **Organization**: the four phases of plan.md. The stories share the client, the count and one component, so each task names its story. "§" = a section of
-research.md. "functions" = contracts/functions.md. Rounds 1 to 12, A1 to A17, B1 to B5, C1 to C19, D1 to D8 = quickstart.md.
+research.md. "functions" = contracts/functions.md. Rounds 1 to 12, A1 to A17, B1 to B6, C1 to C19, D1 to D8 = quickstart.md.
 
 **Format**: `- [ ] ID [P?] [Story] Description`. **[P]** = the files do not overlap with other open tasks. **(VS Code)** = an extra check in the built page in
 headless Edge with invented answers; it does **not** count for constitution V. **(guide chat)** = the review by the other Claude chat. **(developer)** = done by the
@@ -119,22 +119,22 @@ developer; the rounds in the browser are the written manual browser checks of co
 
 ### Tests
 
-- [ ] T032 [P] [US3] `backend/tests/test_ai_summary.py`, the Account: the received JSON exactly, with data-model.md §1 `opportunities` and the name of the Opportunity at Activities and open next actions; the newest 30 of both together in the order of the page; 25 Opportunities, 8 open, and more than 20 open ones; both orders of data-model.md §2; 20 and 21 Contacts; the order of Contacts and Opportunities is the one of the lists of the Account page; an empty Account (FR-008, FR-009, FR-012, FR-013, FR-046, SC-001; US3-2, US3-3, US3-4)
-- [ ] T033 [P] [US2] `backend/tests/test_ai_permissions.py`, the Account: the table of the four roles, `spy`, `refuse`, `hide`; hidden Contacts, Opportunities, Activities and next actions; the same result, list and `left_out` with and without them, also when only hidden data is above a limit. `test_a_record_that_someone_saves_is_answered_at_once` also runs with an Account. `backend/tests/test_hidden_no_wait.py`: the entry of `account_id` for 58 changes from 422 to `MISSING` (404), and its comment "Only in phase 1" goes. Run T032 and T033 once, note the red ones (FR-010, FR-011, FR-016, FR-018, FR-042, SC-001, SC-002, SC-003; US2-1, US2-5, US2-6, US2-7)
+- [x] T032 [P] [US3] `backend/tests/test_ai_summary.py`, the Account: the received JSON exactly, with data-model.md §1 `opportunities` and the name of the Opportunity at Activities and open next actions; the newest 30 of both together in the order of the page; 25 Opportunities, 8 open, and more than 20 open ones; both orders of data-model.md §2; 20 and 21 Contacts; the order of Contacts and Opportunities is the one of the lists of the Account page; an empty Account (FR-008, FR-009, FR-012, FR-013, FR-046, SC-001; US3-2, US3-3, US3-4)
+- [x] T033 [P] [US2] `backend/tests/test_ai_permissions.py`, the Account: the table of the four roles, `spy`, `refuse`, `hide`; hidden Contacts, Opportunities, Activities and next actions; the same result, list and `left_out` with and without them, also when only hidden data is above a limit. `test_a_record_that_someone_saves_is_answered_at_once` also runs with an Account. `backend/tests/test_hidden_no_wait.py`: the entry of `account_id` for 58 changes from 422 to `MISSING` (404), and its comment "Only in phase 1" goes. Run T032 and T033 once, note the red ones (FR-010, FR-011, FR-016, FR-018, FR-042, SC-001, SC-002, SC-003; US2-1, US2-5, US2-6, US2-7)
 
 ### Code
 
-- [ ] T034 [US3] `backend/app/services/ai_data.py`: `account_data`, with data-model.md §1 `opportunities` and §2 (20 Opportunities, first the open ones, then the newest closed ones) (FR-008, FR-009, FR-012, FR-013, FR-014)
-- [ ] T035 [US3] `backend/app/schemas/ai.py`, `backend/app/services/ai_service.py`: 58 takes exactly one of `account_id` and `opportunity_id`, so `account_id` alone is allowed now (T019), and an unknown one gives 404: the changed entry of T033 in `test_hidden_no_wait.py` is green; own small queries for Contacts and Opportunities through `visible_records`. T032 and T033 are green (FR-010, FR-016, FR-018, FR-045; §8)
-- [ ] T036 [US3] `frontend/src/components/VisitSummary.jsx`: the name of the Opportunity at an open next action, as typed; `frontend/scripts/texts.mjs`: the exception for this name, with its reason; `frontend/src/pages/AccountDetailPage.jsx`: the component as in T025, also with `disabled` = `delayedDelete.active`. No new text. *(2026-12-31:)* **no `key`** here either: `ActivitiesSection` beside it already has the key `account.id`. Also touches: 002 and 009; the pages of Contacts and Leads do not change (FR-001, FR-002, FR-031, FR-032, FR-046, D2)
+- [x] T034 [US3] `backend/app/services/ai_data.py`: `account_data`, with data-model.md §1 `opportunities` and §2 (20 Opportunities, first the open ones, then the newest closed ones) (FR-008, FR-009, FR-012, FR-013, FR-014)
+- [x] T035 [US3] `backend/app/schemas/ai.py`, `backend/app/services/ai_service.py`: 58 takes exactly one of `account_id` and `opportunity_id`, so `account_id` alone is allowed now (T019), and an unknown one gives 404: the changed entry of T033 in `test_hidden_no_wait.py` is green; own small queries for Contacts and Opportunities through `visible_records`. T032 and T033 are green (FR-010, FR-016, FR-018, FR-045; §8)
+- [x] T036 [US3] `frontend/src/components/VisitSummary.jsx`: the name of the Opportunity at an open next action, as typed; `frontend/scripts/texts.mjs`: the exception for this name, with its reason; `frontend/src/pages/AccountDetailPage.jsx`: the component as in T025, also with `disabled` = `delayedDelete.active`. **New part (D33, 2026-12-31):** in `VisitSummary.jsx`, so on both pages, one hint near "Made by AI. Please check." when `summary.language` is not the language of the app and no request is running; only from these values, without an own state or effect, without `lang`, not in the two places for the screen reader. **1 new text**, in `frontend/src/i18n/ja.json` (`texts`), `texts:check` red before it. *(2026-12-31:)* **no `key`** here either: `ActivitiesSection` beside it already has the key `account.id`. Also touches: 002 and 009; the pages of Contacts and Leads do not change; on the Opportunity page only the hint is new (FR-001, FR-002, FR-031, FR-032, FR-039, FR-046, D2, D33)
 
 ### Proof
 
-- [ ] T037 The commands of T027 again, with the full suite at the end, alone; numbers into "Results" (FR-044, SC-009)
-- [ ] T038 (VS Code) Headless Edge: the Account page with a summary, a failure, names of Opportunities, delete and "Undo", 375, 768 and 1280 px in both languages (FR-032, FR-041, FR-046)
-- [ ] T039 (guide chat) Review of phase 2, as T029
-- [ ] T040 **(developer)** `specs/015-japanese/word-list.md`: no new line is expected in this phase. If `texts:list` names one, read it (D25)
-- [ ] T041 **(developer)** **Rounds 5 and 6** (B1 to B5) (FR-001, FR-011, FR-046, D2; US2-5, US2-6, US3-1, US3-2, US3-4, US3-5)
+- [x] T037 The commands of T027 again and `npm run texts:prove`, with the full suite at the end, alone; numbers into "Results" (FR-044, SC-009)
+- [x] T038 (VS Code) Headless Edge: the Account page with a summary, a failure, names of Opportunities, delete and "Undo", 375, 768 and 1280 px in both languages. The hint of D33 on both pages: after a switch it is there and no request goes out, after switching back and while a request runs it is not there, and at once when the language was switched while the AI worked (FR-032, FR-039, FR-041, FR-046, D33)
+- [x] T039 (guide chat) Review of phase 2, as T029
+- [x] T040 **(developer)** `specs/015-japanese/word-list.md`: read the one new Japanese text of this phase, the hint of D33 (D25, FR-039)
+- [x] T041 **(developer)** **Rounds 5 and 6** (B1 to B6) (FR-001, FR-011, FR-039, FR-046, D2, D33; US2-5, US2-6, US3-1, US3-2, US3-4, US3-5, US6-2)
 
 **Checkpoint**: the summary is complete on both pages. The feature could stop here.
 
@@ -245,6 +245,8 @@ Filled in while building.
 | T022 | the whole new file: no `useAiRequest.js` | the 165 old Node tests |
 | T024 | `texts:check`, 18 problems: 13 texts without Japanese, 5 values without an exception | none |
 | T026 | 2 of 3: no `manual_ai.py` | "nothing in the app uses the stand-in": nothing used it yet |
+| T032, T033 | 146 of 513 (the five files with `-k "ai_ or 58 or every_id"`): the whole Account part, 3 of them in `test_hidden_no_wait.py` (a too large `account_id`) | 367: the tests of phase 1, and 8 new cases of `test_not_one_account`, because phase 1 refused every Account |
+| T036 | `texts:check`, 2 problems: the hint of D33 without Japanese, `action.opportunity` without an exception | none |
 
 **Other results**
 
@@ -264,3 +266,9 @@ Filled in while building.
 | T028, faults found and fixed | The key (T025). After a double click on "Try again" the second click landed beside the button and took the focus away: this one second click is now stopped |
 | T028, broken copies (built outside the project) | No `pointer-events: auto`: the double click loses the focus. No `drop()` at "Delete": "Undo" loses the focus and the answer appears. An old answer counts: a false failure message at "Delete", after "Undo" and after a failed delete. The key of T025: language, delete, leaving, new load, "Try again". Timer not cleared: "a late timer". No focus at "Try again": 11 red. Second click not stopped: 6 red. Double click not looked at: 1 red. No check of a running request: 2 red |
 | T029, T030, T031 | 2026-12-31: review by the guide chat without findings; the 16 Japanese texts are OK (developer); rounds 1 to 4, A1 to A17, all passed (developer) |
+| T034, the Opportunity did not change | `opportunity_data` against the version of phase 1, 3,000 random inputs: the same JSON, byte for byte. The old exact tests are green without a change |
+| T032 to T035, broken copies (outside the project) | Hidden Opportunities sent: 8 red; hidden Contacts sent: 19 red; limit before the rights: Opportunities 2 red, Contacts 2 red; no right asked for Opportunities: 8 red; closed ones in the order of the page: 6 red; 21 Opportunities sent: 6 red; no name at an Activity: 8 red; a long lost note counts as left out: 1 red; no `db.close()`: 2 red |
+| T037 | Five AI files 503 passed; `test_texts.py` 18 passed; `npm test` 183 passed; `texts:check`, `texts:list`, `texts:prove` (820 proofs) and build OK. **Full suite, alone: 5217 passed** in 10:53. No change in the three concurrency tests and in the files under "Not changed" |
+| T038 | Both pages. Real build: 335 of 335. Development with StrictMode: 309 of 309, without "connection lost while the body is read" (as T028). "Undo" was never missing: "delete and Undo" and "a delete that fails" 20 times on each page, 680 of 680. So the cause of the one case in T028 is still not proved |
+| T038, broken copies (built outside the project) | The key of `ActivitiesSection` on `VisitSummary`: 64 red on both pages. The hint also while a request runs: 4 red; the hint kept as a state: 8 red; the hint in a place for the screen reader: 18 red. No name of the Opportunity: 2 red. Not disabled on the Account: 6 and 9 red (two runs). No `drop()` at "Delete": 16 red |
+| T039, T040, T041 | 2026-12-31: review by the guide chat without findings; the Japanese text of D33 is OK (developer); rounds 5 and 6, B1 to B6, all passed (developer) |

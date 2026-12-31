@@ -150,6 +150,7 @@ A13 needs the Activity "[slow]" of A12.
 |---|---|---|---|---|
 | B4 | stand-in | Ken | On the Account "Stand-in Foods" log an Activity "[fail]", press. Log "ok", press "Try again". | As A8 and A9. |
 | B5 | stand-in | Ken | Open a Contact and a Lead. | No AI button. |
+| B6 | stand-in | Ken | F12, Network. App in English: on the Account "Stand-in Foods" press. Switch to Japanese. Switch back to English. Switch to Japanese again and press. | In Japanese the hint 「この要約は、言語を切り替える前に作成されたものです。新しく作成するには、もう一度ボタンを押してください。」 is there, the text of the AI stays English, and no request goes out. Back in English the hint is gone. The last press gives a new Japanese summary without the hint. |
 
 ## 7. Checks after phase 3: the rough note
 
@@ -216,8 +217,8 @@ The newest Activity decides the answer for a summary. So D3 and D5 to D7 say whi
 | # | AI | Person | Steps | Expected |
 |---|---|---|---|---|
 | D1 | stand-in | Ken | Read the 008 texts in `specs/015-japanese/word-list.md` first. In Japanese: C2, C4 and A8. | All texts of the app are Japanese. |
-| D2 | real | Ken | In English a summary of "Checkup Deal". Switch to Japanese. Press again. | After the switch no request; the AI's text stays English, next actions stay as typed; titles, hints, dates and "Late" (期限超過) are Japanese. The new summary is Japanese, next actions as typed. |
-| D3 | stand-in | Ken | In English: note "[full]", press, switch the language. "[fail]", press, switch. "Cancel". Then log an Activity "[slow]", press the summary button and switch while waiting. | Messages change, note and values stay. The summary comes in the language of the press. |
+| D2 | real | Ken | In English a summary of "Checkup Deal". Switch to Japanese. Press again. | After the switch no request; the AI's text stays English, next actions stay as typed; titles, hints, dates and "Late" (期限超過) are Japanese, and the hint 「この要約は、言語を切り替える前に作成されたものです。…」 is there (D33). The new summary is Japanese, next actions as typed, without this hint. |
+| D3 | stand-in | Ken | In English: note "[full]", press, switch the language. "[fail]", press, switch. "Cancel". Then log an Activity "[slow]", press the summary button and switch while waiting. | Messages change, note and values stay. The summary comes in the language of the press, at once with the hint that it was made before the switch (D33). |
 | D4 | real | Ken | App in English, a Japanese note: 「昨日田中さんを訪問。新しい見積が欲しいとのこと。来週の金曜日に電話する。」 | Text and next action are Japanese, the type is "Visit". |
 | D5 | stand-in | Ken | Log an Activity "[long]", press the summary button. Look at the summary and at the form with a long note at 375, 768 and 1280 px, in both languages. Then log "[fail]", press, and look at the message in the same way. | Nothing scrolls sideways, everything can be read and used. |
 | D6 | stand-in | Ken | Keyboard only. Log an Activity "ok", press the summary button. Log "[fail]", press. Log "ok", press "Try again". Then the form: note "[full]", "Fill in with AI". | Every button can be reached. The focus is always visible, also after "Try again", an answer and a failure. |
@@ -283,7 +284,7 @@ There are 73 scenarios. S = `test_ai_summary.py`, P = `test_ai_permissions.py`, 
 | US3-5 | | B5 | | US5-17 | F | A10 |
 | US4-1 | | C1 | | US5-18 | | A8, C2, C11 |
 | US4-2 | N (values) | C2 | | US6-1 | S (language sent) | D1, D2 |
-| US4-3 | | C3 | | US6-2 | | D2 |
+| US4-3 | | C3 | | US6-2 | | B6, D2 |
 | US4-4 | | C3 | | US6-3 | | D3 |
 | US4-5 | N (single values) | C4 | | US6-4 | | D3 |
 | US4-6 | N | | | US6-5 | N (type stored) | D4 |

@@ -25,6 +25,9 @@ THE PARTS
 Write only the parts that the answer format asks for. Each one is short: 2 to 4 sentences, or up to 4 points.
 - `situation`: where things stand today. What it is about, the stage, the amount and the expected close date, as far as
   they are given. Say it when the expected close date is over. For a closed deal, say how and when it ended.
+  When the data has no `opportunity`, the summary is about the whole company. Then name the open deals first, and only
+  the most important ones. Do not give a total number of deals, contacts or activities, because the lists can be
+  incomplete.
 - `last_events`: what happened last, from the newest activities, with their dates.
 - `suggestions`: what the person could do or ask in this visit. Write them as suggestions, not as facts. Use the open
   next actions, first those whose due date is over, but do not only repeat the list.

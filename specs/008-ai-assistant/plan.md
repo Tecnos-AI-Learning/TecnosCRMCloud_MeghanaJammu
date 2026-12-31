@@ -33,7 +33,7 @@ Reasons, sources and rejected choices: [research.md](./research.md).
 
 **Constraints**: no old test changes; endpoint 47 does not change; no test reaches the network; only invented data
 
-**Scale/Scope**: 2 endpoints, 2 pages, 1 form, 23 new texts (21 of the spec, 2 messages for wrong input)
+**Scale/Scope**: 2 endpoints, 2 pages, 1 form, 24 new texts (22 of the spec, 2 messages for wrong input)
 
 ## Constitution Check
 
@@ -101,12 +101,12 @@ frontend/
 ├── src/components/RoughNote.jsx                 # new: the field, its button and messages (3)
 ├── src/components/ActivityForm.jsx, ActivitiesSection.jsx  # (3)
 ├── src/components/Icons.jsx, src/styles.css     # (1, 3)
-├── src/i18n/ja.json                             # (1, 3)
+├── src/i18n/ja.json                             # (1, 2, 3)
 └── scripts/texts.mjs                            # only new exceptions with reasons (1, 2, 3)
 
 specs/009-activities/spec.md                     # dated note at FR-006 (D15) (4)
 specs/001-foundation, 005-roles-access contracts # one line: "ai" (4)
-specs/015-japanese/word-list.md                  # written by texts:list (1, 3)
+specs/015-japanese/word-list.md                  # written by texts:list (1, 2, 3)
 PROJECT_CONTEXT.md, PROJECT_HISTORY.md, README.md  # status, the key (4)
 ```
 
@@ -120,7 +120,7 @@ PROJECT_CONTEXT.md, PROJECT_HISTORY.md, README.md  # status, the key (4)
 | # | Phase | Contains | Ends with |
 |---|---|---|---|
 | 1 | **The summary on the Opportunity** (US1, US2 without 6 and the Account's part of 5, 7; US5 without the rough note) | settings, package, safeties for the tests, client, count, rights, failures, endpoint 58, the hook and the component | new tests, `test_texts.py`, `npm test`, `texts:check`, build, full suite; checks A1 to A17 (rounds 1 to 4) |
-| 2 | **The Account** (US3, the rest of US2) | its data, limits and names of the Opportunities; the button on the page | the same; checks B1 to B5 (rounds 5 and 6) |
+| 2 | **The Account** (US3, the rest of US2) | its data, limits and names of the Opportunities; the button on the page; the hint about the language on both pages (D33) | the same; checks B1 to B6 (rounds 5 and 6) |
 | 3 | **The rough note** (US4, the rest of US5) | endpoint 59, the pure functions, the field in the form | the same; checks C1 to C19 (rounds 7 to 12) |
 | 4 | **Final phase** (US6 complete) | speed, `low` or `medium`, two report-only reviews, one fix step, full suite once more, documents, `/speckit-converge` | full suite; checks D1 to D8, 6 summaries, 6 notes |
 
@@ -192,6 +192,10 @@ of research §21 (the AI settings at the top, no settings file after the first r
 
 - **D30**: in the form, "Made by AI. Please check." stays from the first change by the AI until the form is closed (research §15).
 - **D31**: an empty `AI_MODEL` stops the start; a missing line gives the default (research §1).
+
+**Decided by the developer after phase 1 (2026-12-31)**:
+
+- **D33**: one hint at a summary that is not in the language of the app. Built in phase 2 in `VisitSummary.jsx`, worked out from the values that are there, without an own state or effect.
 
 No question is open.
 

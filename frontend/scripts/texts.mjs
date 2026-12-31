@@ -597,6 +597,11 @@ export const CONFIG = {
       reason: 'a next action, typed by a user, never translated (008 FR-039, D22)',
     },
     {
+      file: 'components/VisitSummary.jsx',
+      expression: 'action.opportunity',
+      reason: 'the name of an Opportunity, typed (FR-012), at an open next action of an Account (008 FR-046)',
+    },
+    {
       file: 'pages/OpportunitiesPage.jsx',
       expression: 'o.name',
       reason: 'the name of an Opportunity, typed (FR-012)',
