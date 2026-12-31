@@ -1476,6 +1476,12 @@ ID_ENTRIES = [
             {"language": "en"}),
     IdEntry(58, "POST", "/api/ai/visit-summary", "body", "account_id", MISSING, SUMMARY,
             {"language": "en"}),
+    IdEntry(59, "POST", "/api/ai/rough-note", "body", "opportunity_id", MISSING,
+            "test_ai_permissions::test_a_note_for_a_record_that_someone_saves_is_answered_at_once",
+            {"note": "hello"}),
+    IdEntry(59, "POST", "/api/ai/rough-note", "body", "account_id", MISSING,
+            "test_ai_permissions::test_a_note_for_a_record_that_someone_saves_is_answered_at_once",
+            {"note": "hello"}),
 ]
 
 

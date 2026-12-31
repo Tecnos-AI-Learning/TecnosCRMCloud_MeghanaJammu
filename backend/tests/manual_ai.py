@@ -7,7 +7,7 @@ research.md §23; contracts/functions.md, section G). It is not a part of the ap
 
 It starts the normal app, with the normal data, on the same port, but every answer of the AI is prepared here. Nothing
 is sent to the AI and nothing is paid. The answer is chosen by a word such as [fail] in the text of the newest
-Activity; words can be combined, for example "[slow] [html]".
+Activity (visit summary) or in the rough note; words can be combined, for example "[slow] [html]" or "[slow] [full]".
 
 The order in main() matters: the invented key must be in the environment before anything of `app` is imported. It wins
 over the settings file, so the real key is never used. Nothing happens when this file is only imported.
@@ -19,6 +19,7 @@ import itertools
 import json
 import os
 import sys
+from datetime import date, timedelta
 from types import SimpleNamespace
 
 INVENTED_KEY = "invented-key-of-the-stand-in"
@@ -54,9 +55,36 @@ LONG = {
 
 _numbers = itertools.count(1)
 
+# The values for a note by its word; the first word that is found counts. A number is a date: days from "today" in the
+# data. A name that is not there is null. No word: all five are null.
+FULL = {
+    "type": "Visit",
+    "activity_date": -1,
+    "text": "Visited Tanaka. Wants a new quote.",
+    "next_action": "Call Tanaka",
+    "due_date": 8,
+}
+NOTES = {
+    "[full]": FULL,
+    "[second]": {
+        "type": "Email",
+        "activity_date": -2,
+        "text": "Second text.",
+        "next_action": "Second action",
+        "due_date": 9,
+    },
+    "[bad]": {**FULL, "type": "Lunch", "activity_date": 1, "text": "x" * 4001},
+    "[bad2]": {**FULL, "next_action": "y" * 256},
+    "[early]": {**FULL, "due_date": -3},
+    "[nodate]": {**FULL, "due_date": None},
+    "[onlydate]": {"due_date": 12},
+}
+
 
 def _text_with_the_words(data: dict) -> str:
-    """The text of the newest Activity; empty when there is none. (Phase 3 of 008 adds the rough note.)"""
+    """The rough note, or the text of the newest Activity; empty when there is none."""
+    if "note" in data:
+        return data["note"]
     activities = data.get("activities")
     return activities[0]["text"] if activities else ""
 
@@ -72,6 +100,15 @@ def _summary(text: str, language: str) -> dict:
     return {name: part.replace("{number}", number) for name, part in parts.items()}
 
 
+def _values(note: str, today: date) -> dict:
+    chosen = next((values for word, values in NOTES.items() if word in note), {})
+    answer = {name: chosen.get(name) for name in FULL}
+    for name in ("activity_date", "due_date"):
+        if answer[name] is not None:
+            answer[name] = (today + timedelta(days=answer[name])).isoformat()
+    return answer
+
+
 async def send(instructions: str, data: str, schema: dict):
     """Instead of ai_client._send. The time limit, the reading and the checking of the answer are the real code."""
     sent = json.loads(data)
@@ -82,8 +119,11 @@ async def send(instructions: str, data: str, schema: dict):
         await asyncio.sleep(SLOW_SECONDS)
     if "[fail]" in text:
         raise RuntimeError("The stand-in fails, as asked.")
-    answer = json.dumps(_summary(text, sent["language"]))
-    return SimpleNamespace(stop_reason="end_turn", content=[SimpleNamespace(type="text", text=answer)])
+    if "note" in sent:
+        answer = _values(text, date.fromisoformat(sent["today"]))
+    else:
+        answer = _summary(text, sent["language"])
+    return SimpleNamespace(stop_reason="end_turn", content=[SimpleNamespace(type="text", text=json.dumps(answer))])
 
 
 def _whole_number(value: str) -> int:

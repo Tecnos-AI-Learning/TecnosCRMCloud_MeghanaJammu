@@ -101,5 +101,5 @@ AI_EFFORT=medium
 |---|---|
 | `VisitSummary.jsx` | the last summary (the whole answer of 58), or none |
 | `useAiRequest.js` | working or not, the number of the request, the message. Called by `VisitSummary.jsx` for the summary and by `ActivitiesSection.jsx` for the note |
-| `ActivitiesSection.jsx` | `note`, `noteError`, `lastPut` (five values) and `aiChanged` (an answer has changed this form, D30), next to `form`. All start new when the form opens |
+| `ActivitiesSection.jsx` | `note`, `noteResult` (what the last answer did: filled in, or not changed), `lastPut` (five values) and `aiChanged` (an answer has changed this form, D30), next to `form`. All start new when the form opens. The error of the note is `failure.note` of the hook |
 | `ActivityForm.jsx`, `RoughNote.jsx` | nothing of their own for the AI: working, message, hint and start are props from `ActivitiesSection.jsx`, so its `save()` and `cancelForm()` can call `drop()` |

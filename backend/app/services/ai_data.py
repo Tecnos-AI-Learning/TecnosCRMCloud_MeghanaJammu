@@ -1,5 +1,5 @@
 """What is sent to the AI, and the open next actions for the page (specs/008-ai-assistant: FR-008, FR-009,
-FR-012 to FR-014, FR-046; data-model.md §1 and §2; contracts/functions.md, section B).
+FR-012 to FR-015, FR-046; data-model.md §1, §2 and §4; contracts/functions.md, section B).
 
 No database and no clock: every function gets plain values, already only what the user may see and in the order
 of the page. So hidden data can never change a result, also not `left_out`. Only the keys named here are sent.
@@ -7,6 +7,8 @@ of the page. So hidden data can never change a result, also not `left_out`. Only
 
 from datetime import date
 from typing import NamedTuple
+
+from app.models.activity import ACTIVITY_TYPES
 
 TEXT_MAX = 1000  # characters of an Activity's text, a description and a lost note
 ACTIVITIES_MAX = 30
@@ -16,6 +18,8 @@ OPPORTUNITIES_MAX = 20  # of an Account
 
 # For the key "language" of the data.
 LANGUAGES = {"en": "English", "ja": "Japanese"}
+# In the order of date.weekday(). Not from strftime, which can follow the language of the PC.
+WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
 
 class SummaryData(NamedTuple):
@@ -188,3 +192,14 @@ def account_data(
         contacts=contacts,
         activities=activities,
     )
+
+
+def note_data(note: str, today: date) -> dict:
+    """For a rough note: only these four values, nothing of a record or a user (FR-015). The day and its weekday
+    come from the one `today`."""
+    return {
+        "today": today.isoformat(),
+        "weekday": WEEKDAYS[today.weekday()],
+        "types": list(ACTIVITY_TYPES),
+        "note": note,
+    }

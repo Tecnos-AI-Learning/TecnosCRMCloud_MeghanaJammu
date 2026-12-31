@@ -1,10 +1,11 @@
 // One request to the AI at a time (008 FR-027 to FR-029, FR-031; research.md §2, §12, §16, §17; contracts/functions.md,
-// section F). Used by the visit summary, and later by the rough note.
+// section F). Used by the visit summary and by the rough note, each with its own: they do not know each other.
 //
 // - start(send, onAnswer): sends, unless a request is running. send(signal) makes the request. onAnswer(answer) is
 //   called only when the answer still counts, in the same step in which `working` ends.
 // - drop(): the running request does not count any more, and nothing is shown for it. A message that is already there
 //   stays. For a delete, "Cancel" and "Save"; leaving the page does the same.
+// - reset(): drop(), and the message goes away too. For a form that opens: it starts without an old message.
 // - failure: what the screen shows after a failure, see failureOf; null = nothing. The next start clears it.
 // - After 30 seconds the request is stopped too, but then with the message.
 //
@@ -81,5 +82,29 @@ export function useAiRequest() {
     else setFailure(failureOf(error))
   }
 
-  return { working, failure, start, drop: end }
+  function reset() {
+    end()
+    setFailure(null)
+  }
+
+  return { working, failure, start, drop: end, reset }
+}
+
+// A press can move the buttons: a message comes or goes above them. The second click of a double click then lands on
+// something else, for example on a label, which would move the focus into its field. After ignoreSecondClick() it does
+// nothing at all, until the next single press. The keyboard (detail 0) always works.
+function stopSecond(event) {
+  if (event.detail > 1) {
+    event.preventDefault()
+    event.stopPropagation()
+  } else if (event.type === 'mousedown') {
+    document.removeEventListener('mousedown', stopSecond, true)
+    document.removeEventListener('click', stopSecond, true)
+  }
+}
+
+export function ignoreSecondClick() {
+  // The same function each time, so it is never there twice.
+  document.addEventListener('mousedown', stopSecond, true)
+  document.addEventListener('click', stopSecond, true)
 }

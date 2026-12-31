@@ -17,6 +17,8 @@
 //   until My Day exists (MY_DAY_EXISTS in ActivitiesSection).
 // - disabled (the five-second wait of the record's delete): nothing can be used and the focus is
 //   not moved, also not later.
+// - roughNote: the props of RoughNote.jsx, or null without the AI (008). It stands above the fields and is none of
+//   them: it is not in FIELD_ORDER, never saved, and the focus still goes to the text field.
 
 import { Fragment, useEffect, useId, useRef } from 'react'
 import { Link } from 'react-router-dom'
@@ -25,6 +27,7 @@ import { useLanguage } from '../i18n/language.jsx'
 import { mark } from '../i18n/translate.js'
 import FieldError from './FieldError.jsx'
 import { SaveIcon } from './Icons.jsx'
+import RoughNote from './RoughNote.jsx'
 
 // The form's fields in their order on the screen, for "the first wrong field".
 const FIELD_ORDER = ['type', 'activity_date', 'text', 'next_action', 'due_date']
@@ -59,6 +62,7 @@ export default function ActivityForm({
   disabled,
   myDayOwner,
   notFoundLink,
+  roughNote,
 }) {
   const { t, tm, tw } = useLanguage()
   const formId = useId()
@@ -113,6 +117,8 @@ export default function ActivityForm({
       {/* One fieldset, so the whole form is disabled at once; the typed values stay in it. */}
       <fieldset className="activity-form__fields" disabled={disabled || saving}>
         <legend className="visually-hidden">{t('Log activity')}</legend>
+
+        {roughNote && <RoughNote {...roughNote} />}
 
         <div className="activity-form__row">
           <div className="form-field">

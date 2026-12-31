@@ -20,7 +20,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api.js'
 import { useLanguage } from '../i18n/language.jsx'
-import { useAiRequest } from '../useAiRequest.js'
+import { ignoreSecondClick, useAiRequest } from '../useAiRequest.js'
 import { VisitIcon } from './Icons.jsx'
 
 export default function VisitSummary({ kind, recordId, disabled }) {
@@ -51,20 +51,13 @@ export default function VisitSummary({ kind, recordId, disabled }) {
 
   function tryAgain(event) {
     buttonRef.current.focus()
-    // The message goes away, so the second click of a double click lands on something else: it takes no focus away.
-    document.addEventListener(
-      'mousedown',
-      (next) => {
-        if (next.detail > 1) next.preventDefault()
-      },
-      { once: true },
-    )
+    ignoreSecondClick()
     ask(event)
   }
 
   return (
     <div className="visit-summary">
-      <div className={failure ? 'alert alert-error visit-summary__message' : undefined}>
+      <div className={failure ? 'alert alert-error ai-message' : undefined}>
         <p className="alert-line" role="alert">
           {failure && tm(failure.message)}
         </p>
@@ -75,13 +68,13 @@ export default function VisitSummary({ kind, recordId, disabled }) {
         )}
       </div>
 
-      <div className="visit-summary__start">
+      <div className="ai-start">
         <button type="button" className="btn ai-button" ref={buttonRef} onClick={ask}
           disabled={disabled} aria-disabled={working || undefined}>
           <VisitIcon />
           {t('Prepare me for a visit')}
         </button>
-        <p className="visit-summary__status muted" role="status">
+        <p className="ai-start__status muted" role="status">
           {working && t('The AI is working…')}
           {ready && <span className="visually-hidden">{t('The summary is ready.')}</span>}
         </p>

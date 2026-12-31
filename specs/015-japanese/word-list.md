@@ -13,6 +13,8 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | Delete this Activity? | この活動を削除しますか？ |
 | Show all ({count}) | すべて表示（{count}件） |
 | Not done | 未完了 |
+| The form was filled in. | フォームに入力しました。 |
+| The AI did not change the form. Please check it and fill in what is missing. | AIによる変更はありません。フォームを確認し、不足している項目を入力してください。 |
 
 ### components/ActivityCard.jsx
 
@@ -114,6 +116,14 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | Reopen this Opportunity in {stage}? Its closed date will be cleared. | この商談を「{stage}」で再開しますか？完了日は消去されます。 |
 | Reopen this Opportunity in {stage}? Its closed date, lost reason and note will be cleared. | この商談を「{stage}」で再開しますか？完了日、失注理由、メモは消去されます。 |
 
+### components/RoughNote.jsx
+
+| English | Japanese |
+| --- | --- |
+| Rough note | 下書きメモ |
+| Write a few words. The AI fills in the form, and you check it before you save. | 簡単なメモを書くと、AIがフォームに入力します。内容を確認してから保存してください。 |
+| Fill in with AI | AIで入力 |
+
 ### components/SearchBox.jsx
 
 | English | Japanese |
@@ -147,10 +157,8 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | Late | 期限超過 |
 | Suggestions for the visit | 訪問時のポイント |
 | No open next actions. | 未完了のアクションはありません。 |
-| Made by AI. Please check. | AIが作成しました。内容をご確認ください。 |
 | This summary was made before you changed the language. Press the button again for a new one. | この要約は、言語を切り替える前に作成されたものです。新しく作成するには、もう一度ボタンを押してください。 |
 | This record has a lot of data. Some of it was not read for this summary. | データが多いため、一部はこの要約に含まれていません。 |
-| The AI is working… | AIが作成中です… |
 | The summary is ready. | 要約ができました。 |
 
 ### nav.js
@@ -504,6 +512,8 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | Done | 完了 |
 | Mark this Opportunity as Won? | この商談を受注に変更しますか？ |
 | No Opportunities match the filters. | 条件に一致する商談はありません。 |
+| Made by AI. Please check. | AIが作成しました。内容をご確認ください。 |
+| The AI is working… | AIが作成中です… |
 
 ## Messages of the server
 
@@ -598,6 +608,8 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | The AI could not answer. Please try again. | AIから回答を得られませんでした。もう一度お試しください。 |
 | You can use the AI 20 times per hour. Please try again later. | AIを利用できるのは1時間に20回までです。しばらくしてからもう一度お試しください。 |
 | Choose English or Japanese. | 英語または日本語を選択してください。 |
+| Rough note is required. | 下書きメモを入力してください。 |
+| Rough note must be at most 2,000 characters. | 下書きメモは2,000文字以内で入力してください。 |
 
 ## Field labels in the message about the length
 

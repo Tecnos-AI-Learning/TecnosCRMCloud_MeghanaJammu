@@ -1,5 +1,6 @@
 """Who may ask for a visit summary, and what of the record the AI then reads (specs/008-ai-assistant US2;
-FR-010, FR-011, FR-016, FR-018, FR-038, FR-042, FR-045; SC-001 to SC-003; research.md §8, §22).
+FR-010, FR-011, FR-016, FR-018, FR-038, FR-042, FR-045; SC-001 to SC-003; research.md §8, §22). At the end: who
+may use the rough note (US4-12 to US4-14; FR-017).
 
 Ken is a Sales Rep of Mari (Sales Manager). Taro is a Sales Rep of another team. Sato is the CEO and Aiko an
 Administrator. The AI is always the stand-in of conftest.py (fixture `ai`).
@@ -539,3 +540,171 @@ def test_an_instruction_in_a_name_is_only_data(ask_account, ai, people, make_acc
     assert [deal["name"] for deal in ai.sent[0]["opportunities"]] == [text]
     assert "Ignore your instructions" not in ai.received[0].instructions
     assert "Other" not in ai.received[0].data
+
+
+# ---------------------------------------------------------------------------
+# The rough note, endpoint 59 (US4-12 to US4-14; FR-015, FR-017, FR-018)
+
+# owner of the record -> who may log an Activity on it, so who may use the rough note. Nobody may only because
+# they can read it: the CEO sees every record and may log on none, also not on an own one.
+MAY_LOG = {
+    "ken": {"ken", "mari", "aiko"},
+    "yuki": {"mari", "aiko"},
+    "mari": {"mari", "aiko"},
+    "taro": {"taro", "aiko"},
+    "sato": {"aiko"},
+    "aiko": {"aiko"},
+}
+KINDS = ["opportunity", "account"]
+
+
+@pytest.fixture
+def make_record(make_account, make_opportunity):
+    """make_record(kind, owner) -> an Account or an Opportunity."""
+    return lambda kind, owner: {"opportunity": make_opportunity, "account": make_account}[kind](owner)
+
+
+@pytest.fixture
+def ask_note(client, ai, auth_header):
+    """ask_note(user, kind, id) -> the response of 59."""
+
+    def _ask(user, kind, record_id):
+        body = {f"{kind}_id": record_id, "note": "visited tanaka"}
+        return client.post("/api/ai/rough-note", json=body, headers=auth_header(user))
+
+    return _ask
+
+
+@pytest.mark.parametrize("owner", MAY_LOG)
+@pytest.mark.parametrize("name", EVERYBODY)
+@pytest.mark.parametrize("kind", KINDS)
+def test_everybody_who_may_log_an_activity(ask_note, ai, people, make_record, kind, name, owner):
+    """US4-12 to US4-14: 404 for a hidden record, exactly as for an unknown number, and 403 for a visible one."""
+    user = getattr(people, name)
+    record = make_record(kind, getattr(people, owner))
+    response = ask_note(user, kind, record.id)
+    if name in MAY_LOG[owner]:
+        assert response.status_code == 200
+        assert [sent["note"] for sent in ai.sent] == ["visited tanaka"]
+        assert list(ai_limit._calls) == [user.id]
+        return
+    if name in MAY_READ[owner]:
+        assert (response.status_code, response.json()) == (403, FORBIDDEN)
+    else:
+        unknown = ask_note(user, kind, 2_000_000_000)
+        assert (response.status_code, response.json()) == (404, NOT_FOUND)
+        assert (unknown.status_code, unknown.content) == (404, response.content)
+    assert nothing_happened(ai)
+
+
+@pytest.mark.parametrize("name", EVERYBODY)
+@pytest.mark.parametrize("kind", KINDS)
+def test_the_rough_note_and_log_activity_have_the_same_right(
+    client, ask_note, auth_header, people, make_record, kind, name
+):
+    """FR-017: what the page shows (`log_activity`), 59 and saving (47) always agree."""
+    user, record = getattr(people, name), make_record(kind, people.ken)
+    path = {"opportunity": "opportunities", "account": "accounts"}[kind]
+    page = client.get(f"/api/{path}/{record.id}", headers=auth_header(user))
+    shown = page.status_code == 200 and page.json()["allowed"]["log_activity"]
+    body = {f"{kind}_id": record.id, "type": "Call", "activity_date": "2026-01-01", "text": "Called."}
+    saved = client.post("/api/activities", json=body, headers=auth_header(user))
+    filled = ask_note(user, kind, record.id)
+    assert (filled.status_code == 200) is (saved.status_code == 201) is shown
+
+
+@pytest.mark.parametrize("number", [0, -1, 2**31, 10**30])
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_number_that_cannot_be_an_id_for_a_note(ask_note, ai, people, kind, number):
+    response = ask_note(people.aiko, kind, number)
+    assert (response.status_code, response.json()) == (404, NOT_FOUND)
+    assert nothing_happened(ai)
+
+
+@pytest.mark.parametrize("name", ["ken", "mari", "aiko"])
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_refused_right_to_log(ask_note, ai, people, make_record, refuse, kind, name):
+    record = make_record(kind, people.ken)
+    refuse("activity", "create")
+    response = ask_note(getattr(people, name), kind, record.id)
+    assert (response.status_code, response.json()) == (403, FORBIDDEN)
+    assert nothing_happened(ai)
+
+
+@pytest.mark.parametrize("name", ["ken", "mari", "aiko"])
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_hidden_record_for_a_note(ask_note, ai, people, make_record, hide, kind, name):
+    record = make_record(kind, people.ken)
+    hide(kind)
+    response = ask_note(getattr(people, name), kind, record.id)
+    assert (response.status_code, response.json()) == (404, NOT_FOUND)
+    assert nothing_happened(ai)
+
+
+@pytest.mark.parametrize("name", ["ken", "mari", "aiko"])
+@pytest.mark.parametrize("kind", KINDS)
+def test_the_central_check_is_asked_for_a_note(ask_note, people, make_record, spy, kind, name):
+    """The right to log an Activity on this record, and nothing else is read or asked."""
+    record = make_record(kind, people.ken)
+    spy.clear()
+    assert ask_note(getattr(people, name), kind, record.id).status_code == 200
+    assert [call for call in spy if call[0] != "can"] == [
+        ("visible_records", None, kind),
+        ("require", "create", "activity"),
+    ]
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_the_right_goes_away_while_the_form_is_open(ask_note, ai, db, people, make_record, kind):
+    """With a new owner the record is hidden for Ken."""
+    record = make_record(kind, people.ken)
+    assert ask_note(people.ken, kind, record.id).status_code == 200
+    record.owner_id = people.taro.id
+    db.commit()
+    response = ask_note(people.ken, kind, record.id)
+    assert (response.status_code, response.json()) == (404, NOT_FOUND)
+    assert len(ai.received) == 1 and len(ai_limit._calls[people.ken.id]) == 1
+
+
+@pytest.mark.parametrize(
+    ("name", "owner", "status"),
+    [
+        ("ken", "taro", 404),
+        ("ken", "yuki", 404),
+        ("mari", "taro", 404),
+        ("sato", "ken", 403),
+        ("sato", "sato", 403),
+        ("ken", "ken", 200),
+        ("mari", "ken", 200),
+        ("aiko", "ken", 200),
+    ],
+)
+@pytest.mark.parametrize("kind", KINDS)
+@pytest.mark.parametrize("number", [59])
+def test_a_note_for_a_record_that_someone_saves_is_answered_at_once(
+    client, ai, people, make_record, auth_header, other_session, while_locked,  # noqa: F811
+    number, kind, name, owner, status
+):  # fmt: skip
+    """005 SC-009, as the test of 58, with the rights of the rough note: the CEO may read, but not log.
+    test_hidden_no_wait.py names this test for the ids of the endpoint `number`."""
+    user = getattr(people, name)
+    # Everything before the thread starts: it must not use an object of the test's own session.
+    model = {"opportunity": Opportunity, "account": Account}[kind]
+    record_id, user_id, headers = make_record(kind, getattr(people, owner)).id, user.id, auth_header(user)
+
+    def send(id_):
+        return client.post("/api/ai/rough-note", json={f"{kind}_id": id_, "note": "hello"}, headers=headers)
+
+    unknown = send(2_000_000_000)
+    row = select(model.id).where(model.id == record_id).with_for_update()
+    assert other_session.scalar(row) == record_id  # someone else is saving it
+    waited, response = while_locked(lambda: send(record_id), NO_WAIT_SECONDS)
+    assert not waited, "the rough note waited for the lock on the record"
+    assert response.status_code == status, response.text
+    if status == 200:
+        assert len(ai.received) == 1 and list(ai_limit._calls) == [user_id]
+        return
+    assert response.json() == {403: FORBIDDEN, 404: NOT_FOUND}[status]
+    if status == 404:
+        assert (unknown.status_code, unknown.content) == (404, response.content)
+    assert nothing_happened(ai)

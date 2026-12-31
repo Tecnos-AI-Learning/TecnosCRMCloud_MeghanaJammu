@@ -303,6 +303,10 @@ The style for `.btn[aria-disabled="true"]` exists. The real `disabled` / `inert`
 "Try again" is inside the message, and the message goes away when it is pressed. So this press puts the focus on the main button. It is a press of the user,
 not an answer, so FR-040 is kept.
 
+*(2026-12-31, while building phase 3:)* A message that comes or goes moves the buttons, so the second click of a double click can land on something else: beside the button (the focus is
+lost) or on the label "Type" (the focus goes into the select; seen at 320 to 390 px). `ignoreSecondClick()` of `useAiRequest.js` stops this one click. "Fill in with AI" needs it too, because
+"Rough note is required." can come between the two clicks.
+
 ## §17 Late answers
 
 **Decision**: one hook for both functions. `drop()` stops the request, raises the number and ends "The AI is working…" at once.
@@ -313,6 +317,7 @@ not an answer, so FR-040 is kept.
 | opens another record | the same (key = record id) | at once | at once |
 | "Cancel" in the form | `drop()` | at once | in the form opened again, at once |
 | "Save", works | `drop()` before the save | at once | in the next form |
+| opens the form again | `reset()`: also the message of the old form is gone | – | at once |
 | "Save", fails (also a half-typed date) | `drop()` before the save; the old answer never comes | at once | when the form can be used again |
 | "Delete" | `drop()` when the 5 seconds start | at once | after "Undo", or after a failed delete |
 | logs an Activity, marks one as Done, scrolls | nothing: the summary comes | with the answer | with the answer |
@@ -329,7 +334,8 @@ The server does not notice a stopped request. It finishes its wait and throws th
 
 ## §18 A wrong note
 
-**Decision**: an own state `noteError`, filled from `error.fields.note`, shown with `FieldError` under the note and linked with `aria-describedby`. It never
+**Decision**: the hook gives it as `failure.note` (from `error.fields.note`), shown with `FieldError` under the note and linked with `aria-describedby`. *(2026-12-31, while building: no own
+state `noteError`; the hook already has it, and a second copy could be out of step.)* It never
 goes through `formFailure`. The focus stays on the button, and a screen reader reads the message. Only the server checks the note, so there is one rule.
 The message for 2,001 characters is a whole sentence in the code. `length_message("Rough note", …)` would add a 19th label, and `test_texts.py` expects
 exactly 18.

@@ -285,7 +285,12 @@
     "This summary was made before you changed the language. Press the button again for a new one.": "この要約は、言語を切り替える前に作成されたものです。新しく作成するには、もう一度ボタンを押してください。",
     "This record has a lot of data. Some of it was not read for this summary.": "データが多いため、一部はこの要約に含まれていません。",
     "The AI is working…": "AIが作成中です…",
-    "The summary is ready.": "要約ができました。"
+    "The summary is ready.": "要約ができました。",
+    "Rough note": "下書きメモ",
+    "Write a few words. The AI fills in the form, and you check it before you save.": "簡単なメモを書くと、AIがフォームに入力します。内容を確認してから保存してください。",
+    "Fill in with AI": "AIで入力",
+    "The form was filled in.": "フォームに入力しました。",
+    "The AI did not change the form. Please check it and fill in what is missing.": "AIによる変更はありません。フォームを確認し、不足している項目を入力してください。"
   },
   "server": {
     "Please log in.": "ログインしてください。",
@@ -376,7 +381,9 @@
     "This place in the list is not valid. Please open this page again.": "一覧の位置が正しくありません。このページを開き直してください。",
     "The AI could not answer. Please try again.": "AIから回答を得られませんでした。もう一度お試しください。",
     "You can use the AI 20 times per hour. Please try again later.": "AIを利用できるのは1時間に20回までです。しばらくしてからもう一度お試しください。",
-    "Choose English or Japanese.": "英語または日本語を選択してください。"
+    "Choose English or Japanese.": "英語または日本語を選択してください。",
+    "Rough note is required.": "下書きメモを入力してください。",
+    "Rough note must be at most 2,000 characters.": "下書きメモは2,000文字以内で入力してください。"
   },
   "labels": {
     "Account name": "会社名",

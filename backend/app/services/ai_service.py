@@ -1,10 +1,13 @@
-"""The visit summary, endpoint 58, of an Opportunity or an Account (specs/008-ai-assistant US1, US2, US3, US5;
-contracts/api.md "Errors, in this order"; contracts/functions.md, section E; research.md §5, §8, §11).
+"""The visit summary of an Opportunity or an Account, endpoint 58, and the rough note, endpoint 59
+(specs/008-ai-assistant US1 to US5; contracts/api.md "Errors, in this order"; contracts/functions.md, section E;
+research.md §5, §8, §11).
 
 The one order: right (404, 403) -> key (503) -> read -> copy into plain values -> db.close() -> build the data and
 its JSON -> count (429) -> ask -> our answer and its JSON.
 
-- Rights: every decision is asked of app/permissions.py, always with the action "read". No rule for a role.
+- Rights: every decision is asked of app/permissions.py. A summary needs the action "read", a rough note the right to
+  log an Activity on the record. No rule for a role.
+- For a rough note the record is only used for the right: nothing of it is sent.
 - After db.close() no database object is used, also not the user: while the AI works, this request holds no
   connection and no lock.
 - Every step in which an error could have a text of a record or of the AI in its message runs in
@@ -28,6 +31,8 @@ from app.models.contact import Contact
 from app.models.opportunity import CLOSED_STAGES, PROBABILITY, Opportunity
 from app.models.user import User
 from app.schemas.ai import (
+    RoughNoteRequest,
+    RoughNoteValues,
     VisitSummary,
     VisitSummaryNoActivityParts,
     VisitSummaryParts,
@@ -41,10 +46,36 @@ logger = logging.getLogger(__name__)
 # Read once. With the encoding: Windows would use another one for the Japanese words.
 _PROMPTS = Path(__file__).resolve().parents[1] / "prompts"
 VISIT_SUMMARY_PROMPT = (_PROMPTS / "visit_summary.txt").read_text(encoding="utf-8")
+ROUGH_NOTE_PROMPT = (_PROMPTS / "rough_note.txt").read_text(encoding="utf-8")
+
+
+# ---------------------------------------------------------------------------
+# What both have in common
 
 
 def _failed() -> AppError:
     return AppError(503, *AI_FAILED)
+
+
+def _data_as_json(data: dict) -> str:
+    return json.dumps(data, ensure_ascii=False)
+
+
+def _count_and_ask(user_id: int, instructions: str, data: str, answer_model):
+    """429 when no call is left, and then nothing is sent."""
+    if not ai_limit.reserve(user_id):
+        raise AppError(429, *AI_LIMIT_REACHED)
+    return ai_client.ask(instructions, data, answer_model)
+
+
+def _or_failed(make) -> bytes:
+    """The answer that make() gives. For a failure of the AI one line in the log with its short code, and the 503."""
+    try:
+        return make()
+    except ai_client.AiFailed as error:
+        code = error.code
+    logger.warning("ai_failed=%s", code)
+    raise _failed()  # after the except block, so it has no cause and no context
 
 
 # ---------------------------------------------------------------------------
@@ -192,10 +223,6 @@ def _plain_values(user: User, language: str, read: Read) -> PlainValues:
 # The summary
 
 
-def _data_as_json(data: dict) -> str:
-    return json.dumps(data, ensure_ascii=False)
-
-
 def _answer(language: str, parts, summary: ai_data.SummaryData) -> bytes:
     """The finished JSON of 58. Not through FastAPI: an error there would come after the guard."""
     answer = VisitSummary(
@@ -221,10 +248,8 @@ def _make_summary(db: Session, user: User, kind: str, record: Account | Opportun
         return summary, _data_as_json(summary.data)
 
     summary, data = ai_client.guarded("data", build)
-    if not ai_limit.reserve(plain.user_id):
-        raise AppError(429, *AI_LIMIT_REACHED)
     model = VisitSummaryParts if plain.values["activities"] else VisitSummaryNoActivityParts
-    parts = ai_client.ask(VISIT_SUMMARY_PROMPT, data, model)
+    parts = _count_and_ask(plain.user_id, VISIT_SUMMARY_PROMPT, data, model)
     return ai_client.guarded("answer", lambda: _answer(language, parts, summary))
 
 
@@ -238,9 +263,27 @@ def visit_summary(db: Session, user: User, request: VisitSummaryRequest) -> byte
         permissions.require(user, "read", "opportunity")
     if not ai_client.can_be_used():
         raise _failed()
-    try:
-        return _make_summary(db, user, kind, record, request.language)
-    except ai_client.AiFailed as error:
-        code = error.code
-    logger.warning("ai_failed=%s", code)
-    raise _failed()  # after the except block, so it has no cause and no context
+    return _or_failed(lambda: _make_summary(db, user, kind, record, request.language))
+
+
+# ---------------------------------------------------------------------------
+# The rough note
+
+
+def _make_values(db: Session, user: User, note: str) -> bytes:
+    """Everything after the right and the key, in the same order as _make_summary. Nothing more is read."""
+    user_id, today = ai_client.guarded("data", lambda: (user.id, clock.today_jst()))
+    db.close()
+    data = ai_client.guarded("data", lambda: _data_as_json(ai_data.note_data(note, today)))
+    values = _count_and_ask(user_id, ROUGH_NOTE_PROMPT, data, RoughNoteValues)
+    return ai_client.guarded("answer", lambda: values.model_dump_json().encode())
+
+
+def rough_note(db: Session, user: User, request: RoughNoteRequest) -> bytes:
+    """59: the finished JSON with the values for the form. 404, 403, 503 without a key, 429, 503 for every failure.
+    Nothing is saved."""
+    kind, record_id = request.record
+    record_access.find(db, user, kind, record_id, "create", ask_as="activity")
+    if not ai_client.can_be_used():
+        raise _failed()
+    return _or_failed(lambda: _make_values(db, user, request.note))

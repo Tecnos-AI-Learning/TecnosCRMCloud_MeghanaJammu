@@ -5,7 +5,8 @@ research.md §1 to §4, §7, §10, §11).
 Part 1: the client alone (ai_client.py). Only its last step `_send` is replaced (fixture `ai`), so the time
 limit, the reading and the checking are the real code. One group of tests uses the real package with a
 stand-in for its transport (fixture `real_send`). Nothing reaches the network (fixture `network`).
-Part 2: the count of 20 (ai_limit.py). Part 3: both through endpoint 58, and the whole log.
+Part 2: the count of 20 (ai_limit.py). Part 3: both through endpoint 58, and the whole log; at the end the same
+for the rough note, endpoint 59.
 """
 
 import asyncio
@@ -926,4 +927,200 @@ def test_the_order_of_the_errors_for_an_account(client, ai, auth_header, ken, de
     assert status(good) == 503
     ai.use_key("invented")
     assert status(good) == 429
+    assert ai.received == []
+
+
+# ---------------------------------------------------------------------------
+# The rough note, endpoint 59 (US4, US5)
+
+NOTE_PATH = "/api/ai/rough-note"
+NOTE_VALUES = {
+    "type": "Visit",
+    "activity_date": "2026-12-20",
+    "text": f"Text {MARKER}",
+    "next_action": f"Action {MARKER}",
+    "due_date": "2027-01-08",
+}
+
+
+@pytest.fixture
+def note(client, clock, auth_header, ken, deal):
+    """note() -> the response of 59 for Ken's Opportunity, with a marker word in the note."""
+    headers, body = auth_header(ken), {"opportunity_id": deal.id, "note": f"visited {MARKER}"}
+    return lambda: client.post(NOTE_PATH, json=body, headers=headers)
+
+
+# For a note, a missing or too long value is left out (test_ai_note.py). Only an answer of another form fails.
+NOTE_FAILURES = {
+    name: case for name, case in FAILURES.items() if case[1] != "bad_answer" or name == "no JSON"
+} | {
+    "a list": ({"answer": json.dumps([NOTE_VALUES])}, "bad_answer"),
+    "null": ({"answer": "null"}, "bad_answer"),
+    "a text": ({"answer": json.dumps(MARKER)}, "bad_answer"),
+    "a number": ({"answer": "5"}, "bad_answer"),
+    "an empty text": ({"answer": ""}, "bad_answer"),
+    "cut JSON": ({"answer": json.dumps(NOTE_VALUES)[:-3]}, "bad_answer"),
+    "no text at all": ({"content": []}, "bad_answer"),
+}
+
+
+@pytest.mark.parametrize(("values", "code"), NOTE_FAILURES.values(), ids=NOTE_FAILURES)
+def test_each_failure_for_a_note(client, ai, note, auth_header, ken, whole_log, values, code):
+    """US5-2, US5-9, US5-16."""
+    from app.services import ai_limit
+
+    ai.use_key(f"key-{MARKER}")
+    _set(ai, **values)
+    response = note()
+    assert (response.status_code, response.json()) == (503, FAILED)
+    assert len(ai.received) == 1 and len(ai_limit._calls[ken.id]) == 1
+    assert client.get("/api/me", headers=auth_header(ken)).status_code == 200
+    (line,) = _the_log_line(whole_log)
+    assert line.startswith("app.services.ai_service ") and f"ai_failed={code} " in line
+    assert leaks(whole_log) == []
+
+
+def test_a_slow_answer_for_a_note(ai, note, monkeypatch):
+    monkeypatch.setattr(ai_client, "SECONDS", 0.3)
+    ai.seconds = 60
+    start = time.monotonic()
+    response = note()
+    assert (response.status_code, response.json()) == (503, FAILED)
+    assert time.monotonic() - start < 3
+
+
+def test_a_success_for_a_note_writes_nothing_down(ai, note, whole_log):
+    """US5-16: the marker word is in the note that was sent and in both texts of the answer."""
+    ai.use_key(f"key-{MARKER}")
+    ai.answer = NOTE_VALUES
+    response = note()
+    assert (response.status_code, response.json()) == (200, NOTE_VALUES)
+    assert MARKER in ai.received[0].data
+    assert _the_log_line(whole_log) == [] and leaks(whole_log) == []
+
+
+@pytest.mark.parametrize("name", NOTE_VALUES)
+@pytest.mark.parametrize(
+    "value",
+    [f"{MARKER} " * 1000, f"{MARKER} \ud83d", [MARKER], {MARKER: MARKER}],
+    ids=["too long", "half of a character pair", "a list", "an object"],
+)
+def test_a_value_that_is_left_out_is_not_in_the_log(ai, note, whole_log, name, value):
+    ai.answer = {**NOTE_VALUES, name: value}
+    response = note()
+    assert (response.status_code, response.json()) == (200, {**NOTE_VALUES, name: None})
+    assert _the_log_line(whole_log) == [] and leaks(whole_log) == []
+
+
+# As OUR_STEPS: (what is replaced, the code, sent and counted).
+NOTE_STEPS = {
+    "copying the values": ("app.clock.today_jst", "data", 0),
+    "building the data": ("app.services.ai_data.note_data", "data", 0),
+    "making its JSON": ("app.services.ai_service._data_as_json", "data", 0),
+    "making the JSON of our answer": ("app.schemas.ai.RoughNoteValues.model_dump_json", "answer", 1),
+}
+
+
+@pytest.mark.parametrize(("place", "code", "calls"), NOTE_STEPS.values(), ids=NOTE_STEPS)
+def test_an_error_of_our_own_for_a_note(ai, note, ken, monkeypatch, whole_log, place, code, calls):
+    """research.md §11."""
+    from app.services import ai_limit
+
+    ai.answer = {**NOTE_VALUES, "activity_date": None}
+    monkeypatch.setattr(place, _raise_marker)
+    response = note()
+    assert (response.status_code, response.json()) == (503, FAILED)
+    assert len(ai.received) == len(ai_limit._calls.get(ken.id, [])) == calls
+    (line,) = _the_log_line(whole_log)
+    assert f"ai_failed={code} " in line
+    assert not [text for text in whole_log if "Unexpected error" in text or "Traceback" in text]
+    assert leaks(whole_log) == []
+
+
+@pytest.mark.parametrize(
+    "prepare",
+    [
+        lambda ai, patch: ai.use_key(""),
+        lambda ai, patch: _set(ai, error=RuntimeError(MARKER)),
+        lambda ai, patch: _set(ai, answer=MARKER),
+        *(lambda ai, patch, place=place: patch.setattr(place, _raise_marker) for place, _, _ in NOTE_STEPS.values()),
+    ],
+    ids=["no key", "error of the AI", "bad answer", *NOTE_STEPS],
+)
+def test_the_503_for_a_note_has_no_cause_and_no_context(ai, db, ken, deal, monkeypatch, prepare):
+    from app.errors import AppError
+    from app.schemas.ai import RoughNoteRequest
+    from app.services import ai_service
+
+    request = RoughNoteRequest(opportunity_id=deal.id, note=MARKER)
+    prepare(ai, monkeypatch)
+    with pytest.raises(AppError) as info:
+        ai_service.rough_note(db, ken, request)
+    assert (info.value.status, info.value.code) == (503, "ai_failed")
+    assert info.value.__cause__ is None and info.value.__context__ is None
+    assert MARKER not in repr(info.value.args)
+
+
+@pytest.mark.parametrize("key", ["", "   ", "put-your-own-key-here"])
+def test_a_note_without_a_key(ai, note, key):
+    """US5-5."""
+    from app.services import ai_limit
+
+    ai.use_key(key)
+    response = note()
+    assert (response.status_code, response.json()) == (503, FAILED)
+    assert ai.received == [] and ai_limit._calls == {}
+
+
+def test_12_summaries_and_8_notes_count_together(ai, summary, note, client, auth_header, make_user, deal):
+    """US5-6: the 21st of either kind is not sent, and another user still can."""
+    assert [summary().status_code for _ in range(12)] == [200] * 12
+    ai.error = status_error(529)
+    assert [note().status_code for _ in range(3)] == [503] * 3
+    ai.error = None
+    assert [note().status_code for _ in range(5)] == [200] * 5
+    for ask_again in (note, summary):
+        response = ask_again()
+        assert (response.status_code, response.json()) == (429, TOO_OFTEN)
+    assert len(ai.received) == 20
+    body = {"opportunity_id": deal.id, "note": "hello"}
+    assert client.post(NOTE_PATH, json=body, headers=auth_header(make_user())).status_code == 200
+
+
+def test_a_wrong_note_counts_nothing_and_is_not_in_the_log(client, ai, auth_header, ken, deal, whole_log):
+    """US4-10."""
+    from app.services import ai_limit
+
+    for wrong in (f"{MARKER} " * 400, f"{MARKER} \ud83d", [MARKER], {"note": MARKER}, "  "):
+        content = json.dumps({"opportunity_id": deal.id, "note": wrong})
+        headers = auth_header(ken) | {"Content-Type": "application/json"}
+        response = client.post(NOTE_PATH, content=content, headers=headers)
+        assert response.status_code == 422 and MARKER not in response.text
+    assert ai.received == [] and ai_limit._calls == {}
+    assert leaks(whole_log) == []
+
+
+@pytest.mark.parametrize("kind", ["opportunity", "account"])
+def test_the_order_of_the_errors_for_a_note(client, ai, auth_header, make_user, ken, deal, kind):
+    """contracts/api.md: each step has everything wrong that comes after it. Nothing is ever sent."""
+    from app.services import ai_limit
+
+    ceo = make_user(role="CEO")
+    record_id = {"opportunity": deal.id, "account": deal.account_id}[kind]
+    for user in (ken, ceo):
+        for _ in range(20):
+            ai_limit.reserve(user.id)
+    ai.use_key("")
+
+    def status(user, id_, text="hello"):
+        headers = auth_header(user) if user else {}
+        return client.post(NOTE_PATH, json={f"{kind}_id": id_, "note": text}, headers=headers).status_code
+
+    assert status(None, 2_000_000_000, "") == 401
+    assert status(ceo, 2_000_000_000, "") == 422
+    assert status(ceo, 2_000_000_000) == 404
+    assert status(ceo, record_id) == 403
+    assert status(ken, record_id) == 503  # no key, before the used-up limit
+    ai.use_key("invented")
+    assert status(ken, record_id) == 429
     assert ai.received == []

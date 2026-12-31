@@ -203,6 +203,12 @@ export const CONFIG = {
     { file: 'screen.js', values: ['(max-width: 767.98px)'], reason: 'a rule for the width of the window' },
     { file: 'useDelayedDelete.js', values: ['idle', 'waiting', 'sending'], reason: 'the states of the wait' },
     {
+      file: 'roughNote.js',
+      values: ['type', 'activity_date', 'text', 'next_action', 'due_date'],
+      reason: 'the technical names of the fields',
+    },
+    { file: 'components/RoughNote.jsx', values: ['{}-error'], reason: 'an id in the page' },
+    {
       file: 'components/OpportunityFilters.jsx',
       values: ['owner', 'account'],
       reason: 'the names of fields in a record',

@@ -1553,8 +1553,9 @@ h1[tabindex="-1"]:focus {
   overflow-wrap: anywhere;
 }
 
-/* The message with "Try again": in one row while they fit, otherwise the button goes below the text. */
-.visit-summary__message {
+/* The message with "Try again": in one row while they fit, otherwise the button goes below the text. This and the row
+   with the button are the same for the rough note. */
+.ai-message {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1562,19 +1563,19 @@ h1[tabindex="-1"]:focus {
   margin-bottom: 0.5rem;
 }
 
-.visit-summary__message > .alert-line {
+.ai-message > .alert-line {
   flex: 1 1 12rem;
   min-width: 0;
 }
 
-.visit-summary__start {
+.ai-start {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem 0.75rem;
 }
 
-.visit-summary__status {
+.ai-start__status {
   position: relative; /* keeps the hidden text for the screen reader inside */
   margin: 0;
 }
@@ -1605,6 +1606,27 @@ h1[tabindex="-1"]:focus {
 .visit-summary__list {
   margin: 0.25rem 0 0;
   padding-left: 1.25rem;
+}
+
+/* ---- The rough note in the Activity form (008 research.md §14) ----
+   A line under it separates it from the fields that are saved. An empty message takes no place. */
+.rough-note {
+  margin-bottom: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--color-border);
+  overflow-wrap: anywhere;
+}
+
+.rough-note .form-field {
+  margin-bottom: 0.75rem;
+}
+
+.rough-note__result {
+  margin: 0;
+}
+
+.rough-note__result:not(:empty) {
+  margin-bottom: 0.5rem;
 }
 
 /* A button of the AI while the AI works: it takes the second click of a double click (which does nothing), so the
