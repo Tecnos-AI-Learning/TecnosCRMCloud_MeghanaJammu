@@ -179,7 +179,7 @@ One row for each step, at most 600 characters, without phases or findings. The s
 | 015 Japanese switch | Done, Converged. Branch `015-japanese`, pull request #7 (e13b5ec, Dec 30). 4489 tests passed, no migration, no new package. Details: PROJECT_HISTORY.md |
 | 013 Activities page | Done, Converged. Branch `013-activities-page`, pull request #8 (1906d37, Dec 30). 4653 tests passed, no migration, no new package. Details: PROJECT_HISTORY.md |
 | 011 Opportunity filter and sort | Done, Converged. Branch `011-opportunity-filters`, pull request #9 (9f6e2ee, Dec 31). 4704 backend tests and 165 frontend tests (`npm test`) passed, no migration, no new package. Details: PROJECT_HISTORY.md |
-| 008 AI assistant | Built and reviewed, not merged yet. Branch `008-ai-assistant`. 5572 backend tests and 224 frontend tests (`npm test`) passed (Jan 1), new package `anthropic`, no migration. Next: `/speckit-converge` and the merge. Open: the test data of the checks is kept for now. Details: PROJECT_HISTORY.md |
+| 008 AI assistant | Done, Converged, not merged yet. Branch `008-ai-assistant`. 5572 backend tests and 224 frontend tests (`npm test`) passed (Jan 1), new package `anthropic`, no migration. Next: the pull request and the merge. Open: the test data of the checks is kept for now. Details: PROJECT_HISTORY.md |
 | 007, 010, 012, 014, 016 | Not started, 016 is optional (006 is not used, see section 4) |
 
 **001 review findings (Dec 22)**: all five fixed (001 T064 to T068, `research.md` §18): login blocking counted atomically, a limit on wrong current passwords, the logout race, settings of at least 1, expired attempt rows deleted.

@@ -193,11 +193,11 @@ developer; the rounds in the browser are the written manual browser checks of co
 - [x] T064 Sort the findings with the developer, then **one** fix step: a test first where one is possible, the spec first if a rule changes. The checks of a changed screen are repeated *(2027-01-01: no fix step needed, no code changed; see "Results")*
 - [x] T065 Everything once more after the fixes: the commands of T052, with the full suite **once**, alone. Numbers into "Results" (FR-042, FR-043, FR-044, SC-001, SC-002, SC-003, SC-009) *(2026-12-31, developer:)* this also covers what T052 and T053 left open for phase 3, see "Results"
 - [x] T066 [US6] (VS Code) Headless Edge, both functions as a whole: English and Japanese, a switch at every moment (summary shown, message shown, form filled in, while waiting), 375, 768 and 1280 px, keyboard only (FR-039, FR-040, FR-041, SC-008) *(2027-01-01, developer: **not made**; the checks by hand in T069 replace it, see "Results")*
-- [ ] T067 (guide chat) Review of the fix step and of "Results"
+- [x] T067 (guide chat) Review of the fix step and of "Results"
 - [x] T068 **(developer)** `specs/015-japanese/word-list.md`: read the lines that changed since T055, if there are any (D25)
 - [x] T069 [US6] **(developer)** **D1 to D8**: first the round with the stand-in, then the one with the real AI, D8 last. Then the clean-up of quickstart section 8 (FR-028, FR-039, FR-040, FR-041, D11, D16, SC-004, SC-008; US5-2, US6-1, US6-2, US6-3, US6-4, US6-5, US6-6, US6-7, US6-8, US6-9) *(2027-01-01, developer: **short version**, the other checks were not made by hand and the clean-up is not done yet; see "Results")*
 - [x] T070 Documents: `PROJECT_CONTEXT.md` (row 008 in section 6, at most 600 characters; **section 4: the 008 part and its point under "Connected effects" shorter**, 008 under "Finished features", the build order: 007 is next; section 7 if a start command is new), `PROJECT_HISTORY.md` (a few lines at the end, with the date), `README.md` (008 done, 007 next, the key and that the app works without it), `plan.md` where the code differs (D10, D15; plan, "Project Structure")
-- [ ] T071 `/speckit-converge`. New tasks are done and it runs again until it says Converged; then "Converged" goes into row 008 of `PROJECT_CONTEXT.md` (constitution V)
+- [x] T071 `/speckit-converge`. New tasks are done and it runs again until it says Converged; then "Converged" goes into row 008 of `PROJECT_CONTEXT.md` (constitution V)
 
 ---
 
@@ -298,3 +298,5 @@ Filled in while building.
 | T068 | 2027-01-01: no Japanese text changed since T055, so there was nothing to read |
 | T069 | 2027-01-01: **short version, decided by the developer.** OK: D2 and D4 (in T058), the messages of the note in Japanese (part of D1), phone width 375 (part of D5). **The other checks of D1 to D8 were not made by hand.** The test data is kept for now |
 | T070 | 2027-01-01: `PROJECT_CONTEXT.md`, `PROJECT_HISTORY.md`, `README.md` and `plan.md` |
+| T067 | 2027-01-01: review by the guide chat. There was no fix step; commit d48714f changes only five documents, and the numbers in them agree; nothing to fix. The guide chat ran no tests |
+| T071 | 2027-01-01: `/speckit-converge` says **Converged**, no findings: 47 FR, 9 SC, 73 scenarios, 25 edge cases, D1 to D33, the plan and the 6 principles of the constitution. Checked by reading; no test, browser, app or real AI was run. SC-005, SC-006 and SC-008 were checked only in the short versions above (T058, T069) |

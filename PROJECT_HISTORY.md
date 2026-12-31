@@ -409,4 +409,5 @@ Foundation design decisions (details in `specs/001-foundation/`):
 - Short versions, decided by the developer: 4 checks with the real AI instead of 12 (all OK, `medium` stays), 5 checks for rounds 7 to 12, a part
   of D1 to D8, and no run in headless Edge at the end (T066). What was not made is in "Results" of its tasks.md.
 - 5572 backend tests passed in 16:39, 224 frontend tests (`npm test`), 830 proofs, 0 texts without Japanese, the frontend builds.
-- Still to do: the review by the guide chat (T067), `/speckit-converge` (T071), the pull request and the merge.
+- T067: review by the guide chat, nothing to fix. T071: Converged, no findings: 47 FR, 9 SC, 73 scenarios, 25 edge cases, D1 to D33.
+- Still to do: the pull request and the merge.
