@@ -615,9 +615,11 @@ words 会社, 担当者 and 商談 stay as decided in 015. The developer reads t
 - **SC-004**: In 100% of the tests with a failure of the AI, the user gets the one message within 31 seconds of the click, is still logged in and has
   lost nothing they typed.
 - **SC-005**: In the developer's check with the real AI and made-up data, 6 summaries (3 English, 3 Japanese), at least 5 of 6 are there within 20
-  seconds, and in all 6 there is no invented fact, name, date or amount (D23).
+  seconds, and in all 6 there is no invented fact, name, date or amount (D23). *(2027-01-01:)* checked in a short version, decided
+  by the developer, see tasks.md, T058.
 - **SC-006**: In the developer's check with 6 rough notes (3 English, 3 Japanese), at least 5 of 6 need at most one correction, and an Activity from
-  a note is saved within 60 seconds after the form was opened (D23).
+  a note is saved within 60 seconds after the form was opened (D23). *(2027-01-01:)* checked in a short version, decided
+  by the developer, see tasks.md, T058.
 - **SC-007**: While 10 users wait for the AI, another user opens a record in under 2 seconds.
 - **SC-008**: In the browser check at 375, 768 and 1280 px, in English and Japanese and with the keyboard alone, no page scrolls sideways, no text of
   the app is in the wrong language and the focus is never lost.

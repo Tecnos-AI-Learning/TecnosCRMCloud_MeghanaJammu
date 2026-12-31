@@ -39,6 +39,7 @@ package. It brings `httpx2` (its HTTP library), `docstring-parser`, `jiter`, `sn
 - Errors: 400, 401, 402, 403, 404 (also a wrong model name), 409, 413, 429, 500, 504, 529 (overloaded). All errors of the package belong to
   `APIError`; a timeout is a kind of connection error (S7, S8).
 - Price: $2 for 1 million tokens of input, $10 for output. No free use; at least $5 of credits must be bought (S3).
+- *(2027-01-01, T058, T059:)* `medium` stays. Short check with the real AI, 4 of the 12 checks (2 summaries, 2 notes, English and Japanese): all OK, the summaries within 20 seconds.
 
 **Decision**
 
