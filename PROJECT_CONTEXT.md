@@ -40,8 +40,8 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
 | 3 | **015 Japanese switch** (`specs/015-japanese`), a must | done |
 | 4 | 013 Activities page (before the presentation) | done |
 | 5 | 011 Opportunity filter and sort (the stage filter is a must-have of the training guide) | done |
-| 6 | 008 AI assistant | **now** |
-| 7 | 007 Expected revenue (`specs/007-expected-revenue`): a Forecast field and one chart on Home | later |
+| 6 | 008 AI assistant | done |
+| 7 | 007 Expected revenue (`specs/007-expected-revenue`): a Forecast field and one chart on Home | **now** |
 | 8 | 010 Demo data and full check | later |
 | 9 | 009 part 2 (My Day, quiet panel, edit, move, final phase), then **010 is run again** | later |
 | 10 | 012 Stage bar | later |
@@ -69,6 +69,8 @@ When we are ahead, 009 part 2 is built before 010.
   - *(2026-12-28 and 2026-12-29, developer)* Decided words: Account = 会社, Contact = 担当者, Lead = 見込み客, Opportunity = 商談, Owner = 所有者; the other words as in the vocabulary sheet of the training tracker (for example フェーズ, 提案, 交渉, 受注, 失注, 金額, 完了予定日, 活動履歴).
 - **013 Activities page** ([specs/013-activities-page](specs/013-activities-page/)): a read-only list of all visible Activities in the menu, newest first, with a link to each record, filters, "Show more" and the total number. The decisions (D1 to D19) are in its spec. Its cards stand side by side, up to 3 (D19).
 - **011 Opportunity filter and sort** ([specs/011-opportunity-filters](specs/011-opportunity-filters/)): on the list and the board, filters for owner, Account, amount, expected close date and "Overdue only", on the list also the stage, and "Sort by". All in the browser; numbers and totals follow the filters. After Back, Forward and a refresh the values are there again.
+- **008 AI assistant** ([specs/008-ai-assistant](specs/008-ai-assistant/)): "Prepare me for a visit" on the Account and Opportunity pages, and a rough note that fills in the "Log activity" form. It reads only what the user may see, answers in the chosen language, and saves nothing by itself. Without a key the app works as before.
+  - For later features ([plan.md](specs/008-ai-assistant/plan.md), "What each change also affects"): 007 decides if the Forecast is sent to the AI, and 014 if its automatic entries are (one place: `ai_data.py`, with a test that compares exactly). 009 part 2 decides if its edit form uses `RoughNote.jsx`. 010 needs deals with a real history, one old open next action and one deal with more than 30 Activities.
 
 ### Features that are not finished
 
@@ -78,14 +80,6 @@ When we are ahead, 009 part 2 is built before 010.
 - Everyone sees only the money of records they may see (`permissions.visible_records`).
 - Proposals, to decide in its spec: bars with the parts Won, Commit and By stage; this month and the next five; an own bar for overdue deals; a line with the number of Opportunities without an amount; Won counts in the month it was closed; Lost counts 0, and reopening sets Forecast back to "By stage".
 - The 003 spec gets a dated note when it is built. 010 needs at least one deal with each Forecast choice.
-
-**008 AI assistant** (after 011 and before 007) *(2026-12-30, developer: Mr. Okazaki suggested the AI summary)*
-- Anthropic API, key in `backend/.env` only. It reads CRM data only through the central permission check (`permissions.require` and `permissions.visible_records`), so the rights of 005 apply to it without changes.
-- First: a "Prepare me for a visit" summary on the Account and Opportunity pages, reading only records the user may see.
-- Also: the AI turns a rough note into an Activity, which the user checks and saves.
-- Then, if time allows: filling in an Account or Contact form from a photo.
-- It is built after 005 and tested with each role from the start (see "Connected effects").
-- It answers in the chosen language (015).
 
 **010 Demo data** (`specs/010-demo-data`, its own small spec) **and a full check of the whole app**. It comes after 005, 008 and 007, because it needs all the tables and the Forecast field.
 - A setup command fills a separate demo database, never the normal or the test database, and refuses to run on any other one. It can be reset and run again.
@@ -119,16 +113,11 @@ When we are ahead, 009 part 2 is built before 010.
 
 - **005**: all points are settled in `specs/005-roles-access/spec.md`, each one checked against it on 2026-12-28. The points of the reviews of 009 part 1: 1 = FR-035, 2 = FR-037, 3 = FR-016, 4 = FR-038, 5 = FR-036 (accepted), 6 = FR-039, 7 = FR-040. Endpoints 27, 29 to 32, 38 to 41 and 44 never wait for a hidden record: FR-036. The effects of 005 on 008, 009 part 2, 010 and 013 are in its Assumptions, "Connected effects".
 - **004**: nothing is open; the duplicate warning and the undo are built.
-- **008**:
-  - It reads only through the central permission check. Its tests use the shared `spy`, `refuse` and `hide` helpers in `backend/tests/conftest.py` for refused and hidden records.
-  - **Its spec must include tests of the AI assistant with each role** (Sales Rep, Sales Manager, CEO, Administrator).
-  - To settle in its spec: an AI summary is not saved, or a saved one is never shown to another user, because that user may have different rights.
-  - The photo forms (Account or Contact from a photo) use the same duplicate warning as the create forms (004 FR-026 to FR-028).
 - **009**: who may see an Activity follows its Account or Opportunity, not only the Activity's owner. My Day changes 001 FR-019 (Home).
 
 ### Cut order, planned additions, out of scope
 
-**If we run late, cut in this order** (none of these is cut now): (1) photo to fields (008), (2) moving the quiet panel (009), (3) editing an Activity (009; delete it and log it again). Logging, Done, My Day and the panel itself are not cut. The licenses are no longer part of 005; they are optional (016). **Tests and browser checks are never skipped to save time.**
+**If we run late, cut in this order** (none of these is cut now): (1) moving the quiet panel (009), (2) editing an Activity (009; delete it and log it again). Logging, Done, My Day and the panel itself are not cut. The licenses are no longer part of 005; they are optional (016). **Tests and browser checks are never skipped to save time.**
 
 **Planned additions (only if time is left, after the demo data and full check):**
 - Linking Contacts to an Opportunity (which people take part in a deal): out of scope in 003's spec; a possible later addition.
@@ -139,7 +128,7 @@ When we are ahead, 009 part 2 is built before 010.
 - **Every business record has an owner (a user) from the start**, so roles (005) only changed who can see and do what, with no changes to the business tables. (005 added a role and a manager to the `users` table.)
 - **One central permission-check layer exists from 001.** Since 005 it holds the rights of the four roles. Every new screen and endpoint must use it.
 
-**Out of scope** (put on a "future work" slide): record types, page layouts, permission sets and permission set groups, custom roles made by an administrator, a report builder, profile picture, data-science features (predicting win probability or revenue). **In scope**: the AI assistant (008) and the simple calculation of 007 (amount x probability of the stage, Commit or Not counted). Only predictions with data science stay out.
+**Out of scope** (put on a "future work" slide): record types, page layouts, permission sets and permission set groups, custom roles made by an administrator, a report builder, profile picture, photo forms (an Account or Contact form filled in from a photo), data-science features (predicting win probability or revenue). **In scope**: the AI assistant (008) and the simple calculation of 007 (amount x probability of the stage, Commit or Not counted). Only predictions with data science stay out.
 
 ## 5. Decisions so far
 
@@ -189,8 +178,9 @@ One row for each step, at most 600 characters, without phases or findings. The s
 | 005 Roles and access | Done, Converged. Branch `005-roles-access`, pull request #6 (142c9b0, Dec 29). 4384 tests passed, migration 0007. Licenses are left for later (016). Details: PROJECT_HISTORY.md |
 | 015 Japanese switch | Done, Converged. Branch `015-japanese`, pull request #7 (e13b5ec, Dec 30). 4489 tests passed, no migration, no new package. Details: PROJECT_HISTORY.md |
 | 013 Activities page | Done, Converged. Branch `013-activities-page`, pull request #8 (1906d37, Dec 30). 4653 tests passed, no migration, no new package. Details: PROJECT_HISTORY.md |
-| 011 Opportunity filter and sort | Built, Converged (Dec 31). Branch `011-opportunity-filters`. 4704 backend tests and 165 frontend tests (`npm test`) passed, no migration, no new package. The browser checks of the developer are done. **Next**: only the merge (T044). Details: PROJECT_HISTORY.md |
-| 008, 007, 010, 012, 014, 016 | Not started; 008 is next, 016 is optional (006 is not used, see section 4) |
+| 011 Opportunity filter and sort | Done, Converged. Branch `011-opportunity-filters`, pull request #9 (9f6e2ee, Dec 31). 4704 backend tests and 165 frontend tests (`npm test`) passed, no migration, no new package. Details: PROJECT_HISTORY.md |
+| 008 AI assistant | Done, Converged, not merged yet. Branch `008-ai-assistant`. 5572 backend tests and 224 frontend tests (`npm test`) passed (Jan 1), new package `anthropic`, no migration. Next: the pull request and the merge. Open: the test data of the checks is kept for now. Details: PROJECT_HISTORY.md |
+| 007, 010, 012, 014, 016 | Not started, 016 is optional (006 is not used, see section 4) |
 
 **001 review findings (Dec 22)**: all five fixed (001 T064 to T068, `research.md` §18): login blocking counted atomically, a limit on wrong current passwords, the logout race, settings of at least 1, expired attempt rows deleted.
 
@@ -214,7 +204,7 @@ One row for each step, at most 600 characters, without phases or findings. The s
 - [ ] T046 to T052 for the whole feature (not ticked), with `/speckit-converge` at the end.
 
 **To settle in a later spec**
-- [ ] 008: is an AI summary saved or not, and who may see it (section 4, "Connected effects").
+- [x] 008: is an AI summary saved or not, and who may see it (section 4, "Connected effects"). D5: not saved.
 - [ ] 012: the dated note in the 004 spec.
 
 ## 7. Environment notes (Windows)
@@ -223,3 +213,4 @@ One row for each step, at most 600 characters, without phases or findings. The s
 - `uv` and the `specify` CLI are installed for the user.
 - MySQL asks for the root password. **Type the password in the terminal; never paste it into chat.**
 - The Git name and email are set for this repo only (`git config` without `--global`).
+- The stand-in for the AI (checks by hand without the real AI): stop the normal backend, then in `backend` run `uv run python -m tests.manual_ai` (008 quickstart, section 3).

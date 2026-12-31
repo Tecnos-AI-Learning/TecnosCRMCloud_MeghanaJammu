@@ -99,6 +99,14 @@ TRY_AGAIN = (
 )
 # 009: Done or Not done on an Activity without a next action (FR-016), 409 without "fields".
 ACTIVITY_NO_NEXT_ACTION = ("activity_no_next_action", "This Activity has no next action.")
+# 008: 503 for every failure of the AI, also without a key, and 429 for the 21st call within 60
+# minutes (specs/008-ai-assistant/research.md §10). A status of the AI is never passed on: its 401
+# would end the login in the browser.
+AI_FAILED = ("ai_failed", "The AI could not answer. Please try again.")
+AI_LIMIT_REACHED = (
+    "ai_limit_reached",
+    "You can use the AI 20 times per hour. Please try again later.",
+)
 # possible_duplicate has one message per kind of record, and the only "matches" part.
 POSSIBLE_DUPLICATE_CODE = "possible_duplicate"
 POSSIBLE_DUPLICATE_ACCOUNT_MESSAGE = "This Account may already exist:"

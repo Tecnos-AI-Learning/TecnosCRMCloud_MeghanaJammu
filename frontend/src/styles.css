@@ -1545,6 +1545,96 @@ h1[tabindex="-1"]:focus {
   margin-top: 0;
 }
 
+/* ---- The visit summary (008 research.md §16, §19) ----
+   Between the messages of the page and the details, one column at every width. Long words wrap anywhere, also in the
+   open next actions, so nothing widens the page at 375 / 768 / 1280 px. Every text is 14 px or more. */
+.visit-summary {
+  margin-bottom: 1rem;
+  overflow-wrap: anywhere;
+}
+
+/* The message with "Try again": in one row while they fit, otherwise the button goes below the text. This and the row
+   with the button are the same for the rough note. */
+.ai-message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.ai-message > .alert-line {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.ai-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+
+.ai-start__status {
+  position: relative; /* keeps the hidden text for the screen reader inside */
+  margin: 0;
+}
+
+.visit-summary__card {
+  margin-top: 0.75rem;
+}
+
+.visit-summary__card h2,
+.visit-summary__card h3 {
+  margin-bottom: 0.25rem;
+}
+
+.visit-summary__card h3 {
+  margin-top: 1rem;
+  font-size: 1rem;
+}
+
+.visit-summary__card p {
+  margin: 0;
+}
+
+.visit-summary__card .visit-summary__hint {
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.visit-summary__list {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+}
+
+/* ---- The rough note in the Activity form (008 research.md §14) ----
+   A line under it separates it from the fields that are saved. An empty message takes no place. */
+.rough-note {
+  margin-bottom: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--color-border);
+  overflow-wrap: anywhere;
+}
+
+.rough-note .form-field {
+  margin-bottom: 0.75rem;
+}
+
+.rough-note__result {
+  margin: 0;
+}
+
+.rough-note__result:not(:empty) {
+  margin-bottom: 0.5rem;
+}
+
+/* A button of the AI while the AI works: it takes the second click of a double click (which does nothing), so the
+   focus stays on it (008 FR-040; as "Show more" of the Activities page). */
+.ai-button[aria-disabled="true"] {
+  pointer-events: auto;
+}
+
 /* ---- Japanese (015 research.md §10) ----
    Only :lang(ja), so nothing changes in English. Buttons, headings and labels break only between words, not in the
    middle of one; a text that is wider than its place still breaks instead of leaving it. */

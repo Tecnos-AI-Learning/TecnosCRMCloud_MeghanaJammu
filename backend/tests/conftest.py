@@ -4,18 +4,33 @@ Before anything else the run stops if TEST_DATABASE_URL is missing or is the rea
 database (spec FR-027). Tests that use the database get freshly emptied tables.
 """
 
+import os
+
+# 008 (specs/008-ai-assistant/research.md §21): before anything of `app` is imported. The environment
+# wins over the settings file, so a real key or another setting of the developer never gets into a test.
+os.environ["AI_API_KEY"] = ""
+os.environ["AI_MODEL"] = "claude-sonnet-5-6"
+os.environ["AI_EFFORT"] = "medium"
+
+import asyncio
 import itertools
+import json
+import socket
 import threading
+from asyncio import BaseEventLoop
 from datetime import date, datetime, timedelta, timezone
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 from sqlalchemy import create_engine, false, insert
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import sessionmaker
 
 from app import clock as app_clock
 from app import permissions, security
-from app.config import ConfigError, get_settings
+from app.config import ConfigError, Settings, get_settings
 from app.database import get_db
 from app.models import (
     ROLE_ADMINISTRATOR,
@@ -27,6 +42,7 @@ from app.models import (
     Opportunity,
     User,
 )
+from app.services import ai_client, ai_limit
 from tests.db_guard import check_test_database
 
 
@@ -35,9 +51,179 @@ def pytest_configure(config):
         settings = get_settings()
     except ConfigError as exc:
         pytest.exit(f"Tests cannot run: {exc}", returncode=2)
+    # 008: from here on no read of the settings opens the settings file, also when a test removes a variable.
+    Settings.model_config["env_file"] = None
     problem = check_test_database(settings.database_url, settings.test_database_url)
     if problem:
         pytest.exit(f"Tests refuse to run: {problem}", returncode=2)
+
+
+# ---------------------------------------------------------------------------
+# No test reaches the network (008 FR-043, research.md §21)
+
+
+class NetworkRefused(OSError):
+    """A test tried to reach something that is neither this PC nor the test database."""
+
+
+class NetworkGuard:
+    """Lets through only this PC and the host of the test database. Every other try is refused and written
+    down: the app catches the error, so without the list the test would pass.
+
+    All three ways are needed. An async call with a name comes through getaddrinfo, one with an address
+    only through create_connection, and PyMySQL through connect. This PC must stay open: on Windows every
+    event loop makes a connection to it for itself (socketpair)."""
+
+    WAYS = (
+        (socket, "getaddrinfo"),
+        (socket.socket, "connect"),
+        (BaseEventLoop, "create_connection"),
+    )
+
+    def __init__(self, database_host: str | None):
+        self.database_host = (database_host or "localhost").lower()
+        self.addresses = set()  # of the test database, from its own lookups
+        self.tries = []
+
+    def install(self, patch: pytest.MonkeyPatch) -> None:
+        for owner, name in self.WAYS:
+            patch.setattr(owner, name, getattr(self, name)(getattr(owner, name)))
+
+    def _check(self, way: str, host) -> None:
+        name = host.decode("ascii", "replace") if isinstance(host, bytes) else str(host or "")
+        name = name.lower()
+        this_pc = name in ("", "localhost", "::1") or name.startswith("127.")
+        if this_pc or name == self.database_host or name in self.addresses:
+            return
+        self.tries.append((way, name))
+        raise NetworkRefused(f"A test must not reach the network: {way} {name}")
+
+    def getaddrinfo(self, real):
+        def guarded(host, *args, **kwargs):
+            self._check("getaddrinfo", host)
+            found = real(host, *args, **kwargs)
+            if host and str(host).lower() == self.database_host:
+                self.addresses.update(str(info[4][0]).lower() for info in found)
+            return found
+
+        return guarded
+
+    def connect(self, real):
+        def guarded(sock, address):
+            self._check("connect", address[0] if isinstance(address, tuple) else address)
+            return real(sock, address)
+
+        return guarded
+
+    def create_connection(self, real):
+        async def guarded(loop, protocol_factory, host=None, port=None, **kwargs):
+            self._check("create_connection", host)
+            return await real(loop, protocol_factory, host, port, **kwargs)
+
+        return guarded
+
+    def check(self) -> None:
+        """At the end of every test."""
+        if self.tries:
+            pytest.fail(f"The test tried to reach the network: {self.tries}")
+
+
+@pytest.fixture(autouse=True)
+def network():
+    """Always active, also in the test of the real package. It has its own MonkeyPatch, so a test that
+    undoes its changes cannot switch it off."""
+    guard = NetworkGuard(make_url(get_settings().test_database_url).host)
+    with pytest.MonkeyPatch.context() as patch:
+        guard.install(patch)
+        yield guard
+    guard.check()
+
+
+# ---------------------------------------------------------------------------
+# No test calls the real AI (008 FR-043, D14)
+
+REAL_SEND = ai_client._send
+
+
+@pytest.fixture(autouse=True)
+def _no_ai():
+    """Always active: a call that the test did not prepare fails, is written down, and lets the test fail at its
+    end. The app catches the error, so without the list nobody would see it."""
+    calls = []
+
+    async def send(instructions, data, schema):
+        calls.append(data)
+        raise AssertionError("This test did not prepare a call of the AI.")
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(ai_client, "_send", send)
+        yield
+    if calls:
+        pytest.fail(f"{len(calls)} call(s) of the AI that the test did not prepare")
+
+
+class FakeAI:
+    """The stand-in for the AI. `received` has every call; `sent` its data as read from the JSON.
+
+    What the next answer is: `answer` (a dict, or a text as it is), `content` (the blocks themselves),
+    `stop_reason`, `error` (raised instead), `seconds` (the answer comes later). `during()` is called while the
+    app waits."""
+
+    def __init__(self, monkeypatch):
+        self._monkeypatch = monkeypatch
+        self.received = []
+        self.answer = {"situation": "S", "last_events": "L", "suggestions": "V"}
+        self.content = ...
+        self.stop_reason = "end_turn"
+        self.error = None
+        self.seconds = 0
+        self.during = None
+        self.use_key("invented-key-for-the-tests")
+
+    def use_key(self, key: str) -> None:
+        """Into the loaded settings object, never into a variable. Never a real key."""
+        self.key = key
+        self._monkeypatch.setattr(get_settings(), "ai_api_key", SecretStr(key))
+
+    @property
+    def sent(self) -> list[dict]:
+        return [json.loads(call.data) for call in self.received]
+
+    async def send(self, instructions, data, schema):
+        self.received.append(SimpleNamespace(instructions=instructions, data=data, schema=schema))
+        if self.during is not None:
+            self.during()
+        await asyncio.sleep(self.seconds)
+        if self.error is not None:
+            raise self.error
+        content = self.content
+        if content is ...:
+            text = self.answer if isinstance(self.answer, str) else json.dumps(self.answer)
+            content = [
+                SimpleNamespace(type="thinking", thinking="Not the answer."),
+                SimpleNamespace(type="text", text=text),
+            ]
+        return SimpleNamespace(stop_reason=self.stop_reason, content=content)
+
+
+@pytest.fixture
+def ai(_no_ai, monkeypatch):
+    """The AI can be used, and the stand-in answers."""
+    fake = FakeAI(monkeypatch)
+    monkeypatch.setattr(ai_client, "_send", fake.send)
+    return fake
+
+
+@pytest.fixture
+def real_send(ai, monkeypatch):
+    """The real `_send`, only for the tests of the real package with a stand-in for its transport. The
+    invented key and the safety against the network stay."""
+    monkeypatch.setattr(ai_client, "_send", REAL_SEND)
+
+
+@pytest.fixture(autouse=True)
+def _nobody_has_used_the_ai():
+    ai_limit.clear()
 
 
 @pytest.fixture(autouse=True)

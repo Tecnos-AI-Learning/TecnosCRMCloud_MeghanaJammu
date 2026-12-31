@@ -43,6 +43,11 @@
 //   button is enabled and the message is there. (The form's own rules are in ActivityForm.)
 //   When the answer of a Done, Not done or Delete comes while the focus is inside the open form,
 //   the focus stays there and nothing scrolls (research.md §8 (h)).
+// - The rough note (008 US4), only when user.ai is there. Its values are here next to `form`, never in it, so "Save"
+//   sends the same as without it:
+//   - All of them start new when the form opens. An answer is applied to the values of the moment it arrives (formRef,
+//     lastPut), not to those of the click: what the user typed meanwhile stays (roughNote.js).
+//   - "Save", "Cancel" and `disabled` drop a running request, so a late answer changes nothing.
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { DEFAULT_ACTIVITY_TYPE } from '../activityTypes.js'
@@ -51,6 +56,8 @@ import { useAuth } from '../auth.jsx'
 import { todayInJapan } from '../dates.js'
 import { useLanguage } from '../i18n/language.jsx'
 import { mark } from '../i18n/translate.js'
+import { applyAnswer } from '../roughNote.js'
+import { useAiRequest } from '../useAiRequest.js'
 import ActivityCard from './ActivityCard.jsx'
 import ActivityForm, { formFailure } from './ActivityForm.jsx'
 import { ActivitiesIcon, DeleteIcon, NewIcon } from './Icons.jsx'
@@ -69,6 +76,12 @@ const FIRST_COUNT = 5
 
 const SAVED_BUT_NOT_LOADED = mark(
   'The Activity was saved, but the list could not be loaded. Please open this page again.',
+)
+
+// What an answer of the AI did with the form (008 FR-026).
+const FILLED_IN = mark('The form was filled in.')
+const NOT_CHANGED = mark(
+  'The AI did not change the form. Please check it and fill in what is missing.',
 )
 
 // The focus moves that an answer of Done, Not done or Delete asks for.
@@ -107,6 +120,11 @@ export default function ActivitiesSection({ kind, recordId, owner, canLog, disab
   const [form, setForm] = useState(null) // the typed values; null = closed
   const [failure, setFailure] = useState(null) // of the last save, see formFailure
   const [saving, setSaving] = useState(false)
+  // The rough note. Its failure, also a wrong note, is in noteRequest.
+  const noteRequest = useAiRequest()
+  const [note, setNote] = useState('')
+  const [noteResult, setNoteResult] = useState(null) // FILLED_IN, NOT_CHANGED or null
+  const [aiChanged, setAiChanged] = useState(false) // an answer has changed this form (D30)
 
   const [runningIds, setRunningIds] = useState([]) // Activities with a running Done, Not done or Delete
   // { on: 'log' | 'heading' | 'activity' | 'mark' | 'delete', id?, saved? }
@@ -118,6 +136,8 @@ export default function ActivitiesSection({ kind, recordId, owner, canLog, disab
   const savedIds = useRef([]) // saved, and no load has shown them yet
   // Set at once, before the next render: a second click cannot send a second request.
   const savingRef = useRef(false)
+  const formRef = useRef(null) // the same as `form`, but set at once
+  const lastPut = useRef(null) // what the app put into each field last: the start values, then those of the AI
   const runningRef = useRef(new Set())
   // Activity id -> performance.now() of its last successful Done or Not done.
   const markedAt = useRef(new Map())
@@ -170,6 +190,34 @@ export default function ActivitiesSection({ kind, recordId, owner, canLog, disab
     }
     // Runs once: a different record gives a new section (key).
   }, [])
+
+  // ---- The rough note ---------------------------------------------------------------------
+
+  // The record is being deleted.
+  useEffect(() => {
+    if (disabled) noteRequest.drop()
+  }, [disabled])
+
+  // Every change of the form goes through here.
+  function changeForm(values) {
+    formRef.current = values
+    setForm(values)
+  }
+
+  function fillIn() {
+    if (disabled || savingRef.current) return
+    setNoteResult(null)
+    noteRequest.start(
+      (signal) => api.post('/ai/rough-note', { [`${kind}_id`]: recordId, note }, { signal }),
+      (answer) => {
+        const result = applyAnswer(formRef.current, lastPut.current, answer)
+        lastPut.current = result.lastPut
+        changeForm(result.form)
+        setNoteResult(result.changed ? FILLED_IN : NOT_CHANGED)
+        if (result.changed) setAiChanged(true) // and stays true until the form is closed
+      },
+    )
+  }
 
   // ---- Focus ------------------------------------------------------------------------------
 
@@ -241,23 +289,31 @@ export default function ActivitiesSection({ kind, recordId, owner, canLog, disab
     if (disabled || form) return
     startAction()
     setFailure(null)
-    setForm(newForm())
+    noteRequest.reset()
+    setNote('')
+    setNoteResult(null)
+    setAiChanged(false)
+    const values = newForm()
+    lastPut.current = values
+    changeForm(values)
   }
 
   function closeForm() {
-    setForm(null)
+    changeForm(null)
     setFailure(null)
     setPendingFocus({ on: 'log' })
   }
 
   function cancelForm() {
     if (disabled || savingRef.current) return
+    noteRequest.drop()
     startAction()
     closeForm()
   }
 
   async function save(dateErrors) {
     if (disabled || savingRef.current) return
+    noteRequest.drop() // also for a half-typed date: "Save" was pressed, so no late answer changes the form
     startAction()
     if (dateErrors) {
       setFailure({ fields: dateErrors, messages: [], notFound: false })
@@ -396,7 +452,7 @@ export default function ActivitiesSection({ kind, recordId, owner, canLog, disab
       {form && (
         <ActivityForm
           values={form}
-          onChange={(name, value) => setForm((current) => ({ ...current, [name]: value }))}
+          onChange={(name, value) => changeForm({ ...formRef.current, [name]: value })}
           onSave={save}
           onCancel={cancelForm}
           saving={saving}
@@ -404,6 +460,19 @@ export default function ActivitiesSection({ kind, recordId, owner, canLog, disab
           disabled={disabled}
           myDayOwner={myDayOwner}
           notFoundLink={NOT_FOUND_LINKS[kind]}
+          roughNote={
+            user?.ai
+              ? {
+                  note,
+                  onNoteChange: setNote,
+                  working: noteRequest.working,
+                  failure: noteRequest.failure,
+                  result: noteResult,
+                  madeByAi: aiChanged,
+                  onStart: fillIn,
+                }
+              : null
+          }
         />
       )}
 

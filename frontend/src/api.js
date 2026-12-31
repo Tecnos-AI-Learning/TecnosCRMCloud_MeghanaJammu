@@ -69,7 +69,8 @@ async function readJson(response) {
   }
 }
 
-export async function apiFetch(path, { method = 'GET', body } = {}) {
+// signal (optional): stops the request, also while the body is read (008 research.md §2, §12).
+export async function apiFetch(path, { method = 'GET', body, signal } = {}) {
   const headers = { Accept: 'application/json' }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   const token = getToken()
@@ -81,6 +82,7 @@ export async function apiFetch(path, { method = 'GET', body } = {}) {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal,
     })
   } catch {
     // The server could not be reached at all.
@@ -109,7 +111,7 @@ export async function apiFetch(path, { method = 'GET', body } = {}) {
 
 export const api = {
   get: (path) => apiFetch(path),
-  post: (path, body) => apiFetch(path, { method: 'POST', body }),
+  post: (path, body, options) => apiFetch(path, { method: 'POST', body, ...options }),
   put: (path, body) => apiFetch(path, { method: 'PUT', body }),
   patch: (path, body) => apiFetch(path, { method: 'PATCH', body }),
   // DELETE answers 204 with an empty body: readJson gives null for it.

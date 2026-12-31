@@ -8,6 +8,10 @@
 //   ReopenDialog) instead; Delete ("Delete <name>? Its Activities will be deleted too.", 009
 //   FR-013). Each button also needs the right (005 FR-026, US5-9): opportunity.allowed from the
 //   server, `edit` (all except Delete) and `delete`. Without it the button is not there.
+// - Before the details: "Prepare me for a visit" (008), only when the server says that the AI can be used (user.ai).
+//   It has no key of its own: this page has one (the id), so another record gives a new one, and the summary survives
+//   a new fetch of the record. The same key as the Activities section next to it would break both. During a delete's
+//   wait it cannot be used, and a running request is dropped.
 // - After the details: the Activities section (009 FR-008). It loads by itself, and an open form
 //   in it survives a new fetch of the record, because the old page stays and the section's key is
 //   only the record's id. It is disabled only during a delete's wait, not by a running Won.
@@ -41,12 +45,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api.js'
+import { useAuth } from '../auth.jsx'
 import ActivitiesSection from '../components/ActivitiesSection.jsx'
 import { DeleteIcon, EditIcon } from '../components/Icons.jsx'
 import LostDialog from '../components/LostDialog.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
 import ReopenDialog from '../components/ReopenDialog.jsx'
 import UndoBar from '../components/UndoBar.jsx'
+import VisitSummary from '../components/VisitSummary.jsx'
 import { useLanguage } from '../i18n/language.jsx'
 import { mark } from '../i18n/translate.js'
 import { formatYen } from '../money.js'
@@ -70,6 +76,7 @@ export default function OpportunityDetailPage() {
 }
 
 function OpportunityDetail({ id }) {
+  const { user } = useAuth()
   const { t, tm, tw, formatDate, formatDateTime } = useLanguage()
   const location = useLocation()
   const fromAccountId = location.state?.fromAccountId
@@ -314,6 +321,10 @@ function OpportunityDetail({ id }) {
           onUndo={delayedDelete.undo}
           buttonRef={delayedDelete.undoButtonRef}
         />
+      )}
+
+      {user?.ai && (
+        <VisitSummary kind="opportunity" recordId={o.id} disabled={delayedDelete.active} />
       )}
 
       <div className="card">

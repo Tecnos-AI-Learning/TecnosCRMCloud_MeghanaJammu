@@ -5,7 +5,14 @@ from datetime import datetime, timezone
 from typing import Annotated, Any
 
 from email_validator import EmailNotValidError, validate_email
-from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    PlainSerializer,
+    field_validator,
+    model_serializer,
+)
 
 from app.errors import INVALID_EMAIL_MESSAGE
 from app.models.user import ROLES, normalize_email
@@ -70,6 +77,17 @@ class LoggedInUser(UserOut):
     """`user` of the login (2) and GET /api/me (3)."""
 
     allowed: UserAllowed
+    # True only when the AI can be used (008 FR-035, D28). Else the key is not in the answer at all.
+    ai: bool = False
+
+    # No return type here: with one, the description of the API would lose the fields. Only `ai` is taken out;
+    # "manager": null stays.
+    @model_serializer(mode="wrap")
+    def _without_a_false_ai(self, handler):
+        values = handler(self)
+        if not self.ai:
+            values.pop("ai", None)
+        return values
 
 
 class RoleChoice(BaseModel):

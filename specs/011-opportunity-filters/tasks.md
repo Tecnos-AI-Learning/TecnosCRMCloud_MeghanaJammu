@@ -178,7 +178,7 @@ browser checks of constitution V. Tasks for the whole feature have no story labe
 - [x] T041 `specs/003-opportunities/spec.md`: the dated note that 011 is built, one line at each: US1-12, US1-13, US2-3, US2-4, US2-15, US9-4, US9-5, FR-005, FR-006, FR-020, FR-021, FR-024, FR-025, FR-038. Nothing else in it changes
 - [x] T042 Documents: `PROJECT_CONTEXT.md` (the 011 row, at most 600 characters; build order: 011 done, 007 now; "Finished features"; section 4, "010 Demo data": one line that the demo needs the records named in `specs/011-opportunity-filters/spec.md`, "Connected effects"), `PROJECT_HISTORY.md` (a few lines at the end, with the date), `README.md` (011 done, 007 next). *(2026-12-31: 008 comes next, not 007; decided by the developer on 2026-12-30)*
 - [x] T043 `/speckit-converge`. New tasks are done and it runs again until it says Converged; then "Converged" goes into the 011 row of `PROJECT_CONTEXT.md` (2026-12-31: the first run found T045, the second says Converged: 23 FR, 7 SC, 40 scenarios, 17 edge cases, D1 to D21, the plan and the 6 principles of the constitution checked, no findings; `npm test` 165 passed, `texts:check` OK)
-- [ ] T044 **(developer)** The pull request and the merge into `main`. 007 starts only after it. *(2026-12-31: 008 comes next, not 007)*
+- [x] T044 **(developer)** The pull request and the merge into `main`. 007 starts only after it. *(2026-12-31: 008 comes next, not 007)* (2026-12-31) pull request #9, merge commit 9f6e2ee
 
 ---
 

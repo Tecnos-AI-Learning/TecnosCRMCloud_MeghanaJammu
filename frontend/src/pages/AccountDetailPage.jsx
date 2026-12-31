@@ -4,6 +4,10 @@
 // section. "Delete" asks first, saying how many Contacts (of those the user may see, research.md
 // §5) will be kept without an Account, and always that its Activities will be deleted too (009
 // FR-013). It does not wait for the Activities section.
+// Before the details: "Prepare me for a visit" (008 US3), only when the server says that the AI can be
+// used (user.ai). It has no key of its own, as on the Opportunity's page: the Activities section next
+// to it has the same id as its key, and two equal keys would break both. During a delete's wait it
+// cannot be used, and a running request is dropped.
 // Rights (005 FR-026): Edit, Delete and "Log activity" by account.allowed, "New Contact" and "New
 // Opportunity" by user.allowed.create, all from the server. Without the right the button is not
 // there.
@@ -44,6 +48,7 @@ import {
 } from '../components/Icons.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
 import UndoBar from '../components/UndoBar.jsx'
+import VisitSummary from '../components/VisitSummary.jsx'
 import { useLanguage } from '../i18n/language.jsx'
 import { mark } from '../i18n/translate.js'
 import { formatYen } from '../money.js'
@@ -92,6 +97,7 @@ function deleteQuestion(t, name, contactCount) {
 
 function AccountDetail({ id }) {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const { t, tm, tw, formatDateTime } = useLanguage()
   const [account, setAccount] = useState(null)
   const [error, setError] = useState(null)
@@ -265,6 +271,10 @@ function AccountDetail({ id }) {
           onUndo={delayedDelete.undo}
           buttonRef={delayedDelete.undoButtonRef}
         />
+      )}
+
+      {user?.ai && (
+        <VisitSummary kind="account" recordId={account.id} disabled={delayedDelete.active} />
       )}
 
       <div className="card">

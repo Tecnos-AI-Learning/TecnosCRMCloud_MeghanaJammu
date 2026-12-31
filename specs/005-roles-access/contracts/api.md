@@ -22,6 +22,8 @@ Base path `/api`, JSON, `Authorization: Bearer <token>` on every endpoint. Error
              "create": { "lead": true, "account": true, "contact": true, "opportunity": true } }
 ```
 
+*Note (2027-01-01, 008): also `"ai": true`, only when the AI can be used, else it is not there: [specs/008-ai-assistant/contracts/api.md](../../008-ai-assistant/contracts/api.md#changed-the-logged-in-user-2-3).*
+
 **Records**: new field `allowed`, only about rights, never about the state. `owner` gets `is_active`.
 
 | Object | Answers | `allowed` | `owner.is_active` |

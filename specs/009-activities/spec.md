@@ -719,7 +719,9 @@ tablet and a PC width; refresh and log in again; check a phone width.
   together: "Enter a due date for the next action." or "Enter the next action."
 - **FR-006**: The due date MUST be a real date without a time, at the latest in the year 2100 ("Enter a
   valid date."), and MUST NOT be before the Activity's date ("Due date cannot be before the date of
-  the Activity."). It MAY be before today. No due date is filled in by the app.
+  the Activity."). It MAY be before today. No due date is filled in by the app. *(2027-01-01, 008:)*
+  exception: the button "Fill in with AI" of 008 (D15). The user presses it and checks the result; without it the
+  form still opens with an empty due date.
 - **FR-007**: The owner of an Activity MUST be the user who logged it, ignoring any owner sent. It MUST
   be shown as "Logged by" with the full name and MUST NOT be changeable by anyone.
 

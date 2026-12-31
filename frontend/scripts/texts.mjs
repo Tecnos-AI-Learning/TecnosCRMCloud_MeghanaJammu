@@ -203,6 +203,12 @@ export const CONFIG = {
     { file: 'screen.js', values: ['(max-width: 767.98px)'], reason: 'a rule for the width of the window' },
     { file: 'useDelayedDelete.js', values: ['idle', 'waiting', 'sending'], reason: 'the states of the wait' },
     {
+      file: 'roughNote.js',
+      values: ['type', 'activity_date', 'text', 'next_action', 'due_date'],
+      reason: 'the technical names of the fields',
+    },
+    { file: 'components/RoughNote.jsx', values: ['{}-error'], reason: 'an id in the page' },
+    {
       file: 'components/OpportunityFilters.jsx',
       values: ['owner', 'account'],
       reason: 'the names of fields in a record',
@@ -356,6 +362,11 @@ export const CONFIG = {
     },
     {
       file: 'components/ActivitiesSection.jsx',
+      values: ['{}_id'],
+      reason: 'the technical name of a field',
+    },
+    {
+      file: 'components/VisitSummary.jsx',
       values: ['{}_id'],
       reason: 'the technical name of a field',
     },
@@ -580,6 +591,21 @@ export const CONFIG = {
       file: 'components/ActivityCard.jsx',
       expression: 'activity.next_action',
       reason: 'typed (FR-012)',
+    },
+    ...['situation', 'last_events', 'suggestions'].map((part) => ({
+      file: 'components/VisitSummary.jsx',
+      expression: `summary.${part}`,
+      reason: 'written by the AI; it stays in the language of the click (008 FR-039, D11)',
+    })),
+    {
+      file: 'components/VisitSummary.jsx',
+      expression: 'action.next_action',
+      reason: 'a next action, typed by a user, never translated (008 FR-039, D22)',
+    },
+    {
+      file: 'components/VisitSummary.jsx',
+      expression: 'action.opportunity',
+      reason: 'the name of an Opportunity, typed (FR-012), at an open next action of an Account (008 FR-046)',
     },
     {
       file: 'pages/OpportunitiesPage.jsx',

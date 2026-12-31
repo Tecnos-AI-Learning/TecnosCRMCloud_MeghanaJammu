@@ -19,7 +19,7 @@ from app.errors import (
 from app.models.user import User, normalize_email
 from app.schemas.user import LoggedInUser, UserOut
 from app.security import DUMMY_PASSWORD_HASH, create_token, hash_password, verify_password
-from app.services import attempt_limits, login_throttle, password_change_throttle
+from app.services import ai_client, attempt_limits, login_throttle, password_change_throttle
 
 
 def _login_blocked() -> AppError:
@@ -79,9 +79,12 @@ def login(db: Session, email: str, password: str) -> tuple[str, datetime, User]:
 
 
 def logged_in_user(user: User) -> LoggedInUser:
-    """The User object with `allowed`, for the login (2) and GET /api/me (3) (005 FR-027)."""
+    """The User object with `allowed` (005 FR-027) and `ai` (008 FR-035), for the login (2) and
+    GET /api/me (3)."""
     return LoggedInUser(
-        **dict(UserOut.model_validate(user)), allowed=permissions.allowed_for_user(user)
+        **dict(UserOut.model_validate(user)),
+        allowed=permissions.allowed_for_user(user),
+        ai=ai_client.can_be_used(),
     )
 
 

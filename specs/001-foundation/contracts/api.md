@@ -17,6 +17,8 @@ The password hash and `token_version` are never returned.
 user of the login (2) and of `GET /api/me` (3) also has `allowed`: what the menu and the buttons ask for. Details:
 [specs/005-roles-access/contracts/api.md](../../005-roles-access/contracts/api.md#changed-objects).*
 
+*Note (2027-01-01, 008): the user of 2 and 3 also has `"ai": true`, only when the AI can be used, else it is not there: [specs/008-ai-assistant/contracts/api.md](../../008-ai-assistant/contracts/api.md#changed-the-logged-in-user-2-3).*
+
 ## Endpoints
 
 | # | Method and path | Who | Success | Spec |
