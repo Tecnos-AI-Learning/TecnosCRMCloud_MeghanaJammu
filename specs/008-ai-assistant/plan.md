@@ -87,6 +87,7 @@ backend/
 ├── tests/conftest.py                            # three AI settings at the top, no settings file after the first read, new fixtures: no network, stand-in (1)
 ├── tests/manual_ai.py                           # new: start script for the checks by hand, not part of the app (D29) (1, 3)
 ├── tests/test_access_rules.py                   # only new entries: 58 (1), 59 (3)
+├── tests/test_hidden_no_wait.py                 # only entries for the ids of 58 (1, 2) and 59 (3)
 └── tests/test_ai_summary.py (1, 2), test_ai_permissions.py (1, 2, 3), test_ai_failures.py (1, 3),
     test_ai_waiting.py (1), test_ai_settings.py (1), test_ai_note.py (3)   # new
 
@@ -196,6 +197,13 @@ of research §21 (the AI settings at the top, no settings file after the first r
 **Decided by the developer after phase 1 (2026-12-31)**:
 
 - **D33**: one hint at a summary that is not in the language of the app. Built in phase 2 in `VisitSummary.jsx`, worked out from the values that are there, without an own state or effect.
+
+**Where the code differs from this plan (2027-01-01)**:
+
+- `VisitSummary` has no `key` of its own: the Activities section beside it already has the same one (research §19).
+- `test_hidden_no_wait.py` also got entries, for the ids of 58 and 59. This was not planned; the developer allowed it.
+- `useAiRequest.js` also has `ignoreSecondClick()`: the second click of a double click does not move the focus (research §16).
+- Phase 4 was shorter, decided by the developer: 4 checks with the real AI instead of 12, no run in headless Edge, and only a part of D1 to D8 (tasks.md, "Results").
 
 No question is open.
 

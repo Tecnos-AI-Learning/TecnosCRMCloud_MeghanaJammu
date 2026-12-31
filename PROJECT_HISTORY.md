@@ -398,3 +398,15 @@ Foundation design decisions (details in `specs/001-foundation/`):
 
 - Pull request #9, branch `011-opportunity-filters`, merged into `main` on Dec 31 at 01:18 (merge commit 9f6e2ee).
 - 011 is done. Next is 008 AI assistant, on the branch `008-ai-assistant`.
+
+## 2027-01-01: 008, built, both reviews and full run (T001 to T066, T068 to T070)
+
+- Phase 1 the visit summary on the Opportunity, phase 2 on the Account and the hint after a language switch, phase 3 the rough note that
+  fills in the "Log activity" form. New package `anthropic`, no migration. Nothing of the AI is saved by itself.
+- Speed (T057): while 10 users wait for the AI, another user opens a page in under 0.02 s; the limit is 2 seconds.
+- `/security-review`: no findings. `/code-review high`: one small finding, accepted: a red error of a failed "Save" stays after the AI filled in
+  the field, until the next "Save". No code changed.
+- Short versions, decided by the developer: 4 checks with the real AI instead of 12 (all OK, `medium` stays), 5 checks for rounds 7 to 12, a part
+  of D1 to D8, and no run in headless Edge at the end (T066). What was not made is in "Results" of its tasks.md.
+- 5572 backend tests passed in 16:39, 224 frontend tests (`npm test`), 830 proofs, 0 texts without Japanese, the frontend builds.
+- Still to do: the review by the guide chat (T067), `/speckit-converge` (T071), the pull request and the merge.
