@@ -1,12 +1,13 @@
 """Settings read from backend/.env (spec FR-026, research.md §12).
 
-check_settings refuses a missing, short or placeholder JWT_SECRET, and (2026-12-23) the
-four number settings below 1.
+check_settings refuses a missing, short or placeholder JWT_SECRET, (2026-12-23) the four number
+settings below 1 and (008) an empty AI_MODEL and a wrong AI_EFFORT.
 """
 
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
@@ -22,6 +23,10 @@ POSITIVE_SETTINGS = (
     "LOGIN_WINDOW_MINUTES",
     "LOGIN_BLOCK_MINUTES",
 )
+
+# 008 (specs/008-ai-assistant/data-model.md §7). The value in .env.example: it counts as "no key".
+PLACEHOLDER_AI_API_KEY = "put-your-own-key-here"
+AI_EFFORTS = ("low", "medium", "high", "xhigh", "max")
 
 _HOW_TO_FIX_SECRET = (
     'Make one with: uv run python -c "import secrets; print(secrets.token_urlsafe(48))" '
@@ -47,6 +52,11 @@ class Settings(BaseSettings):
     login_max_failures: int = 5
     login_window_minutes: int = 15
     login_block_minutes: int = 15
+    # 008: without a key the app works as before. A SecretStr is never shown when it is printed; only
+    # services/ai_client.py opens it.
+    ai_api_key: SecretStr = SecretStr("")
+    ai_model: str = "claude-sonnet-5-6"
+    ai_effort: str = "medium"
 
 
 def check_settings(settings: Settings) -> None:
@@ -75,6 +85,14 @@ def check_settings(settings: Settings) -> None:
     for name in POSITIVE_SETTINGS:
         if getattr(settings, name.lower()) < 1:
             raise ConfigError(f"{name} in backend/.env must be at least 1.")
+
+    # 008 (D31): a missing line gives the default, an empty one is a mistake.
+    if not settings.ai_model.strip():
+        raise ConfigError(
+            "AI_MODEL in backend/.env is empty. Write the name of a model, or delete the line."
+        )
+    if settings.ai_effort not in AI_EFFORTS:
+        raise ConfigError("AI_EFFORT in backend/.env must be low, medium, high, xhigh or max.")
 
 
 def load_settings(**overrides) -> Settings:

@@ -7,6 +7,7 @@ from app.errors import register_error_handlers
 from app.routers import (
     accounts,
     activities,
+    ai,
     auth,
     choices,
     contacts,
@@ -54,6 +55,8 @@ def create_app() -> FastAPI:
     app.include_router(leads.router, prefix=API_PREFIX)
     # 009: Activities (endpoints 46-50; edit comes later).
     app.include_router(activities.router, prefix=API_PREFIX)
+    # 008: the AI assistant (endpoint 58; 59 comes in phase 3).
+    app.include_router(ai.router, prefix=API_PREFIX)
 
     return app
 

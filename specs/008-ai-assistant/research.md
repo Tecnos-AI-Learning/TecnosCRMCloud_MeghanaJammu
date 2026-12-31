@@ -118,6 +118,18 @@ the PC. Whether a custom header can replace the header with the key could not be
   address, the headers and the body. `ai_client.py` has a small function `_http_client()` for this, which only this test replaces. The fixture
   `real_send` gives this test the real `_send` back (§21).
 
+**Checked in the installed package** (T003, 2026-12-31, `anthropic` 2.25.0 with `httpx2` 2.18.4 and `httpcore2` 2.18.4). No decision changes.
+
+- **Loggers**: `anthropic` with its children (`anthropic._base_client`, `anthropic._response`, `anthropic._tracing`), `httpx2`, and `httpcore2.connection`, `.http11`, `.http2`, `.proxy`, `.socks`.
+  `ANTHROPIC_LOG` is read once, at the import, and sets only `anthropic` and `httpx2`. With DEBUG, `anthropic._base_client` logs the whole request with the texts. So `anthropic`, `httpx2` and
+  `httpcore2` are set to WARNING, after the import and again before each call.
+- **Transport**: `httpx2.AsyncHTTPTransport`; the stand-in is `httpx2.MockTransport`. A client gets another one with `AsyncAnthropic(http_client=DefaultAsyncHttpxClient(transport=...))`.
+- **Key**: `api_key=` is sent as `Authorization: Bearer <key>`, no longer as `X-Api-Key`. **Address**: `base_url=`. **Headers**: `default_headers=` of the client, `extra_headers=` of one call.
+- **The open question above is settled**: a header in `ANTHROPIC_CUSTOM_HEADERS` **does** replace the header with the key, and can add a wrong `X-Api-Key`. `extra_headers` of the call wins over it, whatever
+  the letter case. So each call gives `Authorization` there and takes `X-Api-Key` out (`anthropic.Omit()`).
+- **New**: the package can add the texts to OpenTelemetry traces (`ANTHROPIC_OPEN_TELEMETRY_TRACES_CONTENT_MODE=content`). The client gets `open_telemetry=False`, so it reads none of these variables.
+- **Errors**: all are `APIError`; with a status `APIStatusError` (`.status_code`), without one `APIConnectionError` and its child `APITimeoutError`. The stop reasons are those of §1, without the beta one.
+
 ## §5 No connection and no lock while waiting
 
 **Fact**: `get_current_user` reads the user and so opens a transaction. After a commit or rollback the next access to an object reads it again.
@@ -308,6 +320,8 @@ not an answer, so FR-040 is kept.
 | the page loads the record again | nothing | with the answer | with the answer |
 | waits 30 seconds | `drop()` and the message | at once | at once |
 
+*(2026-12-31, while building:)* "key = record id" is the key of the **page** (`<OpportunityDetail key={id}>`). `VisitSummary` has no key of its own, see §19.
+
 **Where `drop()` stands in `save()`** (`ActivitiesSection.jsx`): after `if (disabled || savingRef.current) return`, so a press that does nothing drops nothing, and **before** the early
 return for a half-typed date. Else the late answer would still change the form after "Save" was pressed (US5-13).
 
@@ -323,6 +337,9 @@ exactly 18.
 ## §19 One component for both pages
 
 **Decision**: `VisitSummary.jsx` with `kind`, `recordId` and `disabled`, between the messages of the page and the details card, `key` = record id only.
+
+*(2026-12-31, while building:)* `VisitSummary` has **no key of its own**. `ActivitiesSection` beside it already has the key `o.id`, and with two equal keys React left old copies on the page
+and built the Activities section again at every render. The page has the key (`<OpportunityDetail key={id}>`), so another record still starts new.
 
 When the page loads the record again (Won, Edit in a dialog, a 409), the old page stays, so the summary stays too. It then shows the state of the moment it was made, for
 example the old stage. This is the rule of the spec for every change ("Edge Cases"). When the page itself shows "not found", the summary is gone with it.

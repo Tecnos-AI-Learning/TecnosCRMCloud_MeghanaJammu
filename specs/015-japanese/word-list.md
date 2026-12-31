@@ -20,7 +20,6 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | --- | --- |
 | Opportunity: | 商談： |
 | Next action: | 次のアクション： |
-| (due {date}) | （期限：{date}） |
 | Logged by {name} | 記録者：{name} |
 
 ### components/ActivityForm.jsx
@@ -136,6 +135,24 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | Undo | 元に戻す |
 | Deleting {name}… | {name}を削除中… |
 
+### components/VisitSummary.jsx
+
+| English | Japanese |
+| --- | --- |
+| Prepare me for a visit | 訪問の準備 |
+| Visit summary | 訪問準備の要約 |
+| Situation | 現在の状況 |
+| What happened last | 最近の動き |
+| Open next actions | 未完了のアクション |
+| Listed from the Activities, not made by AI. | 活動履歴からの一覧です。AIが作成したものではありません。 |
+| Late | 期限超過 |
+| Suggestions for the visit | 訪問時のポイント |
+| No open next actions. | 未完了のアクションはありません。 |
+| Made by AI. Please check. | AIが作成しました。内容をご確認ください。 |
+| This record has a lot of data. Some of it was not read for this summary. | データが多いため、一部はこの要約に含まれていません。 |
+| The AI is working… | AIが作成中です… |
+| The summary is ready. | 要約ができました。 |
+
 ### nav.js
 
 | English | Japanese |
@@ -235,7 +252,6 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | Choose an Account first. | 先に会社を選択してください。 |
 | A new Account named {name}. | 「{name}」を会社として新しく登録します。 |
 | Loading Contacts… | 担当者を読み込み中… |
-| Try again | 再試行 |
 | Contacts of this Account with the Lead's email or name: | メールアドレスまたは氏名が見込み客と同じ、この会社の担当者： |
 | Choose any Contact of this Account from the list. | 一覧からこの会社の担当者を選択します。 |
 | Contact from the list | 一覧の担当者 |
@@ -475,6 +491,7 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | Convert | 変換 |
 | Not available | 表示できません |
 | Choose an Account | 会社を選択 |
+| Try again | 再試行 |
 | Mark as Lost | 失注に変更 |
 | Lost reason | 失注理由 |
 | Log activity | 活動を記録 |
@@ -482,6 +499,7 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | Activities | 活動履歴 |
 | No Activities yet. | 活動はまだありません。 |
 | Go to Opportunities | 商談一覧へ |
+| (due {date}) | （期限：{date}） |
 | Done | 完了 |
 | Mark this Opportunity as Won? | この商談を受注に変更しますか？ |
 | No Opportunities match the filters. | 条件に一致する商談はありません。 |
@@ -576,6 +594,9 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | Due date cannot be before the date of the Activity. | 期限には、活動の日付以降の日を選択してください。 |
 | This Activity has no next action. | この活動には次のアクションがありません。 |
 | This place in the list is not valid. Please open this page again. | 一覧の位置が正しくありません。このページを開き直してください。 |
+| The AI could not answer. Please try again. | AIから回答を得られませんでした。もう一度お試しください。 |
+| You can use the AI 20 times per hour. Please try again later. | AIを利用できるのは1時間に20回までです。しばらくしてからもう一度お試しください。 |
+| Choose English or Japanese. | 英語または日本語を選択してください。 |
 
 ## Field labels in the message about the length
 

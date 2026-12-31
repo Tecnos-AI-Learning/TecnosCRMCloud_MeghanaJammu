@@ -57,7 +57,7 @@ export const DeleteIcon = makeIcon(Trash)
 export const SaveIcon = makeIcon(Save)
 export const SearchIcon = makeIcon(Search)
 
-// The types of an Activity
+// The types of an Activity; VisitIcon also on "Prepare me for a visit" (008)
 export const CallIcon = makeIcon(Phone)
 export const VisitIcon = makeIcon(MapPin)
 export const EmailIcon = makeIcon(Mail)

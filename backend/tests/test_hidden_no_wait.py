@@ -1376,6 +1376,7 @@ ITS_ACCOUNT = (
     "test_hidden_no_wait::test_a_hidden_account_for_a_record_that_someone_saves_is_refused_at_once"
 )
 OWNER = "test_new_owner::test_a_refused_new_owner_is_answered_without_waiting"
+SUMMARY = "test_ai_permissions::test_a_record_that_someone_saves_is_answered_at_once"
 
 # In `sent`: the id of the record in `world`.
 OF_THE_WORLD = object()
@@ -1470,6 +1471,13 @@ ID_ENTRIES = [
     _in_path(48, "DELETE", "/api/activities/{activity_id}", ACTIVITY),
     _in_path(49, "POST", "/api/activities/{activity_id}/done", ACTIVITY),
     _in_path(50, "POST", "/api/activities/{activity_id}/not-done", ACTIVITY),
+    # AI
+    IdEntry(58, "POST", "/api/ai/visit-summary", "body", "opportunity_id", MISSING, SUMMARY,
+            {"language": "en"}),
+    # Only in phase 1 of 008: an Account alone is not allowed yet.
+    IdEntry(58, "POST", "/api/ai/visit-summary", "body", "account_id",
+            _refused({"record": "Choose one Account or one Opportunity."}), SUMMARY,
+            {"language": "en"}),
 ]
 
 

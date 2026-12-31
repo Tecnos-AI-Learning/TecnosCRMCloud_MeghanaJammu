@@ -271,7 +271,20 @@
     "Expected close date from": "完了予定日（開始）",
     "Expected close date to": "完了予定日（終了）",
     "No Opportunities match the filters.": "条件に一致する商談はありません。",
-    "Moved to {stage}. The Opportunity is not shown because it does not match the filters.": "フェーズを「{stage}」に変更しました。条件に一致しないため、この商談は表示されていません。"
+    "Moved to {stage}. The Opportunity is not shown because it does not match the filters.": "フェーズを「{stage}」に変更しました。条件に一致しないため、この商談は表示されていません。",
+    "Prepare me for a visit": "訪問の準備",
+    "Visit summary": "訪問準備の要約",
+    "Situation": "現在の状況",
+    "What happened last": "最近の動き",
+    "Open next actions": "未完了のアクション",
+    "Listed from the Activities, not made by AI.": "活動履歴からの一覧です。AIが作成したものではありません。",
+    "Late": "期限超過",
+    "Suggestions for the visit": "訪問時のポイント",
+    "No open next actions.": "未完了のアクションはありません。",
+    "Made by AI. Please check.": "AIが作成しました。内容をご確認ください。",
+    "This record has a lot of data. Some of it was not read for this summary.": "データが多いため、一部はこの要約に含まれていません。",
+    "The AI is working…": "AIが作成中です…",
+    "The summary is ready.": "要約ができました。"
   },
   "server": {
     "Please log in.": "ログインしてください。",
@@ -359,7 +372,10 @@
     "Enter a due date for the next action.": "次のアクションの期限を選択してください。",
     "Due date cannot be before the date of the Activity.": "期限には、活動の日付以降の日を選択してください。",
     "This Activity has no next action.": "この活動には次のアクションがありません。",
-    "This place in the list is not valid. Please open this page again.": "一覧の位置が正しくありません。このページを開き直してください。"
+    "This place in the list is not valid. Please open this page again.": "一覧の位置が正しくありません。このページを開き直してください。",
+    "The AI could not answer. Please try again.": "AIから回答を得られませんでした。もう一度お試しください。",
+    "You can use the AI 20 times per hour. Please try again later.": "AIを利用できるのは1時間に20回までです。しばらくしてからもう一度お試しください。",
+    "Choose English or Japanese.": "英語または日本語を選択してください。"
   },
   "labels": {
     "Account name": "会社名",

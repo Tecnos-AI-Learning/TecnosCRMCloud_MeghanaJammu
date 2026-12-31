@@ -97,6 +97,11 @@ Decisions of the developer after `/speckit-analyze` (2026-12-31):
 - **D31**: An empty `AI_MODEL` (nothing or only spaces) stops the start of the app with a clear message, as a wrong `AI_EFFORT` does. When the
   line is missing, the default is used.
 
+Decision of the developer after phase 1 was built (2026-12-31):
+
+- **D32**: When the language is switched while a message of the AI part is shown, a screen reader may read the message again in the new
+  language. This is accepted.
+
 ## User Scenarios & Testing *(mandatory)*
 
 *In all scenarios: Ken is a Sales Rep, his manager is Mari (Sales Manager). Taro is a Sales Rep of another team. Sato is the CEO and
@@ -559,27 +564,29 @@ words 会社, 担当者 and 商談 stay as decided in 015. The developer reads t
 
 | English | Japanese | Where | State |
 |---|---|---|---|
-| Prepare me for a visit | 訪問の準備 | Button on both pages | Proposed |
-| Visit summary | 訪問準備の要約 | Heading of the summary | Proposed |
-| Situation | 現在の状況 | Title of part 1 | Proposed |
-| What happened last | 最近の動き | Title of part 2 | Proposed |
-| Open next actions | 未完了のアクション | Title of part 3, written by the app | Proposed |
-| Listed from the Activities, not made by AI. | 活動履歴からの一覧です。AIが作成したものではありません。 | Directly under the title of part 3 | Proposed |
-| Late | 期限超過 | Mark at an open next action with a due date before today (the word of 009; "Overdue" is only for deals) | Proposed |
-| Suggestions for the visit | 訪問時のポイント | Title of part 4 (not 提案: that is the stage Proposal) | Proposed |
-| No open next actions. | 未完了のアクションはありません。 | Part 3 without open next actions | Proposed |
-| Made by AI. Please check. | AIが作成しました。内容をご確認ください。 | With every summary; in the form from the first change by the AI until it is closed (D30) | Proposed |
-| This record has a lot of data. Some of it was not read for this summary. | データが多いため、一部はこの要約に含まれていません。 | At the summary, when something was left out | Proposed |
-| The AI is working… | AIが作成中です… | While an answer is awaited | Proposed |
-| The summary is ready. | 要約ができました。 | For a screen reader | Proposed |
+| Prepare me for a visit | 訪問の準備 | Button on both pages | Decided |
+| Visit summary | 訪問準備の要約 | Heading of the summary | Decided |
+| Situation | 現在の状況 | Title of part 1 | Decided |
+| What happened last | 最近の動き | Title of part 2 | Decided |
+| Open next actions | 未完了のアクション | Title of part 3, written by the app | Decided |
+| Listed from the Activities, not made by AI. | 活動履歴からの一覧です。AIが作成したものではありません。 | Directly under the title of part 3 | Decided |
+| Late | 期限超過 | Mark at an open next action with a due date before today (the word of 009; "Overdue" is only for deals) | Decided |
+| Suggestions for the visit | 訪問時のポイント | Title of part 4 (not 提案: that is the stage Proposal) | Decided |
+| No open next actions. | 未完了のアクションはありません。 | Part 3 without open next actions | Decided |
+| Made by AI. Please check. | AIが作成しました。内容をご確認ください。 | With every summary; in the form from the first change by the AI until it is closed (D30) | Decided |
+| This record has a lot of data. Some of it was not read for this summary. | データが多いため、一部はこの要約に含まれていません。 | At the summary, when something was left out | Decided |
+| The AI is working… | AIが作成中です… | While an answer is awaited | Decided |
+| The summary is ready. | 要約ができました。 | For a screen reader | Decided |
 | Rough note | 下書きメモ | Field in the form, also in its messages | Proposed |
 | Write a few words. The AI fills in the form, and you check it before you save. | 簡単なメモを書くと、AIがフォームに入力します。内容を確認してから保存してください。 | Hint at the field | Proposed |
 | Fill in with AI | AIで入力 | Button in the form | Proposed |
 | Rough note is required. | 下書きメモを入力してください。 | Message at the field | Proposed |
+| Rough note must be at most 2,000 characters. | 下書きメモは2,000文字以内で入力してください。 | Message at the field | Proposed |
 | The form was filled in. | フォームに入力しました。 | After the AI filled in the form | Proposed |
 | The AI did not change the form. Please check it and fill in what is missing. | AIによる変更はありません。フォームを確認し、不足している項目を入力してください。 | When the answer of the AI changed no field | Proposed |
-| The AI could not answer. Please try again. | AIから回答を得られませんでした。もう一度お試しください。 | Every failure of the AI | Proposed |
-| You can use the AI 20 times per hour. Please try again later. | AIを利用できるのは1時間に20回までです。しばらくしてからもう一度お試しください。 | Limit of the app | Proposed |
+| The AI could not answer. Please try again. | AIから回答を得られませんでした。もう一度お試しください。 | Every failure of the AI | Decided |
+| You can use the AI 20 times per hour. Please try again later. | AIを利用できるのは1時間に20回までです。しばらくしてからもう一度お試しください。 | Limit of the app | Decided |
+| Choose English or Japanese. | 英語または日本語を選択してください。 | Only after a wrong direct request; no screen causes it | Decided |
 
 ### Key Entities
 

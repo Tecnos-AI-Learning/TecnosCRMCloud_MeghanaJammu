@@ -111,7 +111,8 @@ The steps have no check of a right inside, so 404 and 403 never go through it. `
 | an `ApiError` with 401 | nothing, `api.js` goes to the login page | – |
 | **everything else**: `ApiError` with status 0 or 500 and more, any other status, an error that is **not an `ApiError`** and has no status, a successful answer without content | The AI could not answer. Please try again. | yes |
 
-- The hook gives `working`, `failure`, `start(send)` and `drop()`. `drop()` raises the number first and then stops the request, so the error of its own stop is an old one and shows nothing.
+- The hook gives `working`, `failure`, `start(send, onAnswer)` and `drop()`. `onAnswer(answer)` is called once, only for a successful answer with content that still counts
+  (not dropped, not too late, the part is still there), in the same step in which `working` ends. `drop()` raises the number first and then stops the request, so the error of its own stop is an old one and shows nothing.
   When the 30 seconds are over, the hook stops the request too, but shows the message.
 
 ## G. `backend/tests/manual_ai.py`, the stand-in for the checks by hand (D29)

@@ -360,6 +360,11 @@ export const CONFIG = {
       reason: 'the technical name of a field',
     },
     {
+      file: 'components/VisitSummary.jsx',
+      values: ['{}_id'],
+      reason: 'the technical name of a field',
+    },
+    {
       file: 'components/ActivitiesSection.jsx',
       values: ['nearest'],
       reason: 'a fixed word of the browser for scrolling',
@@ -580,6 +585,16 @@ export const CONFIG = {
       file: 'components/ActivityCard.jsx',
       expression: 'activity.next_action',
       reason: 'typed (FR-012)',
+    },
+    ...['situation', 'last_events', 'suggestions'].map((part) => ({
+      file: 'components/VisitSummary.jsx',
+      expression: `summary.${part}`,
+      reason: 'written by the AI; it stays in the language of the click (008 FR-039, D11)',
+    })),
+    {
+      file: 'components/VisitSummary.jsx',
+      expression: 'action.next_action',
+      reason: 'a next action, typed by a user, never translated (008 FR-039, D22)',
     },
     {
       file: 'pages/OpportunitiesPage.jsx',
