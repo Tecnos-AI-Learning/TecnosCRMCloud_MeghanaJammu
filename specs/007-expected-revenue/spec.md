@@ -274,7 +274,9 @@ A month is shown as "Jan 2027" and 2027年1月.
   2. Change it to "By stage", then to "Not counted": the bar follows.
   3. Mark it as Won: Forecast is gone from its page, and the bar shows the part Won. Reopen it: Forecast is "By stage".
   4. Log in as a Sales Rep and as the CEO: the sums are different.
-  5. Switch to Japanese and look at Home at 375 px. Stop the backend and refresh Home: message and "Try again".
+  5. Switch to Japanese and look at Home at 375 px. Stop the backend, go to another page and back to Home with the menu (not F5:
+     without the backend a refresh shows only the message of 001): welcome, message and "Try again". Start the backend and press it:
+     the chart is there.
 - No measuring series and no rare timing cases.
 
 ## Assumptions
