@@ -435,3 +435,4 @@ Foundation design decisions (details in `specs/001-foundation/`):
 - Closed: "No Accounts yet", SC-003 of 003 and 004, SC-005 of 007, note B of the security review of 013.
 - `/security-review`: no findings. `/code-review high`: one very low finding in the tests (the PC's real date), fixed.
 - 5753 backend tests passed in 9:31, 228 frontend tests (`npm test`), 846 proofs, the frontend builds.
+- T024: Converged, no findings: 27 FR, 7 SC, 19 scenarios, 11 edge cases, D1 to D19.
