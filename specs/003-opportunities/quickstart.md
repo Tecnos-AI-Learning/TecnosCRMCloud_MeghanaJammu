@@ -477,6 +477,7 @@ end of this file.
     on the Contacts cards, and an empty Job title, Email or Phone in the Account's Contacts
     section.
   - **(c) Home**: the text reads "This is Tecnos CRM Cloud. Use the menu to get started."
+    *Note (2027-01-01, 009, phase 4): no longer valid. Home is now My Day and this sentence is gone.*
   - **(d) Users cards**: labels "Full name", "Email", "Type", "Status", "Actions"; the Edit link
     is on the "Actions" line; a long phone number on an Account or Contact card wraps inside the
     card.

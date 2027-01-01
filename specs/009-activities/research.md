@@ -328,6 +328,9 @@ unchanged: error format, `get_current_user`, owner rules, field rules, the locke
 - `pages/HomePage.jsx` becomes My Day: title "My Day", "Welcome, <full name>", three lists. It loads
   on every opening of "/", also when "Home" is chosen on Home (`location.key`), so done rows go away.
 - Rows are plain lists that wrap, not tables: the row needs a button and room for its message.
+  *(2027-01-01, developer, E9: replaced. The three lists are three cards in a CSS grid, side by side, or in one column where
+  the page area is narrower than 880 px (a container query, so a shown or hidden menu counts too). The rows inside a card are
+  still a list, with a thin line between them. My Day has its own classes, `.my-day__…`, and does not use `.activity`.)*
 - A Done answer changes only its row. A 404 puts the message in the row and removes its buttons; the
   row gets the focus.
 - *(2026-12-24, developer, plan review.)* **The rule of §8 "A load never overwrites a newer change" is
@@ -338,7 +341,8 @@ unchanged: error format, `get_current_user`, owner rules, field rules, the locke
     Day loads again, once. Otherwise a list that was read before the save and arrived first would leave out a follow-up that is
     open again. A **failed** answer (Done or Not done) for a row that is gone shows nothing.
 - *(2027-01-01, developer, E6 to E8.)* **With the chart of 007 on the same page**:
-  - the order is: title, the line "Only your own records are shown here.", the greeting, the three lists, the chart;
+  - the order is: title, the line "Only your own records are shown here.", the greeting, the three lists, the chart
+    *(E9: the greeting now stands next to the title, before the line)*;
   - `ExpectedRevenue.jsx` loads by itself already. My Day keeps its own state for loading and for its error, so neither
     waits for the other. "Home" on Home loads the lists again and does not need to load the chart again;
   - the row shows "Done" / "Not done" only with `allowed.edit`, as `ActivitiesSection.jsx` does;

@@ -1635,6 +1635,156 @@ h1[tabindex="-1"]:focus {
   pointer-events: auto;
 }
 
+/* ---- My Day (009 T036, E9, research.md §9) ----
+   Three cards side by side, or one column: never two and one alone below. What counts is the width of the page area
+   (a container), not of the window, because the menu can be shown or hidden. 880 px: a card is then about 285 px wide.
+   Own classes: the cards of the Activities (.activity) do not change with it. Every text is 14 px or more. */
+.my-day {
+  container-type: inline-size;
+}
+
+/* The title, and the welcome at the right while there is room; a long name goes below it and wraps. */
+.my-day__top {
+  align-items: baseline;
+  margin-bottom: 0.4rem;
+}
+
+.my-day__welcome {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.my-day__own {
+  margin: 0 0 1rem;
+  font-size: 14px;
+}
+
+/* minmax(0, 1fr): a long name never widens a card. The cards of a row have the same height (stretch). */
+.my-day__lists {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+@container (min-width: 880px) {
+  .my-day__lists {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.my-day__card {
+  padding: 0.75rem 1rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+
+.my-day__heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+  padding-bottom: 0.4rem;
+  font-size: 1.1rem;
+}
+
+.my-day__heading > span {
+  min-width: 0;
+}
+
+.my-day__heading > .my-day__count {
+  flex: none;
+  color: var(--color-brand);
+}
+
+.my-day__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* No card inside the card: a thin line above each row, also below the heading. */
+.my-day__row {
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.my-day__row:last-child {
+  padding-bottom: 0;
+}
+
+/* After a 404 the row itself gets the focus. */
+.my-day__row:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+.my-day__name,
+.my-day__line,
+.my-day__empty,
+.my-day__days {
+  margin: 0;
+}
+
+.my-day__line,
+.my-day__due,
+.my-day__empty {
+  font-size: 14px;
+}
+
+.my-day__due,
+.my-day__days {
+  white-space: nowrap;
+}
+
+.my-day__name > .overdue-mark,
+.my-day__name > .done-mark {
+  margin-left: 0;
+}
+
+.my-day__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.25rem 0.75rem;
+}
+
+.my-day__message {
+  flex: 1 0 100%;
+  margin: 0.25rem 0;
+}
+
+/* The text takes the room that is left of the button or of the days. */
+.my-day__text {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+/* "Done" and "Not done" are equally wide, so nothing moves under the mouse. */
+.my-day__mark-button {
+  flex: none;
+  min-width: 5.5rem;
+  padding: 0.2rem 0.6rem;
+  font-size: 14px;
+}
+
+.my-day__deal {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.my-day__days {
+  flex: none;
+  font-weight: 600;
+}
+
+/* As wide as the three cards together. */
+.my-day > .expected-revenue {
+  max-width: none;
+  margin-top: 0.75rem;
+}
 /* ---- The expected revenue on Home (007 research.md §7) ----
    One entry for each bar, the same at every width: its name and total, the bar on its own line, then the parts as text.
    So all bars have the same length for the same money. Long amounts wrap inside the card. Every text is 14 px or more. */
@@ -1874,6 +2024,11 @@ label:lang(ja),
   /* The Activity form (009): one column. */
   .activity-form__row {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* My Day: the button is easy to tap. */
+  .my-day__mark-button {
+    min-height: 44px;
   }
 
   /* The Activities page (013 D19): one card in a row, also on a wide phone. */

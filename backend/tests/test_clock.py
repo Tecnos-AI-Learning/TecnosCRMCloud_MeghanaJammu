@@ -32,3 +32,9 @@ def test_moving_the_clock_moves_today(clock):
 
 def test_today_jst_is_a_date_not_a_datetime(clock):
     assert type(app_clock.today_jst()) is date
+
+
+def test_jst_date_is_the_day_in_japan():
+    """009 FR-026: the day of a saved time."""
+    assert app_clock.jst_date(datetime(2026, 12, 10, 14, 59, tzinfo=timezone.utc)) == date(2026, 12, 10)
+    assert app_clock.jst_date(datetime(2026, 12, 10, 15, 0, tzinfo=timezone.utc)) == date(2026, 12, 11)

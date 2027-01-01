@@ -10,7 +10,8 @@ a path that does not exist yet would answer 404, not 401, so it cannot be listed
 23, 24, 26-28; phase 3: 30-32; phase 4: 25 and 29), so all of 23-34 are listed now.
 004 adds its endpoints (35 to 45) the same way: phase 1 added 45, phase 2 added 35-39,
 phase 3 added 40 and 41, phase 4 added 42-44, so all of 35-45 are listed now.
-009 adds its endpoints (46 to 53) the same way: phase 2 added 46-48.
+009 adds its endpoints (46 to 53) the same way: phase 2 added 46-48, phase 3
+added 49 and 50, phase 4 added 51.
 005 adds its endpoints (54 to 56) the same way: phase 1 added 54, phase 6 added 55.
 test_every_api_route_is_listed fails as soon as an endpoint exists without being listed
 here (SC-003 "checked against the full list").
@@ -122,6 +123,8 @@ PROTECTED_ENDPOINTS = [
     # 009 phase 3 (T025): Done and Not done, endpoints 49 and 50.
     ("POST", "/api/activities/1/done", None),
     ("POST", "/api/activities/1/not-done", None),
+    # 009 phase 4 (T031): My Day, endpoint 51.
+    ("GET", "/api/my-day", None),
     # 013 phase 1 (T006): the Activities page, endpoint 57.
     ("GET", "/api/activities/recent", None),
     # 008 phase 1 (T015): the visit summary, endpoint 58.

@@ -214,6 +214,14 @@ else, these are valid. (The label **E** in tasks.md and quickstart.md is somethi
   works.
 - **E8**: Each follow-up of endpoint 51 has `allowed`, in the same form as an Activity today. "Done" and "Not done"
   are shown only when `allowed.edit` is true, so a CEO never sees them, also not on an own record.
+- **E9** *(after the first look at the page)*: **The layout of My Day.**
+  - Top: the title, with "Welcome, <full name>" at the right in the same row when there is room, otherwise below it.
+    Under them the line of E6.
+  - The three lists are three cards of the same height, side by side. Where three do not fit, and on a phone, they
+    stand in one column; never two and one alone below.
+  - The head of a card has the name of the list and its number. The number of follow-ups counts only the rows that are
+    not done. No number while the lists load or after an error.
+  - The rows are separated by a thin line. The chart stands below the cards, as wide as they are together.
 
 **The texts of part 2 in English and Japanese** (rules: `specs/015-japanese/contracts/texts.md`). They were compared
 with `frontend/src/i18n/ja.json` on 2027-01-01: "record" is データ and "owner" is 所有者 there, so the words below fit.
@@ -939,6 +947,7 @@ tablet and a PC width; refresh and log in again; check a phone width.
   today, and "Done".
   *Note (2027-01-01, developer, E8): "Done" and "Not done" MUST be shown only when the user may edit the record
   (`allowed.edit` of the follow-up). A CEO never sees them.*
+  *Note (2027-01-01, developer): "Late" is not shown on a row that is done; it comes back with "Not done".*
 - **FR-022**: On My Day a row marked as done MUST stay visible with "Not done" until My Day is loaded
   again.
 - **FR-023**: "Overdue deals" MUST show the Opportunities that are overdue by 003 FR-012, earliest

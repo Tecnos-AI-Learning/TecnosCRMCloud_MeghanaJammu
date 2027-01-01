@@ -388,6 +388,13 @@ export const CONFIG = {
       reason: 'a fixed word of the browser for scrolling',
     },
     {
+      file: 'pages/HomePage.jsx',
+      values: ['mark', 'row', 'lost'],
+      reason: 'the places that can get the focus, and data-button',
+    },
+    { file: 'pages/HomePage.jsx', values: ['nearest'], reason: 'a fixed word of the browser for scrolling' },
+    { file: 'pages/HomePage.jsx', values: ['follow-up-{}'], reason: 'an id in the page' },
+    {
       file: 'pages/ActivitiesPage.jsx',
       values: ['all', 'mine', 'type', 'after'],
       reason: 'the filters and the place in the list, in the address of the request',
@@ -604,6 +611,17 @@ export const CONFIG = {
       expression: 'activity.next_action',
       reason: 'typed (FR-012)',
     },
+    { file: 'pages/HomePage.jsx', expression: 'heading', reason: 'HomePage translates it' },
+    { file: 'pages/HomePage.jsx', expression: 'emptyText', reason: 'HomePage translates it' },
+    { file: 'pages/HomePage.jsx', expression: 'count', reason: 'a number' },
+    { file: 'pages/HomePage.jsx', expression: 'followUp.next_action', reason: 'typed (FR-012)' },
+    {
+      file: 'pages/HomePage.jsx',
+      expression: 'followUp.record.name',
+      reason: 'the name of an Account or an Opportunity, typed (FR-012)',
+    },
+    { file: 'pages/HomePage.jsx', expression: 'deal.name', reason: 'the name of an Opportunity, typed (FR-012)' },
+    { file: 'pages/HomePage.jsx', expression: 'account.name', reason: 'the name of an Account, typed (FR-012)' },
     ...['situation', 'last_events', 'suggestions'].map((part) => ({
       file: 'components/VisitSummary.jsx',
       expression: `summary.${part}`,

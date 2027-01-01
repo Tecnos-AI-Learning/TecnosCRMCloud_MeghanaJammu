@@ -6,10 +6,10 @@ functions permissions.can / require / visible_records to record the calls, to re
 action, or to hide records. This works because the app calls them through the module
 (`permissions.require(...)`).
 Phase 3 adds Contacts (15-18), phase 4 adds search and delete (14, 19). The last section
-checks, one endpoint per case, that none of the built endpoints (BUILT_ENDPOINTS: 10-50;
+checks, one endpoint per case, that none of the built endpoints (BUILT_ENDPOINTS: 10-51;
 003 added 23-34 phase by phase, the last ones, 25 and 29, in its phase 4; 004 phase 1 added
 45, 004 phase 2 added 35-39, 004 phase 3 added 40 and 41, and 004 phase 4 added 42-44; 009
-phase 2 added 46-48, 009 phase 3 added 49 and 50) is left out.
+phase 2 added 46-48, 009 phase 3 added 49 and 50, 009 phase 4 added 51) is left out.
 The Opportunity permission checks in detail are in test_opportunity_permissions.py.
 """
 
@@ -624,8 +624,8 @@ def test_account_delete_clears_hidden_contacts_too(
 
 
 # ===========================================================================
-# Every built endpoint (10-50) asks the central permission check (SC-004, T046;
-# 003 SC-006, T013, T024, T045, T059; 004 T009, T018, T033, T049; 009 T012, T025)
+# Every built endpoint (10-51) asks the central permission check (SC-004, T046;
+# 003 SC-006, T013, T024, T045, T059; 004 T009, T018, T033, T049; 009 T012, T025, T031)
 #
 # One case per endpoint; each case makes its own records and its own request, so it passes
 # when run alone. The detailed spy tests above check WHICH calls each endpoint makes; this
@@ -759,15 +759,17 @@ ENDPOINT_REQUESTS = {
         None,
         200,
     ),
+    # 009 phase 4 (T031): My Day.
+    51: lambda a, c, o, ld, ac: ("GET", "/api/my-day", None, 200),
 }
 
 # contracts/api.md: endpoints 22, 33, 34 and 45 need a login only, no permission function.
 LOGIN_ONLY_ENDPOINTS = {22, 33, 34, 45}
 
 # The endpoints that exist now: 10-34 (002 and 003), 45 (004 phase 1), 35-39 (004 phase 2),
-# 40-41 (004 phase 3), 42-44 (004 phase 4), 46-48 (009 phase 2) and 49-50 (009 phase 3), so
-# 10-50. The test below checks that ENDPOINT_REQUESTS has a case for each of them, and for no other.
-BUILT_ENDPOINTS = range(10, 51)
+# 40-41 (004 phase 3), 42-44 (004 phase 4), 46-48 (009 phase 2), 49-50 (009 phase 3) and 51 (009
+# phase 4), so 10-51. The test below checks that ENDPOINT_REQUESTS has a case for each of them, and for no other.
+BUILT_ENDPOINTS = range(10, 52)
 
 
 def test_endpoint_list_covers_every_built_endpoint():

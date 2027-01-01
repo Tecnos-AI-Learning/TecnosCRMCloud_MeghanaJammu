@@ -12,7 +12,6 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | Go to Accounts | 会社一覧へ |
 | Delete this Activity? | この活動を削除しますか？ |
 | Show all ({count}) | すべて表示（{count}件） |
-| Not done | 未完了 |
 | The form was filled in. | フォームに入力しました。 |
 | The AI did not change the form. Please check it and fill in what is missing. | AIによる変更はありません。フォームを確認し、不足している項目を入力してください。 |
 
@@ -31,7 +30,7 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | Text | 内容 |
 | Next action | 次のアクション |
 | Due date | 期限 |
-| This follow-up will appear in {name}'s My Day. | 次のアクションは、{name}の「今日の予定」に表示されます。 |
+| This follow-up will appear in {name}'s My Day. | 次のアクションは、{name}の「今日のやること」に表示されます。 |
 | Save | 保存 |
 
 ### components/DuplicateWarning.jsx
@@ -164,7 +163,6 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | What happened last | 最近の動き |
 | Open next actions | 未完了のアクション |
 | Listed from the Activities, not made by AI. | 活動履歴からの一覧です。AIが作成したものではありません。 |
-| Late | 期限超過 |
 | Suggestions for the visit | 訪問時のポイント |
 | No open next actions. | 未完了のアクションはありません。 |
 | This summary was made before you changed the language. Press the button again for a new one. | この要約は、言語を切り替える前に作成されたものです。新しく作成するには、もう一度ボタンを押してください。 |
@@ -253,7 +251,15 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | English | Japanese |
 | --- | --- |
 | Welcome, {name} | ようこそ、{name}さん |
-| This is Tecnos CRM Cloud. Use the menu to get started. | Tecnos CRM Cloud です。メニューから操作を始めてください。 |
+| My Day | 今日のやること |
+| Only your own records are shown here. | 自分が所有するデータだけを表示しています。 |
+| Follow-ups due | 期限が来た次のアクション |
+| Overdue deals | 期限切れの商談 |
+| Quiet deals | 動きのない商談 |
+| {count} days | {count}日間 |
+| No follow-ups due. | 期限が来た次のアクションはありません。 |
+| No overdue deals. | 期限切れの商談はありません。 |
+| No quiet deals. | 動きのない商談はありません。 |
 
 ### pages/LeadConvertPage.jsx
 
@@ -351,7 +357,6 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | Show as list | 一覧で表示 |
 | Account:  | 会社： |
 | Amount:  | 金額： |
-| Expected close date:  | 完了予定日： |
 | Owner:  | 所有者： |
 | Moved to {stage}. The Opportunity is not shown because it does not match the filters. | フェーズを「{stage}」に変更しました。条件に一致しないため、この商談は表示されていません。 |
 
@@ -521,9 +526,12 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | Opportunity: | 商談： |
 | (due {date}) | （期限：{date}） |
 | Done | 完了 |
+| Not done | 未完了 |
 | Mark this Opportunity as Won? | この商談を受注に変更しますか？ |
 | Forecast | 見込み区分 |
+| Expected close date:  | 完了予定日： |
 | No Opportunities match the filters. | 条件に一致する商談はありません。 |
+| Late | 期限超過 |
 | Made by AI. Please check. | AIが作成しました。内容をご確認ください。 |
 | The AI is working… | AIが作成中です… |
 

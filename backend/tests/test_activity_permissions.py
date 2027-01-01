@@ -2,13 +2,13 @@
 US4-3..US4-7, FR-037, FR-042; research.md §2).
 
 Phase 1 (T007): the rule itself, by calling permissions.can / require / visible_records. Phase 2
-(T016) added the endpoints 46-48 at the end of this file and phase 3 (T027) 49 and 50; later
-phases add theirs. The fixtures spy, refuse and hide (conftest.py) replace
+(T016) added the endpoints 46-48 at the end of this file and phase 3 (T027) 49 and 50; phase 4
+(T034) added 51, and phase 5 adds 52. The fixtures spy, refuse and hide (conftest.py) replace
 the functions of the permissions module; the rule calls them through the module's own names, so
 they also reach its inner calls.
 """
 
-from datetime import date
+from datetime import date, datetime, timezone
 from types import SimpleNamespace
 
 import pytest
@@ -17,6 +17,7 @@ from sqlalchemy import select
 from app import permissions
 from app.errors import AppError
 from app.models import Activity
+from app.models.user import ROLE_SALES_MANAGER, ROLE_SALES_REP
 
 ACTIONS = ["read", "create", "edit", "delete"]
 CHANGES = ["create", "edit", "delete"]
@@ -478,3 +479,97 @@ def test_the_right_to_delete_the_record_is_not_needed(
     for action in MARKS:
         assert _mark(client, headers, activity_id, action).status_code == 200
     assert _delete(client, headers, activity_id).status_code == 204
+
+
+# ---------------------------------------------------------------------------
+# My Day, endpoint 51 (T034): US3-15, US4-8, FR-038, FR-042
+
+LONG_AGO = datetime(2026, 12, 1, 3, 0, tzinfo=timezone.utc)  # 20 days before the clock fixture
+DUE = {"next_action": "Send the offer", "due_date": date(2026, 12, 20)}
+
+
+def _my_day(client, headers):
+    return client.get("/api/my-day", headers=headers)
+
+
+@pytest.fixture
+def my_deal(me, make_account, make_opportunity, make_activity):
+    """An own Opportunity on an Account of another user, in all three lists: overdue, quiet (its Activity is
+    old) and with a follow-up due."""
+    account = make_account(name="Secret Works")
+    deal = make_opportunity(
+        owner=me, account=account, updated_at=LONG_AGO, expected_close_date=date(2026, 12, 10)
+    )
+    make_activity(opportunity=deal, activity_date=date(2026, 12, 1), **DUE)
+    return SimpleNamespace(deal=deal, account=account)
+
+
+def _accounts(response):
+    assert response.status_code == 200, response.text
+    return [[row["account"] for row in rows] for rows in response.json().values()]
+
+
+def test_my_day_asks_for_each_kind(client, headers, my_deal, spy):
+    assert _my_day(client, headers).status_code == 200
+    for kind in ("account", "opportunity", "activity"):
+        assert ("require", "read", kind) in spy
+        assert ("visible_records", None, kind) in spy
+    assert ("can", "edit", "activity") in spy  # `allowed` of the follow-up
+
+
+@pytest.mark.parametrize("kind", ["account", "opportunity", "activity"])
+def test_my_day_without_the_right_to_read(client, headers, my_deal, refuse, kind):
+    refuse(kind, "read")
+    response = _my_day(client, headers)
+    assert (response.status_code, response.json()) == (403, FORBIDDEN)
+
+
+def test_my_day_never_names_a_hidden_account(client, headers, my_deal, hide):
+    """US3-15, FR-039: null in all three lists."""
+    shown = {"id": my_deal.account.id, "name": "Secret Works"}
+    assert _accounts(_my_day(client, headers)) == [[shown]] * 3
+    hide("account", [my_deal.account.id])
+    response = _my_day(client, headers)
+    assert _accounts(response) == [[None]] * 3
+    assert "Secret Works" not in response.text
+
+
+def test_my_day_of_a_sales_rep_with_an_account_of_another_team(
+    client, auth_header, clock, make_user, make_account, make_opportunity, make_activity
+):
+    """US3-15 with the real rights of 005, without `hide`."""
+    ken = make_user(role=ROLE_SALES_REP, manager=make_user(role=ROLE_SALES_MANAGER))
+    deal = make_opportunity(
+        owner=ken, account=make_account(name="Secret Works"), updated_at=LONG_AGO,
+        expected_close_date=date(2026, 12, 10),
+    )
+    make_activity(opportunity=deal, activity_date=date(2026, 12, 1), **DUE)
+    response = _my_day(client, auth_header(ken))
+    assert _accounts(response) == [[None]] * 3
+    assert "Secret Works" not in response.text
+
+
+def test_my_day_shows_nothing_of_hidden_records(
+    client, me, headers, my_deal, make_account, make_activity, hide
+):
+    """US4-8: an own record that the user may not see is in no list, and neither are its follow-ups."""
+    account = make_account(owner=me, name="Mine")
+    make_activity(account=account, **DUE)
+    hide("opportunity", [my_deal.deal.id])
+    answer = _my_day(client, headers).json()
+    assert [row["record"]["name"] for row in answer["follow_ups"]] == ["Mine"]
+    assert (answer["overdue_deals"], answer["quiet_deals"]) == ([], [])
+    hide("account", [account.id])  # replaces the first hide
+    answer = _my_day(client, headers).json()
+    assert [row["record"]["id"] for row in answer["follow_ups"]] == [my_deal.deal.id]
+    hide("activity")
+    answer = _my_day(client, headers).json()
+    assert answer["follow_ups"] == []
+    assert [row["id"] for row in answer["quiet_deals"]] == [my_deal.deal.id]
+
+
+def test_my_day_without_the_right_to_edit(client, headers, my_deal, refuse):
+    """E8: the follow-up is shown, and `allowed` says no."""
+    refuse("opportunity", "edit")
+    (row,) = _my_day(client, headers).json()["follow_ups"]
+    assert row["allowed"] == {"edit": False, "delete": False}

@@ -810,6 +810,8 @@ search helper, the JST time formatter and the shared field rules
   - **(c) The Home page text** becomes "This is Tecnos CRM Cloud. Use the menu to get started."
     (was "…the menu on the left…"), because the menu can be hidden (US8) and is not on the left
     on a phone. 001 FR-019 (a welcome that greets the user by name) is unchanged.
+    *Note (2027-01-01, 009, phase 4): Home is now My Day and this sentence is gone, also from `ja.json`. The welcome by
+    name stays.*
   - **(d) The 001 and 002 table cells**: the `data-label` of each cell is the same as its column
     heading. Users table: **Type, Status and the Edit cell get `cell-nowrap`**, so
     "Administrator" never breaks in the middle; the Edit cell's label is **"Actions"** (the
