@@ -77,7 +77,7 @@ passes (001–003 included, SC-009), the frontend builds. Backend on `localhost:
 | FR-034–FR-036 | — (errors: every T file) | M1, M10, M11 |
 | FR-037–FR-041 **U** | — | M12 **U** |
 | SC-001, SC-002, SC-011 | — | M2, M5, M13 |
-| SC-003 | T timing | — (by hand on Dec 27 with demo data) |
+| SC-003 | T timing | — (by hand on Dec 27 with demo data) *Note (2027-01-01, 010): checked by hand with the demo data (20 Leads), under 2 seconds (010, TC-03; D19 of 010).* |
 | SC-004, SC-005 | T convert, conc | — |
 | SC-006, SC-007 | T access, perm | — |
 | SC-008 | T dup | M9 |

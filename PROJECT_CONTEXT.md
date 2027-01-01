@@ -42,13 +42,11 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
 | 5 | 011 Opportunity filter and sort (the stage filter is a must-have of the training guide) | done |
 | 6 | 008 AI assistant | done |
 | 7 | 007 Expected revenue (`specs/007-expected-revenue`): a Forecast field and one chart on Home | done |
-| 8 | 010 Demo data and full check | **now** |
-| 9 | 009 part 2 (My Day, quiet panel, edit, move, final phase), then **010 is run again** | later |
+| 8 | 010 Demo data and full check | done |
+| 9 | 009 part 2 (My Day, quiet panel, edit, move, final phase), then **010 is run again** | **now** |
 | 10 | 012 Stage bar | later |
 | 11 | 014 Log stage changes automatically (an extra) | later |
 | 12 | 016 Licenses (`specs/016-licenses`) | optional, decided on Jan 2 |
-
-When we are ahead, 009 part 2 is built before 010.
 
 **Rules for folders and merges**
 
@@ -72,19 +70,12 @@ When we are ahead, 009 part 2 is built before 010.
 - **008 AI assistant** ([specs/008-ai-assistant](specs/008-ai-assistant/)): "Prepare me for a visit" on the Account and Opportunity pages, and a rough note that fills in the "Log activity" form. It reads only what the user may see, answers in the chosen language, and saves nothing by itself. Without a key the app works as before.
   - For later features ([plan.md](specs/008-ai-assistant/plan.md), "What each change also affects"): 007 decided that the Forecast is not sent to the AI (D15). 014 decides if its automatic entries are (one place: `ai_data.py`, with a test that compares exactly). 009 part 2 decides if its edit form uses `RoughNote.jsx`. 010 needs deals with a real history, one old open next action and one deal with more than 30 Activities.
 - **007 Expected revenue** ([specs/007-expected-revenue](specs/007-expected-revenue/)): the field Forecast on an Opportunity ("By stage", "Commit", "Not counted") and one chart on Home, the expected revenue of this month and the next five, with "Overdue" in front. Everyone sees only the money of the Opportunities they may see. The rules and decisions (D1 to D21) are in its spec.
+- **010 Demo data and full check** ([specs/010-demo-data](specs/010-demo-data/)): two commands, run in `backend`. `uv run python -m demo.fill` fills a database of its own (`tecnos_crm_demo`, never another one), and `uv run python -m demo.run` starts the app with it.
+  - Eight users (Administrator, CEO, two Sales Managers, four Sales Reps) and Japanese records with invented names. All dates are counted from the day of the run.
+  - The browser keeps no copy of the API answers (`no-store`).
+  - Run it again after My Day (009 part 2) and on January 5.
 
 ### Features that are not finished
-
-**010 Demo data** (`specs/010-demo-data`, its own small spec) **and a full check of the whole app**. It comes after 005, 008 and 007, because it needs all the tables and the Forecast field.
-- A setup command fills a separate demo database, never the normal or the test database, and refuses to run on any other one. It can be reset and run again.
-- All dates are counted back from the day it runs, so quiet, overdue and recently closed deals are always right. It is run again on Jan 4 or 5.
-- It is also run again after My Day and the panel (009 part 2) are built. They are then checked with the demo data and with each role.
-- It creates one CEO, two Sales Managers and four Sales Reps, plus an Administrator, each rep with their own Leads, Accounts, Contacts, Opportunities and Activities. A few deals have a realistic history for the AI summary. Seats count only when 016 is built *(2026-12-29, developer)*; these users then use 4 of 4 CRM Platform seats (Administrator, CEO, two Sales Managers) and 4 of 5 Standard seats (four Sales Reps).
-- Every demo Activity must have **exactly one record**: an Account or an Opportunity, never both and never none. The database does not check this (only the app's service does), so the setup command must do it itself, and its tests check it.
-- It needs the records named in `specs/011-opportunity-filters/spec.md`, "Connected effects", and those in `specs/007-expected-revenue/spec.md`, "Connected effects": at least one deal with each Forecast choice, an open deal without an amount, an overdue one, a Won one of this month and one after the last month of the chart.
-- All company and person names are invented; no real companies.
-- The password for the demo users is typed in the terminal when it runs. It is never stored in code or documents.
-- *(2027-01-01, developer)* New in its spec: the records are in Japanese, in a medium amount (about 20 Accounts, 30 Contacts, 40 Opportunities, 20 Leads); Ken is the main login in the presentation; the command can also create only the users; a second command starts the app with the demo database.
 
 **009 part 2: My Day, quiet panel, edit, move** (phases 4 to 8 of `specs/009-activities/tasks.md`)
 - Home shows follow-ups due, overdue deals and quiet deals. Quiet = open, with no change or Activity for 14 days. My Day stands above the chart of 007.
@@ -102,6 +93,7 @@ When we are ahead, 009 part 2 is built before 010.
 
 **016 Licenses with a seat limit** (`specs/016-licenses`, its own small spec), **optional**: the developer decides on 2027-01-02 if it is built. If so, it is built last, after 014 *(2026-12-30, developer)*
 - The role decides the license; a license gives no rights. CRM Platform has 4 seats (Administrator, CEO, Sales Manager), Standard has 5 seats (Sales Rep). Only active users use a seat.
+- Seats count only when 016 is built *(2026-12-29, developer)*; the demo users of 010 then use 4 of 4 CRM Platform seats (Administrator, CEO, two Sales Managers) and 4 of 5 Standard seats (four Sales Reps).
 - The rules are already written in `specs/005-roles-access/spec.md`, User Story 9. The new spec starts from them; its folder is created only then.
 
 ### Connected effects to settle in each spec
@@ -162,12 +154,12 @@ One row for each step, at most 600 characters, without phases or findings. The s
 |---|---|
 | Setup: Spec Kit, README, CLAUDE.md, .gitignore, GitHub repo | Done, pushed (Dec 21). Details: PROJECT_HISTORY.md |
 | Constitution | v1.1.1 (Dec 28), wording only, approved. v1.1.0 (b0a7fee, Dec 28): a feature may be merged in parts. Details: PROJECT_HISTORY.md |
-| Environment | Done. `.env` safety hook (98e2cd6). MySQL databases `tecnos_crm` and `tecnos_crm_test` (utf8mb4), user `tecnos_app` with rights on both; `backend/.env` filled in by the developer. Details: PROJECT_HISTORY.md |
+| Environment | Done. `.env` safety hook (98e2cd6). MySQL databases `tecnos_crm`, `tecnos_crm_test` and `tecnos_crm_demo` (utf8mb4), user `tecnos_app` with rights on all three; `backend/.env` filled in by the developer. Details: PROJECT_HISTORY.md |
 | 001 Foundation | Done, Converged. Branch `001-foundation`, merged without a pull request (c6470ca, Dec 21). 210 tests passed. Open: SC-006 (first-time user). Details: PROJECT_HISTORY.md |
 | 002 Accounts + Contacts | Done, Converged. Branch `002-accounts-contacts`, merged without a pull request (c341610, Dec 22). 603 tests passed. Open: M8 (first-time user). Details: PROJECT_HISTORY.md |
-| 003 Opportunities + pipeline board | Done, Converged. Branch `003-opportunities`, pull request #1 (edf88e3, Dec 23). 1113 tests passed. Open: M16 (first-time user), "No Accounts yet" (M2), SC-003 by hand. Details: PROJECT_HISTORY.md |
+| 003 Opportunities + pipeline board | Done, Converged. Branch `003-opportunities`, pull request #1 (edf88e3, Dec 23). 1113 tests passed. Open: M16 (first-time user). Details: PROJECT_HISTORY.md |
 | 001 review fixes, company style, `REVIEW.md` | Done. Branch `001-review-fixes`, pull request #2 (c764ed6, Dec 23). 1171 tests passed. Open: the company logo question. Details: PROJECT_HISTORY.md |
-| 004 Leads + lead conversion | Done, Converged. Branch `004-leads`, pull request #3 (2f17dbd, Dec 24). 1987 tests passed. Open: M13 (first-time user), SC-003 by hand. Details: PROJECT_HISTORY.md |
+| 004 Leads + lead conversion | Done, Converged. Branch `004-leads`, pull request #3 (2f17dbd, Dec 24). 1987 tests passed. Open: M13 (first-time user). Details: PROJECT_HISTORY.md |
 | 009 Activities, part 1 | Part 1 done, 009 is **not done**. Branch `009-activities`, pull request #4 (e8ea41a, Dec 28). 2514 tests passed, migration 0006. Open: part 2 (phases 4 to 8), T046 to T052, `/speckit-converge`, M13. Details: PROJECT_HISTORY.md |
 | Icons and app logo (001, T072 to T076) | Done. Branch `001-icons-logo`, pull request #5 (838d048, Dec 28). No backend change, so the tests were not run again; the frontend builds. Details: PROJECT_HISTORY.md |
 | 005 Roles and access | Done, Converged. Branch `005-roles-access`, pull request #6 (142c9b0, Dec 29). 4384 tests passed, migration 0007. Licenses are left for later (016). Details: PROJECT_HISTORY.md |
@@ -175,8 +167,8 @@ One row for each step, at most 600 characters, without phases or findings. The s
 | 013 Activities page | Done, Converged. Branch `013-activities-page`, pull request #8 (1906d37, Dec 30). 4653 tests passed, no migration, no new package. Details: PROJECT_HISTORY.md |
 | 011 Opportunity filter and sort | Done, Converged. Branch `011-opportunity-filters`, pull request #9 (9f6e2ee, Dec 31). 4704 backend tests and 165 frontend tests (`npm test`) passed, no migration, no new package. Details: PROJECT_HISTORY.md |
 | 008 AI assistant | Done, Converged. Branch `008-ai-assistant`, pull request #10 (23058b2, Jan 1). 5572 backend tests and 224 frontend tests (`npm test`) passed, new package `anthropic`, no migration. Open: the test data of the checks is kept for now. Details: PROJECT_HISTORY.md |
-| 007 Expected revenue | Done, Converged. Branch `007-expected-revenue`, pull request #11 (a9fc498, Jan 1). 5670 backend tests and 228 frontend tests (`npm test`) passed, migration 0008, no new package. Open: SC-005 with the demo data (010). Details: PROJECT_HISTORY.md |
-| 010 Demo data and full check | In progress. Branch `010-demo-data`. Both commands are built and checked by the developer: `demo.fill` fills the demo database, `demo.run` starts the app with it (Jan 1). Next: TC-01 to TC-08, the reviews and the final phase |
+| 007 Expected revenue | Done, Converged. Branch `007-expected-revenue`, pull request #11 (a9fc498, Jan 1). 5670 backend tests and 228 frontend tests (`npm test`) passed, migration 0008, no new package. Details: PROJECT_HISTORY.md |
+| 010 Demo data and full check | In progress. Branch `010-demo-data`. Built, TC-01 to TC-08 all OK, both reviews done (Jan 1). 5753 backend tests and 228 frontend tests (`npm test`) passed, no migration, no new package. Next: `/speckit-converge`, then the merge. Details: PROJECT_HISTORY.md |
 | 012, 014, 016 | Not started, 016 is optional (006 is not used, see section 4) |
 
 **001 review findings (Dec 22)**: all five fixed (001 T064 to T068, `research.md` §18): login blocking counted atomically, a limit on wrong current passwords, the logout race, settings of at least 1, expired attempt rows deleted.
@@ -190,11 +182,11 @@ One row for each step, at most 600 characters, without phases or findings. The s
 - [ ] First-time-user checks: SC-006 (001 quickstart M1), M8 (002), M16 (003), M13 (004), and M13 (009) after part 2.
 
 **With the demo data (010)**
-- [ ] "No Accounts yet" (003 quickstart M2), with the empty demo database, before it is filled.
-- [ ] SC-003 of 003 by hand: the board and the search in under 2 seconds.
-- [ ] SC-003 of 004 by hand: the Leads list, the search and the matches on the Convert page, each in under 2 seconds.
+- [x] "No Accounts yet" (003 quickstart M2), with the empty demo database, before it is filled. (2027-01-01, 010)
+- [x] SC-003 of 003 by hand: the board and the search in under 2 seconds. (2027-01-01, 010)
+- [x] SC-003 of 004 by hand: the Leads list, the search and the matches on the Convert page, each in under 2 seconds. (2027-01-01, 010)
 - [ ] Run 010 again after My Day and the panel are built, and again on Jan 4 or 5.
-- [ ] API answers have no `Cache-Control`, so a browser may keep a copy on the PC (security review of 013, note B; the smallest fix is `cache: 'no-store'` in `api.js`).
+- [x] API answers have no `Cache-Control`, so a browser may keep a copy on the PC (security review of 013, note B; the smallest fix is `cache: 'no-store'` in `api.js`). (2027-01-01, 010)
 
 **009 part 2**
 - [ ] Phases 4 to 8 on a new branch from `main`; T035 sets `MY_DAY_EXISTS` to `true`.

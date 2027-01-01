@@ -119,11 +119,11 @@ Expected: `The demo database has 8 users and 0 records. All of them will be remo
 
 **Independent test**: each of TC-01 to TC-08 has a written result.
 
-- [ ] T019 [US3] **(developer)** TC-01 to TC-08 in their order, as in quickstart.md, at most about 30 minutes. Write OK, or what was wrong, for each one; the chat puts it into the table "TC-01 to TC-08" below. Also write down the minutes from the start of the fill command in TC-01 step 3 to the login in step 4, without the typing of the password (SC-001). For a wrong result the developer decides: fixed before the merge, or only written down (FR-005, FR-024 to FR-027; US1-1, US2-1 to US2-3, US3-1, US3-2, US4-2, US5-1; SC-001, SC-005, SC-006)
-- [ ] T020 `/code-review high` and `/security-review`, **each in its own chat, report only**. Only findings that a user would notice, or that touch rights, data or the key. Areas: can any way reach another database (`backend/demo/target.py`, `fill.py`); the order of check, `DELETE` and commit; a password, key or address in a message; the key of the demo app; the question to `permissions.py` for every record; `no-store`. Result into "Results"
-- [ ] T021 One fix task, only for the findings of T020 and the wrong results of T019 that the developer chose: a test first where one is possible, the spec first if a rule changes. Run only the tests of the touched files. When the demo data or a checked screen changes, the developer runs the fill command and only the touched TC again (US3-2)
-- [ ] T022 The full suite **once**, in the background, with a time limit of 30 minutes: `uv run pytest` in `backend`. After it, in `frontend`: `npm test`, `npm run texts:check`, `npm run texts:prove`, `npm run build`. `git diff --stat main -- backend/tests frontend/tests` shows only the two new files. Numbers into "Results" (SC-007)
-- [ ] T023 Documents. `PROJECT_CONTEXT.md`: in "Still open" tick the closed points ("No Accounts yet", SC-003 of 003, SC-003 of 004, `Cache-Control`), but **"Run 010 again" stays open**; the 010 row (at most 600 characters), and the "Open" points in the rows of 003, 004 and 007 that are closed; section 4 (the build order, and 010 moves to "Finished features"). `PROJECT_HISTORY.md`: a few lines at the end, with the date. `README.md`: 010 done, what is next. Dated notes, one line each, where a point is closed: `specs/003-opportunities/quickstart.md` (M2, SC-003), `specs/004-leads/quickstart.md` (SC-003), `specs/007-expected-revenue/spec.md` (SC-005), `specs/013-activities-page/tasks.md` (one new line at the end of its results: note B of the security review, the copy of answers in the browser; until now it stands only in `PROJECT_CONTEXT.md`). A point whose TC was not OK stays open. Check that the results of TC-01 to TC-08 stand below (US3-1)
+- [x] T019 [US3] **(developer)** TC-01 to TC-08 in their order, as in quickstart.md, at most about 30 minutes. Write OK, or what was wrong, for each one; the chat puts it into the table "TC-01 to TC-08" below. Also write down the minutes from the start of the fill command in TC-01 step 3 to the login in step 4, without the typing of the password (SC-001). For a wrong result the developer decides: fixed before the merge, or only written down (FR-005, FR-024 to FR-027; US1-1, US2-1 to US2-3, US3-1, US3-2, US4-2, US5-1; SC-001, SC-005, SC-006)
+- [x] T020 `/code-review high` and `/security-review`, **each in its own chat, report only**. Only findings that a user would notice, or that touch rights, data or the key. Areas: can any way reach another database (`backend/demo/target.py`, `fill.py`); the order of check, `DELETE` and commit; a password, key or address in a message; the key of the demo app; the question to `permissions.py` for every record; `no-store`. Result into "Results"
+- [x] T021 One fix task, only for the findings of T020 and the wrong results of T019 that the developer chose: a test first where one is possible, the spec first if a rule changes. Run only the tests of the touched files. When the demo data or a checked screen changes, the developer runs the fill command and only the touched TC again (US3-2)
+- [x] T022 The full suite **once**, in the background, with a time limit of 30 minutes: `uv run pytest` in `backend`. After it, in `frontend`: `npm test`, `npm run texts:check`, `npm run texts:prove`, `npm run build`. `git diff --stat main -- backend/tests frontend/tests` shows only the two new files. Numbers into "Results" (SC-007)
+- [x] T023 Documents. `PROJECT_CONTEXT.md`: in "Still open" tick the closed points ("No Accounts yet", SC-003 of 003, SC-003 of 004, `Cache-Control`), but **"Run 010 again" stays open**; the 010 row (at most 600 characters), and the "Open" points in the rows of 003, 004 and 007 that are closed; section 4 (the build order, and 010 moves to "Finished features"). `PROJECT_HISTORY.md`: a few lines at the end, with the date. `README.md`: 010 done, what is next. Dated notes, one line each, where a point is closed: `specs/003-opportunities/quickstart.md` (M2, SC-003), `specs/004-leads/quickstart.md` (SC-003), `specs/007-expected-revenue/spec.md` (SC-005), `specs/013-activities-page/tasks.md` (one new line at the end of its results: note B of the security review, the copy of answers in the browser; until now it stands only in `PROJECT_CONTEXT.md`). A point whose TC was not OK stays open. Check that the results of TC-01 to TC-08 stand below (US3-1)
 - [ ] T024 `/speckit-converge`. New tasks are done, and it runs again until it says Converged; then "Converged" goes into the 010 row of `PROJECT_CONTEXT.md`
 - [ ] T025 **(developer)** The pull request and the merge into `main`
 
@@ -151,24 +151,24 @@ Filled in while building.
 | T013 | 2027-01-01, by the developer: `--users-only` gave 8 users and 0 records; the full command gave 8 users, 20 Accounts, 30 Contacts, 40 Opportunities, 20 Leads, 118 Activities. The six numbers and times of the normal database were the same before and after. |
 | T017 | 2027-01-01: `test_demo_target.py` and `test_demo_data.py` together: 83 passed, 0 failed, 7.99 seconds. `npm test`: 228 passed, 0 failed. `texts:check`: first stopped at `no-store` (1 problem), after the entry in `texts.mjs` OK (74 files). `texts:prove`: OK (846 proofs). `build`: OK. The last three ran at the same time |
 | T018 | 2027-01-01, by the developer: all 3 steps OK. (1) The line DEMO DATABASE in the terminal, and the login page without data after the refresh. (2) Logged in as Ken: the Japanese demo data. (3) Back with the normal start command: the login page again, then the normal data. |
-| T020 | |
-| T022 | |
+| T020 | 2027-01-01: /security-review: no findings. /code-review high: 1 very low finding, only in the tests: test_demo_target.py used the PC's real date. Fixed in T021 with the fixture clock. T019 had no wrong results. |
+| T022 | 2027-01-01: full suite `uv run pytest`: 5753 passed, 0 failed, 9 minutes 31 seconds. `npm test`: 228 passed, 0 failed. `texts:check`: OK (74 files). `texts:prove`: OK (846 proofs). `build`: OK. Changed test files against `main`: only `test_demo_data.py` and `test_demo_target.py` |
 | T024 | |
 
 **TC-01 to TC-08** (T019)
 
 | No. | Result (OK, or what was wrong) | Date |
 |---|---|---|
-| TC-01 | | |
-| TC-02 | | |
-| TC-03 | | |
-| TC-04 | | |
-| TC-05 | | |
-| TC-06 | | |
-| TC-07 | | |
-| TC-08 | | |
+| TC-01 | OK | 2027-01-01 |
+| TC-02 | OK | 2027-01-01 |
+| TC-03 | OK | 2027-01-01 |
+| TC-04 | OK | 2027-01-01 |
+| TC-05 | OK | 2027-01-01 |
+| TC-06 | OK | 2027-01-01 |
+| TC-07 | OK | 2027-01-01 |
+| TC-08 | OK | 2027-01-01 |
 
-Time from the fill command to the login (SC-001): …
+Time from the fill command to the login (SC-001): About 2 minutes with typing the password, under 2 minutes without it (estimated by the developer, 2027-01-01). SC-001 met.
 
 ## Coverage
 

@@ -141,7 +141,7 @@ def test_the_key_is_long_enough_different_and_always_the_same():
     assert key == demo_values(settings()).jwt_secret
 
 
-def test_a_login_of_one_app_is_not_valid_in_the_other(monkeypatch):
+def test_a_login_of_one_app_is_not_valid_in_the_other(monkeypatch, clock):
     keys = (KEY, demo_values(settings()).jwt_secret)
     user = SimpleNamespace(id=7, token_version=0)
 
@@ -235,7 +235,7 @@ class Command:
 
 
 @pytest.fixture
-def demo_fill(monkeypatch, capsys):
+def demo_fill(monkeypatch, capsys, clock):
     made = Command(monkeypatch, capsys)
     yield made
     made.engine.dispose()
