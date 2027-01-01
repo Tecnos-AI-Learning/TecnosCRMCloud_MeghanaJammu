@@ -456,3 +456,8 @@ Foundation design decisions (details in `specs/001-foundation/`):
 - 5823 backend tests passed in 14:43, 238 frontend tests (`npm test`), 870 proofs, 0 texts without Japanese, the frontend builds.
 - Decided by the developer: 014 and 016 are not built (future work); 012 Stage bar is the last feature.
 - T052: Converged, no gaps: 48 scenarios, 23 requirements, the decisions E1 to E10, 21 tasks, 7 points of the plan, 6 principles.
+
+## 2027-01-01: 009 part 2 merged
+
+- Pull request #13, branch `009-my-day`, merged into `main` on Jan 1 at 23:54 (merge commit 134f2fe).
+- 009 is done. Next is 012 Stage bar, the last feature, on the branch `012-stage-bar`.

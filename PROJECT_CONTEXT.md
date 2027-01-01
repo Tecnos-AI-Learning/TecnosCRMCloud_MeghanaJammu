@@ -43,8 +43,8 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
 | 6 | 008 AI assistant | done |
 | 7 | 007 Expected revenue (`specs/007-expected-revenue`): a Forecast field and one chart on Home | done |
 | 8 | 010 Demo data and full check | done |
-| 9 | 009 part 2 (My Day, quiet panel that can be moved and dragged, final phase), then **010 is run again** | **now**: built, checked, reviewed and Converged; only the merge is open |
-| 10 | 012 Stage bar, **the last feature** *(2027-01-01)* | next |
+| 9 | 009 part 2 (My Day, quiet panel that can be moved and dragged, final phase), then **010 is run again** | done; 010 is run again on Jan 4 or 5, after 012 (still open) |
+| 10 | 012 Stage bar, **the last feature** *(2027-01-01)* | **now**: spec, plan and tasks are written and analyzed; the build is next |
 | – | 014 Log stage changes automatically (an extra) | **not built** *(2027-01-01, developer)*: future work |
 | – | 016 Licenses | **not built** *(2027-01-01, developer; before: optional, to be decided on Jan 2)*: future work |
 
@@ -52,7 +52,7 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
 
 - **Every `/speckit-specify` prompt must name the exact folder** (for example `specs/013-activities-page`), so Spec Kit does not pick the next free number by itself. The build order is not the number order.
 - Number **006 is not used**: 005 Roles and access replaces both the old "005 Profiles" and "006 Roles". Older specs that mention one of them mean 005 Roles and access.
-- A feature is merged into `main` only after `/speckit-converge` says Converged, and the next feature starts only after that merge. Exception: a feature merged in parts (constitution, principle I), now only 009.
+- A feature is merged into `main` only after `/speckit-converge` says Converged, and the next feature starts only after that merge. Exception: a feature merged in parts (constitution, principle I), as 009 was; 009 is now merged completely.
 - **The details of each feature are decided in its own spec.** This section gives only the outline and the decisions made before the spec exists.
 
 ### Finished features
@@ -74,16 +74,12 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
   - Eight users (Administrator, CEO, two Sales Managers, four Sales Reps) and Japanese records with invented names. All dates are counted from the day of the run.
   - The browser keeps no copy of the API answers (`no-store`).
   - Run it again after My Day (009 part 2) and on January 5.
+- **009 part 2: My Day and the quiet panel** ([specs/009-activities](specs/009-activities/)): My Day on Home (今日のやること) shows follow-ups due, overdue deals and quiet deals, above the chart of 007, and only the user's own records. On other pages a panel shows the user's top 3 quiet deals. The decisions (E1 to E10) are in its spec.
+  - Quiet = open, with no change or Activity for 14 days. A follow-up belongs to the record's owner, not to the person who logged it. Leads are not part of My Day.
+  - The panel can be made small but not closed. On tablet and PC it can be dragged, or moved with a button; the place is remembered. On a phone it is part of the page and starts small.
+  - Editing an Activity is not built *(2027-01-01, developer)*: delete it and log it again.
 
 ### Features that are not finished
-
-**009 part 2: My Day and the quiet panel** (phases 4, 5, 7 and 8 of `specs/009-activities/tasks.md`; decisions of 2027-01-01: E1 to E10 in its spec)
-- Home shows follow-ups due, overdue deals and quiet deals. Quiet = open, with no change or Activity for 14 days. My Day stands above the chart of 007. It shows only the user's own records. Its Japanese name is 今日のやること.
-- On other pages, a panel shows the user's top 3 quiet deals; it can be made small but not closed. On tablet and PC the user can drag it anywhere in the page area, and one button (also for the keyboard) moves it to the bottom corner on the other side; the place is remembered. On a phone the panel is part of the page and starts small. None of these is cut.
-- An Activity has a type (call, visit, email or note), a next action and a due date, and logging takes about 10 seconds. It belongs to exactly one Account or one Opportunity and is deleted with it. A follow-up belongs to the record's owner, not to the person who logged it. Leads are not part of My Day.
-- Editing an Activity is not built *(2027-01-01, developer)*: delete it and log it again.
-- *(2027-01-01)* Part 2 is built on the branch `009-my-day`, with `MY_DAY_EXISTS` = `true`. The five checks by hand, both reviews and the one fix step are done, and the result of `/speckit-converge` is Converged (T046 to T052). Open: only the merge.
-- During the 5-second wait of a delete, a link in the panel ends the wait and nothing is deleted, also the link to the record that is already open.
 
 **012 Stage bar on the Lead and Opportunity pages** (`specs/012-stage-bar`): clickable, our own design. It is the last feature *(2027-01-01, developer)*.
 - PC and tablet: dots joined by a wine red line, with a check mark on finished stages.
@@ -162,7 +158,7 @@ One row for each step, at most 600 characters, without phases or findings. The s
 | 003 Opportunities + pipeline board | Done, Converged. Branch `003-opportunities`, pull request #1 (edf88e3, Dec 23). 1113 tests passed. Open: M16 (first-time user). Details: PROJECT_HISTORY.md |
 | 001 review fixes, company style, `REVIEW.md` | Done. Branch `001-review-fixes`, pull request #2 (c764ed6, Dec 23). 1171 tests passed. Open: the company logo question. Details: PROJECT_HISTORY.md |
 | 004 Leads + lead conversion | Done, Converged. Branch `004-leads`, pull request #3 (2f17dbd, Dec 24). 1987 tests passed. Open: M13 (first-time user). Details: PROJECT_HISTORY.md |
-| 009 Activities and My Day | Done, Converged. Part 1: branch `009-activities`, pull request #4 (e8ea41a, Dec 28), migration 0006. Part 2: branch `009-my-day` (Jan 1), five checks by hand OK, both reviews done. 5823 backend tests and 238 frontend tests (`npm test`) passed, no migration, no new package. Open: merge, M13 (first-time user). Details: PROJECT_HISTORY.md |
+| 009 Activities and My Day | Done, Converged. Part 1: branch `009-activities`, pull request #4 (e8ea41a, Dec 28), migration 0006. Part 2: branch `009-my-day`, pull request #13 (134f2fe, Jan 1), no migration. 5823 backend tests and 238 frontend tests (`npm test`) passed, no new package. Open: M13 (first-time user). Details: PROJECT_HISTORY.md |
 | Icons and app logo (001, T072 to T076) | Done. Branch `001-icons-logo`, pull request #5 (838d048, Dec 28). No backend change, so the tests were not run again; the frontend builds. Details: PROJECT_HISTORY.md |
 | 005 Roles and access | Done, Converged. Branch `005-roles-access`, pull request #6 (142c9b0, Dec 29). 4384 tests passed, migration 0007. Licenses are left for later (016; not built, Jan 1). Details: PROJECT_HISTORY.md |
 | 015 Japanese switch | Done, Converged. Branch `015-japanese`, pull request #7 (e13b5ec, Dec 30). 4489 tests passed, no migration, no new package. Details: PROJECT_HISTORY.md |
@@ -171,7 +167,7 @@ One row for each step, at most 600 characters, without phases or findings. The s
 | 008 AI assistant | Done, Converged. Branch `008-ai-assistant`, pull request #10 (23058b2, Jan 1). 5572 backend tests and 224 frontend tests (`npm test`) passed, new package `anthropic`, no migration. Open: the test data of the checks is kept for now. Details: PROJECT_HISTORY.md |
 | 007 Expected revenue | Done, Converged. Branch `007-expected-revenue`, pull request #11 (a9fc498, Jan 1). 5670 backend tests and 228 frontend tests (`npm test`) passed, migration 0008, no new package. Details: PROJECT_HISTORY.md |
 | 010 Demo data and full check | Done, Converged. Branch `010-demo-data`, pull request #12 (21c2cc5, Jan 1). 5753 backend tests and 228 frontend tests (`npm test`) passed, no migration, no new package. Details: PROJECT_HISTORY.md |
-| 012 Stage bar | Not started. The last feature (Jan 1) |
+| 012 Stage bar | In work on the branch `012-stage-bar`. Spec, plan and tasks are written and analyzed; the build is next. The last feature (Jan 1) |
 | 014, 016 | Not built, decided by the developer on Jan 1: future work (006 is not used, see section 4) |
 
 **001 review findings (Dec 22)**: all five fixed (001 T064 to T068, `research.md` §18): login blocking counted atomically, a limit on wrong current passwords, the logout race, settings of at least 1, expired attempt rows deleted.
@@ -195,7 +191,7 @@ One row for each step, at most 600 characters, without phases or findings. The s
 - [x] Phases 4, 5 and 7 on the branch `009-my-day` (phase 6, edit, is cut); `MY_DAY_EXISTS` is `true`. (2027-01-01)
 - [x] T046 to T051: own check, five checks by hand, both reviews, the one fix step. (2027-01-01)
 - [x] T052 with `/speckit-converge`: Converged. (2027-01-01)
-- [ ] The merge.
+- [x] The merge: pull request #13. (2027-01-01)
 
 **To settle in a later spec**
 - [x] 008: is an AI summary saved or not, and who may see it (section 4, "Connected effects"). D5: not saved.
