@@ -5,9 +5,14 @@ No test opens the demo database, and none calls use_demo_database: the addresses
 demo_values only calculates.
 """
 
+import sys
 from types import SimpleNamespace
 
 import pytest
+import uvicorn
+from alembic.config import Config
+from alembic.runtime.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import OperationalError
@@ -17,7 +22,7 @@ from sqlalchemy.pool import StaticPool
 from app import security
 from app.config import MIN_JWT_SECRET_LENGTH, Settings, get_settings
 from app.models import Account, Base, User
-from demo import fill
+from demo import fill, run
 from demo.target import Refused, check_connection, demo_values
 
 PASSWORD = "p@ss/w:o%r#d"
@@ -336,3 +341,95 @@ def mysql_error(number: int) -> OperationalError:
 def test_an_error_gives_only_the_short_message(demo_fill, step, error, message):
     demo_fill.errors[step] = error
     assert demo_fill.run() == (1, "", message)
+
+
+# ---------------------------------------------------------------------------
+# The check before the start of the demo app (contracts/commands.md, section 2)
+
+NOT_READY = "The demo database is not ready. Fill it first: uv run python -m demo.fill"
+DEMO_LINE = (
+    "DEMO DATABASE (tecnos_crm_demo): invented data. Your normal data is not used. Stop with Ctrl+C."
+)
+
+
+class StartCommand(Command):
+    """demo.run with the same stand-ins, and with one for app.main and for the start of uvicorn."""
+
+    def __init__(self, monkeypatch, capsys):
+        super().__init__(monkeypatch, capsys)
+        monkeypatch.setattr(run, "use_demo_database", lambda: self.step("choose"))
+        monkeypatch.setitem(sys.modules, "app.main", AppModule(self))
+        monkeypatch.setattr(uvicorn, "run", self.start)
+        self.started = None
+
+    def set_version(self, revision):
+        with self.engine.begin() as connection:
+            MigrationContext.configure(connection).stamp(SCRIPTS, revision)
+
+    def start(self, app, **options):
+        assert self.no_session_is_open()
+        self.started = (app, options)
+        self.printed_before = self.capsys.readouterr().out
+        self.step("start")
+
+    def run(self):
+        code = run.main([])
+        printed = self.capsys.readouterr()
+        return code, printed.out, printed.err.strip()
+
+
+class AppModule:
+    """Instead of app.main: it writes down when the app is imported."""
+
+    def __init__(self, command):
+        self.command = command
+
+    @property
+    def app(self):
+        assert self.command.no_session_is_open()
+        self.command.step("import the app")
+        return "the app"
+
+
+SCRIPTS = ScriptDirectory.from_config(Config(str(fill.ALEMBIC_INI)))
+NEWEST = SCRIPTS.get_current_head()
+OLDER = SCRIPTS.get_revision(NEWEST).down_revision
+
+
+@pytest.fixture
+def demo_run(monkeypatch, capsys):
+    made = StartCommand(monkeypatch, capsys)
+    yield made
+    made.engine.dispose()
+
+
+def test_the_demo_app_starts(demo_run):
+    demo_run.add_old_data()
+    demo_run.set_version(NEWEST)
+
+    assert demo_run.run() == (0, "", "")
+
+    assert demo_run.steps == ["choose", "open", "check", "import the app", "start"]
+    assert demo_run.started == ("the app", {"host": "127.0.0.1", "port": 8000})  # no reload
+    assert demo_run.printed_before.splitlines() == [DEMO_LINE]
+
+
+@pytest.mark.parametrize("missing", ["tables", "newest version", "users"])
+def test_a_database_that_is_not_ready_does_not_start(demo_run, missing):
+    if missing == "newest version":
+        demo_run.add_old_data()
+        demo_run.set_version(OLDER)
+    elif missing == "users":
+        Base.metadata.create_all(demo_run.engine)
+        demo_run.set_version(NEWEST)
+
+    assert demo_run.run() == (1, "", NOT_READY)
+    assert demo_run.steps == ["choose", "open", "check"]
+
+
+@pytest.mark.parametrize(("step", "reason"), [("choose", OTHER_COMPUTER), ("check", OTHER_DATABASE)])
+def test_a_refused_database_does_not_start(demo_run, step, reason):
+    demo_run.errors[step] = Refused(refusal(reason))
+
+    assert demo_run.run() == (1, "", refusal(reason))
+    assert demo_run.steps[-1] == step

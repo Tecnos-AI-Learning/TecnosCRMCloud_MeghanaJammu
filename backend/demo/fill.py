@@ -9,6 +9,7 @@ error of the database is never printed as it is, because it can name the user an
 
 import argparse
 import sys
+from collections.abc import Callable
 from datetime import datetime
 from getpass import getpass
 from pathlib import Path
@@ -35,6 +36,10 @@ class _Stop(Exception):
     """The command ends with exit code 1. The text is the whole message."""
 
 
+# What ends a command with a short message, see failed().
+STOPS = (ConfigError, Refused, _Stop, KeyboardInterrupt, EOFError)
+
+
 def replace_all(
     db: Session, now: datetime, password_hash: str, users_only: bool = False
 ) -> dict[str, int]:
@@ -56,16 +61,19 @@ def main(argv: list[str] | None = None) -> int:
         use_demo_database()  # before anything else reads the settings
         users_only = _read_options(argv)
         _fill(users_only)
-    except ConfigError as exc:
-        return _fail(f"The demo command cannot start: {exc}")
-    except (Refused, _Stop) as exc:
-        return _fail(str(exc))
-    except (KeyboardInterrupt, EOFError):
-        return _fail("Stopped. The old data is still there.")
+    except STOPS as exc:
+        return failed(exc)
     return 0
 
 
-def _fail(message: str) -> int:
+def failed(exc: BaseException) -> int:
+    """Show the message for one of STOPS and give the exit code. Also for demo.run."""
+    if isinstance(exc, ConfigError):
+        message = f"The demo command cannot start: {exc}"
+    elif isinstance(exc, (Refused, _Stop)):
+        message = str(exc)
+    else:
+        message = "Stopped. The old data is still there."
     print(message, file=sys.stderr)
     return 1
 
@@ -82,7 +90,7 @@ def _read_options(argv: list[str] | None) -> bool:
 
 
 def _fill(users_only: bool) -> None:
-    users, others = _look()
+    users, others = ask_database(count)
     if users or others:
         answer = input(
             f"The demo database has {users} users and {others} records. All of them will be removed. "
@@ -100,13 +108,13 @@ def _open_session() -> Session:
     return SessionLocal(bind=get_engine())
 
 
-def _look() -> tuple[int, int]:
-    """Check the connection and count. The session is closed afterwards: while it is open it can hold a lock on
-    the tables, and the migrations would wait for it (research.md R5)."""
+def ask_database[T](question: Callable[[Session], T]) -> T:
+    """Check the connection, then ask. The session is closed afterwards: while it is open it can hold a lock on
+    the tables, and the migrations would wait for it (research.md R5). Also for demo.run."""
     try:
         with _open_session() as db:
             check_connection(db)
-            return _count(db)
+            return question(db)
     except Refused:
         raise
     except Exception as exc:
@@ -116,7 +124,7 @@ def _look() -> tuple[int, int]:
         ) from None
 
 
-def _count(db: Session) -> tuple[int, int]:
+def count(db: Session) -> tuple[int, int]:
     """Users and records. A table that does not exist yet counts as 0."""
     tables = set(inspect(db.connection()).get_table_names())
     users, *others = (

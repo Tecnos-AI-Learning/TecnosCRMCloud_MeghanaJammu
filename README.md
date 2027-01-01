@@ -92,3 +92,41 @@ Backend tests (they use the separate test database from `TEST_DATABASE_URL`):
 cd backend
 uv run pytest
 ```
+
+### Demo data
+
+An invented Japanese sales company, for a presentation or for trying the app: 8 users, 20 Accounts, 30 Contacts,
+40 Opportunities, 20 Leads and 118 Activities. It is in a database of its own, `tecnos_crm_demo`.
+
+Once, before the first use: the empty database `tecnos_crm_demo` (utf8mb4) must exist on this PC, and the database user of the
+app needs all rights on it. No settings file changes.
+
+Fill it, in the folder `backend`. **This replaces all data in the demo database, and never touches the normal one.** The command
+asks before it removes something, and then for one password for all demo users. At the end it shows their email addresses:
+
+```powershell
+uv run python -m demo.fill
+```
+
+Or only the eight users, without records:
+
+```powershell
+uv run python -m demo.fill --users-only
+```
+
+All dates are counted from the day of the run, so run it again on the day you need it.
+
+Start the app with the demo data. Stop the normal app first with Ctrl+C, because both use the same port. The terminal then shows
+"DEMO DATABASE"; the frontend and its address stay the same:
+
+```powershell
+uv run python -m demo.run
+```
+
+Back to the normal app: stop the demo app with Ctrl+C, and use the normal start command, which has not changed:
+
+```powershell
+uv run uvicorn app.main:app --reload
+```
+
+A login of one app is not valid in the other, so you log in again after each change.
