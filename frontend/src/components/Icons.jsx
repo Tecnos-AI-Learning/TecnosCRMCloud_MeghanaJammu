@@ -7,10 +7,13 @@
 // e.g. <NewIcon />New Account    <AccountsIcon size={20} />
 
 import {
+  ArrowLeft,
+  ArrowRight,
   BookUser,
   BuildingComplex,
   ChevronDown,
   ChevronUp,
+  GripVertical,
   Handshake,
   House,
   KeyRound,
@@ -64,6 +67,9 @@ export const FillInIcon = makeIcon(NotebookPen) // "Fill in with AI" (008)
 // The quiet panel (009 E10): only the icon is shown, the name is the aria-label and the tooltip
 export const MakeSmallIcon = makeIcon(ChevronDown, 20)
 export const OpenPanelIcon = makeIcon(ChevronUp, 20)
+export const MoveLeftIcon = makeIcon(ArrowLeft, 20)
+export const MoveRightIcon = makeIcon(ArrowRight, 20)
+export const GripIcon = makeIcon(GripVertical) // the sign for dragging, not a button
 
 // The types of an Activity; VisitIcon also on "Prepare me for a visit" (008)
 export const CallIcon = makeIcon(Phone)

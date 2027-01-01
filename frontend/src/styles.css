@@ -350,10 +350,11 @@ h2 > .icon {
   box-shadow: inset 3px 0 0 var(--color-accent);
 }
 
-/* --quiet-panel-space (QuietPanel.jsx): the height of the floating quiet panel and a gap, so the last button of a page can
-   be scrolled above it, and everything that the browser scrolls into view ends above it. Not set = no panel. */
+/* QuietPanel.jsx sets both to the height of the floating quiet panel and a gap. Not set = no panel.
+   --quiet-panel-space: free space at the end of the page, so the last button can be scrolled above the panel; in every place.
+   --quiet-panel-scroll: everything that the browser scrolls into view ends above the panel; only in the bottom corners. */
 html {
-  scroll-padding-bottom: var(--quiet-panel-space, 0px);
+  scroll-padding-bottom: var(--quiet-panel-scroll, 0px);
 }
 
 .app-main {
@@ -1806,7 +1807,8 @@ h1[tabindex="-1"]:focus {
 }
 
 /* ---- The quiet panel (009 T040, T041, E10, research.md §10) ----
-   On a phone a part of the page, at its top. On tablet and PC (--floating) fixed at the bottom right; it grows upwards.
+   On a phone a part of the page, at its top. On tablet and PC (--floating) it floats: QuietPanel.jsx writes left, top or
+   bottom, and max-height to the element (T045, T053).
    Only the rows scroll, the title line is always visible. Every text is 14 px or more. */
 .quiet-panel {
   display: flex;
@@ -1818,22 +1820,31 @@ h1[tabindex="-1"]:focus {
   border-radius: var(--radius);
 }
 
-/* 16 px to the edges: QuietPanel.jsx uses the same number (ROOM), change both together. */
+/* The gap of 16 px to the edges is GAP in panelPlace.js. min-height: the title line stays whole in a very low window. */
 .quiet-panel--floating {
   position: fixed;
-  right: 16px;
-  bottom: 16px;
   z-index: 1;
   width: 290px;
-  max-height: 50vh;
+  min-height: 42px;
   margin: 0;
 }
 
+/* The grip, 動きのない商談 on one line and two buttons need more than 210 px. */
 .quiet-panel--floating.quiet-panel--small {
-  width: 210px;
+  width: 220px;
 }
 
-/* Room for the grip at the left and a second button at the right (phase 7), also when it is small and in Japanese. */
+/* The title line is the handle for dragging: the finger must not scroll the page, and no text is selected. */
+.quiet-panel--floating .quiet-panel__head {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.quiet-panel--floating .quiet-panel__head:active {
+  cursor: grabbing;
+}
+
 .quiet-panel__head {
   display: flex;
   flex: none;

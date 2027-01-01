@@ -428,8 +428,19 @@ unchanged: error format, `get_current_user`, owner rules, field rules, the locke
   - The board's message area keeps 2. An `.alert` inside it stays inside its layer.
   - Dialogs are opened with `showModal()` and are above everything without a number.
   - The small error next to a form field is a part of the page, not a message in this sense. It gets no layer.
+- *(2027-01-01, built in phase 7.)* **How it was built**, where the text above leaves it open:
+  - **Small: 220 px**, not 210 px. Calculated: 113 px for the border, the grip, the gaps and the two buttons, and 98 px for
+    動きのない商談 (7 characters of 14 px).
+  - The place is written directly to the element, so a drag does not render the page. Both corners use a measured `left` too; only
+    `bottom` or `top` is different. The gap of 16 px is now only in `panelPlace.js` (`GAP`).
+  - Key `tecnos_crm_quiet_panel_place`: `left`, `right` or whole numbers such as `120,300`.
+  - `--quiet-panel-space` is only the free space at the end of the page. `scroll-padding-bottom` has its own
+    `--quiet-panel-scroll`, which is 0 at a free place and during a drag.
+  - When the window becomes a phone during a drag, the drag ends and nothing is saved.
+  - The `focusin` rule also ends its "mouse button is down" at a `keydown`: after a drop-down list was opened with the mouse, the
+    browser may send no `pointerup`.
 - *(2027-01-01, developer, E10; built in phase 5.)* **Layout and icon buttons**:
-  - 290 px wide, small 210 px, 16 px to the edges of the window; white with a thin wine red border. The title line is wine red
+  - 290 px wide, small 210 px (phase 7: 220 px), 16 px to the edges of the window; white with a thin wine red border. The title line is wine red
     with white text and has room for the grip and a second button (phase 7), also when it is small and in Japanese.
   - One button with only a chevron (down "Make small", up "Open"), from `Icons.jsx`. Its name is the `aria-label` and the
     `title`. 32 x 32 px, on a phone 44 x 44 px, with a white ring inside the wine red line.

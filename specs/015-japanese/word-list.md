@@ -123,6 +123,8 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | English | Japanese |
 | --- | --- |
 | Make small | 小さくする |
+| Move to the left | 左に移動 |
+| Move to the right | 右に移動 |
 
 ### components/ReopenDialog.jsx
 

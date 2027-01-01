@@ -230,7 +230,8 @@ else, these are valid. (The label **E** in tasks.md and quickstart.md is somethi
     always next to the text", decided by the developer.
   - Each deal is one row: the name as a link at the left (a long name wraps, it is never cut off), "30 days" at the right,
     never broken. A thin line between the rows, no card inside a card. Every text is at least 14 px.
-  - Small: only the title line, about 210 px wide on tablet and PC.
+  - Small: only the title line, about 210 px wide on tablet and PC. *(2027-01-01, phase 7: 220 px, because the grip,
+    動きのない商談 on one line and two buttons need more than 210 px.)*
   - Phone: as wide as the page content, part of the page, at the top, starts small. The button is at least 44 x 44 px.
   - The sign for dragging (grip) and the move button come in phase 7 and are not shown before, because they would do
     nothing. The title line has room for both.

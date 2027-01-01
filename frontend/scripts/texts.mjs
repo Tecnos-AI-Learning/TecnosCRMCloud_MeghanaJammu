@@ -196,9 +196,15 @@ export const CONFIG = {
     },
     {
       file: 'components/QuietPanel.jsx',
-      values: ['--quiet-panel-space', '{}px'],
-      reason: 'a name and a value of the styles',
+      values: ['--quiet-panel-space', '--quiet-panel-scroll', '{}px', '0px'],
+      reason: 'names and values of the styles',
     },
+    {
+      file: 'components/QuietPanel.jsx',
+      values: ['tecnos_crm_quiet_panel_place', 'left', 'right'],
+      reason: 'the key and the values of the remembered place',
+    },
+    { file: 'panelPlace.js', values: ['left', 'right'], reason: 'the saved names of the two bottom corners' },
     { file: 'components/QuietPanel.jsx', values: ['tabindex'], reason: 'the name of an attribute of HTML' },
     { file: 'components/Logo.jsx', values: ['#A61C4B', '#fff', '#FBAE40'], reason: 'colours' },
     {
