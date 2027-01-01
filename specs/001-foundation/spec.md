@@ -522,6 +522,8 @@ log in with the new password.
   welcome page stays; part 1 of 009 has only the Activities section): it still greets the user by name and shows
   their follow-ups due, overdue deals and quiet deals; see `specs/009-activities/spec.md` User Story 3,
   FR-020.*
+  *Note (2027-01-01, 007): Home also shows the expected revenue, one chart by month, under the welcome
+  (`specs/007-expected-revenue/spec.md` FR-014).*
 
 **Access rules**
 

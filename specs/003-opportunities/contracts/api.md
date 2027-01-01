@@ -40,6 +40,8 @@ the record decide ([005 research.md §2](../../005-roles-access/research.md#2-on
   one); the screen shows "Account not available", with no link.
 - *(2026-12-28, 005 build phase 3)* In the Opportunity, not in the summary, `owner` also has `is_active`: `false`
   when the owner is inactive.
+- *(2027-01-01, 007)* The Opportunity, not the summary, also has `"forecast": "By stage"` (or `"Commit"`, `"Not counted"`);
+  see [007 contracts/api.md](../../007-expected-revenue/contracts/api.md).
 - `amount` is `null` when empty; `0` is a real amount.
 - `is_overdue` is decided by the server with today in JST.
 
@@ -105,7 +107,7 @@ column "Permission check" lists the calls each endpoint MUST make; endpoints may
 - **24 create**: `{"name", "account_id", "stage", "amount", "currency_code",
   "expected_close_date", "description"}`. Required: `name`, `account_id`,
   `expected_close_date`. `stage` missing → New (open stages only). `currency_code` missing or
-  `"JPY"`. `owner_id` and `closed_date` are ignored.
+  `"JPY"`. `owner_id` and `closed_date` are ignored. *(2027-01-01, 007)* `forecast` may be sent too; missing → "By stage".
 - **27 edit**: `{"opened_stage", …}` plus any of `name`, `account_id`, `stage`, `amount`,
   `currency_code`, `expected_close_date`, `description`, `owner_id`, `lost_reason`,
   `lost_note`. **`opened_stage` is required**: the stage the form showed when it was opened.
@@ -116,6 +118,8 @@ column "Permission check" lists the calls each endpoint MUST make; endpoints may
   of them is kept unless the user changed that field (spec Edge Cases); while the Account
   shows "Account not available", `account_id` is not sent. `opened_stage` not one of the six
   stages → 422 "Choose a stage from the list." (API only; the screen always sends a valid one).
+  *(2027-01-01, 007)* `forecast` may be sent too; missing → unchanged. The screen sends it only when the user changed it. For a
+  closed Opportunity a valid value is ignored and the rest is saved.
 - **28 delete**: no body. The screen asks "Delete <name>?" first (spec FR-004). *(2026-12-24, from 009:)*
   the question is now "Delete <name>? Its Activities will be deleted too." (009 FR-012; the screen
   changes in 009 phase 2b).
@@ -125,7 +129,7 @@ column "Permission check" lists the calls each endpoint MUST make; endpoints may
 - **31 lost**: `{"lost_reason", "lost_note"}`; `lost_note` optional except for "Other".
 - **32 reopen**: `{"stage"}` (an open stage). Which closed stage the screen showed is not sent
   or checked: a now-Lost Opportunity shown as Won is reopened, and its reason and note are
-  cleared (accepted, spec Edge Cases).
+  cleared (accepted, spec Edge Cases). *(2027-01-01, 007)* It also sets `forecast` to "By stage"; the value is not sent.
 
 Amount input: a JSON whole number, or text with digits only or correct groups of three with
 commas; full-width digits and commas are converted first. Field rules and messages:

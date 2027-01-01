@@ -40,6 +40,9 @@ probabilities, stage history, forecasting, weighted totals, charts (007), a hori
 questions for clarify: can other fields of a closed Opportunity still be edited; must an amount be
 filled in before marking as Won; the largest allowed amount."
 
+*Note (2027-01-01, 007): forecasting and charts were out of scope here; 007 adds the field Forecast and
+one chart on Home (`specs/007-expected-revenue/spec.md`). The totals of the board stay the full amount.*
+
 ## Clarifications
 
 ### Session 2026-12-22
@@ -814,6 +817,8 @@ menu on a phone, and "Move to" by touch.
   expected close date (required) and a description (optional).
   *Note (2026-12-23, 004): Opportunities can also be created on the Convert page of a Lead
   (always in stage New, with the field rules here); see `specs/004-leads/spec.md` FR-014.*
+  *Note (2027-01-01, 007): an Opportunity also has the field Forecast, "By stage" if not chosen
+  (`specs/007-expected-revenue/spec.md` FR-001, FR-002).*
 - **FR-002**: Users MUST be able to view an Opportunity's page, showing all its fields, its stage
   and probability, its closed date, its lost reason and note (when Lost), its owner's full name,
   and when it was created and last changed, in JST.
@@ -825,6 +830,8 @@ menu on a phone, and "Move to" by touch.
   stage change by editing MUST be refused with "This Opportunity is already closed. Reopen it to
   change its stage." The closed date MUST NOT be editable, and editing MUST NOT change it. The
   amount of a Won Opportunity MUST NOT be emptied: "A Won Opportunity must have an amount."
+  *Note (2027-01-01, 007): the Forecast can also be changed, but only while the Opportunity is open
+  (`specs/007-expected-revenue/spec.md` FR-003, FR-004).*
 - **FR-004**: Users MUST be able to delete an Opportunity after confirming the question "Delete
   <name>?" (with the Opportunity's name). Deletion is permanent and does not affect its Account.
   *Note (2026-12-24, 004): after the question is confirmed, the delete is sent only after a
@@ -917,6 +924,8 @@ menu on a phone, and "Move to" by touch.
   date will be cleared." (Won) or "Reopen this Opportunity in <stage>? Its closed date, lost reason
   and note will be cleared." (Lost). Cancelling MUST change nothing. Reopening MUST clear the
   closed date, the lost reason and the note.
+  *Note (2027-01-01, 007): reopening also sets the Forecast back to "By stage"
+  (`specs/007-expected-revenue/spec.md` FR-004).*
 - **FR-019**: Marking a Won Opportunity as Lost MUST be refused with "Reopen this Opportunity before
   marking it as Lost."; marking a Lost Opportunity as Won MUST be refused with "Reopen this
   Opportunity before marking it as Won." Nothing MUST change. More generally, every change between
@@ -1198,6 +1207,8 @@ menu on a phone, and "Move to" by touch.
   editable stages or probabilities, stage history, forecasting, weighted totals, charts (007), a
   horizontal menu, Leads (004), Profiles (005), Roles (006), importing or exporting, audit history,
   and any Salesforce names or design.
+  *Note (2027-01-01, 007): 007 adds the field Forecast and one chart on Home
+  (`specs/007-expected-revenue/spec.md`). The totals of the board stay the full amount.*
 - 001's sidebar rule (FR-018 there) allows the new entry; 003 also adds the header button that
   hides and shows the sidebar, noted at 001 FR-018, and the phone and tablet layout of every page
   (FR-038), noted at the "desktop browser" assumption of 001 and 002. 002's Account delete rule is

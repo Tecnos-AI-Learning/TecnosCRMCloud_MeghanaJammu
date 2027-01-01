@@ -410,4 +410,17 @@ Foundation design decisions (details in `specs/001-foundation/`):
   of D1 to D8, and no run in headless Edge at the end (T066). What was not made is in "Results" of its tasks.md.
 - 5572 backend tests passed in 16:39, 224 frontend tests (`npm test`), 830 proofs, 0 texts without Japanese, the frontend builds.
 - T067: review by the guide chat, nothing to fix. T071: Converged, no findings: 47 FR, 9 SC, 73 scenarios, 25 edge cases, D1 to D33.
-- Still to do: the pull request and the merge.
+- Merged: pull request #10, branch `008-ai-assistant`, into `main` on Jan 1 at 00:44 (merge commit 23058b2). Next is 007 Expected revenue.
+
+## 2027-01-01: 007, built, both reviews and full run (T001 to T026)
+
+- Phase 1 the field Forecast ("By stage", "Commit", "Not counted") on the form and the page of an Opportunity, with migration 0008.
+  Phase 2 the chart of the expected revenue on Home, with endpoint 60 (`GET /api/expected-revenue`). No new package.
+- The browser steps B1 to B5 of the developer were all correct. SC-005 (the chart in under 2 seconds) is not measured until the demo
+  data exists (010).
+- `/code-review high` and `/security-review`: no findings, so there was nothing to fix (T024).
+- 5670 backend tests passed in 9:44, 228 frontend tests (`npm test`), 846 proofs, 0 texts without Japanese, the frontend builds. Three
+  old test files changed, only as allowed in the spec (D17).
+- Dated notes in the documents of 001 and 003.
+- T027: Converged, no findings: 21 FR, 6 SC, 22 scenarios, 7 edge cases, D1 to D21.
+- Still to do: only the pull request and the merge (T028).

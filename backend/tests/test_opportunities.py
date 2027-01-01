@@ -33,6 +33,7 @@ SUMMARY_KEYS = {
 }
 OUT_KEYS = SUMMARY_KEYS | {
     "currency_code", "lost_reason", "lost_note", "description", "created_at", "updated_at",
+    "forecast",
 }
 
 

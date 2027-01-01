@@ -4,13 +4,13 @@
 // - The choice is written ONLY by a click (chooseLanguage). Following the browser or another tab writes
 //   nothing, so two tabs can never answer each other in a circle.
 // - The browser can block its storage: then the choice counts until the page is loaded again.
-// - Dates and times follow the language too: pages take formatDate and formatDateTime from here, never from dates.js.
-//   In the same way personName(contact or lead) gives the name in the right order (FR-014), never contactName.js.
+// - Dates and times follow the language too: pages take formatDate, formatDateTime and formatMonth from here, never from
+//   dates.js. In the same way personName(contact or lead) gives the name in the right order (FR-014), never contactName.js.
 // e.g. const { t, tm, tw, formatDate, personName } = useLanguage()
 
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { contactFullName } from '../contactName.js'
-import { formatDate, formatDateTime } from '../dates.js'
+import { formatDate, formatDateTime, formatMonth } from '../dates.js'
 import ja from './ja.json'
 import { createTranslator, firstLanguage } from './translate.js'
 
@@ -22,6 +22,7 @@ function functionsFor(language) {
     ...createTranslator(language, ja),
     formatDate: (value) => formatDate(value, language),
     formatDateTime: (iso) => formatDateTime(iso, language),
+    formatMonth: (month) => formatMonth(month, language),
     personName: (person) => contactFullName(person, language),
   }
 }

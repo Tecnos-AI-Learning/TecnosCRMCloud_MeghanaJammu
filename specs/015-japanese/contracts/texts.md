@@ -30,6 +30,7 @@ The only names; `tw`, `ja.json`, `test_texts.py`, tasks.md and research.md use e
 | `not_a_fit_reasons` | No need, No budget, ... | `NOT_A_FIT_REASONS`, models/lead.py |
 | `opportunity_stages` | New, Discovery, ..., Won, Lost | `STAGES`, models/opportunity.py |
 | `lost_reasons` | Price, Competitor, ... | `LOST_REASONS`, models/opportunity.py |
+| `forecasts` | By stage, Commit, Not counted | `FORECASTS`, models/opportunity.py (007) |
 | `activity_types` | Call, Visit, Email, Note | `ACTIVITY_TYPES`, models/activity.py |
 | `rights_records` | Lead, Account, ..., Activity | `rights_overview()`, permissions.py: `record` |
 | `rights_actions` | See, Create, "Edit, Move, Won, Lost and Reopen", ... | the same: `action` |
@@ -47,8 +48,8 @@ The only names; `tw`, `ja.json`, `test_texts.py`, tasks.md and research.md use e
 2. Never give something a user typed to `t`, `tm` or `tw`. A name is only a value.
 3. Never put a translated text in the state, in the browser storage or in a request. Stored values stay English.
 4. No `useEffect` depends on the language. An exception needs a reason in the plan of the feature.
-5. Names of a Contact or Lead: `personName(...)`. Dates: `formatDate`, `formatDateTime`. All three come from
-   `useLanguage()`, so they follow the language. The full name of a user is shown as typed.
+5. Names of a Contact or Lead: `personName(...)`. Dates: `formatDate`, `formatDateTime`, a month: `formatMonth` (007). All of them
+   come from `useLanguage()`, so they follow the language. The full name of a user is shown as typed.
 6. Words: the word table in [spec.md](../spec.md). Sentences in です・ます, buttons as short nouns. Never 取引先, 取引先責任者,
    リード or 取引開始.
 7. A message may stay English only in `technical`, with the reason why **no screen** can cause it. Not sure → translate it.
@@ -56,8 +57,8 @@ The only names; `tw`, `ja.json`, `test_texts.py`, tasks.md and research.md use e
    also a message of the server. The check accepts an entry in `texts` or in `server` for it, and it fails when a marked constant
    is shown without `t` or `tm`. The only exception is `api.js:13`: 015 does not change `api.js`, and its text reaches the
    pages only as `err.message`, which `tm` translates.
-9. A page takes `formatDate`, `formatDateTime` and the name of a person only from `useLanguage()`. The check fails when a file
-   imports `formatDate`, `formatDateTime` or `contactFullName` directly; only `i18n/language.jsx` may.
+9. A page takes `formatDate`, `formatDateTime`, `formatMonth` and the name of a person only from `useLanguage()`. The check fails
+   when a file imports `formatDate`, `formatDateTime`, `formatMonth` or `contactFullName` directly; only `i18n/language.jsx` may.
 10. A message of the server has only `{label}` and numbers as places. A name in a message needs a change of `tm` first. A new place
     for a number is added to `NUMBER_PLACES` in `test_texts.py`.
 11. A new `backLabel` needs its sentence in `BACK_SENTENCES` (`components/NoPermission.jsx`), otherwise the page would crash.

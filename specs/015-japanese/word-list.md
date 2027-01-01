@@ -40,6 +40,16 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | --- | --- |
 | Save anyway | このまま保存 |
 
+### components/ExpectedRevenue.jsx
+
+| English | Japanese |
+| --- | --- |
+| Expected revenue | 売上見込み |
+| Open Opportunities expected to close after {month}: {count} | {month}より後に完了予定の対応中の商談：{count}件 |
+| Open Opportunities without an amount: {count} | 金額が未入力の対応中の商談：{count}件 |
+| There is no expected revenue to show yet. | 表示できる売上見込みはまだありません。 |
+| The expected revenue could not be loaded. | 売上見込みを読み込めませんでした。 |
+
 ### components/Header.jsx
 
 | English | Japanese |
@@ -360,6 +370,7 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | You need an Account first. | 先に会社を登録してください。 |
 | Create Opportunity | 登録 |
 | Open the Opportunity | 商談のページを開く |
+| By stage: amount x probability. Commit: the full amount. Not counted: nothing. | フェーズどおり：金額×確度、確実：金額の全額、対象外：計上しません。 |
 
 ### pages/UserFormPage.jsx
 
@@ -511,6 +522,7 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | (due {date}) | （期限：{date}） |
 | Done | 完了 |
 | Mark this Opportunity as Won? | この商談を受注に変更しますか？ |
+| Forecast | 見込み区分 |
 | No Opportunities match the filters. | 条件に一致する商談はありません。 |
 | Made by AI. Please check. | AIが作成しました。内容をご確認ください。 |
 | The AI is working… | AIが作成中です… |
@@ -584,6 +596,7 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | JPY is the only currency available. | 使用できる通貨は JPY だけです。 |
 | Choose an open stage. | 対応中のフェーズを選択してください。 |
 | Choose a stage from the list. | 一覧からフェーズを選択してください。 |
+| Choose a Forecast from the list. | 一覧から見込み区分を選択してください。 |
 | Choose a lost reason. | 失注理由を選択してください。 |
 | Choose All or My Opportunities. | 「すべて」または「自分の商談」を選択してください。 |
 | A Won Opportunity must have an amount. | 受注の商談には金額が必要です。 |
@@ -713,6 +726,14 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | No decision | 意思決定なし |
 | Not a good fit | 要件不一致 |
 | Other | その他 |
+
+### forecasts
+
+| English | Japanese |
+| --- | --- |
+| By stage | フェーズどおり |
+| Commit | 確実 |
+| Not counted | 対象外 |
 
 ### activity_types
 

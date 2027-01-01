@@ -3,7 +3,7 @@
 "Messages"). Mark as Won (30) has no body.
 
 Fields whose spec message must replace Pydantic's own text (name, account_id, stage,
-opened_stage, amount, expected_close_date) are declared with type Any and checked by a
+opened_stage, forecast, amount, expected_close_date) are declared with type Any and checked by a
 mode="before" validator from app/schemas/fields.py, which accepts any JSON value and raises
 ValueError with the spec's message. description and lost_note stay `str | None` with a
 normal validator, as 002's text fields (Pydantic checks their type first).
@@ -17,6 +17,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.models.opportunity import DEFAULT_FORECAST
 from app.schemas import fields
 from app.schemas.choices import AccountChoice, OwnerChoice, RecordOwner
 from app.schemas.user import NOT_EMPTY_MESSAGE, ApiDateTime
@@ -29,12 +30,14 @@ def _before(field_name: str, check):
 
 class OpportunityCreate(BaseModel):
     """POST /api/opportunities (24). Required: name, account_id, expected_close_date (missing
-    gives the spec's message, through validate_default). stage missing -> New. owner_id and
-    closed_date are not fields here, so they are ignored (FR-013, FR-028)."""
+    gives the spec's message, through validate_default). stage missing -> New. forecast missing ->
+    "By stage" (007 FR-001). owner_id and closed_date are not fields here, so they are ignored
+    (FR-013, FR-028)."""
 
     name: Any = Field(default=None, validate_default=True)
     account_id: Any = Field(default=None, validate_default=True)
     stage: Any = "New"
+    forecast: Any = DEFAULT_FORECAST
     amount: Any = None
     currency_code: Any = None  # checked in the service, only when sent
     expected_close_date: Any = Field(default=None, validate_default=True)
@@ -43,6 +46,7 @@ class OpportunityCreate(BaseModel):
     _name = _before("name", fields.opportunity_name)
     _account_id = _before("account_id", fields.account_id)
     _stage = _before("stage", fields.open_stage)
+    _forecast = _before("forecast", fields.forecast)
     _amount = _before("amount", fields.amount)
     _expected_close_date = _before("expected_close_date", fields.expected_close_date)
     _description = field_validator("description")(fields.description)
@@ -52,13 +56,15 @@ class OpportunityUpdate(BaseModel):
     """PATCH /api/opportunities/{id} (27). opened_stage is required (missing -> "This field
     is required."). Every other field is optional: only the fields sent change ("not sent"
     is told apart from null with model_fields_set). name, account_id, stage,
-    expected_close_date and owner_id cannot be null (their checks refuse null).
-    lost_reason / lost_note are used only for a Lost Opportunity (service)."""
+    forecast, expected_close_date and owner_id cannot be null (their checks refuse null).
+    lost_reason / lost_note are used only for a Lost Opportunity (service). A valid forecast is
+    ignored for a closed one (service, 007 D21)."""
 
     opened_stage: Any
     name: Any = None
     account_id: Any = None
     stage: Any = None
+    forecast: Any = None
     amount: Any = None
     currency_code: Any = None
     expected_close_date: Any = None
@@ -71,6 +77,7 @@ class OpportunityUpdate(BaseModel):
     _name = _before("name", fields.opportunity_name)
     _account_id = _before("account_id", fields.account_id)
     _stage = _before("stage", fields.open_stage)
+    _forecast = _before("forecast", fields.forecast)
     _amount = _before("amount", fields.amount)
     _expected_close_date = _before("expected_close_date", fields.expected_close_date)
     _description = field_validator("description")(fields.description)
@@ -150,9 +157,11 @@ class OpportunitySummary(BaseModel):
 
 class OpportunityOut(OpportunitySummary):
     """The Opportunity object (24, 26, 27, 29-32). Times in UTC with a Z, as AccountOut. Unlike a
-    list row or a card, it says whether the owner is active (005 FR-024)."""
+    list row or a card, it says whether the owner is active (005 FR-024), and it has the Forecast
+    (007 FR-021)."""
 
     owner: RecordOwner
+    forecast: str
     currency_code: str
     lost_reason: str | None
     lost_note: str | None

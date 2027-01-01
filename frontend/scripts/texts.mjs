@@ -94,6 +94,7 @@ const TYPED_FIELDS = {
 const SAFE_FUNCTIONS = {
   formatDate: 'from useLanguage(): follows the language',
   formatDateTime: 'from useLanguage(): follows the language',
+  formatMonth: 'from useLanguage(): follows the language',
   personName: 'from useLanguage(): follows the language',
   formatYen: 'the same in both languages',
 }
@@ -117,9 +118,10 @@ const BACK_CONSTANT = 'BACK_SENTENCES'
 
 const FIXED_LIST_FIELDS = new Set([
   'stage', 'role', 'source', 'industry', 'lost_reason', 'not_a_fit_reason', 'type',
+  'forecast',
 ])
 // These functions keep dates and names in English; a finished file takes them from useLanguage().
-const ONLY_FOR_LANGUAGE_FILE = new Set(['formatDate', 'formatDateTime', 'contactFullName'])
+const ONLY_FOR_LANGUAGE_FILE = new Set(['formatDate', 'formatDateTime', 'formatMonth', 'contactFullName'])
 const LANGUAGE_FILE = 'i18n/language.jsx'
 
 const FORBIDDEN_WORDS = ['取引先責任者', '取引先', 'リード', '取引開始'] // FR-017
@@ -161,6 +163,11 @@ export const CONFIG = {
       values: ['Call', 'Visit', 'Email', 'Note'],
       reason: 'stored values; ActivityForm.jsx shows them with tw',
     },
+    {
+      file: 'forecasts.js',
+      values: ['By stage', 'Commit', 'Not counted'],
+      reason: 'stored values; the pages show them with tw',
+    },
     { file: 'api.js', values: ['tecnos_crm_token', 'tecnos_crm_login_message'], reason: 'keys of the browser storage' },
     {
       file: 'api.js',
@@ -185,7 +192,7 @@ export const CONFIG = {
     { file: 'components/Logo.jsx', values: ['#A61C4B', '#fff', '#FBAE40'], reason: 'colours' },
     {
       file: 'dates.js',
-      values: ['Asia/Tokyo', 'UTC', 'medium', 'short', 'numeric', '2-digit'],
+      values: ['Asia/Tokyo', 'UTC', 'medium', 'short', 'long', 'numeric', '2-digit'],
       reason: 'settings of the date format',
     },
     {
@@ -208,6 +215,11 @@ export const CONFIG = {
       reason: 'the technical names of the fields',
     },
     { file: 'components/RoughNote.jsx', values: ['{}-error'], reason: 'an id in the page' },
+    {
+      file: 'components/ExpectedRevenue.jsx',
+      values: ['won', 'commit', 'by_stage'],
+      reason: 'the technical names of the parts in the answer; partName shows them with tw',
+    },
     {
       file: 'components/OpportunityFilters.jsx',
       values: ['owner', 'account'],

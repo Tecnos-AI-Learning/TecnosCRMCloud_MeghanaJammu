@@ -1,7 +1,7 @@
 // An Opportunity's page (/opportunities/:id; 003 US1-11, US3-1..US3-7, US3-19, US4-1, US4-2,
 // FR-002, FR-004, FR-016..FR-019, FR-024; research.md §14): every field, the Account (a link,
 // or "Account not available" without a link when the user may not see it), the probability of
-// its stage, "Overdue" when overdue, the owner's full name and when it was created and last
+// its stage, the Forecast of an open one (007 FR-002), "Overdue" when overdue, the owner's full name and when it was created and last
 // changed, in Japan time.
 // - Actions: Edit; an open one offers "Mark as Won" (window.confirm, then POST …/won) and
 //   "Mark as Lost" (the shared LostDialog); a closed one offers "Reopen" (the shared
@@ -340,6 +340,7 @@ function OpportunityDetail({ id }) {
             }
           />
           <Detail label={t('Stage')} value={tw('opportunity_stages', o.stage)} />
+          {!o.is_closed && <Detail label={t('Forecast')} value={tw('forecasts', o.forecast)} />}
           <Detail label={t('Probability')} value={`${o.probability}%`} />
           <Detail label={t('Amount')} value={o.amount === null ? null : formatYen(o.amount)} />
           <Detail

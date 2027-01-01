@@ -239,6 +239,8 @@
     "Open the Opportunity": "商談のページを開く",
     "Mark this Opportunity as Won?": "この商談を受注に変更しますか？",
     "Probability": "確度",
+    "Forecast": "見込み区分",
+    "By stage: amount x probability. Commit: the full amount. Not counted: nothing.": "フェーズどおり：金額×確度、確実：金額の全額、対象外：計上しません。",
     "Closed date": "完了日",
     "Pipeline board": "商談ボード",
     "Which Opportunities": "表示する商談",
@@ -290,7 +292,12 @@
     "Write a few words. The AI fills in the form, and you check it before you save.": "簡単なメモを書くと、AIがフォームに入力します。内容を確認してから保存してください。",
     "Fill in with AI": "AIで入力",
     "The form was filled in.": "フォームに入力しました。",
-    "The AI did not change the form. Please check it and fill in what is missing.": "AIによる変更はありません。フォームを確認し、不足している項目を入力してください。"
+    "The AI did not change the form. Please check it and fill in what is missing.": "AIによる変更はありません。フォームを確認し、不足している項目を入力してください。",
+    "Expected revenue": "売上見込み",
+    "Open Opportunities expected to close after {month}: {count}": "{month}より後に完了予定の対応中の商談：{count}件",
+    "Open Opportunities without an amount: {count}": "金額が未入力の対応中の商談：{count}件",
+    "There is no expected revenue to show yet.": "表示できる売上見込みはまだありません。",
+    "The expected revenue could not be loaded.": "売上見込みを読み込めませんでした。"
   },
   "server": {
     "Please log in.": "ログインしてください。",
@@ -358,6 +365,7 @@
     "JPY is the only currency available.": "使用できる通貨は JPY だけです。",
     "Choose an open stage.": "対応中のフェーズを選択してください。",
     "Choose a stage from the list.": "一覧からフェーズを選択してください。",
+    "Choose a Forecast from the list.": "一覧から見込み区分を選択してください。",
     "Choose a lost reason.": "失注理由を選択してください。",
     "Choose All or My Opportunities.": "「すべて」または「自分の商談」を選択してください。",
     "A Won Opportunity must have an amount.": "受注の商談には金額が必要です。",
@@ -462,6 +470,11 @@
       "No decision": "意思決定なし",
       "Not a good fit": "要件不一致",
       "Other": "その他"
+    },
+    "forecasts": {
+      "By stage": "フェーズどおり",
+      "Commit": "確実",
+      "Not counted": "対象外"
     },
     "activity_types": {
       "Call": "電話",

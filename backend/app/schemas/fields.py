@@ -49,7 +49,13 @@ from app.models.lead import NOT_A_FIT_REASONS
 from app.models.lead import OPEN_STAGES as LEAD_OPEN_STAGES
 from app.models.lead import SOURCES as LEAD_SOURCES
 from app.models.lead import STAGE_NAMES as LEAD_STAGE_NAMES
-from app.models.opportunity import DEFAULT_CURRENCY, LOST_REASONS, OPEN_STAGES, STAGE_NAMES
+from app.models.opportunity import (
+    DEFAULT_CURRENCY,
+    FORECASTS,
+    LOST_REASONS,
+    OPEN_STAGES,
+    STAGE_NAMES,
+)
 
 # Maximum lengths in characters (data-model.md accounts.*, contacts.*).
 NAME_MAX = 255  # Account name
@@ -302,6 +308,7 @@ OPPORTUNITY_NAME_REQUIRED_MESSAGE = "Opportunity name is required."
 ACCOUNT_CHOICE_MESSAGE = "Choose an Account from the list."
 OPEN_STAGE_MESSAGE = "Choose an open stage."
 ANY_STAGE_MESSAGE = "Choose a stage from the list."
+FORECAST_MESSAGE = "Choose a Forecast from the list."  # 007 FR-003
 AMOUNT_FORMAT_MESSAGE = "Amount must be a whole number of yen, 0 or more."
 AMOUNT_MAX_MESSAGE = "Amount must be at most 999,999,999,999 yen."
 DATE_REQUIRED_MESSAGE = "Expected close date is required."
@@ -418,6 +425,14 @@ def any_stage(value: Any) -> str:
     if isinstance(value, str) and value in STAGE_NAMES:
         return value
     raise ValueError(ANY_STAGE_MESSAGE)
+
+
+def forecast(value: Any) -> str:
+    """One of FORECASTS (007 FR-003). Anything else, also "", null or a value that is not text ->
+    "Choose a Forecast from the list.", for an open and for a closed Opportunity."""
+    if isinstance(value, str) and value in FORECASTS:
+        return value
+    raise ValueError(FORECAST_MESSAGE)
 
 
 def account_id(value: Any) -> int:
