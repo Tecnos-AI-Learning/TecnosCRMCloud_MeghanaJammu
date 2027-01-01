@@ -1,10 +1,10 @@
-"""SC-002 and SC-003 (specs/009-activities; tasks.md T017, T034, research.md §7): with the data of SC-002 (500 Accounts,
+"""SC-002 and SC-003 (specs/009-activities; tasks.md T017, T034, T039, research.md §7): with the data of SC-002 (500 Accounts,
 1,000 Opportunities, 5,000 Activities, and a user who owns 300 open Opportunities, 100 of them
 overdue and 100 quiet, with 100 follow-ups due), the Activities of an Account with 10
 Opportunities and 200 Activities (46) answer in under 2 seconds. Run with `-s` to see the time.
 
 Every time comes from the `clock` fixture ("today" is 2026-12-21), never from the PC's real date.
-Phase 4 added My Day (51) on the same data, the first part of SC-002; phase 5 adds the panel.
+Phase 4 added My Day (51) on the same data, the first part of SC-002; phase 5 added the panel (52).
 """
 
 import time
@@ -108,3 +108,15 @@ def test_sc002_my_day_is_fast(client, auth_header, sc002):
     assert [len(rows) for rows in response.json().values()] == [100, 100, 100]
     print(f"\nSC-002 timing: 51 My Day with 300 open Opportunities {seconds:.3f} s")
     assert seconds < LIMIT_SECONDS, f"51 took {seconds:.3f} s"
+
+
+def test_sc002_the_panel_is_fast(client, auth_header, sc002):
+    me, _ = sc002
+    headers = auth_header(me)
+    start = time.perf_counter()
+    response = client.get("/api/my-day/quiet-deals", headers=headers)
+    seconds = time.perf_counter() - start
+    assert response.status_code == 200, response.text
+    assert len(response.json()) == 3
+    print(f"\nSC-002 timing: 52 panel with 300 open Opportunities {seconds:.3f} s")
+    assert seconds < LIMIT_SECONDS, f"52 took {seconds:.3f} s"

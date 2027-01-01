@@ -57,7 +57,7 @@ def create_app() -> FastAPI:
     app.include_router(leads.router, prefix=API_PREFIX)
     # 009: Activities (endpoints 46-50; editing an Activity is not built, E1).
     app.include_router(activities.router, prefix=API_PREFIX)
-    # 009: My Day (endpoint 51).
+    # 009: My Day and the quiet panel (endpoints 51, 52).
     app.include_router(my_day.router, prefix=API_PREFIX)
     # 008: the AI assistant (endpoints 58, 59).
     app.include_router(ai.router, prefix=API_PREFIX)

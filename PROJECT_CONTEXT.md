@@ -77,7 +77,7 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
 
 ### Features that are not finished
 
-**009 part 2: My Day and the quiet panel** (phases 4, 5, 7 and 8 of `specs/009-activities/tasks.md`; decisions of 2027-01-01: E1 to E8 in its spec)
+**009 part 2: My Day and the quiet panel** (phases 4, 5, 7 and 8 of `specs/009-activities/tasks.md`; decisions of 2027-01-01: E1 to E10 in its spec)
 - Home shows follow-ups due, overdue deals and quiet deals. Quiet = open, with no change or Activity for 14 days. My Day stands above the chart of 007. It shows only the user's own records. Its Japanese name is 今日のやること.
 - On other pages, a panel shows the user's top 3 quiet deals; it can be made small but not closed. On tablet and PC the user can drag it anywhere in the page area, and one button (also for the keyboard) moves it to the bottom corner on the other side; the place is remembered. On a phone the panel is part of the page and starts small. None of these is cut.
 - An Activity has a type (call, visit, email or note), a next action and a due date, and logging takes about 10 seconds. It belongs to exactly one Account or one Opportunity and is deleted with it. A follow-up belongs to the record's owner, not to the person who logged it. Leads are not part of My Day.

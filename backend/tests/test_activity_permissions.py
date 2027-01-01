@@ -3,12 +3,12 @@ US4-3..US4-7, FR-037, FR-042; research.md §2).
 
 Phase 1 (T007): the rule itself, by calling permissions.can / require / visible_records. Phase 2
 (T016) added the endpoints 46-48 at the end of this file and phase 3 (T027) 49 and 50; phase 4
-(T034) added 51, and phase 5 adds 52. The fixtures spy, refuse and hide (conftest.py) replace
+(T034) added 51, and phase 5 (T039) 52. The fixtures spy, refuse and hide (conftest.py) replace
 the functions of the permissions module; the rule calls them through the module's own names, so
 they also reach its inner calls.
 """
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
@@ -573,3 +573,44 @@ def test_my_day_without_the_right_to_edit(client, headers, my_deal, refuse):
     refuse("opportunity", "edit")
     (row,) = _my_day(client, headers).json()["follow_ups"]
     assert row["allowed"] == {"edit": False, "delete": False}
+
+
+# ---------------------------------------------------------------------------
+# The quiet panel, endpoint 52 (T039): US4-8, US7-12, FR-038, FR-042
+
+
+def _panel(client, headers):
+    return client.get("/api/my-day/quiet-deals", headers=headers)
+
+
+def test_the_panel_asks_for_opportunity_and_activity(client, headers, my_deal, spy):
+    response = _panel(client, headers)
+    assert [row["id"] for row in response.json()] == [my_deal.deal.id]
+    for kind in ("opportunity", "activity"):
+        assert ("require", "read", kind) in spy
+        assert ("visible_records", None, kind) in spy
+    assert ("require", "read", "account") not in spy
+
+
+@pytest.mark.parametrize("kind", ["opportunity", "activity"])
+def test_the_panel_without_the_right_to_read(client, headers, my_deal, refuse, kind):
+    refuse(kind, "read")
+    response = _panel(client, headers)
+    assert (response.status_code, response.json()) == (403, FORBIDDEN)
+
+
+def test_the_panel_never_shows_or_counts_a_hidden_deal(
+    client, me, headers, my_deal, make_opportunity, hide
+):
+    """The next ones take its place: with four quiet deals and the first one hidden, three are shown."""
+    others = [
+        make_opportunity(owner=me, name=name, updated_at=LONG_AGO + timedelta(days=1))
+        for name in ("A", "B", "C")
+    ]
+    assert [row["id"] for row in _panel(client, headers).json()] == [
+        my_deal.deal.id, others[0].id, others[1].id,
+    ]
+    hide("opportunity", [my_deal.deal.id])
+    response = _panel(client, headers)
+    assert [row["id"] for row in response.json()] == [deal.id for deal in others]
+    assert my_deal.deal.name not in response.text

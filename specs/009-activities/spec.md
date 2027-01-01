@@ -222,6 +222,18 @@ else, these are valid. (The label **E** in tasks.md and quickstart.md is somethi
   - The head of a card has the name of the list and its number. The number of follow-ups counts only the rows that are
     not done. No number while the lists load or after an error.
   - The rows are separated by a thin line. The chart stands below the cards, as wide as they are together.
+- **E10** *(after three drafts)*: **The layout of the quiet panel.**
+  - Tablet and PC: about 290 px wide, white, with a thin wine red border and the normal corner radius.
+  - The title line is filled wine red with white text: "Quiet deals" at the left, the button or buttons at the right.
+  - The buttons show only an icon: a chevron down for "Make small", a chevron up for "Open". The name is always there as
+    `aria-label` and as tooltip (`title`), like the menu button in the header. This is a second exception to "icons
+    always next to the text", decided by the developer.
+  - Each deal is one row: the name as a link at the left (a long name wraps, it is never cut off), "30 days" at the right,
+    never broken. A thin line between the rows, no card inside a card. Every text is at least 14 px.
+  - Small: only the title line, about 210 px wide on tablet and PC.
+  - Phone: as wide as the page content, part of the page, at the top, starts small. The button is at least 44 x 44 px.
+  - The sign for dragging (grip) and the move button come in phase 7 and are not shown before, because they would do
+    nothing. The title line has room for both.
 
 **The texts of part 2 in English and Japanese** (rules: `specs/015-japanese/contracts/texts.md`). They were compared
 with `frontend/src/i18n/ja.json` on 2027-01-01: "record" is データ and "owner" is 所有者 there, so the words below fit.

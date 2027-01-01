@@ -1,4 +1,5 @@
-"""The answer of My Day (specs/009-activities/contracts/api.md "Objects", endpoint 51).
+"""The answers of My Day and the quiet panel (specs/009-activities/contracts/api.md "Objects", endpoints 51
+and 52).
 
 `account` is the Account of an Opportunity; null = the user may not see it ("Account not available").
 For a follow-up on an Account it is always null, and the screen shows nothing for it."""
@@ -50,3 +51,11 @@ class MyDay(BaseModel):
     follow_ups: list[FollowUp]
     overdue_deals: list[OverdueDeal]
     quiet_deals: list[QuietDealOut]
+
+
+class PanelDeal(BaseModel):
+    """A quiet deal in the panel (52): without the Account (FR-029)."""
+
+    id: int
+    name: str
+    quiet_days: int

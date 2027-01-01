@@ -1,11 +1,12 @@
 """The quiet rule (specs/009-activities: US3-7 to US3-11, US6-5, FR-026 to FR-028, SC-004; research.md §6).
-Read through My Day (51), and once directly through services/deals.py, which the panel of phase 5 uses.
+Read through My Day (51), and once directly through services/deals.py. The last section is the panel (52, T039).
 
 "Today" is Dec 25, 2026 in Japan, from the `clock` fixture, never the PC's real date."""
 
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
+from sqlalchemy import event
 
 from app import clock as app_clock
 from app.services import deals
@@ -234,3 +235,82 @@ def test_a_new_deal_is_quiet_after_14_days(client, me, auth_header, quiet, make_
     assert quiet(auth_header(me)) == []  # a new token: the old one has expired
     clock.advance(days=1)
     assert quiet(auth_header(me)) == [("new", 14)]
+
+
+# ---------------------------------------------------------------------------
+# The panel, endpoint 52 (T039): US7-1, US7-3, US7-11, US7-12, FR-028, FR-029, SC-005
+
+
+@pytest.fixture
+def panel(client, headers):
+    def _panel(as_headers=headers):
+        response = client.get("/api/my-day/quiet-deals", headers=as_headers)
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    return _panel
+
+
+def test_the_panel_has_the_first_three_of_my_day(panel, quiet, deal):
+    """US7-1: the whole answer, without the Account; the same three as My Day, in the same order."""
+    made = {days: deal(f"{days} days", _days_ago(days)) for days in (18, 30, 15, 22)}
+    assert panel() == [
+        {"id": made[days].id, "name": f"{days} days", "quiet_days": days} for days in (30, 22, 18)
+    ]
+    assert [(row["name"], row["quiet_days"]) for row in panel()] == quiet()[:3]
+
+
+def test_the_panel_without_quiet_deals_is_an_empty_list(panel, deal):
+    deal("13 days", _days_ago(13))
+    assert panel() == []
+
+
+def test_the_panel_shows_only_the_own_open_deals(panel, deal, make_user, auth_header):
+    other = make_user()
+    deal("other", _days_ago(50), owner=other)
+    deal("lost", _days_ago(50), stage="Lost", lost_reason="Price", closed_date=date(2026, 11, 5))
+    deal("mine", _days_ago(20))
+    assert [row["name"] for row in panel()] == ["mine"]
+    assert [row["name"] for row in panel(auth_header(other))] == ["other"]
+
+
+def test_an_activity_takes_the_deal_out_of_the_panel(client, headers, panel, deal):
+    """US7-11."""
+    one = deal("one", _days_ago(20))
+    assert [row["name"] for row in panel()] == ["one"]
+    response = client.post(
+        "/api/activities",
+        json={"opportunity_id": one.id, "type": "Call", "activity_date": "2026-12-25", "text": "Hi"},
+        headers=headers,
+    )
+    assert response.status_code == 201, response.text
+    assert panel() == []
+
+
+def test_the_panel_makes_two_queries_for_any_number_of_deals(
+    client, auth_header, make_user, deal, make_activity, test_engine
+):
+    """research.md §7: with 3 and with 30 quiet deals. Exactly 2 besides the one of the login."""
+
+    def _statements_for(rows):
+        user = make_user()
+        for n in range(rows):
+            one = deal(f"Deal {n}", _days_ago(20 + n), owner=user)
+            make_activity(opportunity=one, activity_date=TODAY - timedelta(days=20 + n))
+        as_headers = auth_header(user)  # before the counting: it reads the user of the test
+        statements = []
+
+        def _record(conn, cursor, statement, parameters, context, executemany):
+            statements.append(statement)
+
+        event.listen(test_engine, "before_cursor_execute", _record)
+        try:
+            response = client.get("/api/my-day/quiet-deals", headers=as_headers)
+        finally:
+            event.remove(test_engine, "before_cursor_execute", _record)
+        assert response.status_code == 200, response.text
+        assert len(response.json()) == 3
+        return statements
+
+    small, large = _statements_for(3), _statements_for(30)
+    assert (len(small), len(large)) == (1 + 2, 1 + 2), large

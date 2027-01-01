@@ -1,8 +1,8 @@
-"""My Day (specs/009-activities: US3, FR-017, FR-018, FR-020 to FR-025, FR-039; contracts/api.md endpoint
-51; research.md §7).
+"""My Day and the quiet panel (specs/009-activities: US3, US7, FR-017, FR-018, FR-020 to FR-025, FR-029,
+FR-039; contracts/api.md endpoints 51 and 52; research.md §7).
 
 Only records that the user OWNS, for every role. "Own" is added after visible_records.
-Always at most 4 queries, for any number of rows:
+The panel (52) makes only the queries 1 and 2. My Day (51) makes at most 4, for any number of rows:
 1. the user's own open Opportunities (deals.own_open_deals), for "overdue" and "quiet";
 2. the newest Activity date of each of them (deals.quiet_deals);
 3. the follow-ups due, each with its record as an object. permissions.allowed needs the object, and for an
@@ -21,8 +21,17 @@ from app.models.activity import Activity
 from app.models.opportunity import Opportunity
 from app.models.user import User
 from app.schemas.choices import AccountChoice
-from app.schemas.my_day import FollowUp, FollowUpRecord, MyDay, OverdueDeal, QuietDealOut
+from app.schemas.my_day import (
+    FollowUp,
+    FollowUpRecord,
+    MyDay,
+    OverdueDeal,
+    PanelDeal,
+    QuietDealOut,
+)
 from app.services import deals, opportunity_service
+
+PANEL_DEALS = 3  # the panel shows the first three quiet deals (FR-029)
 
 
 def get_my_day(db: Session, user: User) -> MyDay:
@@ -85,6 +94,16 @@ def get_my_day(db: Session, user: User) -> MyDay:
             for deal in quiet
         ],
     )
+
+
+def get_panel_deals(db: Session, user: User) -> list[PanelDeal]:
+    """52: with the rule and the order of My Day. It names no Account, so it asks no right for it."""
+    for kind in ("opportunity", "activity"):
+        permissions.require(user, "read", kind)
+    return [
+        PanelDeal(id=deal.opportunity.id, name=deal.opportunity.name, quiet_days=deal.days)
+        for deal in deals.quiet_deals(db, user)[:PANEL_DEALS]
+    ]
 
 
 def _follow_ups_due(

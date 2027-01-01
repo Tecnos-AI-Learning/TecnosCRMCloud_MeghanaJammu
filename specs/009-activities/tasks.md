@@ -21,7 +21,7 @@ not by user story). Every task has its story label, except the tasks of phase 8.
 
 - **[P]**: can run in parallel (different files, no dependency on an unfinished task)
 - **[E]**: edit phase (phase 6) only; **[V]**: move phase (phase 7) only. Each can be cut with one note
-  *(2027-01-01, developer: **[E]** is cut. **[V]** is built, not cut. E1 to E8 are something else: the decisions of
+  *(2027-01-01, developer: **[E]** is cut. **[V]** is built, not cut. E1 to E10 are something else: the decisions of
   2027-01-01 in spec.md.)*
 - **[Story]**: US1–US9 of spec.md
 - Paths from the repository root: `backend/app/`, `backend/tests/`, `frontend/src/`, `specs/`
@@ -83,7 +83,7 @@ valid (new build order: PROJECT_CONTEXT.md section 4).
 
 ### Part 2, valid now
 
-*(2027-01-01, developer.)* Where an older line of this file says something else, this is valid. The decisions E1 to E8 are
+*(2027-01-01, developer.)* Where an older line of this file says something else, this is valid. The decisions E1 to E10 are
 in spec.md, "Session 2027-01-01".
 
 - **Branch** `009-my-day`. The alembic head is **0008**. Part 2 has no migration and no new package.
@@ -268,10 +268,10 @@ questions. No Done yet (phase 3). **Two stop points**: after 2a and after 2b.
 **Goal**: the user's three quietest deals on every page except Home, fixed at the right. Nothing on any
 page becomes unusable.
 
-- [ ] T038 [US7] Endpoint 52 in `backend/app/services/my_day.py`, `backend/app/schemas/my_day.py` and `backend/app/routers/my_day.py`: the first three of `deals.quiet_deals`, 2 queries; in both endpoint lists (US7-1, FR-028, FR-029). *(2027-01-01:)* `BUILT_ENDPOINTS` becomes `range(10, 53)`
-- [ ] T039 [P] [US7] Endpoint 52 in `backend/tests/test_quiet_deals.py` (US7-1, US7-11; the same three as My Day, SC-005; the same number of queries with 3 and with 30 rows), `backend/tests/test_activity_permissions.py` (US4-8, US7-12) and `backend/tests/test_activity_timing.py` (the panel part of SC-002)
-- [ ] T040 [US7] Create `frontend/src/components/QuietPanel.jsx` and put it in `frontend/src/components/Layout.jsx`, inside `<main>`, not on Home (research §10): loads on every page change, the newest answer counts, the old content stays until then; an error or no deals removes it; content tied to the login token; small / open with the remembered choice; small on every page on a phone; the focus is never lost and never taken (when the panel goes away: the page's `h1`, made focusable, or `<main>`) (US7-2 to US7-7, US7-11 to US7-13, US7-15 to US7-17, FR-029, FR-030, FR-032, FR-033, FR-035, FR-048). *(2027-01-01:)* its texts in English and Japanese. "Open" exists already as 対応中, so the button uses `tw("panel", "Open")` with 開く in `contexts` (spec, word table)
-- [ ] T041 [US7] The place of the panel and "nothing becomes unusable", in `frontend/src/components/QuietPanel.jsx` and `frontend/src/styles.css` (research §10): fixed at the bottom right of the page area; **at most about half of the window high, the deals scroll inside, the title line and its buttons always visible**; the measured height as free space at the end of the page, which follows when the panel is small or gone; the `focusin` rule; the layers; a message at an Activity is scrolled clear of the panel (US7-5, US7-8 to US7-10, US7-14, FR-031, FR-034). *(2027-01-01, E3; belongs together with T045 and T053:)* the free space at the end of the page follows the height of the panel **in every place**. **Layers** (research §10 "Layers"): the panel gets `z-index: 1`; `.undo-bar`, `.alert` and `.duplicate-warning` have no layer today and get `position: relative` and `z-index: 2`. Check that they stay below the dimmed page (9) and the phone menu (10)
+- [X] T038 [US7] Endpoint 52 in `backend/app/services/my_day.py`, `backend/app/schemas/my_day.py` and `backend/app/routers/my_day.py`: the first three of `deals.quiet_deals`, 2 queries; in both endpoint lists (US7-1, FR-028, FR-029). *(2027-01-01:)* `BUILT_ENDPOINTS` becomes `range(10, 53)`
+- [X] T039 [P] [US7] Endpoint 52 in `backend/tests/test_quiet_deals.py` (US7-1, US7-11; the same three as My Day, SC-005; the same number of queries with 3 and with 30 rows), `backend/tests/test_activity_permissions.py` (US4-8, US7-12) and `backend/tests/test_activity_timing.py` (the panel part of SC-002)
+- [X] T040 [US7] Create `frontend/src/components/QuietPanel.jsx` and put it in `frontend/src/components/Layout.jsx`, inside `<main>`, not on Home (research §10): loads on every page change, the newest answer counts, the old content stays until then; an error or no deals removes it; content tied to the login token; small / open with the remembered choice; small on every page on a phone; the focus is never lost and never taken (when the panel goes away: the page's `h1`, made focusable, or `<main>`) (US7-2 to US7-7, US7-11 to US7-13, US7-15 to US7-17, FR-029, FR-030, FR-032, FR-033, FR-035, FR-048). *(2027-01-01:)* its texts in English and Japanese. "Open" exists already as 対応中, so the button uses `tw("panel", "Open")` with 開く in `contexts` (spec, word table)
+- [X] T041 [US7] The place of the panel and "nothing becomes unusable", in `frontend/src/components/QuietPanel.jsx` and `frontend/src/styles.css` (research §10): fixed at the bottom right of the page area; **at most about half of the window high, the deals scroll inside, the title line and its buttons always visible**; the measured height as free space at the end of the page, which follows when the panel is small or gone; the `focusin` rule; the layers; a message at an Activity is scrolled clear of the panel (US7-5, US7-8 to US7-10, US7-14, FR-031, FR-034). *(2027-01-01, E3; belongs together with T045 and T053:)* the free space at the end of the page follows the height of the panel **in every place**. **Layers** (research §10 "Layers"): the panel gets `z-index: 1`; `.undo-bar`, `.alert` and `.duplicate-warning` have no layer today and get `position: relative` and `z-index: 2`. Check that they stay below the dimmed page (9) and the phone menu (10)
 
 **pytest files**: `test_quiet_deals.py`, `test_activity_permissions.py`, `test_activity_timing.py`, then
 the full suite.
@@ -374,6 +374,7 @@ left out, and the panel stays at the right. Nothing else changes.
 |---|---|
 | T030 to T037 | 2027-01-01: `test_quiet_deals.py`, `test_my_day.py`, `test_activity_permissions.py`, `test_activity_timing.py`, `test_clock.py`, `test_access_rules.py`, `test_record_permissions.py` and `test_texts.py` in one run: 376 passed (41.9 s). Two tests were red while the phase was built, both because of the test and not the app: an expired login token after the clock was moved, and the header of the login, whose own query was counted. My Day: 1 query for the login and 4 more, with 3 and with 30 rows. `npm test` 228 passed (0.3 s); `texts:check` OK, 0 texts without Japanese; `texts:prove` OK, 862 proofs; `texts:list` written; the build works (1.0 s). **Not made in this phase**: the full suite (T050), a browser check (T051), the headless Edge run (T054) |
 | T036, new layout (E9) | 2027-01-01: `npm test` 228 passed (0.3 s); `texts:check` OK, 0 texts without Japanese (red once before: the new number needed its reason in `texts.mjs`); `texts:prove` OK, 862 proofs; the build works (1.2 s). No pytest, because only a comment changed in the backend. **Nobody has looked at the new layout in a browser yet** |
+| T038 to T041 | 2027-01-01: `test_quiet_deals.py`, `test_my_day.py`, `test_activity_permissions.py`, `test_activity_timing.py`, `test_access_rules.py`, `test_record_permissions.py` and `test_texts.py` in one run: 383 passed (47.3 s). One start before it ran no test, because of a wrong option in the command. The panel: 1 query for the login and 2 more, with 3 and with 30 quiet deals; 0.040 s with the data of SC-002. `npm test` 228 passed (0.5 s); `texts:check` OK, 0 texts without Japanese; `texts:prove` OK, 866 proofs; `texts:list` written; the build works (0.8 s). **Not made in this phase**: the full suite (T050), a browser check (T051), the headless Edge run (T054). The place, the focus, the free space and the layers of the panel have no automatic test: **nobody has looked at the panel in a browser yet** |
 
 ---
 
@@ -496,6 +497,6 @@ T054 (Edge) is extra and does not count as a check. The rows with **E** are cut:
 | Addition 2 (maximum height of the panel) | T041 | M8 |
 | Addition 3 (46 with a fixed number of queries) | T010, T013 | act |
 | Addition 4 ("Quiet test" deals used again) | not valid since 2027-01-01 | demo data of 010 |
-| E1 to E8 (2027-01-01) | E1: no task; E2, E3: T041, T045, T053; E4: T038, T040; E5 to E7: T035; E8: T031, T033, T035 | day; five checks |
+| E1 to E10 (2027-01-01) | E1: no task; E2, E3: T041, T045, T053; E4: T038, T040; E5 to E7: T035; E8: T031, T033, T035; E9: T035, T036; E10: T040, T041, T045 | day; five checks |
 | REVIEW.md, own check, independent review, status (plan phase 8) | T046, T047, T048, T049, T050, T052 | — |
 | Dated notes in 001 to 004 (research §11) | T018, T024, T025, T037 | — |

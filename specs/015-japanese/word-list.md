@@ -118,6 +118,12 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | Expected close date from | 完了予定日（開始） |
 | Expected close date to | 完了予定日（終了） |
 
+### components/QuietPanel.jsx
+
+| English | Japanese |
+| --- | --- |
+| Make small | 小さくする |
+
 ### components/ReopenDialog.jsx
 
 | English | Japanese |
@@ -255,8 +261,6 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | Only your own records are shown here. | 自分が所有するデータだけを表示しています。 |
 | Follow-ups due | 期限が来た次のアクション |
 | Overdue deals | 期限切れの商談 |
-| Quiet deals | 動きのない商談 |
-| {count} days | {count}日間 |
 | No follow-ups due. | 期限が来た次のアクションはありません。 |
 | No overdue deals. | 期限切れの商談はありません。 |
 | No quiet deals. | 動きのない商談はありません。 |
@@ -442,6 +446,8 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | ← Back to the Opportunity | ← 商談のページに戻る |
 | Owner | 所有者 |
 | {name} (inactive) | {name}（無効） |
+| Quiet deals | 動きのない商談 |
+| {count} days | {count}日間 |
 | The two passwords do not match. | 2つのパスワードが一致しません。 |
 | New password | 新しいパスワード |
 | New password again | 新しいパスワード（確認） |
@@ -808,6 +814,12 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | English | Japanese |
 | --- | --- |
 | Converted | 変換日時 |
+
+### panel
+
+| English | Japanese |
+| --- | --- |
+| Open | 開く |
 
 ## Technical messages that stay English
 

@@ -350,9 +350,20 @@ h2 > .icon {
   box-shadow: inset 3px 0 0 var(--color-accent);
 }
 
+/* --quiet-panel-space (QuietPanel.jsx): the height of the floating quiet panel and a gap, so the last button of a page can
+   be scrolled above it, and everything that the browser scrolls into view ends above it. Not set = no panel. */
+html {
+  scroll-padding-bottom: var(--quiet-panel-space, 0px);
+}
+
 .app-main {
   grid-area: main;
-  padding: 1.5rem 2rem;
+  padding: 1.5rem 2rem calc(1.5rem + var(--quiet-panel-space, 0px));
+}
+
+/* It gets the focus only when the panel goes away on a page without a heading: nothing to press. */
+.app-main:focus {
+  outline: none;
 }
 
 /* ---- Cards and centred pages (login) ---- */
@@ -505,6 +516,14 @@ h2 > .icon {
 }
 
 /* ---- Messages ---- */
+
+/* Above the quiet panel (1), below the dimmed page (9) and the phone menu (10) (009 research.md §10 "Layers"). */
+.alert,
+.undo-bar,
+.duplicate-warning {
+  position: relative;
+  z-index: 2;
+}
 
 .alert {
   margin-bottom: 1rem;
@@ -1785,6 +1804,109 @@ h1[tabindex="-1"]:focus {
   max-width: none;
   margin-top: 0.75rem;
 }
+
+/* ---- The quiet panel (009 T040, T041, E10, research.md §10) ----
+   On a phone a part of the page, at its top. On tablet and PC (--floating) fixed at the bottom right; it grows upwards.
+   Only the rows scroll, the title line is always visible. Every text is 14 px or more. */
+.quiet-panel {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 1rem;
+  overflow: hidden; /* the title line keeps the round corners */
+  background: var(--color-surface);
+  border: 1px solid var(--color-brand);
+  border-radius: var(--radius);
+}
+
+/* 16 px to the edges: QuietPanel.jsx uses the same number (ROOM), change both together. */
+.quiet-panel--floating {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 1;
+  width: 290px;
+  max-height: 50vh;
+  margin: 0;
+}
+
+.quiet-panel--floating.quiet-panel--small {
+  width: 210px;
+}
+
+/* Room for the grip at the left and a second button at the right (phase 7), also when it is small and in Japanese. */
+.quiet-panel__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 4px 4px 4px 0.5rem;
+  color: #fff;
+  background: var(--color-brand);
+}
+
+.quiet-panel__title {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.quiet-panel__button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: #fff;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.quiet-panel__button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* The white ring of the header's buttons, here completely inside the wine red line. */
+.quiet-panel__button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 0;
+}
+
+.quiet-panel__deals {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.quiet-panel__deal {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.5rem;
+}
+
+.quiet-panel__deal + .quiet-panel__deal {
+  border-top: 1px solid var(--color-border);
+}
+
+.quiet-panel__name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.quiet-panel__days {
+  flex: none;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 /* ---- The expected revenue on Home (007 research.md §7) ----
    One entry for each bar, the same at every width: its name and total, the bar on its own line, then the parts as text.
    So all bars have the same length for the same money. Long amounts wrap inside the card. Every text is 14 px or more. */
@@ -2029,6 +2151,12 @@ label:lang(ja),
   /* My Day: the button is easy to tap. */
   .my-day__mark-button {
     min-height: 44px;
+  }
+
+  /* The quiet panel: the same. */
+  .quiet-panel__button {
+    width: 44px;
+    height: 44px;
   }
 
   /* The Activities page (013 D19): one card in a row, also on a wide phone. */

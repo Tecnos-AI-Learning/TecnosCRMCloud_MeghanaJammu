@@ -9,6 +9,8 @@
 import {
   BookUser,
   BuildingComplex,
+  ChevronDown,
+  ChevronUp,
   Handshake,
   House,
   KeyRound,
@@ -58,6 +60,10 @@ export const DeleteIcon = makeIcon(Trash)
 export const SaveIcon = makeIcon(Save)
 export const SearchIcon = makeIcon(Search)
 export const FillInIcon = makeIcon(NotebookPen) // "Fill in with AI" (008)
+
+// The quiet panel (009 E10): only the icon is shown, the name is the aria-label and the tooltip
+export const MakeSmallIcon = makeIcon(ChevronDown, 20)
+export const OpenPanelIcon = makeIcon(ChevronUp, 20)
 
 // The types of an Activity; VisitIcon also on "Prepare me for a visit" (008)
 export const CallIcon = makeIcon(Phone)

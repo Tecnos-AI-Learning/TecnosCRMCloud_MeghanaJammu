@@ -39,6 +39,7 @@
     "Overdue deals": "期限切れの商談",
     "Quiet deals": "動きのない商談",
     "{count} days": "{count}日間",
+    "Make small": "小さくする",
     "No follow-ups due.": "期限が来た次のアクションはありません。",
     "No overdue deals.": "期限切れの商談はありません。",
     "No quiet deals.": "動きのない商談はありません。",
@@ -528,6 +529,9 @@
     },
     "dates": {
       "Converted": "変換日時"
+    },
+    "panel": {
+      "Open": "開く"
     }
   },
   "technical": {

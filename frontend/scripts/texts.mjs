@@ -189,6 +189,17 @@ export const CONFIG = {
       values: ['app-shell', 'app-shell--menu-hidden', 'app-shell--phone-menu-open'],
       reason: 'class names',
     },
+    {
+      file: 'components/QuietPanel.jsx',
+      values: ['tecnos_crm_quiet_panel_small', 'true', 'false'],
+      reason: 'the key and the values of the remembered choice',
+    },
+    {
+      file: 'components/QuietPanel.jsx',
+      values: ['--quiet-panel-space', '{}px'],
+      reason: 'a name and a value of the styles',
+    },
+    { file: 'components/QuietPanel.jsx', values: ['tabindex'], reason: 'the name of an attribute of HTML' },
     { file: 'components/Logo.jsx', values: ['#A61C4B', '#fff', '#FBAE40'], reason: 'colours' },
     {
       file: 'dates.js',
@@ -622,6 +633,11 @@ export const CONFIG = {
     },
     { file: 'pages/HomePage.jsx', expression: 'deal.name', reason: 'the name of an Opportunity, typed (FR-012)' },
     { file: 'pages/HomePage.jsx', expression: 'account.name', reason: 'the name of an Account, typed (FR-012)' },
+    {
+      file: 'components/QuietPanel.jsx',
+      expression: 'deal.name',
+      reason: 'the name of an Opportunity, typed (FR-012)',
+    },
     ...['situation', 'last_events', 'suggestions'].map((part) => ({
       file: 'components/VisitSummary.jsx',
       expression: `summary.${part}`,
