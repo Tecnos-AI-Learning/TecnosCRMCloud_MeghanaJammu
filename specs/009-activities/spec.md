@@ -792,7 +792,8 @@ tablet and a PC width; refresh and log in again; check a phone width.
   found."; never a server error, and never an Activity without a record.
 - An Activity logged by someone else during the 5-second wait of a delete is deleted with the record.
 - During the 5-second wait, choosing a link in the panel leaves the page, so nothing is deleted (004
-  FR-037).
+  FR-037). *(2027-01-01, developer:)* this is also so for the link to the record that is already open:
+  the wait ends, nothing is deleted, and the page stays (004 research §13 (f)).
 - A page or section that loads again after a refused action (for example Mark as Won, 003 FR-019)
   keeps an open Activity form with what was typed, also when the new load fails. Leaving the page
   without saving loses it, as for every form.
