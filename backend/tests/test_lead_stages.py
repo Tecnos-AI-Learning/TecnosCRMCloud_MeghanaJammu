@@ -83,6 +83,18 @@ def test_open_stage_changes_also_backwards(client, db, headers, make_lead, start
     assert _saved(db, lead.id).stage == target
 
 
+def test_opened_stage_and_stage_alone_change_no_other_field(client, db, headers, make_lead):
+    """012 US2-1, FR-007: a click in the stage bar sends only these two. Every field is filled
+    in first, so "nothing else changed" is really checked, also the owner."""
+    lead = _full_lead(make_lead, stage="Contacted")
+    before = _kept_values(lead)
+    response = _patch(client, headers, lead.id, {"opened_stage": "Contacted", "stage": "Qualified"})
+    assert response.status_code == 200, response.text
+    saved = _saved(db, lead.id)
+    assert (saved.stage, saved.not_a_fit_reason, saved.not_a_fit_note) == ("Qualified", None, None)
+    assert _kept_values(saved) == before
+
+
 @pytest.mark.parametrize("stage", ["Converted", "Not a fit", "Won", "new", "", None])
 def test_only_open_stages_can_be_set_by_editing(client, db, headers, make_lead, stage):
     lead = make_lead(stage="Qualified")

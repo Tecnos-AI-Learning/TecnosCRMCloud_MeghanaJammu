@@ -12,13 +12,21 @@
 //   refusal itself; like Edit it clears the message and cannot be used while an action runs.
 //   Each button also needs the right (005 FR-026, US5-9): lead.allowed from the server, `edit`
 //   (Edit, Mark as Not a fit, Reopen), `convert` and `delete`. Without it the button is not there.
+// - Under the name, its buttons and "Undo": the stage bar (012, StageBar.jsx), when the stages are
+//   loaded; if that fails there is only no bar, without a message. A click on an open stage of an
+//   open Lead is saved at once (PATCH with only opened_stage and stage). Not a fit does the same as
+//   its button, Converted the same as the Convert link, and an open stage of a Not a fit Lead opens
+//   Reopen with this stage chosen. On a converted Lead nothing can be clicked. The bar is locked
+//   like the buttons at the top.
 // - Focus and message rules of OpportunityDetailPage.jsx (FR-035): the message area at the top
 //   (role="alert", above the name) shows a refused or failed action; it stays through the new
 //   fetch and is cleared when the next action starts (Edit, Mark as Not a fit, Convert, Reopen,
-//   Delete) or another page opens. While an action runs (and while the Lead is fetched again) the
-//   buttons cannot be used.
-// - Focus: Cancel / Escape in a dialog -> back on the button that opened it (ActionDialog);
-//   after a success -> the page heading, because that button is gone (the stage changed).
+//   Delete, a stage in the bar) or another page opens. While an action runs (and while the Lead is
+//   fetched again) the buttons cannot be used.
+// - Focus: Cancel / Escape in a dialog -> back on the button that opened it, at the top or in the
+//   bar (dialog.element, ActionDialog), or on the page heading when that button is gone (012
+//   research §3); after a success -> the page heading, because that button is gone (the stage
+//   changed).
 // - The dialogs stay open with everything typed after a field error, 409 try_again (005 FR-049), a
 //   lost connection or a status of 500 or above (ActionDialog); after 403, 404 or any other 409
 //   they close and the answer goes to handleFailure below (FR-020).
@@ -46,8 +54,10 @@ import { DeleteIcon, EditIcon } from '../components/Icons.jsx'
 import LeadReopenDialog from '../components/LeadReopenDialog.jsx'
 import NotAFitDialog from '../components/NotAFitDialog.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
+import StageBar from '../components/StageBar.jsx'
 import UndoBar from '../components/UndoBar.jsx'
 import { useLanguage } from '../i18n/language.jsx'
+import { loadLeadLists } from '../leadChoices.js'
 import { useDelayedDelete } from '../useDelayedDelete.js'
 
 // A record id is a positive whole number: /leads/abc is not a Lead.
@@ -75,11 +85,12 @@ function LeadDetail({ id }) {
   const [notFound, setNotFound] = useState(false)
   const [messages, setMessages] = useState([]) // the top message area
   const [busy, setBusy] = useState(false)
-  const [dialog, setDialog] = useState(null) // null, 'not-a-fit' or 'reopen'
+  // null, or { name: 'not-a-fit' or 'reopen', element: the clicked one, stage: the one chosen in the bar for Reopen }
+  const [dialog, setDialog] = useState(null)
+  const [stages, setStages] = useState(null) // for the stage bar; null = not loaded, so no bar
+  const [savedStage, setSavedStage] = useState(null) // the stage that the last click in the bar saved
   const mounted = useRef(true)
   const headingRef = useRef(null)
-  const notAFitButtonRef = useRef(null)
-  const reopenButtonRef = useRef(null)
   const delayedDelete = useDelayedDelete({ headingRef })
   // The page's actions cannot be used while an action runs or during the delete's wait.
   const locked = busy || delayedDelete.active
@@ -103,13 +114,35 @@ function LeadDetail({ id }) {
     }
   }, [id])
 
+  // In its own effect: the page does not wait for the bar. A failure is silent; the stage is also in the details.
+  useEffect(() => {
+    let cancelled = false
+    loadLeadLists()
+      .then((lists) => {
+        if (!cancelled) setStages(lists.stages)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   function focusHeading() {
     headingRef.current?.focus()
   }
 
-  // A new action on the page clears the last message.
+  // A new action on the page clears the last message, and the bar's sentence for a screen reader.
   function startAction() {
     setMessages([])
+    setSavedStage(null)
+  }
+
+  // After an action succeeded: show the saved Lead from the answer. The clicked button can be gone
+  // now (the stage changed), so the focus goes to the page heading.
+  function showSaved(saved) {
+    setLead(saved)
+    setBusy(false)
+    focusHeading()
   }
 
   // After an action failed. The page stays busy until the end, so nothing can be started on
@@ -145,9 +178,27 @@ function LeadDetail({ id }) {
     focusHeading()
   }
 
-  function openDialog(name) {
+  // `stage` only for Reopen from the bar: it is already chosen in the question.
+  function openDialog(name, element, stage) {
     startAction()
-    setDialog(name)
+    setDialog({ name, element, stage })
+  }
+
+  // A click in the stage bar (012), which offers only what the state and the rights allow.
+  // Converted does not come here: it is a link to the Convert page.
+  async function chooseStage(stage, element) {
+    if (!lead.is_open) return openDialog('reopen', element, stage)
+    if (stage === 'Not a fit') return openDialog('not-a-fit', element)
+    startAction()
+    setBusy(true)
+    try {
+      // Only these two, so no other field changes (FR-007). opened_stage: the stage this page shows.
+      const saved = await api.patch(`/leads/${lead.id}`, { opened_stage: lead.stage, stage })
+      showSaved(saved)
+      setSavedStage(saved.stage)
+    } catch (err) {
+      await handleFailure(err)
+    }
   }
 
   // The request of a dialog (`not-a-fit` or `reopen`). The page is busy while it runs; when
@@ -169,16 +220,14 @@ function LeadDetail({ id }) {
   function handleDialogClose({ result, error }) {
     setDialog(null)
     if (result) {
-      // The saved Lead from the answer. The button that opened the dialog is gone now (the
-      // stage changed), so the focus goes to the page heading.
-      setLead(result)
-      setBusy(false)
-      focusHeading()
+      showSaved(result)
     } else if (error) {
       setBusy(true)
       handleFailure(error)
+    } else if (!dialog.element.isConnected) {
+      focusHeading() // cancelled, and the clicked button is gone, e.g. the window is phone-sized now
     }
-    // Cancelled: the dialog put the focus back on the button that opened it.
+    // Otherwise cancelled: the dialog put the focus back on the button that opened it.
   }
 
   function handleDelete() {
@@ -261,14 +310,14 @@ function LeadDetail({ id }) {
               </Link>
             )}
             {canEdit && isNotAFit && (
-              <button type="button" className="btn" ref={reopenButtonRef}
-                onClick={() => openDialog('reopen')} disabled={locked}>
+              <button type="button" className="btn"
+                onClick={(event) => openDialog('reopen', event.currentTarget)} disabled={locked}>
                 {t('Reopen')}
               </button>
             )}
             {canEdit && !isNotAFit && (
-              <button type="button" className="btn" ref={notAFitButtonRef}
-                onClick={() => openDialog('not-a-fit')} disabled={locked}>
+              <button type="button" className="btn"
+                onClick={(event) => openDialog('not-a-fit', event.currentTarget)} disabled={locked}>
                 {t('Mark as Not a fit')}
               </button>
             )}
@@ -301,6 +350,21 @@ function LeadDetail({ id }) {
           name={personName(lead)}
           onUndo={delayedDelete.undo}
           buttonRef={delayedDelete.undoButtonRef}
+        />
+      )}
+
+      {stages && (
+        <StageBar
+          kind="lead"
+          stages={stages}
+          stage={lead.stage}
+          canEdit={canEdit}
+          canConvert={canConvert}
+          locked={locked}
+          savedStage={savedStage}
+          convertTo={`/leads/${lead.id}/convert`}
+          onConvert={startAction}
+          onChoose={chooseStage}
         />
       )}
 
@@ -354,18 +418,19 @@ function LeadDetail({ id }) {
         </dl>
       </div>
 
-      {dialog === 'not-a-fit' && (
+      {dialog?.name === 'not-a-fit' && (
         <NotAFitDialog
           onConfirm={dialogRequest('not-a-fit')}
           onClose={handleDialogClose}
-          returnFocus={notAFitButtonRef.current}
+          returnFocus={dialog.element}
         />
       )}
-      {dialog === 'reopen' && (
+      {dialog?.name === 'reopen' && (
         <LeadReopenDialog
+          initialStage={dialog.stage}
           onConfirm={dialogRequest('reopen')}
           onClose={handleDialogClose}
-          returnFocus={reopenButtonRef.current}
+          returnFocus={dialog.element}
         />
       )}
     </section>

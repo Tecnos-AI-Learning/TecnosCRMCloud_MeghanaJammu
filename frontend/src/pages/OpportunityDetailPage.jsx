@@ -8,6 +8,10 @@
 //   ReopenDialog) instead; Delete ("Delete <name>? Its Activities will be deleted too.", 009
 //   FR-013). Each button also needs the right (005 FR-026, US5-9): opportunity.allowed from the
 //   server, `edit` (all except Delete) and `delete`. Without it the button is not there.
+// - Under the name, its buttons and "Undo": the stage bar (012, StageBar.jsx), when the stages are loaded; if that fails
+//   there is only no bar, without a message. A click on an open stage of an open Opportunity is saved at once
+//   (POST …/move). Won and Lost do the same as their buttons, and an open stage of a closed one opens Reopen with this
+//   stage chosen. The bar is locked like the buttons at the top.
 // - Before the details: "Prepare me for a visit" (008), only when the server says that the AI can be used (user.ai).
 //   It has no key of its own: this page has one (the id), so another record gives a new one, and the summary survives
 //   a new fetch of the record. The same key as the Activities section next to it would break both. During a delete's
@@ -15,21 +19,23 @@
 // - After the details: the Activities section (009 FR-008). It loads by itself, and an open form
 //   in it survives a new fetch of the record, because the old page stays and the section's key is
 //   only the record's id. It is disabled only during a delete's wait, not by a running Won.
-// - While a Won, Lost, Reopen or Delete request runs (and while the record is fetched again
-//   after a refusal), the page's action buttons cannot be used.
+// - While a Won, Lost, Reopen or Delete request or a move from the stage bar runs (and while the
+//   record is fetched again after a refusal), the page's action buttons cannot be used.
 // - The message area at the top (role="alert", above the name) shows a refused or failed
 //   action. It stays through the new fetch and is cleared when the next action starts (Edit,
-//   Mark as Won, Mark as Lost, Reopen, Delete) or another page opens.
+//   Mark as Won, Mark as Lost, Reopen, Delete, a stage in the bar) or another page opens.
 // - After a refusal, also of a delete (403, or 409 such as already_won) the record
 //   is fetched again while the old page stays visible; if that fetch fails (lost connection,
 //   server error) the old page and the message stay, and the fetch's message is added. A 404,
 //   of the action or of that fetch, shows only the not-found page (deleted by someone else).
-// - A lost connection or a status of 500 or above on Mark as Won or Delete: the message is shown
-//   and the record is not fetched again. (In the dialogs these, and 409 try_again, keep the dialog
+// - A lost connection or a status of 500 or above on Mark as Won, Delete or a move from the bar:
+//   the message is shown and the record is not fetched again. (In the dialogs these, and 409 try_again, keep the dialog
 //   open; see ActionDialog.)
-// - Focus: Cancel / Escape in a dialog -> back on the button that opened it; after a success
-//   or a new fetch -> the page heading. Also the page heading (phase 8 review, research §14)
-//   when Mark as Won or Delete fails with a lost connection or a status of 500 or above.
+// - Focus: Cancel / Escape in a dialog -> back on the button that opened it, at the top or in the
+//   bar (dialog.element), or on the page heading when that button is gone (012 research §3);
+//   after a success or a new fetch -> the page heading. Also the page heading (phase 8 review,
+//   research §14) when Mark as Won, Delete or a move from the bar fails with a lost connection or
+//   a status of 500 or above.
 // - Delete goes to /opportunities, or back to the Account's page when the router state has
 //   { fromAccountId } (set by the Account's section, T072). The "board" links go to
 //   /opportunities, the board.
@@ -51,11 +57,13 @@ import { DeleteIcon, EditIcon } from '../components/Icons.jsx'
 import LostDialog from '../components/LostDialog.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
 import ReopenDialog from '../components/ReopenDialog.jsx'
+import StageBar from '../components/StageBar.jsx'
 import UndoBar from '../components/UndoBar.jsx'
 import VisitSummary from '../components/VisitSummary.jsx'
 import { useLanguage } from '../i18n/language.jsx'
 import { mark } from '../i18n/translate.js'
 import { formatYen } from '../money.js'
+import { loadStages } from '../opportunityChoices.js'
 import { useDelayedDelete } from '../useDelayedDelete.js'
 
 // A record id is a positive whole number: /opportunities/abc is not an Opportunity.
@@ -90,11 +98,12 @@ function OpportunityDetail({ id }) {
   const [notFound, setNotFound] = useState(false)
   const [messages, setMessages] = useState([]) // the top message area
   const [busy, setBusy] = useState(false)
-  const [dialog, setDialog] = useState(null) // null, 'lost' or 'reopen'
+  // null, or { name: 'lost' or 'reopen', element: the clicked one, stage: the one chosen in the bar for Reopen }
+  const [dialog, setDialog] = useState(null)
+  const [stages, setStages] = useState(null) // for the stage bar; null = not loaded, so no bar
+  const [savedStage, setSavedStage] = useState(null) // the stage that the last click in the bar saved
   const mounted = useRef(true)
   const headingRef = useRef(null)
-  const lostButtonRef = useRef(null)
-  const reopenButtonRef = useRef(null)
   const delayedDelete = useDelayedDelete({ headingRef })
   // The page's actions cannot be used while an action runs or during the delete's wait.
   const locked = busy || delayedDelete.active
@@ -118,13 +127,27 @@ function OpportunityDetail({ id }) {
     }
   }, [id])
 
+  // In its own effect: the page does not wait for the bar. A failure is silent; the stage is also in the details.
+  useEffect(() => {
+    let cancelled = false
+    loadStages()
+      .then((list) => {
+        if (!cancelled) setStages(list)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   function focusHeading() {
     headingRef.current?.focus()
   }
 
-  // A new action on the page clears the last message.
+  // A new action on the page clears the last message, and the bar's sentence for a screen reader.
   function startAction() {
     setMessages([])
+    setSavedStage(null)
   }
 
   // After an action succeeded: show the saved Opportunity from the answer.
@@ -134,7 +157,7 @@ function OpportunityDetail({ id }) {
     focusHeading()
   }
 
-  // After an action failed (Won, Delete, or a dialog that closed with an error). The page stays
+  // After an action failed (Won, Delete, a move from the bar, or a dialog that closed with an error). The page stays
   // locked until the end, so nothing can be started on an old state.
   async function handleFailure(err) {
     if (err.status === 404) {
@@ -178,9 +201,26 @@ function OpportunityDetail({ id }) {
     }
   }
 
-  function openDialog(name) {
+  // `stage` only for Reopen from the bar: it is already chosen in the question.
+  function openDialog(name, element, stage) {
     startAction()
-    setDialog(name)
+    setDialog({ name, element, stage })
+  }
+
+  // A click in the stage bar (012), which offers only what the state and the rights allow.
+  async function chooseStage(stage, element) {
+    if (opportunity.is_closed) return openDialog('reopen', element, stage)
+    if (stage === 'Won') return handleWon()
+    if (stage === 'Lost') return openDialog('lost', element)
+    startAction()
+    setBusy(true)
+    try {
+      const saved = await api.post(`/opportunities/${opportunity.id}/move`, { stage })
+      showSaved(saved)
+      setSavedStage(saved.stage)
+    } catch (err) {
+      await handleFailure(err)
+    }
   }
 
   // The request of a dialog. The page is busy while it runs; when the dialog stays open after
@@ -205,8 +245,10 @@ function OpportunityDetail({ id }) {
     } else if (error) {
       setBusy(true)
       handleFailure(error)
+    } else if (!dialog.element.isConnected) {
+      focusHeading() // cancelled, and the clicked button is gone, e.g. the window is phone-sized now
     }
-    // Cancelled: the dialog put the focus back on the button that opened it.
+    // Otherwise cancelled: the dialog put the focus back on the button that opened it.
   }
 
   function handleDelete() {
@@ -288,8 +330,8 @@ function OpportunityDetail({ id }) {
               </Link>
             )}
             {canEdit && o.is_closed && (
-              <button type="button" className="btn" ref={reopenButtonRef}
-                onClick={() => openDialog('reopen')} disabled={locked}>
+              <button type="button" className="btn"
+                onClick={(event) => openDialog('reopen', event.currentTarget)} disabled={locked}>
                 {t('Reopen')}
               </button>
             )}
@@ -298,8 +340,8 @@ function OpportunityDetail({ id }) {
                 <button type="button" className="btn" onClick={handleWon} disabled={locked}>
                   {t('Mark as Won')}
                 </button>
-                <button type="button" className="btn" ref={lostButtonRef}
-                  onClick={() => openDialog('lost')} disabled={locked}>
+                <button type="button" className="btn"
+                  onClick={(event) => openDialog('lost', event.currentTarget)} disabled={locked}>
                   {t('Mark as Lost')}
                 </button>
               </>
@@ -320,6 +362,18 @@ function OpportunityDetail({ id }) {
           name={delayedDelete.name}
           onUndo={delayedDelete.undo}
           buttonRef={delayedDelete.undoButtonRef}
+        />
+      )}
+
+      {stages && (
+        <StageBar
+          kind="opportunity"
+          stages={stages}
+          stage={o.stage}
+          canEdit={canEdit}
+          locked={locked}
+          savedStage={savedStage}
+          onChoose={chooseStage}
         />
       )}
 
@@ -381,19 +435,20 @@ function OpportunityDetail({ id }) {
         disabled={delayedDelete.active}
       />
 
-      {dialog === 'lost' && (
+      {dialog?.name === 'lost' && (
         <LostDialog
           onConfirm={dialogRequest('lost')}
           onClose={handleDialogClose}
-          returnFocus={lostButtonRef.current}
+          returnFocus={dialog.element}
         />
       )}
-      {dialog === 'reopen' && (
+      {dialog?.name === 'reopen' && (
         <ReopenDialog
           closedStage={o.stage}
+          initialStage={dialog.stage}
           onConfirm={dialogRequest('reopen')}
           onClose={handleDialogClose}
-          returnFocus={reopenButtonRef.current}
+          returnFocus={dialog.element}
         />
       )}
     </section>

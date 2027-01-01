@@ -154,6 +154,16 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | --- | --- |
 | Main menu | メインメニュー |
 
+### components/StageBar.jsx
+
+| English | Japanese |
+| --- | --- |
+| {stage}, finished | {stage}、通過済み |
+| Stage changed to {stage}. | フェーズを「{stage}」に変更しました。 |
+| Step {step} of {count} | ステップ {step}／{count} |
+| Move to {stage} | 「{stage}」に変更 |
+| Other stages | その他のフェーズ |
+
 ### components/UndoBar.jsx
 
 | English | Japanese |

@@ -7,6 +7,8 @@
 // - Escape (the dialog's `cancel` event) counts as Cancel. Cancel closes the dialog and puts
 //   the focus back on `returnFocus` (the element that opened it), then calls
 //   onClose({ cancelled: true }).
+// - In the first 500 ms after the opening, a click or tap on Confirm is ignored (012 FR-011, research.md §4): the second
+//   tap of a double tap on a stage must not confirm a question that nobody has read. Enter and Space always work.
 // - Confirm calls send(), which returns the promise of the request. While it runs, Confirm and
 //   Cancel are disabled and Escape does nothing (no double clicks, no "cancelled" action that
 //   is saved anyway). Then, by the answer:
@@ -37,6 +39,9 @@ import { useLanguage } from '../i18n/language.jsx'
 // for try_again: the same question can be sent again (005 FR-049).
 const CLOSING_STATUSES = new Set([403, 404, 409])
 
+// So long after the opening a click or tap on Confirm is ignored, as after a change in StageBar.jsx.
+const OPENED_PAUSE_MS = 500
+
 function closesTheDialog(err) {
   return CLOSING_STATUSES.has(err.status) && err.code !== 'try_again'
 }
@@ -54,6 +59,7 @@ export default function ActionDialog({
   const { t, tm } = useLanguage()
   const dialogRef = useRef(null)
   const busyRef = useRef(false) // read by the native listeners below
+  const openedAt = useRef(null) // performance.now() at the opening
   const [busy, setBusy] = useState(false)
   const [fieldErrors, setFieldErrors] = useState({})
   const [message, setMessage] = useState(null)
@@ -65,6 +71,7 @@ export default function ActionDialog({
   useEffect(() => {
     const dialog = dialogRef.current
     if (!dialog.open) dialog.showModal()
+    openedAt.current = performance.now()
     focusField()
     // While a request runs, Escape must not close the dialog. Stopping the keydown itself
     // (before the browser turns it into a `cancel`) works even when the focus has left the
@@ -100,6 +107,12 @@ export default function ActionDialog({
   function handleCancelEvent(event) {
     event.preventDefault()
     cancel()
+  }
+
+  // detail: 1 or more for a click or tap, 0 for the keyboard (also Enter in a field). An ignored click does not submit.
+  function handleConfirmClick(event) {
+    const inPause = openedAt.current !== null && performance.now() - openedAt.current < OPENED_PAUSE_MS
+    if (event.detail >= 1 && inPause) event.preventDefault()
   }
 
   async function handleSubmit(event) {
@@ -154,7 +167,7 @@ export default function ActionDialog({
       <form onSubmit={handleSubmit} noValidate>
         {children({ fieldErrors, busy })}
         <div className="form-actions dialog-actions">
-          <button type="submit" className="btn btn-primary" disabled={busy}>
+          <button type="submit" className="btn btn-primary" onClick={handleConfirmClick} disabled={busy}>
             {busy ? t('Saving…') : confirmLabel}
           </button>
           <button type="button" className="btn" onClick={cancel} disabled={busy}>

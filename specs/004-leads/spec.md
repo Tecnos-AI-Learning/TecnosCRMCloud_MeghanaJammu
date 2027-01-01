@@ -116,6 +116,10 @@ FR-013), and the screens hide what the user may not use (FR-026).*
 | Converted | closed, final | only by Convert (User Story 2) |
 | Not a fit | closed | only by "Mark as Not a fit" (User Story 3) |
 
+*Note (2027-01-02, 012): New, Contacted and Qualified can also be chosen in the stage bar on the Lead's page, not only in
+the edit form. Converted and Not a fit in the bar start the same Convert page and the same question as the buttons
+(`specs/012-stage-bar/spec.md` FR-007, FR-008).*
+
 "Today" and every shown time use Japan time (JST), as in 003. A Lead's **name** is its full name
 "First Last" (only the last name when there is no first name), as for Contacts in 002.
 *Note (2026-12-30, 015): in Japanese the last name comes first (佐藤 健); see `specs/015-japanese/spec.md`
@@ -642,6 +646,8 @@ hidden, and one whose Opportunities section failed to load.
   For a Not a fit Lead the form MUST show the stage as text and also allow the reason and note
   (rules of FR-008); a stage change by editing MUST be refused with "This Lead is already Not a
   fit. Reopen it to change its stage."
+  *Note (2027-01-02, 012): the stage bar on the Lead's page also changes the open stage, with one click
+  (`specs/012-stage-bar/spec.md` FR-007).*
 - **FR-006**: The Leads list MUST offer the groups Open (New, Contacted, Qualified; chosen when the
   list opens; oldest first by created time), Not a fit (newest first by created time; also shows
   the reason), Converted (newest first by converted time) and All (newest first by created time).
@@ -665,6 +671,8 @@ hidden, and one whose Opportunities section failed to load.
   Qualified and confirming "Reopen this Lead in <stage>? Its reason and note will be cleared."
   Reopening MUST clear the reason and note. Cancelling MUST change nothing. No stage or another
   stage MUST be refused with "Choose an open stage."
+  *Note (2027-01-02, 012): reopening can also start from an open stage of the stage bar; the same question then opens with
+  this stage already chosen (`specs/012-stage-bar/spec.md` FR-009).*
 - **FR-010**: Marking as Not a fit and reopening count as edits for the permission check.
 
 **Convert**
