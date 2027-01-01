@@ -176,7 +176,7 @@ One row for each step, at most 600 characters, without phases or findings. The s
 | 011 Opportunity filter and sort | Done, Converged. Branch `011-opportunity-filters`, pull request #9 (9f6e2ee, Dec 31). 4704 backend tests and 165 frontend tests (`npm test`) passed, no migration, no new package. Details: PROJECT_HISTORY.md |
 | 008 AI assistant | Done, Converged. Branch `008-ai-assistant`, pull request #10 (23058b2, Jan 1). 5572 backend tests and 224 frontend tests (`npm test`) passed, new package `anthropic`, no migration. Open: the test data of the checks is kept for now. Details: PROJECT_HISTORY.md |
 | 007 Expected revenue | Done, Converged. Branch `007-expected-revenue`, pull request #11 (a9fc498, Jan 1). 5670 backend tests and 228 frontend tests (`npm test`) passed, migration 0008, no new package. Open: SC-005 with the demo data (010). Details: PROJECT_HISTORY.md |
-| 010 Demo data and full check | In progress. Branch `010-demo-data`. The spec (D1 to D19), the plan and the tasks are written and analyzed (Jan 1); next is phase 1 (T001 to T013) |
+| 010 Demo data and full check | In progress. Branch `010-demo-data`. The command `demo.fill` is built, and the demo database is filled (Jan 1). Next: the command that starts the demo app, then TC-01 to TC-08 |
 | 012, 014, 016 | Not started, 016 is optional (006 is not used, see section 4) |
 
 **001 review findings (Dec 22)**: all five fixed (001 T064 to T068, `research.md` §18): login blocking counted atomically, a limit on wrong current passwords, the logout race, settings of at least 1, expired attempt rows deleted.
