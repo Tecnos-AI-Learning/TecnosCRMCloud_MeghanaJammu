@@ -8,6 +8,19 @@ Log a call, visit, email or note on an Account or Opportunity, with an optional 
 date. Home becomes My Day: follow-ups due, overdue deals, quiet deals. Every other page shows a panel
 with the user's top 3 quiet deals.
 
+*(2027-01-01, developer)* **Valid now for part 2** (spec E1 to E8). Older sentences below stay as history.
+
+- **Built**: phases 4, 5, 7 and 8, on the branch `009-my-day`. Phase 7 is the move button **and dragging** (T045, T053), then one
+  short Edge run (T054), which is extra.
+- **Not built**: phase 6, editing an Activity. So there is no endpoint 53, no `ActivityUpdate`, no
+  `test_activity_edit.py` and no edit form. 009 has 7 new endpoints (46 to 52). The number 53 stays unused.
+- **No migration and no new package.** The alembic head is 0008 (007).
+- **Every text in English and Japanese together** (spec, word table; 015 `contracts/texts.md`).
+- **New small file** `frontend/src/panelPlace.js` with the calculation of the place (limits, left or right half, reading
+  the saved value), and its tests in `frontend/tests/panelPlace.test.js` (7). `npm test` exists since 011.
+- **Home** keeps the chart of 007, below My Day. Both load by themselves.
+- **Tests and checks in a short way**: tasks.md, "Part 2, valid now"; quickstart.md, "The five checks of part 2".
+
 One new table `activities` (migration 0006). Everything else reuses 001–004: error format, central
 `permissions.py`, field rules, locked fresh read, 5-second undo, phone and focus rules. New pieces:
 - **Rights follow the record**: object type `"activity"` in `permissions.py`, built only from the rules
@@ -50,7 +63,7 @@ new components
 
 | Principle | How this plan complies | Result |
 |---|---|---|
-| I. Always working, in slices | Migration 0006 only adds a table. Eight build phases with a safe stop after each. Phases 6 and 7 can be cut alone. *(2026-12-28, developer:)* 009 is merged in two parts, as constitution 1.1.0, principle I, allows; the app works without part 2. The open point about the form that already names My Day is decided *(2026-12-28, developer)*: the sentence is switched off until My Day exists (fix A, research §8 (n), T035). | Pass |
+| I. Always working, in slices | Migration 0006 only adds a table. Eight build phases with a safe stop after each. Phases 6 and 7 can be cut alone. *(2026-12-28, developer:)* 009 is merged in two parts, as constitution 1.1.0, principle I, allows; the app works without part 2. The open point about the form that already names My Day is decided *(2026-12-28, developer)*: the sentence is switched off until My Day exists (fix A, research §8 (n), T035). *(2027-01-01, developer:)* phase 6 is cut, phase 7 is built (E1, E2). | Pass |
 | II. Spec first | Spec written, clarified and reviewed (Dec 24); this plan, tasks.md and `/speckit-analyze` before any code. | Pass |
 | III. Security by default | Every endpoint needs a login. The rules for Activities are only in `permissions.py`. ON DELETE CASCADE also reaches Activities the user may not see, as the spec says (FR-012). The panel's content is tied to the login token. SQLAlchemy only. | Pass |
 | IV. Keep it simple | No new library; one table; the quiet rule is a small Python function; "Show all" needs no paging. | Pass |
@@ -136,11 +149,12 @@ use it.
 | 3 | **Done and Not done** (49, 50) in the section, and the My Day sentence in the form | small | yes |
 | 4 | **My Day** (51), the quiet rule, Home, notes in 001 and 003 | medium | yes |
 | 5 | **Quiet panel** (52), fixed at the right | **second largest**: little code, but it touches every page and has the most browser checks | yes |
-| 6 | **Edit an Activity** (53) | medium | can be cut |
-| 7 | **Move the panel** (frontend only) | small | can be cut, cut first |
+| 6 | **Edit an Activity** (53) | medium | **cut, 2027-01-01** (E1) |
+| 7 | **Move the panel** (frontend only), *(2027-01-01:)* with dragging | small, *(2027-01-01:)* medium | yes; **built, not cut** (E2) |
 | 8 | **Polish**, `REVIEW.md`, independent review, final checks, `/speckit-converge` | medium | done |
 
 - **6 before 7**, because 7 is cut first. Neither needs the other.
+  *(2027-01-01, developer: no longer valid. 6 is cut, 7 follows 5.)*
 - Phase 3 already shows the My Day sentence, one phase before My Day exists. This matters only if work
   stops between the two. *(2026-12-28, developer: decided. The sentence is switched off in part 1; T035 switches
   it on.)*
@@ -158,6 +172,8 @@ use it.
     part 1, 009 is **not done**: it is done only after part 2 is Converged.
 
 ### The time on Fri Dec 25
+
+*(2027-01-01, developer: this section is no longer valid. Phase 6 is cut and phase 7 is built.)*
 
 About 6 hours for all of 009 and the start of 008 is **tight**. The coding is not the slow part; reading
 each phase and the browser checks at three widths are. Phases 1 to 5 and 8 must be done. Recommendation:
@@ -199,6 +215,8 @@ Four additions:
 
 1. **The panel covers something on one of many pages** (phase 5). Against it: the measured height, the
    maximum height, one focus rule, and the full page list in M8.
+   *(2027-01-01, developer:)* the round M8 over all pages is not made. The layers (research §10) are now more
+   important, because a dragged panel can be anywhere.
 2. **An open form is lost or the focus jumps** when the section loads or during the 5-second wait
    (phase 2). Against it: the typed values are kept outside the list; no focus change while disabled; M3,
    M4.

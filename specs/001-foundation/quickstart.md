@@ -135,6 +135,8 @@ US = user story; the number after it is the scenario number in spec.md.
   your full name is at the top of the opened menu and Log out is an icon. Checked in M9.
   *Note (2026-12-28, 005, phase 1)*: "Users" is in the menu only for the role Administrator. "A standard user" is now a
   Sales Rep, a Sales Manager or a CEO, here and in M5.
+  *Note (2027-01-01, 009, phase 4)*: Home is now My Day. It still greets you by name ("Welcome, <full name>"); the sentence
+  "Use the menu to get started." is gone. The menu entry is still "Home".
 - **M5 Standard user**: typing `/users` shows "You do not have permission to do this.".
   *Note (2026-12-28, 005, phase 1)*: the same for each of the three other roles (005 quickstart M1).
 - **M6 Users**: create a standard user and check it in the list (sorted by name, shows type and

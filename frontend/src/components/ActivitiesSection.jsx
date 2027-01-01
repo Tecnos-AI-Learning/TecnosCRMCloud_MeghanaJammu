@@ -63,9 +63,8 @@ import ActivityForm, { formFailure } from './ActivityForm.jsx'
 import { ActivitiesIcon, DeleteIcon, NewIcon } from './Icons.jsx'
 
 // THE ONE SWITCH for "This follow-up will appear in <full name>'s My Day." (FR-019, research.md
-// §8 (n)). My Day comes in part 2 of 009; until then the sentence would not be true. Task T035
-// (My Day) sets this to true.
-const MY_DAY_EXISTS = false
+// §8 (n)). It was false in part 1 of 009, before My Day existed; true since task T035 (HomePage.jsx).
+const MY_DAY_EXISTS = true
 
 // After a successful Done or Not done, a click by mouse or touch on the same button is ignored for
 // this many milliseconds: the second tap of a fast double tap on a phone (research.md §8 (o)).
@@ -265,8 +264,7 @@ export default function ActivitiesSection({ kind, recordId, owner, canLog, disab
   const loadMessage = savedNotLoaded ? SAVED_BUT_NOT_LOADED : loading ? null : loadError
   const messages = [...new Set([topMessage, ...lostRowErrors, loadMessage].filter(Boolean))]
 
-  // In whose My Day a follow-up logged here will appear; null for the user's own record (FR-019),
-  // and always null until My Day exists.
+  // In whose My Day a follow-up logged here will appear; null for the user's own record (FR-019).
   const recordOwner = loadedOwner ?? owner
   const myDayOwner =
     !MY_DAY_EXISTS || recordOwner.id === user?.id

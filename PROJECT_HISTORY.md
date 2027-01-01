@@ -436,3 +436,23 @@ Foundation design decisions (details in `specs/001-foundation/`):
 - `/security-review`: no findings. `/code-review high`: one very low finding in the tests (the PC's real date), fixed.
 - 5753 backend tests passed in 9:31, 228 frontend tests (`npm test`), 846 proofs, the frontend builds.
 - T024: Converged, no findings: 27 FR, 7 SC, 19 scenarios, 11 edge cases, D1 to D19.
+
+## 2027-01-01: 010 merged (T025)
+
+- Pull request #12, branch `010-demo-data`, merged into `main` on Jan 1 at 17:32 (merge commit 21c2cc5).
+- 010 is done. Next is 009 part 2 (My Day and the quiet panel), on the branch `009-my-day`.
+
+## 2027-01-01: 009 part 2, built, checked, both reviews and full run (T030 to T041, T045 to T051, T053, T054)
+
+- My Day on Home (follow-ups due, overdue deals, quiet deals; only the user's own records), and the quiet panel on every other page: it can
+  be made small, dragged, and moved with a button. Endpoints 51 and 52. Editing an Activity is not built. No migration, no new package.
+- The layout of My Day was changed after the first look: three cards side by side, each with its number, and the chart below them (E9).
+- The five checks of the developer with the demo data were all OK. One headless Edge run (extra): all eight points green. Not made: dragging
+  with a finger.
+- `/security-review`: no findings. `/code-review high`: one finding, fixed in `useDelayedDelete.js`: during the 5-second wait of a delete, the link in
+  the panel to the record that is already open did not stop the delete. Now it ends the wait and nothing is sent. This fix has no automatic
+  test. The developer tried it in a browser on a Contact's page with the Back button (same record, new location.key): nothing was deleted.
+  The click in the panel itself was not tried.
+- 5823 backend tests passed in 14:43, 238 frontend tests (`npm test`), 870 proofs, 0 texts without Japanese, the frontend builds.
+- Decided by the developer: 014 and 016 are not built (future work); 012 Stage bar is the last feature.
+- T052: Converged, no gaps: 48 scenarios, 23 requirements, the decisions E1 to E10, 21 tasks, 7 points of the plan, 6 principles.

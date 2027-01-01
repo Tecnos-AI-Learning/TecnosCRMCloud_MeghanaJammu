@@ -189,6 +189,23 @@ export const CONFIG = {
       values: ['app-shell', 'app-shell--menu-hidden', 'app-shell--phone-menu-open'],
       reason: 'class names',
     },
+    {
+      file: 'components/QuietPanel.jsx',
+      values: ['tecnos_crm_quiet_panel_small', 'true', 'false'],
+      reason: 'the key and the values of the remembered choice',
+    },
+    {
+      file: 'components/QuietPanel.jsx',
+      values: ['--quiet-panel-space', '--quiet-panel-scroll', '{}px', '0px'],
+      reason: 'names and values of the styles',
+    },
+    {
+      file: 'components/QuietPanel.jsx',
+      values: ['tecnos_crm_quiet_panel_place', 'left', 'right'],
+      reason: 'the key and the values of the remembered place',
+    },
+    { file: 'panelPlace.js', values: ['left', 'right'], reason: 'the saved names of the two bottom corners' },
+    { file: 'components/QuietPanel.jsx', values: ['tabindex'], reason: 'the name of an attribute of HTML' },
     { file: 'components/Logo.jsx', values: ['#A61C4B', '#fff', '#FBAE40'], reason: 'colours' },
     {
       file: 'dates.js',
@@ -387,6 +404,13 @@ export const CONFIG = {
       values: ['nearest'],
       reason: 'a fixed word of the browser for scrolling',
     },
+    {
+      file: 'pages/HomePage.jsx',
+      values: ['mark', 'row', 'lost'],
+      reason: 'the places that can get the focus, and data-button',
+    },
+    { file: 'pages/HomePage.jsx', values: ['nearest'], reason: 'a fixed word of the browser for scrolling' },
+    { file: 'pages/HomePage.jsx', values: ['follow-up-{}'], reason: 'an id in the page' },
     {
       file: 'pages/ActivitiesPage.jsx',
       values: ['all', 'mine', 'type', 'after'],
@@ -603,6 +627,22 @@ export const CONFIG = {
       file: 'components/ActivityCard.jsx',
       expression: 'activity.next_action',
       reason: 'typed (FR-012)',
+    },
+    { file: 'pages/HomePage.jsx', expression: 'heading', reason: 'HomePage translates it' },
+    { file: 'pages/HomePage.jsx', expression: 'emptyText', reason: 'HomePage translates it' },
+    { file: 'pages/HomePage.jsx', expression: 'count', reason: 'a number' },
+    { file: 'pages/HomePage.jsx', expression: 'followUp.next_action', reason: 'typed (FR-012)' },
+    {
+      file: 'pages/HomePage.jsx',
+      expression: 'followUp.record.name',
+      reason: 'the name of an Account or an Opportunity, typed (FR-012)',
+    },
+    { file: 'pages/HomePage.jsx', expression: 'deal.name', reason: 'the name of an Opportunity, typed (FR-012)' },
+    { file: 'pages/HomePage.jsx', expression: 'account.name', reason: 'the name of an Account, typed (FR-012)' },
+    {
+      file: 'components/QuietPanel.jsx',
+      expression: 'deal.name',
+      reason: 'the name of an Opportunity, typed (FR-012)',
     },
     ...['situation', 'last_events', 'suggestions'].map((part) => ({
       file: 'components/VisitSummary.jsx',

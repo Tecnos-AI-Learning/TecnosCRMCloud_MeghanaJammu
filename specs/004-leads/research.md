@@ -509,6 +509,13 @@ Endpoint numbers are those of [contracts/api.md](./contracts/api.md).
     different (logged out, or another user logged in from a second tab), nothing is sent and the
     page is loaded again (`window.location.reload()`), so it shows the view of the user who is
     logged in now, or the login page. The buttons stay disabled until the page has loaded again.
+  - (f) *(2027-01-01, developer, code review of 009 part 2.)* **A navigation that stays on the same
+    record also ends the wait**, and nothing is sent. The id is the same, so the page is not
+    unmounted; the hook sees the navigation by the new `location.key`. Reason: the quiet panel of
+    009 has links on every record page, also to the record that is open. The bar goes away, the
+    buttons work again and the focus stays on the link; if it was on "Undo", it goes to "Delete".
+    A delete that was already sent is not touched. `location.key` is not part of the page's `key`:
+    a half-written Activity form would be lost.
 
 ## 14. Tests
 

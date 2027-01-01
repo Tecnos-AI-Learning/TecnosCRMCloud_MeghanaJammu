@@ -645,6 +645,7 @@ words 会社, 担当者 and 商談 stay as decided in 015. The developer reads t
 - **012** (stage bar): changes nothing here.
 - **014** (automatic entries): would give the summary more history; its spec decides whether they count for the newest 30.
 - **009 part 2**: its spec decides whether the rough note is also in the form that edits an Activity. My Day uses the same word "Late".
+  *Note (2027-01-01, developer): editing an Activity is not built (009 E1), so there is no such form and nothing to decide.*
 - **009**: FR-006 gets a dated note when 008 is built (D15).
 
 **Out of scope**: photo forms; a chat with the AI; saving or sharing a summary; Contacts and Leads; automatic calls without a click; predictions of the

@@ -16,6 +16,11 @@ def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def jst_date(utc_time: datetime) -> date:
+    """The day in Japan of a time in UTC (009 FR-026: the day of the last change)."""
+    return (utc_time + JST_OFFSET).date()
+
+
 def today_jst() -> date:
     """Today's date in Japan (JST). Used for overdue, the closed date and the board's
     30-day window (003 FR-012, FR-013, FR-022).
@@ -23,4 +28,4 @@ def today_jst() -> date:
     It calls utcnow() of this module, looked up at call time, so the tests' `clock`
     fixture (which replaces clock.utcnow) moves "today" too.
     """
-    return (utcnow() + JST_OFFSET).date()
+    return jst_date(utcnow())

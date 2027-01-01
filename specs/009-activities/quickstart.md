@@ -19,7 +19,13 @@ npm run dev
 Expected: `alembic current` = `0006 (head)`, `alembic check` finds no differences, every test passes
 (001–004 included, SC-011), the frontend builds.
 
+*(2027-01-01, developer)* **Now**: `alembic current` = `0008 (head)`. For part 2, after each phase run only its tests, then `npm test`,
+`npm run texts:check` and `npm run build`. The full suite runs once, in phase 8 (tasks.md, "Part 2, valid now").
+
 ## Test data: make a deal quiet
+
+*(2027-01-01, developer)* **Not needed for part 2.** No SQL and no "Quiet test" deals: the demo data of 010 has quiet deals. Use "The five
+checks of part 2" below. This section stays only as history.
 
 New deals are only a few days old, so for M6 to M10 and M12 a few **test** Opportunities get an older
 "last changed" time, directly in the database `tecnos_crm`. Do this only with deals made for testing.
@@ -93,6 +99,10 @@ Afterwards set the short name again in the same way (`SET name = 'Quiet test 1'`
 `test_activity_timing.py`, `access` = `test_access_rules.py`). **M** = manual check below.
 **E** = edit phase, **V** = move phase (left out if cut).
 
+*(2027-01-01, developer)* **E** is cut: these rows and M11 are not missing work. **V** is built. **Check 1 to 5** = "The five checks of part 2"
+below. For part 2 (US3, US7, US9 and their requirements) only these five are made by hand. Where a row names M6 to M10 or M12, this is the old
+written check of the scenario: it stays written, but it is **not made** for part 2. T054 (Edge) is extra and is not counted here.
+
 | Spec item | Test | Manual |
 |---|---|---|
 | US1-1, 1-2, 1-3 (form, save, all fields) | T act | M1 |
@@ -112,11 +122,11 @@ Afterwards set the short name again in the same way (`SET name = 'Quiet test 1'`
 | US2-1, 2-2, 2-3, 2-4, 2-5 (Done, Not done, none, same twice) | T done | M5 |
 | US2-6 (sentence, inactive owner) | T act (owner in the answer) | M5 |
 | US2-7, 2-8 (failures) | T done, conc (404), perm (403) | M5, M6 |
-| US3-1, 3-13, 3-16 (greeting, empty texts, load failed) | — | M6 |
-| US3-2, 3-3, 3-5, 3-17 (follow-ups) | T day | M6 |
-| US3-4 (Done stays until loaded again) | T day | M6 |
-| US3-6 (overdue) | T day | M6 |
-| US3-7..3-11 (quiet, 13 / 14 / 20 days, midnight in Japan) | T quiet | M6 |
+| US3-1, 3-13, 3-16 (greeting, empty texts, load failed) | — | check 1 (3-1), check 4 (3-13), check 5 (3-16) |
+| US3-2, 3-3, 3-5, 3-17 (follow-ups) | T day | check 1 (3-2, 3-3); M6, not made |
+| US3-4 (Done stays until loaded again) | T day | check 1; M6, not made |
+| US3-6 (overdue) | T day | check 1; M6, not made |
+| US3-7..3-11 (quiet, 13 / 14 / 20 days, midnight in Japan) | T quiet | check 1 (3-7); M6, not made |
 | US3-12, 3-14 (two lists; other owners, Leads) | T day | — |
 | US3-15 (Account not available) | T perm | — (tests only before 005) |
 | US4-1, 4-2 (owner; both or no record) | T act, fields | — |
@@ -125,20 +135,29 @@ Afterwards set the short name again in the same way (`SET name = 'Quiet test 1'`
 | US5-1, 5-2 (sizes, long text) | — | M9 |
 | US5-3, 5-4 (keyboard, focus) | — | M10 |
 | US5-5 (disabled during the wait) | — | M4 |
-| US5-6 (sidebar) | — | M6 |
+| US5-6 (sidebar) | — | M6, not made |
 | US6-1, 6-2 (delete, of another user) | T act | M5 |
 | US6-3, 6-4 (failures) | T conc (404) | M5 |
 | US6-5, 6-6 (quiet again; gone from My Day) | T quiet, day | — |
-| US7-1, 7-12 (first three; hidden, other owners) | T quiet, perm | M7 |
-| US7-2..7-10, 7-13, 7-14 (place, small, storage, free space, focus, layers) | — | M7, M8 |
-| US7-11 (right on the next page) | T quiet | M7 |
-| US7-15, 7-16, 7-17 (stays; phone; other login) | — | M8 |
-| US8-1 (edit, order, show all) **E** | T edit | M11 **E** |
-| US8-2, 8-4, 8-5, 8-6 **E** | T edit, conc | M11 **E** |
-| US8-3, 8-9, 8-10, 8-11 (form, sentence, one form) **E** | T edit (owner, record ignored) | M11 **E** |
-| US8-7 (deleted) **E** | T conc | M11 **E** |
-| US8-8 (quiet again) **E** | T quiet | — |
-| US9-1..9-4 **V** | — | M12 **V** |
+| US7-1, 7-12 (first three; hidden, other owners) | T quiet, perm | check 2 (7-1), check 4 (7-12); M7, not made |
+| US7-3 (no quiet deals; the panel cannot be loaded) *(2027-01-01)* | — | check 4 (no quiet deals), check 5 (cannot be loaded) |
+| US7-4, 7-6, 7-7 (small, remembered; phone) *(2027-01-01)* | — | check 2, check 5 (7-7); M7, not made (storage refused) |
+| US7-2, 7-5, 7-8, 7-9, 7-10, 7-13, 7-14 (place, free space, focus, layers) | — | M7, M8, not made; check 3 (7-10, only the undo bar) |
+| US7-11 (right on the next page) | T quiet | M7, not made |
+| US7-15, 7-16 (stays; phone) | — | M8, not made |
+| US7-17 (other login) *(2027-01-01)* | — | check 4 (same tab); M8, not made (second tab) |
+| US8-1 (edit, order, show all) **E** | cut, 2027-01-01 | cut |
+| US8-2, 8-4, 8-5, 8-6 **E** | cut, 2027-01-01 | cut |
+| US8-3, 8-9, 8-10, 8-11 (form, sentence, one form) **E** | cut, 2027-01-01 | cut |
+| US8-7 (deleted) **E** | cut, 2027-01-01 | cut |
+| US8-8 (quiet again) **E** | cut, 2027-01-01 | cut |
+| US3-18 (the line) *(2027-01-01)* | — | check 1 |
+| US3-19 (one of My Day and the chart is slow or fails) *(2027-01-01)* | — | M6, not made by hand (extra: T054); check 1 sees only the place of the chart |
+| US3-20 (no buttons without the right) *(2027-01-01)* | T day | — |
+| US9-1..9-4 **V** | — | check 3, check 5 (9-4); M12, not made (9-3) |
+| US9-10 (layers at every place) **V** *(2027-01-01)* | — | check 3 (the undo bar); M8 and M12, not made (the others) |
+| US9-5..9-9 (dragging) **V** *(2027-01-01)* | `frontend/tests/panelPlace.test.js` (the calculation) | check 3 |
+| US9-11 (no dragging on a phone) **V** *(2027-01-01)* | — | check 5 |
 | Edge cases: trimming, lengths, date limits | T fields | — |
 | Edge cases: same date and time; same text twice | T act | — |
 | Edge cases: log against delete; deadlock | T conc | — |
@@ -158,11 +177,11 @@ Afterwards set the short name again in the same way (`SET name = 'Quiet test 1'`
 | FR-008–FR-011, FR-046, FR-049 | T act | M1, M3 |
 | FR-012, FR-013 | T del | M4 |
 | FR-014, FR-016, FR-019, FR-047 | T act, done | M5, M6 |
-| FR-015 **E** | T edit | M11 **E** |
+| FR-015 **E** | cut, 2027-01-01 | cut |
 | FR-017, FR-018, FR-020–FR-025 | T day | M6 |
 | FR-026–FR-028 | T quiet | M6 |
 | FR-029–FR-035, FR-048 | T quiet (the answer) | M7, M8 |
-| FR-036 **V** | — | M12 **V** |
+| FR-036 **V** | `frontend/tests/panelPlace.test.js` | check 3 |
 | FR-037–FR-042 | T perm, conc, access | — |
 | FR-043, FR-044 | — (errors: every T file) | M9, M10 |
 | FR-045 | T act (old dates through `make_activity`) | — |
@@ -182,6 +201,42 @@ Hidden and refused records cannot be produced in the browser before 005: only py
 `refuse`) tests them.
 
 ## Manual checks
+
+### The five checks of part 2
+
+*(2027-01-01, developer)* **The short way, decided by the developer.** These five checks replace the rounds M6 to M10 and M12. The old
+rounds are not made for part 2. M11 is cut with the edit phase. M13 stays open.
+
+**Before**: in `backend` run `uv run python -m demo.fill`, then `uv run python -m demo.run` (010 quickstart). Make the checks on the same
+day: the numbers of days are right on the day of `demo.fill` and grow by 1 each day. Codes: `specs/010-demo-data/data-model.md`.
+
+1. **Ken, My Day.** 5 follow-ups due: O02 店舗在庫クラウドの導入, A05 藤波原建工株式会社 and O09 年間保守契約の更新 are late; then two due
+   today, A02 株式会社ひばり野フーズ and O01 生産管理システムの刷新 (on the same date the name decides the order). Overdue deals: O06, O09. Quiet
+   deals: O05 現場写真管理アプリ 30 days, O06 書店向けPOSの更新 22, O07 検査データ管理システム 18, O08 倉庫の入退室管理 15. Under the title stands
+   "Only your own records are shown here.", and the chart is below. Choose "Done" on one row, then "Home" again: the row is gone.
+2. **Ken, another page.** The panel shows O05, O06, O07. Make it small, open another page, refresh: it is still small.
+3. **Move the panel.** Drag it, change the size of the window, hide the menu, refresh: it stays inside the page area and at its place.
+   Move it with the button, by keyboard. *(2027-01-01, developer:)* Then drag it to the top of a Contact's page that Ken may delete (one of his own
+   Contacts, for example 黒田 誠一), over the place under the heading. Choose "Delete" and confirm: "Undo" is above the panel and can be clicked.
+   Click it within the 5 seconds: nothing is deleted. (US9-10)
+4. **Other users.** *(2027-01-01, developer:)* Log in as Sato in the same browser directly after Ken: nothing of Ken's panel is shown, not even for a
+   moment (US7-17). Sato: three empty texts and no panel. Mari or Taro: only their own records. Taro has one follow-up due today (O28), one
+   overdue deal (O33) and one quiet deal (O33, 20 days). Mari has nothing due, overdue or quiet herself, so she also sees three empty
+   texts and no panel, although Ken and Rin in her team have such records.
+5. **A phone width, and Japanese**, as Ken again (Sato and Mari have no panel). The panel is at the top and small, it has no move button, and all
+   texts are Japanese. *(2027-01-01, developer:)* Dragging the title line does nothing (US9-11). *(2027-01-01, developer:)* At the end stop the backend with Ctrl+C, then choose "Home": the greeting and a message are shown,
+   and no empty text. On another page there is no panel and no message of the panel. Start the backend again. (US3-16, US7-3)
+
+**Not checked by hand in this short way** *(2027-01-01, developer)*: My Day that fails while the chart works, and the other way round; a failed "Done"
+on My Day; a browser that refuses storage; the last button of every page; the focus behind the panel; messages, dialogs and the board's
+sticky message above the panel (only the undo bar is checked); three very long names; "Slow 4G"; a login of another user in a second tab; and the
+sentence "This follow-up will appear in …'s My Day." in the form. They must still work as the spec says. Their old written checks (M6 to M10, M12)
+stay below, and they are **not made**. The review (T048) reads the panel, the stored place and the login change. The one Edge run (T054)
+looks at some of these points. It is extra: it does not count as a check by hand and does not replace the five checks.
+
+### The older rounds
+
+*(2027-01-01, developer)* M1 to M5 belong to part 1, with M9 and M10 for what existed then. M6 to M10 and M12 are replaced for part 2 by the five checks above, and M11 is cut.
 
 At **375, 768 and 1280 px** unless a check says otherwise. No sideways page scroll, text at least 14
 px, phone fields 16 px, company style.
@@ -245,7 +300,9 @@ px, phone fields 16 px, company style.
   analyze:)* Delete a deal of the lists in a second browser (not a "Quiet test" deal), then choose its link
   here: the not-found page. *(2026-12-28, developer:)* The My Day sentence of the form is shown again (T035): on a
   record of another owner, with an inactive owner "(inactive)", and nothing on an own record (the sentence part of
-  M5).
+  M5). *(2027-01-01, developer; US3-19; **not made by hand**, T054 looks at it as an extra:)* block `*/api/my-day` in DevTools and open
+  Home: the greeting and the message are shown, and the chart works. Then block only `*/api/expected-revenue`: the three
+  lists work, and only the chart shows its message. With "Slow 4G" neither waits for the other.
 - **M7 Panel** (768 and 1280 px first): on every page except Home: the three quietest deals with days, open,
   at the bottom right, not over the sidebar or header, with the menu shown and hidden. Make it small: only
   the title line; it stays small on the next page, after a refresh and after logging in again; there is no
@@ -274,12 +331,12 @@ px, phone fields 16 px, company style.
   them; a long word without spaces wraps.
 - **M10 Keyboard only**: log, a refused field, cancel, "Show all", Done, Not done, delete, every link of My
   Day, the panel's button and links. The focus is always visible.
-- **M11 Edit** **E**: edit every field; the order changes with the date. "Logged by" and the record are not in
+- **M11 Edit** **E** *(cut, 2027-01-01: not built, not to be checked)*: edit every field; the order changes with the date. "Logged by" and the record are not in
   the form. Edit a done one: still done. Empty next action and due date: no "Done" any more. While the form is
   open, "Log activity" and the other "Edit" cannot be used, Done and Delete of others can. Delete the edited
   Activity in a second browser and save: message, text kept. On an Account of Yui with an Opportunity of Ken:
   the sentence names Ken.
-- **M12 Move the panel** **V** (768 and 1280 px): the button moves it to the left and back, by mouse and
+- **M12 Move the panel** **V** *(2027-01-01: replaced by check 3)* (768 and 1280 px): the button moves it to the left and back, by mouse and
   keyboard, and keeps the focus. Never over the sidebar, with the menu shown and hidden. Remembered after a
   refresh and a new login. Repeat the main steps of M8 on the left. No button at 375 px.
 - **M13 First-time user** (SC-012, before the presentation): with only login details, log a call with a next

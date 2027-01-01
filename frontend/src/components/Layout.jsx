@@ -15,12 +15,15 @@
 // Focus: when the phone menu opens, its first entry; when it closes without a page change
 // ("Hide menu", Escape, a tap outside, the entry of the page already open = same pathname,
 // §15 (f)), the header's menu button.
+// The quiet panel (009 US7) stands inside <main>, before the page: it stays when the page changes, and it is inert too
+// behind the open phone menu.
 
 import { useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { useLanguage } from '../i18n/language.jsx'
 import { useIsPhone } from '../screen.js'
 import Header from './Header.jsx'
+import QuietPanel from './QuietPanel.jsx'
 import Sidebar from './Sidebar.jsx'
 
 const MENU_HIDDEN_KEY = 'tecnos_crm_menu_hidden'
@@ -126,6 +129,7 @@ export default function Layout() {
         <div className="menu-backdrop" aria-hidden="true" onClick={closePhoneMenuToButton} />
       )}
       <main className="app-main" inert={phoneOpen}>
+        <QuietPanel />
         <Outlet />
       </main>
     </div>

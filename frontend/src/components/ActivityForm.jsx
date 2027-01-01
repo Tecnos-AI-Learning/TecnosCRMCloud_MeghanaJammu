@@ -13,8 +13,7 @@
 //   "Save" when no field is wrong. The section sets `failure` and `saving` together, so the fields
 //   and "Save" are enabled again when the effect runs (a disabled one cannot get the focus).
 // - myDayOwner: the name of the record's owner when it is not the user, else null. With a next
-//   action (not only spaces) the form says in whose My Day the follow-up will appear. Always null
-//   until My Day exists (MY_DAY_EXISTS in ActivitiesSection).
+//   action (not only spaces) the form says in whose My Day the follow-up will appear.
 // - disabled (the five-second wait of the record's delete): nothing can be used and the focus is
 //   not moved, also not later.
 // - roughNote: the props of RoughNote.jsx, or null without the AI (008). It stands above the fields and is none of

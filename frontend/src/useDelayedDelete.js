@@ -17,6 +17,10 @@
 //   the browser's `pagehide` (address bar, another site, refresh, closing the tab). After
 //   `pagehide` the bar is gone and the buttons work again, also when the browser shows the page
 //   again with Back (back / forward cache).
+// - A navigation that stays on the same record (its link in the quiet panel of 009) does not unmount
+//   the page, but it ends the wait too: a new location.key (research §13 (f)). Nothing is sent, the
+//   bar goes away and the buttons work again. The focus stays on the link; only when it was on
+//   "Undo", it goes to "Delete". A delete that was already sent is not touched.
 // - `send(stillHere)` gets a function that says whether the page is still shown. A delete that
 //   was already sent is not stopped by leaving, but its answer must not move the user to another
 //   page (research §13 (b)): the page checks stillHere() before it navigates or shows anything.
@@ -34,11 +38,13 @@
 // itself lives in a ref, not in an effect, so it is never started twice.
 
 import { useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { getToken } from './api.js'
 
 export const UNDO_SECONDS = 5
 
 export function useDelayedDelete({ headingRef }) {
+  const location = useLocation()
   const [phase, setPhase] = useState('idle')
   const [name, setName] = useState('')
   // The current wait: { timer, onPageHide, done, token }. `done` is set once, by the timer or by
@@ -48,7 +54,8 @@ export function useDelayedDelete({ headingRef }) {
   const mounted = useRef(false)
   const undoButtonRef = useRef(null)
   const deleteButtonRef = useRef(null)
-  // Set by undo (and pagehide): after the next render, the focus goes back to "Delete".
+  // Set by undo and pagehide, and by a navigation to the same record while the focus was on "Undo":
+  // after the next render, the focus goes back to "Delete".
   const focusDeleteNext = useRef(false)
 
   // Ends the current wait without sending. Returns true when there was one to end.
@@ -69,6 +76,15 @@ export function useDelayedDelete({ headingRef }) {
       endWait() // another page or logging out: nothing is sent
     }
   }, [])
+
+  // A navigation that stays on this record. Without a wait (the first render, or the delete was
+  // already sent) endWait() returns false and nothing changes.
+  useEffect(() => {
+    if (!endWait()) return
+    // "Undo" is about to be removed: only then the focus would be lost.
+    focusDeleteNext.current = document.activeElement === undoButtonRef.current
+    setPhase('idle')
+  }, [location.key])
 
   // The wait started: the focus goes to "Undo". "Undo" was enabled again: the focus goes to
   // "Delete" (after the render, so the button is no longer disabled).
