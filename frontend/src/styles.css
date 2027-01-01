@@ -1289,6 +1289,178 @@ h1[tabindex="-1"]:focus {
   flex: 0 0 auto;
 }
 
+/* ---- The stage bar (012 research.md §6) ----
+   One row of dots on a line, and the end mark after a gap. Each step is as wide as its name and shares the free space; it
+   draws its own half line to the left and to the right of its dot. Names are 14 px and stay on one line. From 768 to
+   1023 px without a frame, because the names need the width. */
+.stage-bar {
+  position: relative; /* keeps the hidden sentence for the screen reader inside */
+  display: flex;
+  margin: 0 0 1rem;
+}
+
+.stage-bar__steps {
+  display: flex;
+  flex: 1 1 auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stage-bar__step {
+  position: relative;
+  flex: 1 1 auto;
+}
+
+/* The half lines: they end at the dot (22 px wide, its middle 14 px below the top). */
+.stage-bar__step::before,
+.stage-bar__step::after {
+  content: "";
+  position: absolute;
+  top: 13px;
+  height: 2px;
+  background: var(--color-border);
+  pointer-events: none;
+}
+
+.stage-bar__step:first-child::before,
+.stage-bar__step:last-child::after {
+  display: none;
+}
+
+.stage-bar__step::before {
+  left: 0;
+  right: calc(50% + 11px);
+}
+
+.stage-bar__step::after {
+  left: calc(50% + 11px);
+  right: 0;
+}
+
+/* Wine red up to the current stage. */
+.stage-bar__step--finished::before,
+.stage-bar__step--finished::after,
+.stage-bar__step--current::before {
+  background: var(--color-brand);
+}
+
+.stage-bar__end {
+  position: relative;
+  flex: 0 0 auto;
+  margin-left: 1rem;
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--color-border);
+}
+
+/* One stage: a button, a link or text, all with the same look. */
+.stage-bar__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  min-width: 44px;
+  padding: 3px 6px;
+  font: inherit;
+  color: var(--color-text);
+  background: none;
+  border: none;
+  border-radius: var(--radius);
+  text-decoration: none;
+}
+
+.stage-bar__item--action {
+  cursor: pointer;
+}
+
+.stage-bar__item--action:hover {
+  background: var(--color-brand-soft);
+}
+
+.stage-bar__item--action:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 1px;
+}
+
+/* Locked: like the other disabled buttons and links. */
+.stage-bar__item--action:disabled,
+.stage-bar__item--action[aria-disabled="true"] {
+  opacity: 0.6;
+  background: none;
+  cursor: default;
+}
+
+.stage-bar__item--action[aria-disabled="true"] {
+  pointer-events: none;
+}
+
+.stage-bar__dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  color: #fff;
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  border-radius: 50%;
+}
+
+.stage-bar__name {
+  font-size: 14px;
+  line-height: 20px;
+  white-space: nowrap;
+  color: var(--color-text);
+}
+
+/* Current: a ring with a filled middle. */
+.stage-bar__step--current .stage-bar__dot {
+  padding: 4px;
+  background: var(--color-brand) content-box;
+  border-color: var(--color-brand);
+}
+
+.stage-bar__step--current .stage-bar__name {
+  font-weight: 700;
+  color: var(--color-brand);
+}
+
+/* Finished: filled, with the check mark; also the last step of a Won or converted record, which is current too. */
+.stage-bar__step--finished .stage-bar__dot {
+  padding: 0;
+  background: var(--color-brand);
+  border-color: var(--color-brand);
+}
+
+/* The end mark: quiet; dark grey with ✕ when the record is Lost or Not a fit. */
+.stage-bar__end .stage-bar__name {
+  color: var(--color-text-muted);
+}
+
+.stage-bar__end--current .stage-bar__dot {
+  background: var(--color-text);
+  border-color: var(--color-text);
+}
+
+.stage-bar__end--current .stage-bar__name {
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+@media (min-width: 1024px) {
+  .stage-bar {
+    padding: 8px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+  }
+
+  .stage-bar__end {
+    margin-left: 1.5rem;
+    padding-left: 1rem;
+  }
+}
+
 /* ---- Activities section and form (009 T023, research.md §8, §12) ----
    Plain list at every width, no table. Long words wrap anywhere, so nothing widens the page at
    375 / 768 / 1280 px. Every text is 14 px or more (written in px: the root font is 15 px). */

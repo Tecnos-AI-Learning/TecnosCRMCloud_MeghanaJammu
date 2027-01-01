@@ -232,6 +232,7 @@ export const CONFIG = {
       reason: 'the technical names of the fields',
     },
     { file: 'components/RoughNote.jsx', values: ['{}-error'], reason: 'an id in the page' },
+    { file: 'components/StageBar.jsx', values: ['step'], reason: 'a fixed word of HTML (aria-current)' },
     {
       file: 'components/ExpectedRevenue.jsx',
       values: ['won', 'commit', 'by_stage'],
