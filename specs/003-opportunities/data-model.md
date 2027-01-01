@@ -22,6 +22,7 @@ Uses 001's `OwnedMixin` (`owner_id`) and `TimestampMixin` (`created_at`, `update
 | lost_reason | varchar(30), null | one of `LOST_REASONS` while Lost; null otherwise |
 | lost_note | varchar(1000), null | trimmed; max 1,000; required when the reason is "Other"; null unless Lost |
 | description | text, null | trimmed; max 4,000 (checked by the API) |
+| forecast | varchar(20), not null, default and server default "By stage" | *(2027-01-01, 007; migration `0008`)* one of `FORECASTS` (below); changeable only while open ([007 data-model.md](../007-expected-revenue/data-model.md)) |
 | owner_id | integer, not null, FK → users.id, indexed | OwnedMixin; the creator; changeable to an active user. *(2026-12-28, 005 build phase 3)* Only to a user in the choice of the person who saves (005 FR-020 to FR-023) |
 | created_at | datetime(6), not null | TimestampMixin |
 | updated_at | datetime(6), not null | TimestampMixin; changes on every save, move, Won, Lost and reopen |
@@ -67,6 +68,9 @@ Other.
 
 Both are served by `GET /api/choices/stages` and `GET /api/choices/lost-reasons`.
 
+**FORECASTS** *(2027-01-01, 007)* (in this order): By stage (default), Commit, Not counted. There is no endpoint for
+this list.
+
 ## Derived values (in every Opportunity answer)
 
 | Value | Rule |
@@ -99,6 +103,7 @@ Both are served by `GET /api/choices/stages` and `GET /api/choices/lost-reasons`
 | owner_id (edit) | inactive, unknown, not visible | "Choose an active user as owner." *(2026-12-28, 005 build phase 3)* Now "Choose an owner from the list.", also for a CEO and everyone else outside the choice |
 | owner_id (edit) | `null` | "This field cannot be empty." (as in 002) |
 | view (board query) | not `all` or `mine` | "Choose All or My Opportunities." |
+| forecast *(2027-01-01, 007)* | not in the list, empty, `null` | "Choose a Forecast from the list." |
 
 **Editing a Lost Opportunity**: the reason and note rules are checked against the values
 **after the edit**: for each field, the value sent, or the saved one when it was not sent. So
@@ -135,7 +140,7 @@ Where each rule is checked (request model or service) and in which order:
 | Move | open only: stage = another open stage; nothing else changes. The stage the board showed is not checked: of two moves between open stages the later one wins |
 | Mark as Won | open with an amount: stage Won, closed date = today; expected close date unchanged |
 | Mark as Lost | open: stage Lost, closed date = today, reason and note saved; expected close date unchanged |
-| Reopen | closed only: stage = the chosen open stage; closed date, lost reason and note cleared; amount and expected close date unchanged (may now be overdue). Which closed stage the screen showed is not checked (accepted: a screen showing Won reopens a now-Lost one and clears its reason and note) |
+| Reopen | closed only: stage = the chosen open stage; closed date, lost reason and note cleared; amount and expected close date unchanged (may now be overdue). Which closed stage the screen showed is not checked (accepted: a screen showing Won reopens a now-Lost one and clears its reason and note). *(2027-01-01, 007)* The Forecast goes back to "By stage" |
 | Delete | row removed; its Account unchanged |
 | Delete its Account | refused while any Opportunity uses the Account, visible or not: the foreign key (RESTRICT) refuses the delete, which becomes `409 account_has_opportunities`; the Account, its Contacts (still linked) and its Opportunities are unchanged |
 | Owner deactivated (001) | the Opportunity keeps the owner; the name is still shown |

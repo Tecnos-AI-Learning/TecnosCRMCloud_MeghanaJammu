@@ -71,15 +71,9 @@ When we are ahead, 009 part 2 is built before 010.
 - **011 Opportunity filter and sort** ([specs/011-opportunity-filters](specs/011-opportunity-filters/)): on the list and the board, filters for owner, Account, amount, expected close date and "Overdue only", on the list also the stage, and "Sort by". All in the browser; numbers and totals follow the filters. After Back, Forward and a refresh the values are there again.
 - **008 AI assistant** ([specs/008-ai-assistant](specs/008-ai-assistant/)): "Prepare me for a visit" on the Account and Opportunity pages, and a rough note that fills in the "Log activity" form. It reads only what the user may see, answers in the chosen language, and saves nothing by itself. Without a key the app works as before.
   - For later features ([plan.md](specs/008-ai-assistant/plan.md), "What each change also affects"): 007 decides if the Forecast is sent to the AI, and 014 if its automatic entries are (one place: `ai_data.py`, with a test that compares exactly). 009 part 2 decides if its edit form uses `RoughNote.jsx`. 010 needs deals with a real history, one old open next action and one deal with more than 30 Activities.
+- **007 Expected revenue** ([specs/007-expected-revenue](specs/007-expected-revenue/)), built, not merged yet: the field Forecast on an Opportunity ("By stage", "Commit", "Not counted") and one chart on Home, the expected revenue of this month and the next five, with "Overdue" in front. Everyone sees only the money of the Opportunities they may see. The rules and decisions (D1 to D21) are in its spec.
 
 ### Features that are not finished
-
-**007 Expected revenue** (`specs/007-expected-revenue`, its own small spec, after 008 and before 010). It replaces the dashboard *(2026-12-28, developer)*.
-- An Opportunity gets the field **Forecast** with three choices *(2026-12-30, developer)*: "By stage" (default) counts the amount x the probability of the stage; "Commit" counts 100% of the amount; "Not counted" counts 0. There is no "Best Case".
-- One chart on Home: expected revenue by month of the expected close date. No other charts. When My Day exists, it stands above the chart.
-- Everyone sees only the money of records they may see (`permissions.visible_records`).
-- Decided in its spec: bars with the parts Won, Commit and By stage; this month and the next five; an own bar "Overdue", only above ¥0; two lines under the chart (open deals after the last month, open deals without an amount); "Not counted" is in no bar and no line; Won counts in the month it was closed; Lost counts 0, and reopening sets Forecast back to "By stage".
-- The 003 spec gets a dated note when it is built. 010 needs at least one deal with each Forecast choice.
 
 **010 Demo data** (`specs/010-demo-data`, its own small spec) **and a full check of the whole app**. It comes after 005, 008 and 007, because it needs all the tables and the Forecast field.
 - A setup command fills a separate demo database, never the normal or the test database, and refuses to run on any other one. It can be reset and run again.
@@ -92,7 +86,7 @@ When we are ahead, 009 part 2 is built before 010.
 - The password for the demo users is typed in the terminal when it runs. It is never stored in code or documents.
 
 **009 part 2: My Day, quiet panel, edit, move** (phases 4 to 8 of `specs/009-activities/tasks.md`)
-- Home shows follow-ups due, overdue deals and quiet deals. Quiet = open, with no change or Activity for 14 days.
+- Home shows follow-ups due, overdue deals and quiet deals. Quiet = open, with no change or Activity for 14 days. My Day stands above the chart of 007.
 - On other pages, a panel shows the user's top 3 quiet deals; it can be made small but not closed. One button moves it between bottom right and bottom left (tablet and PC only, no dragging). On a phone the panel is part of the page and starts small. The panel is required; only moving it can be cut.
 - An Activity has a type (call, visit, email or note), a next action and a due date, and logging takes about 10 seconds. It belongs to exactly one Account or one Opportunity and is deleted with it. A follow-up belongs to the record's owner, not to the person who logged it. Leads are not part of My Day.
 - Part 2 is built on a new branch from `main` that the developer creates. T035 sets `MY_DAY_EXISTS` to `true`. T046 to T052 are done again for the whole feature and only then ticked. `/speckit-converge` runs only at the end of part 2; 009 is done only when part 2 is Converged.
@@ -180,7 +174,7 @@ One row for each step, at most 600 characters, without phases or findings. The s
 | 013 Activities page | Done, Converged. Branch `013-activities-page`, pull request #8 (1906d37, Dec 30). 4653 tests passed, no migration, no new package. Details: PROJECT_HISTORY.md |
 | 011 Opportunity filter and sort | Done, Converged. Branch `011-opportunity-filters`, pull request #9 (9f6e2ee, Dec 31). 4704 backend tests and 165 frontend tests (`npm test`) passed, no migration, no new package. Details: PROJECT_HISTORY.md |
 | 008 AI assistant | Done, Converged. Branch `008-ai-assistant`, pull request #10 (23058b2, Jan 1). 5572 backend tests and 224 frontend tests (`npm test`) passed, new package `anthropic`, no migration. Open: the test data of the checks is kept for now. Details: PROJECT_HISTORY.md |
-| 007 Expected revenue | In progress. Branch `007-expected-revenue`, 28 tasks, `/speckit-checklist` skipped (small feature). Phase 1 (the field Forecast, migration 0008) and phase 2 (endpoint 60 and the chart on Home) are built (Jan 1), and the browser steps of the developer (T022) are correct. Next: phase 3 (T023 to T028), first `/code-review high` and `/security-review` |
+| 007 Expected revenue | In progress. Branch `007-expected-revenue`, built (Jan 1). `/code-review high` and `/security-review` without findings. Full suite green: 5670 backend tests and 228 frontend tests (`npm test`) passed, migration 0008, no new package. Next: `/speckit-converge` (T027), then the merge (T028). Details: PROJECT_HISTORY.md |
 | 010, 012, 014, 016 | Not started, 016 is optional (006 is not used, see section 4) |
 
 **001 review findings (Dec 22)**: all five fixed (001 T064 to T068, `research.md` §18): login blocking counted atomically, a limit on wrong current passwords, the logout race, settings of at least 1, expired attempt rows deleted.

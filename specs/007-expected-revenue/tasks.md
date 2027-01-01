@@ -101,10 +101,10 @@ model and in migration 0008 side by side: the two texts are compared by eye, bec
 
 **Goal**: reviewed, proved, documented, Converged and merged.
 
-- [ ] T023 `/code-review high` and `/security-review`, **each in its own chat, report only**. Only findings that a user would notice, or that touch rights, data or the key. Areas: hidden money in a bar or a number; the rounding and the borders; the default in the model and in migration 0008 (by eye); a closed deal; the form sends the Forecast only when it was changed; "Try again"
-- [ ] T024 One fix task, only for the findings that the developer chose: a test first where one is possible, the spec first if a rule changes. Run only the tests of the touched files
-- [ ] T025 The full suite **once**, in the background, with a time limit of 30 minutes (11 to 17 are normal): `uv run pytest` in `backend`. After it, in `frontend`: `npm test`, `npm run texts:check`, `npm run texts:prove`, `npm run build`. `git diff --stat main -- backend/tests` shows two new files and the three old ones with only the allowed changes. Numbers into "Results" (FR-010, FR-021; SC-006)
-- [ ] T026 Documents. Dated notes in 003: `spec.md` (out of scope, FR-001, FR-003, FR-018), `contracts/api.md` and `data-model.md` (the field); in 001: `spec.md` (FR-019). `PROJECT_CONTEXT.md` (the 007 row, at most 600 characters; the build order), `PROJECT_HISTORY.md` (a few lines at the end, with the date), `README.md` (007 done, what is next)
+- [X] T023 `/code-review high` and `/security-review`, **each in its own chat, report only**. Only findings that a user would notice, or that touch rights, data or the key. Areas: hidden money in a bar or a number; the rounding and the borders; the default in the model and in migration 0008 (by eye); a closed deal; the form sends the Forecast only when it was changed; "Try again"
+- [X] T024 One fix task, only for the findings that the developer chose: a test first where one is possible, the spec first if a rule changes. Run only the tests of the touched files
+- [X] T025 The full suite **once**, in the background, with a time limit of 30 minutes (11 to 17 are normal): `uv run pytest` in `backend`. After it, in `frontend`: `npm test`, `npm run texts:check`, `npm run texts:prove`, `npm run build`. `git diff --stat main -- backend/tests` shows two new files and the three old ones with only the allowed changes. Numbers into "Results" (FR-010, FR-021; SC-006)
+- [X] T026 Documents. Dated notes in 003: `spec.md` (out of scope, FR-001, FR-003, FR-018), `contracts/api.md` and `data-model.md` (the field); in 001: `spec.md` (FR-019). `PROJECT_CONTEXT.md` (the 007 row, at most 600 characters; the build order), `PROJECT_HISTORY.md` (a few lines at the end, with the date), `README.md` (007 done, what is next)
 - [ ] T027 `/speckit-converge`. New tasks are done, and it runs again until it says Converged; then "Converged" goes into the 007 row of `PROJECT_CONTEXT.md`
 - [ ] T028 **(developer)** The pull request and the merge into `main`. After the merge: delete the backup file `before-0008.sql`
 
@@ -130,7 +130,8 @@ Filled in while building.
 | T020 | 2027-01-01: `test_forecast_field.py` and `test_expected_revenue.py` 96 passed (8.0 s); `test_opportunities.py`, `test_access_rules.py` and `test_texts.py` 199 passed (11.1 s). Before that, `test_texts.py` was red once (10 tests, one cause: how a line of the new service built "2027-01"); with the developer's yes only that line was changed, no old test. `npm test` 228 passed; `texts:check` OK, 0 texts without Japanese; `texts:prove` OK, 846 proofs; `texts:list` written; the build works |
 | T021 | 2027-01-01: one headless Edge run with the built page and invented answers, 18 of 18 checks OK in 5.1 s. Checked: long amounts at 375, 768 and 1280 px in both languages (nothing outside the card, no scrolling to the side, all names, amounts and lines as text); no expected revenue, with a line above 0; a failed load, then "Try again" (the focus is on the heading); a switch of the language in both directions without a new request. Not checked: real data, the two-second goal, leaving Home during the load |
 | T022 | 2027-01-01: the developer accepted the 6 texts without a change and did B1 to B5 by hand: all correct. SC-005 (2 seconds) was not measured; it needs the demo data (010). |
-| T025 | |
+| T023 | 2027-01-01, both report only, `main...HEAD` at 95a95ab: `/code-review high` no findings (its tool named "one finding" for the chart component without any content; the chat and the guide chat each read that file and found no bug); `/security-review` no findings. So T024 had nothing to fix |
+| T025 | 2027-01-01: the full suite once, 5670 passed in 9:44. `npm test` 228 passed; `texts:check` OK, 0 texts without Japanese; `texts:prove` OK, 846 proofs; the build works. `backend/tests` against `main`: 5 files, two new and the three old ones with only the allowed changes |
 
 ## Coverage
 
