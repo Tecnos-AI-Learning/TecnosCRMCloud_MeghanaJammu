@@ -155,7 +155,7 @@ N = `stageBar.test.js`, P = pytest (old or new), E = the Edge run, B = browser c
 
 | Change | Also touches |
 |---|---|
-| **Cancel focuses the clicked element** | The buttons at the top use the same way, so their Cancel is checked too. `ActionDialog` and the board do not change. |
+| **Cancel focuses the clicked element** | The buttons at the top use the same way, so their Cancel is checked too. `ActionDialog` and the board do not change for this. *(2027-01-02, code review:)* `ActionDialog` got the 500 ms pause of its confirm button, also for the board (§4). |
 | **`LeadReopenDialog` with `initialStage`** | Used only on the Lead page. Without the value it is as today. |
 | **`showSaved` on the Lead page** | Not a fit and Reopen from the top use it too: same lines, same result. |
 | **`startAction` empties `savedStage`** | Every action of the page calls it, so an old sentence never stays. |

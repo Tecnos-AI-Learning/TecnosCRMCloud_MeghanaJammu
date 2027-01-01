@@ -461,3 +461,18 @@ Foundation design decisions (details in `specs/001-foundation/`):
 
 - Pull request #13, branch `009-my-day`, merged into `main` on Jan 1 at 23:54 (merge commit 134f2fe).
 - 009 is done. Next is 012 Stage bar, the last feature, on the branch `012-stage-bar`.
+
+## 2027-01-02: 012, built, checked, both reviews and full run (T001 to T024)
+
+- A clickable stage bar on the Lead and Opportunity pages: dots on a line on PC and tablet; on a phone the stage in words, "Move to …" and
+  "Other stages". An open stage is saved at once; everything else uses the existing questions and the Convert page. The server did not change.
+  No migration, no new package.
+- The five checks of the developer with the demo data, in a shortened form, were all OK. One headless Edge run: 19 checks, all OK (widths in
+  both languages, focus after Cancel, double tap).
+- `/security-review`: no findings. `/code-review high`: three findings, all about a double tap on a phone. Two are fixed: the confirm button of
+  the shared questions (also on the board) ignores a click in the first 500 ms, and the bar ignores clicks for 500 ms after every change of
+  the stage. Accepted: after a tap in "Other stages" the second tap can hit something below the bar; the stage changes only once.
+- The two fixes have no automatic test, because they need a browser. The developer checked both by hand in the phone view at 375 px,
+  on a Lead that is Not a fit: both OK. Not checked by hand: the pause on the board and in the questions for Lost and Not a fit (the same dialog).
+- 5824 backend tests passed in 10:16, 253 frontend tests (`npm test`), 880 proofs, 0 texts without Japanese, the frontend builds.
+- Dated notes written in the specs of 003 and 004. Still open: `/speckit-converge` and the merge (T025).

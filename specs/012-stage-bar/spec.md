@@ -188,7 +188,9 @@ On a phone five names do not fit in one row. Ken sees the current stage in words
   chosen and its warning shown. The user can still choose another stage there. Nothing MUST be saved before they confirm.
 - **FR-010**: The button Reopen at the top MUST open the question without a chosen stage, as today. All buttons at the top and the stage in
   the details MUST stay as they are (D7).
-- **FR-011**: One double click or double tap MUST NOT change the stage twice.
+- **FR-011**: One double click or double tap MUST NOT change the stage twice. *(2027-01-02, developer, after the code review:)* so the bar MUST ignore a
+  click or tap for half a second after every change of the record's stage, also after a question; and the confirm button of the questions for Lost, Not a
+  fit and Reopen, also on the board, MUST ignore a click or tap in the first half second after the question opened. The keyboard always works.
 
 **Rights and locking**
 
@@ -280,9 +282,11 @@ The longest Japanese names are ヒアリング (Opportunity) and 連絡済み / 
 - In today's roles, whoever may edit a Lead may also convert it. The own rule for Converted (D8) matters only if this changes later.
 - Double tap (FR-011): on a phone "Move to Negotiation" becomes "Move to Won" at the same place, and the local server answers in a few
   milliseconds. So locking the bar only while the request runs is not enough. The bar ignores the second click of a double click, and for
-  half a second after a saved click it ignores every other click or tap (research §4). This holds for everything that can be clicked in the
+  half a second after the stage changed it ignores every other click or tap (research §4). This holds for everything that can be clicked in the
   bar, also the link "Converted": a fast double tap on "Move to Qualified" never opens the Convert page, and one on "Move to Negotiation"
   never opens the question for Won. The keyboard always works. No timer and no special test for rare timing.
+- Accepted *(2027-01-02, developer, code review)*: after a tap in "Other stages" the list closes, and the second tap of a double tap can hit
+  something below the bar. The stage changes only once.
 - The order of the stages comes from the same place as today; the bar adds no list that an administrator could change.
 - Accepted: the quiet panel loads only on a page change, so after a click in the bar it can still name a deal that is no longer quiet.
 - `/speckit-checklist` is optional, because this is a small feature; `plan.md` records the choice.

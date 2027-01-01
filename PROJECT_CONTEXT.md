@@ -43,8 +43,8 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
 | 6 | 008 AI assistant | done |
 | 7 | 007 Expected revenue (`specs/007-expected-revenue`): a Forecast field and one chart on Home | done |
 | 8 | 010 Demo data and full check | done |
-| 9 | 009 part 2 (My Day, quiet panel that can be moved and dragged, final phase), then **010 is run again** | done; 010 is run again on Jan 4 or 5, after 012 (still open) |
-| 10 | 012 Stage bar, **the last feature** *(2027-01-01)* | **now**: spec, plan and tasks are written and analyzed; the build is next |
+| 9 | 009 part 2 (My Day, quiet panel that can be moved and dragged, final phase), then **010 is run again** | done; **next**: 010 is run again on Jan 4 or 5 (still open) |
+| 10 | 012 Stage bar, **the last feature** *(2027-01-01)* | done *(2027-01-02)* |
 | – | 014 Log stage changes automatically (an extra) | **not built** *(2027-01-01, developer)*: future work |
 | – | 016 Licenses | **not built** *(2027-01-01, developer; before: optional, to be decided on Jan 2)*: future work |
 
@@ -78,14 +78,9 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
   - Quiet = open, with no change or Activity for 14 days. A follow-up belongs to the record's owner, not to the person who logged it. Leads are not part of My Day.
   - The panel can be made small but not closed. On tablet and PC it can be dragged, or moved with a button; the place is remembered. On a phone it is part of the page and starts small.
   - Editing an Activity is not built *(2027-01-01, developer)*: delete it and log it again.
+- **012 Stage bar** ([specs/012-stage-bar](specs/012-stage-bar/)): a clickable bar on the Lead and Opportunity pages, dots on a line on PC and tablet, "Move to …" and a list on a phone. An open stage is saved at once; Won, Lost, Not a fit, Reopen and Converted use the existing questions and the Convert page. The decisions (D1 to D15) are in its spec.
 
 ### Features that are not finished
-
-**012 Stage bar on the Lead and Opportunity pages** (`specs/012-stage-bar`): clickable, our own design. It is the last feature *(2027-01-01, developer)*.
-- PC and tablet: dots joined by a wine red line, with a check mark on finished stages.
-- Phone: the current stage, "Step 3 of 5", a "Move to <next stage>" button and a list for the other stages.
-- Lost and Not a fit are a mark at the end, not a step. It uses the existing actions and questions; "Converted" opens the Convert page.
-- The 004 spec gets a dated note then, because today a Lead's open stage is chosen only in the edit form.
 
 **014 Log stage changes automatically** (`specs/014-stage-log`, its own small spec), an extra. Until then the app logs nothing automatically. *(2027-01-01, developer:)* **not built**, future work: the app logs nothing automatically.
 
@@ -167,7 +162,7 @@ One row for each step, at most 600 characters, without phases or findings. The s
 | 008 AI assistant | Done, Converged. Branch `008-ai-assistant`, pull request #10 (23058b2, Jan 1). 5572 backend tests and 224 frontend tests (`npm test`) passed, new package `anthropic`, no migration. Open: the test data of the checks is kept for now. Details: PROJECT_HISTORY.md |
 | 007 Expected revenue | Done, Converged. Branch `007-expected-revenue`, pull request #11 (a9fc498, Jan 1). 5670 backend tests and 228 frontend tests (`npm test`) passed, migration 0008, no new package. Details: PROJECT_HISTORY.md |
 | 010 Demo data and full check | Done, Converged. Branch `010-demo-data`, pull request #12 (21c2cc5, Jan 1). 5753 backend tests and 228 frontend tests (`npm test`) passed, no migration, no new package. Details: PROJECT_HISTORY.md |
-| 012 Stage bar | In work on the branch `012-stage-bar`. Spec, plan and tasks are written and analyzed; the build is next. The last feature (Jan 1) |
+| 012 Stage bar | Built on the branch `012-stage-bar`; the developer's five checks, both reviews and the check by hand of the two fixes are done (Jan 2). 5824 backend tests and 253 frontend tests (`npm test`) passed, no migration, no new package. Open: `/speckit-converge` and the merge. Details: PROJECT_HISTORY.md |
 | 014, 016 | Not built, decided by the developer on Jan 1: future work (006 is not used, see section 4) |
 
 **001 review findings (Dec 22)**: all five fixed (001 T064 to T068, `research.md` §18): login blocking counted atomically, a limit on wrong current passwords, the logout race, settings of at least 1, expired attempt rows deleted.
@@ -195,7 +190,7 @@ One row for each step, at most 600 characters, without phases or findings. The s
 
 **To settle in a later spec**
 - [x] 008: is an AI summary saved or not, and who may see it (section 4, "Connected effects"). D5: not saved.
-- [ ] 012: the dated note in the 004 spec.
+- [x] 012: the dated note in the 004 spec. (2027-01-02)
 
 ## 7. Environment notes (Windows)
 

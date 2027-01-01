@@ -9,8 +9,10 @@
 // - savedStage: the English stage after a click that saved at once, otherwise null.
 // - What can be clicked is a real button (or the link). Everything else is text, also for a user without the right.
 // - One double click or double tap never changes the stage twice (FR-011): the second click of a double click is ignored
-//   (event.detail above 1), and for half a second after a saved click every click or tap (1), because a phone may count
-//   each tap as 1. An ignored click on the link does not navigate. The keyboard (0) always works.
+//   (event.detail above 1), and for half a second after the stage of the record changed every click or tap (1), because a
+//   phone may count each tap as 1. This holds for every change, also after a question (the second tap on "Reopen" must
+//   not hit "Move to …"), but not for the first display. An ignored click on the link does not navigate. The keyboard
+//   (0) always works.
 // - Screen reader: a group named "Stage"; aria-current on the current stage; "New, finished" on a finished one; and one
 //   hidden role="status", always there and empty at first, so "Stage changed to …" is read when it comes.
 // - Phone (useIsPhone, up to 767 px; FR-017 to FR-020): instead of the dots the name of the current stage, "Step 3 of 5",
@@ -30,8 +32,8 @@ import { useIsPhone } from '../screen.js'
 import { stageBar } from '../stageBar.js'
 import { EndMarkIcon, FinishedIcon, OpenListIcon } from './Icons.jsx'
 
-// So long after a saved click the next click or tap is ignored, as for "Done" (009 research.md §8).
-const SAVED_PAUSE_MS = 500
+// So long after a change of the stage the next click or tap is ignored, as for "Done" (009 research.md §8).
+const CHANGED_PAUSE_MS = 500
 
 // What can be clicked, in both forms: the link to the Convert page or a button.
 function StageAction({ item, convertTo, onConvertClick, onStageClick, className, children }) {
@@ -64,12 +66,15 @@ export default function StageBar({
 }) {
   const { t, tw } = useLanguage()
   const isPhone = useIsPhone()
-  const savedAt = useRef(null) // performance.now() of the last saved click
+  const shownStage = useRef(stage) // the stage of the last display
+  const changedAt = useRef(null) // performance.now() of the last change of the stage; null = none since the first display
 
   // A layout effect: it runs before the buttons can be clicked again.
   useLayoutEffect(() => {
-    if (savedStage) savedAt.current = performance.now()
-  }, [savedStage])
+    if (shownStage.current === stage) return
+    shownStage.current = stage
+    changedAt.current = performance.now()
+  }, [stage])
 
   // Phone: the stage at which "Other stages" was opened; null = closed. Another stage closes the list.
   const [openedAt, setOpenedAt] = useState(null)
@@ -86,7 +91,7 @@ export default function StageBar({
 
   function isSecondClick(event) {
     if (event.detail > 1) return true
-    const inPause = savedAt.current !== null && performance.now() - savedAt.current < SAVED_PAUSE_MS
+    const inPause = changedAt.current !== null && performance.now() - changedAt.current < CHANGED_PAUSE_MS
     return event.detail === 1 && inPause
   }
 

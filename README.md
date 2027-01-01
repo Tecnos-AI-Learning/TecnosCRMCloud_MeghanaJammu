@@ -18,7 +18,7 @@ Features, built one at a time so the app works after each one, in this order:
 12. Expected revenue: a Forecast for each Opportunity and one chart by month on Home (007): **done**
 13. Demo data and a full check of the app (010): **done**
 14. My Day and the panel for quiet deals (009, part 2): **done**
-15. Stage bar on Leads and Opportunities (012)
+15. Stage bar on Leads and Opportunities (012): **done**
 16. Automatic log of stage changes (014): future work, not built
 17. Licenses with a seat limit (016): future work, not built
 

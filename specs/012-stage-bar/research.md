@@ -19,7 +19,7 @@ Only the real decisions.
 
 - **Decision**: the page keeps the clicked element and gives it to the dialog as `returnFocus`. In `handleDialogClose`, after a Cancel, the page
   focuses its heading when the element is no longer in the document.
-- **Why**: `ActionDialog` already focuses `returnFocus`; on a removed element this does nothing. So the shared dialog and the board stay unchanged.
+- **Why**: `ActionDialog` already focuses `returnFocus`; on a removed element this does nothing. So for this the shared dialog and the board stay unchanged.
 
 ## 4. Double tap (FR-011)
 
@@ -30,6 +30,13 @@ Only the real decisions.
   on "Move to Negotiation" never opens the question for Won.
 - **Why both**: 009 found that phones may count every tap as 1. Then `event.detail` alone does not see the second tap, and two taps on "Move to
   Discovery" would save Discovery and then Proposal.
+- **After the code review** (2027-01-02, developer), two changes:
+  - The 500 ms in the bar start whenever the stage of the record changes, not only after a saved click, and not on the first display. Otherwise the second
+    tap on "Reopen" in the question could hit "Move to …" and move the record a second time.
+  - In `ActionDialog` the confirm button ignores a click with `detail` 1 or more in the first 500 ms after the opening. Otherwise the second tap on a stage
+    could confirm the Reopen question before the warning is read. Enter and Space (`detail` 0) always work. The board and the questions for Lost and
+    Not a fit use the same dialog, so they get this pause too; that is wanted.
+  - No automatic test: both need a browser. The developer checks them by hand.
 - **No timer**: nothing runs or waits. The click only compares two times (`performance.now()`).
 - **Rejected**: only `event.detail` (fails on such a phone); only the lock while the request runs (the local server is too fast).
 

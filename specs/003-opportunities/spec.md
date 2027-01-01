@@ -832,6 +832,8 @@ menu on a phone, and "Move to" by touch.
   amount of a Won Opportunity MUST NOT be emptied: "A Won Opportunity must have an amount."
   *Note (2027-01-01, 007): the Forecast can also be changed, but only while the Opportunity is open
   (`specs/007-expected-revenue/spec.md` FR-003, FR-004).*
+  *Note (2027-01-02, 012): the stage bar on the Opportunity's page also changes the open stage, with one click
+  (`specs/012-stage-bar/spec.md` FR-007).*
 - **FR-004**: Users MUST be able to delete an Opportunity after confirming the question "Delete
   <name>?" (with the Opportunity's name). Deletion is permanent and does not affect its Account.
   *Note (2026-12-24, 004): after the question is confirmed, the delete is sent only after a
@@ -926,6 +928,8 @@ menu on a phone, and "Move to" by touch.
   closed date, the lost reason and the note.
   *Note (2027-01-01, 007): reopening also sets the Forecast back to "By stage"
   (`specs/007-expected-revenue/spec.md` FR-004).*
+  *Note (2027-01-02, 012): reopening can also start from an open stage of the stage bar; the same question then opens with
+  this stage already chosen (`specs/012-stage-bar/spec.md` FR-009).*
 - **FR-019**: Marking a Won Opportunity as Lost MUST be refused with "Reopen this Opportunity before
   marking it as Lost."; marking a Lost Opportunity as Won MUST be refused with "Reopen this
   Opportunity before marking it as Won." Nothing MUST change. More generally, every change between
@@ -957,6 +961,8 @@ menu on a phone, and "Move to" by touch.
   compared; what happened in between MUST NOT be tracked. A save where the Opportunity is open at
   both moments, or in the same closed stage at both moments (for example Won, reopened, Won
   again), MUST be accepted, and the last save wins.
+  *Note (2027-01-02, 012): the rule for a board move of an open card to an open column also holds for a click on an open
+  stage in the stage bar (`specs/012-stage-bar/spec.md` FR-007, FR-014).*
 
 **Board**
 
@@ -1000,6 +1006,8 @@ menu on a phone, and "Move to" by touch.
     visible through the reload, and MUST go away at the user's next action there or when another
     page opens.
   *Note (2026-12-31, 011): a reload also keeps the filters and "Sort by".*
+  *Note (2027-01-02, 012): the confirm button of the Lost and Reopen questions ignores a click or tap in the first 500 ms
+  after the question opened; the keyboard always works (`specs/012-stage-bar/spec.md` FR-011).*
 - **FR-025**: The board MUST offer "All" (every Opportunity the user may see; chosen when the board
   opens) and "My Opportunities" (only those the user owns). A reload of the board after a move or
   a refusal MUST keep the chosen view. A request for any other view MUST be refused with "Choose
