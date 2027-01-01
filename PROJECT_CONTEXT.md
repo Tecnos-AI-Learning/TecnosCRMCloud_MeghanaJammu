@@ -78,7 +78,7 @@ When we are ahead, 009 part 2 is built before 010.
 - An Opportunity gets the field **Forecast** with three choices *(2026-12-30, developer)*: "By stage" (default) counts the amount x the probability of the stage; "Commit" counts 100% of the amount; "Not counted" counts 0. There is no "Best Case".
 - One chart on Home: expected revenue by month of the expected close date. No other charts. When My Day exists, it stands above the chart.
 - Everyone sees only the money of records they may see (`permissions.visible_records`).
-- Proposals, to decide in its spec: bars with the parts Won, Commit and By stage; this month and the next five; an own bar for overdue deals; a line with the number of Opportunities without an amount; Won counts in the month it was closed; Lost counts 0, and reopening sets Forecast back to "By stage".
+- Decided in its spec: bars with the parts Won, Commit and By stage; this month and the next five; an own bar "Overdue", only above ¥0; two lines under the chart (open deals after the last month, open deals without an amount); "Not counted" is in no bar and no line; Won counts in the month it was closed; Lost counts 0, and reopening sets Forecast back to "By stage".
 - The 003 spec gets a dated note when it is built. 010 needs at least one deal with each Forecast choice.
 
 **010 Demo data** (`specs/010-demo-data`, its own small spec) **and a full check of the whole app**. It comes after 005, 008 and 007, because it needs all the tables and the Forecast field.
@@ -179,8 +179,9 @@ One row for each step, at most 600 characters, without phases or findings. The s
 | 015 Japanese switch | Done, Converged. Branch `015-japanese`, pull request #7 (e13b5ec, Dec 30). 4489 tests passed, no migration, no new package. Details: PROJECT_HISTORY.md |
 | 013 Activities page | Done, Converged. Branch `013-activities-page`, pull request #8 (1906d37, Dec 30). 4653 tests passed, no migration, no new package. Details: PROJECT_HISTORY.md |
 | 011 Opportunity filter and sort | Done, Converged. Branch `011-opportunity-filters`, pull request #9 (9f6e2ee, Dec 31). 4704 backend tests and 165 frontend tests (`npm test`) passed, no migration, no new package. Details: PROJECT_HISTORY.md |
-| 008 AI assistant | Done, Converged, not merged yet. Branch `008-ai-assistant`. 5572 backend tests and 224 frontend tests (`npm test`) passed (Jan 1), new package `anthropic`, no migration. Next: the pull request and the merge. Open: the test data of the checks is kept for now. Details: PROJECT_HISTORY.md |
-| 007, 010, 012, 014, 016 | Not started, 016 is optional (006 is not used, see section 4) |
+| 008 AI assistant | Done, Converged. Branch `008-ai-assistant`, pull request #10 (23058b2, Jan 1). 5572 backend tests and 224 frontend tests (`npm test`) passed, new package `anthropic`, no migration. Open: the test data of the checks is kept for now. Details: PROJECT_HISTORY.md |
+| 007 Expected revenue | In progress. Branch `007-expected-revenue`, spec clarified (Jan 1). Next: `/speckit-plan` |
+| 010, 012, 014, 016 | Not started, 016 is optional (006 is not used, see section 4) |
 
 **001 review findings (Dec 22)**: all five fixed (001 T064 to T068, `research.md` §18): login blocking counted atomically, a limit on wrong current passwords, the logout race, settings of at least 1, expired attempt rows deleted.
 

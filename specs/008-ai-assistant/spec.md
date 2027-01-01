@@ -586,13 +586,13 @@ words 会社, 担当者 and 商談 stay as decided in 015. The developer reads t
 | This summary was made before you changed the language. Press the button again for a new one. | この要約は、言語を切り替える前に作成されたものです。新しく作成するには、もう一度ボタンを押してください。 | At the summary, when its language is not the language of the app (D33) | Decided |
 | The AI is working… | AIが作成中です… | While an answer is awaited | Decided |
 | The summary is ready. | 要約ができました。 | For a screen reader | Decided |
-| Rough note | 下書きメモ | Field in the form, also in its messages | Proposed |
-| Write a few words. The AI fills in the form, and you check it before you save. | 簡単なメモを書くと、AIがフォームに入力します。内容を確認してから保存してください。 | Hint at the field | Proposed |
-| Fill in with AI | AIで入力 | Button in the form | Proposed |
-| Rough note is required. | 下書きメモを入力してください。 | Message at the field | Proposed |
-| Rough note must be at most 2,000 characters. | 下書きメモは2,000文字以内で入力してください。 | Message at the field | Proposed |
-| The form was filled in. | フォームに入力しました。 | After the AI filled in the form | Proposed |
-| The AI did not change the form. Please check it and fill in what is missing. | AIによる変更はありません。フォームを確認し、不足している項目を入力してください。 | When the answer of the AI changed no field | Proposed |
+| Rough note | 下書きメモ | Field in the form, also in its messages | Decided (2027-01-01) |
+| Write a few words. The AI fills in the form, and you check it before you save. | 簡単なメモを書くと、AIがフォームに入力します。内容を確認してから保存してください。 | Hint at the field | Decided (2027-01-01) |
+| Fill in with AI | AIで入力 | Button in the form | Decided (2027-01-01) |
+| Rough note is required. | 下書きメモを入力してください。 | Message at the field | Decided (2027-01-01) |
+| Rough note must be at most 2,000 characters. | 下書きメモは2,000文字以内で入力してください。 | Message at the field | Decided (2027-01-01) |
+| The form was filled in. | フォームに入力しました。 | After the AI filled in the form | Decided (2027-01-01) |
+| The AI did not change the form. Please check it and fill in what is missing. | AIによる変更はありません。フォームを確認し、不足している項目を入力してください。 | When the answer of the AI changed no field | Decided (2027-01-01) |
 | The AI could not answer. Please try again. | AIから回答を得られませんでした。もう一度お試しください。 | Every failure of the AI | Decided |
 | You can use the AI 20 times per hour. Please try again later. | AIを利用できるのは1時間に20回までです。しばらくしてからもう一度お試しください。 | Limit of the app | Decided |
 | Choose English or Japanese. | 英語または日本語を選択してください。 | Only after a wrong direct request; no screen causes it | Decided |

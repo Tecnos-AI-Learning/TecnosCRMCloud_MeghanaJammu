@@ -410,4 +410,4 @@ Foundation design decisions (details in `specs/001-foundation/`):
   of D1 to D8, and no run in headless Edge at the end (T066). What was not made is in "Results" of its tasks.md.
 - 5572 backend tests passed in 16:39, 224 frontend tests (`npm test`), 830 proofs, 0 texts without Japanese, the frontend builds.
 - T067: review by the guide chat, nothing to fix. T071: Converged, no findings: 47 FR, 9 SC, 73 scenarios, 25 edge cases, D1 to D33.
-- Still to do: the pull request and the merge.
+- Merged: pull request #10, branch `008-ai-assistant`, into `main` on Jan 1 at 00:44 (merge commit 23058b2). Next is 007 Expected revenue.

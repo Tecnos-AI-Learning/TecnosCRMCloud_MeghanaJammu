@@ -55,7 +55,7 @@ def create_app() -> FastAPI:
     app.include_router(leads.router, prefix=API_PREFIX)
     # 009: Activities (endpoints 46-50; edit comes later).
     app.include_router(activities.router, prefix=API_PREFIX)
-    # 008: the AI assistant (endpoint 58; 59 comes in phase 3).
+    # 008: the AI assistant (endpoints 58, 59).
     app.include_router(ai.router, prefix=API_PREFIX)
 
     return app
