@@ -41,8 +41,8 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
 | 4 | 013 Activities page (before the presentation) | done |
 | 5 | 011 Opportunity filter and sort (the stage filter is a must-have of the training guide) | done |
 | 6 | 008 AI assistant | done |
-| 7 | 007 Expected revenue (`specs/007-expected-revenue`): a Forecast field and one chart on Home | **now** |
-| 8 | 010 Demo data and full check | later |
+| 7 | 007 Expected revenue (`specs/007-expected-revenue`): a Forecast field and one chart on Home | done |
+| 8 | 010 Demo data and full check | **now** |
 | 9 | 009 part 2 (My Day, quiet panel, edit, move, final phase), then **010 is run again** | later |
 | 10 | 012 Stage bar | later |
 | 11 | 014 Log stage changes automatically (an extra) | later |
@@ -70,8 +70,8 @@ When we are ahead, 009 part 2 is built before 010.
 - **013 Activities page** ([specs/013-activities-page](specs/013-activities-page/)): a read-only list of all visible Activities in the menu, newest first, with a link to each record, filters, "Show more" and the total number. The decisions (D1 to D19) are in its spec. Its cards stand side by side, up to 3 (D19).
 - **011 Opportunity filter and sort** ([specs/011-opportunity-filters](specs/011-opportunity-filters/)): on the list and the board, filters for owner, Account, amount, expected close date and "Overdue only", on the list also the stage, and "Sort by". All in the browser; numbers and totals follow the filters. After Back, Forward and a refresh the values are there again.
 - **008 AI assistant** ([specs/008-ai-assistant](specs/008-ai-assistant/)): "Prepare me for a visit" on the Account and Opportunity pages, and a rough note that fills in the "Log activity" form. It reads only what the user may see, answers in the chosen language, and saves nothing by itself. Without a key the app works as before.
-  - For later features ([plan.md](specs/008-ai-assistant/plan.md), "What each change also affects"): 007 decides if the Forecast is sent to the AI, and 014 if its automatic entries are (one place: `ai_data.py`, with a test that compares exactly). 009 part 2 decides if its edit form uses `RoughNote.jsx`. 010 needs deals with a real history, one old open next action and one deal with more than 30 Activities.
-- **007 Expected revenue** ([specs/007-expected-revenue](specs/007-expected-revenue/)), built, not merged yet: the field Forecast on an Opportunity ("By stage", "Commit", "Not counted") and one chart on Home, the expected revenue of this month and the next five, with "Overdue" in front. Everyone sees only the money of the Opportunities they may see. The rules and decisions (D1 to D21) are in its spec.
+  - For later features ([plan.md](specs/008-ai-assistant/plan.md), "What each change also affects"): 007 decided that the Forecast is not sent to the AI (D15). 014 decides if its automatic entries are (one place: `ai_data.py`, with a test that compares exactly). 009 part 2 decides if its edit form uses `RoughNote.jsx`. 010 needs deals with a real history, one old open next action and one deal with more than 30 Activities.
+- **007 Expected revenue** ([specs/007-expected-revenue](specs/007-expected-revenue/)): the field Forecast on an Opportunity ("By stage", "Commit", "Not counted") and one chart on Home, the expected revenue of this month and the next five, with "Overdue" in front. Everyone sees only the money of the Opportunities they may see. The rules and decisions (D1 to D21) are in its spec.
 
 ### Features that are not finished
 
@@ -81,7 +81,7 @@ When we are ahead, 009 part 2 is built before 010.
 - It is also run again after My Day and the panel (009 part 2) are built. They are then checked with the demo data and with each role.
 - It creates one CEO, two Sales Managers and four Sales Reps, plus an Administrator, each rep with their own Leads, Accounts, Contacts, Opportunities and Activities. A few deals have a realistic history for the AI summary. Seats count only when 016 is built *(2026-12-29, developer)*; these users then use 4 of 4 CRM Platform seats (Administrator, CEO, two Sales Managers) and 4 of 5 Standard seats (four Sales Reps).
 - Every demo Activity must have **exactly one record**: an Account or an Opportunity, never both and never none. The database does not check this (only the app's service does), so the setup command must do it itself, and its tests check it.
-- It needs the records named in `specs/011-opportunity-filters/spec.md`, "Connected effects", and at least one deal with each Forecast choice (007).
+- It needs the records named in `specs/011-opportunity-filters/spec.md`, "Connected effects", and those in `specs/007-expected-revenue/spec.md`, "Connected effects": at least one deal with each Forecast choice, an open deal without an amount, an overdue one, a Won one of this month and one after the last month of the chart.
 - All company and person names are invented; no real companies.
 - The password for the demo users is typed in the terminal when it runs. It is never stored in code or documents.
 
@@ -174,7 +174,7 @@ One row for each step, at most 600 characters, without phases or findings. The s
 | 013 Activities page | Done, Converged. Branch `013-activities-page`, pull request #8 (1906d37, Dec 30). 4653 tests passed, no migration, no new package. Details: PROJECT_HISTORY.md |
 | 011 Opportunity filter and sort | Done, Converged. Branch `011-opportunity-filters`, pull request #9 (9f6e2ee, Dec 31). 4704 backend tests and 165 frontend tests (`npm test`) passed, no migration, no new package. Details: PROJECT_HISTORY.md |
 | 008 AI assistant | Done, Converged. Branch `008-ai-assistant`, pull request #10 (23058b2, Jan 1). 5572 backend tests and 224 frontend tests (`npm test`) passed, new package `anthropic`, no migration. Open: the test data of the checks is kept for now. Details: PROJECT_HISTORY.md |
-| 007 Expected revenue | In progress. Branch `007-expected-revenue`, built (Jan 1). `/code-review high` and `/security-review` without findings. Full suite green: 5670 backend tests and 228 frontend tests (`npm test`) passed, migration 0008, no new package. Next: `/speckit-converge` (T027), then the merge (T028). Details: PROJECT_HISTORY.md |
+| 007 Expected revenue | Done, Converged. Branch `007-expected-revenue` (Jan 1). 5670 backend tests and 228 frontend tests (`npm test`) passed, migration 0008, no new package. Open: SC-005 with the demo data (010). Details: PROJECT_HISTORY.md |
 | 010, 012, 014, 016 | Not started, 016 is optional (006 is not used, see section 4) |
 
 **001 review findings (Dec 22)**: all five fixed (001 T064 to T068, `research.md` §18): login blocking counted atomically, a limit on wrong current passwords, the logout race, settings of at least 1, expired attempt rows deleted.

@@ -15,8 +15,8 @@ Features, built one at a time so the app works after each one, in this order:
 9. Activities page (013): **done**
 10. Filter and sort for Opportunities (011): **done**
 11. AI assistant: a summary before a visit, and a rough note that fills in an Activity (008): **done**
-12. Expected revenue: a Forecast for each Opportunity and one chart by month on Home (007): built, the merge is next
-13. Demo data and a full check of the app (010): the next feature after it
+12. Expected revenue: a Forecast for each Opportunity and one chart by month on Home (007): **done**
+13. Demo data and a full check of the app (010): next
 14. My Day and the panel for quiet deals (009, part 2)
 15. Stage bar on Leads and Opportunities (012)
 16. Automatic log of stage changes (014)
