@@ -106,7 +106,7 @@ model and in migration 0008 side by side: the two texts are compared by eye, bec
 - [X] T025 The full suite **once**, in the background, with a time limit of 30 minutes (11 to 17 are normal): `uv run pytest` in `backend`. After it, in `frontend`: `npm test`, `npm run texts:check`, `npm run texts:prove`, `npm run build`. `git diff --stat main -- backend/tests` shows two new files and the three old ones with only the allowed changes. Numbers into "Results" (FR-010, FR-021; SC-006)
 - [X] T026 Documents. Dated notes in 003: `spec.md` (out of scope, FR-001, FR-003, FR-018), `contracts/api.md` and `data-model.md` (the field); in 001: `spec.md` (FR-019). `PROJECT_CONTEXT.md` (the 007 row, at most 600 characters; the build order), `PROJECT_HISTORY.md` (a few lines at the end, with the date), `README.md` (007 done, what is next)
 - [X] T027 `/speckit-converge`. New tasks are done, and it runs again until it says Converged; then "Converged" goes into the 007 row of `PROJECT_CONTEXT.md`
-- [ ] T028 **(developer)** The pull request and the merge into `main`. After the merge: delete the backup file `before-0008.sql`
+- [X] T028 **(developer)** The pull request and the merge into `main`. After the merge: delete the backup file `before-0008.sql`
 
 **Checkpoint 3**: 007 is merged and the app works. **Stop and report.**
 

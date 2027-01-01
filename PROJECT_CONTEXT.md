@@ -84,6 +84,7 @@ When we are ahead, 009 part 2 is built before 010.
 - It needs the records named in `specs/011-opportunity-filters/spec.md`, "Connected effects", and those in `specs/007-expected-revenue/spec.md`, "Connected effects": at least one deal with each Forecast choice, an open deal without an amount, an overdue one, a Won one of this month and one after the last month of the chart.
 - All company and person names are invented; no real companies.
 - The password for the demo users is typed in the terminal when it runs. It is never stored in code or documents.
+- *(2027-01-01, developer)* New in its spec: the records are in Japanese, in a medium amount (about 20 Accounts, 30 Contacts, 40 Opportunities, 20 Leads); Ken is the main login in the presentation; the command can also create only the users; a second command starts the app with the demo database.
 
 **009 part 2: My Day, quiet panel, edit, move** (phases 4 to 8 of `specs/009-activities/tasks.md`)
 - Home shows follow-ups due, overdue deals and quiet deals. Quiet = open, with no change or Activity for 14 days. My Day stands above the chart of 007.
@@ -174,8 +175,9 @@ One row for each step, at most 600 characters, without phases or findings. The s
 | 013 Activities page | Done, Converged. Branch `013-activities-page`, pull request #8 (1906d37, Dec 30). 4653 tests passed, no migration, no new package. Details: PROJECT_HISTORY.md |
 | 011 Opportunity filter and sort | Done, Converged. Branch `011-opportunity-filters`, pull request #9 (9f6e2ee, Dec 31). 4704 backend tests and 165 frontend tests (`npm test`) passed, no migration, no new package. Details: PROJECT_HISTORY.md |
 | 008 AI assistant | Done, Converged. Branch `008-ai-assistant`, pull request #10 (23058b2, Jan 1). 5572 backend tests and 224 frontend tests (`npm test`) passed, new package `anthropic`, no migration. Open: the test data of the checks is kept for now. Details: PROJECT_HISTORY.md |
-| 007 Expected revenue | Done, Converged. Branch `007-expected-revenue` (Jan 1). 5670 backend tests and 228 frontend tests (`npm test`) passed, migration 0008, no new package. Open: SC-005 with the demo data (010). Details: PROJECT_HISTORY.md |
-| 010, 012, 014, 016 | Not started, 016 is optional (006 is not used, see section 4) |
+| 007 Expected revenue | Done, Converged. Branch `007-expected-revenue`, pull request #11 (a9fc498, Jan 1). 5670 backend tests and 228 frontend tests (`npm test`) passed, migration 0008, no new package. Open: SC-005 with the demo data (010). Details: PROJECT_HISTORY.md |
+| 010 Demo data and full check | In progress. Branch `010-demo-data`. The spec is clarified (D1 to D19, Jan 1); next is `/speckit-plan` |
+| 012, 014, 016 | Not started, 016 is optional (006 is not used, see section 4) |
 
 **001 review findings (Dec 22)**: all five fixed (001 T064 to T068, `research.md` §18): login blocking counted atomically, a limit on wrong current passwords, the logout race, settings of at least 1, expired attempt rows deleted.
 

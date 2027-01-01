@@ -423,4 +423,4 @@ Foundation design decisions (details in `specs/001-foundation/`):
   old test files changed, only as allowed in the spec (D17).
 - Dated notes in the documents of 001 and 003.
 - T027: Converged, no findings: 21 FR, 6 SC, 22 scenarios, 7 edge cases, D1 to D21.
-- Still to do: only the pull request and the merge (T028).
+- Merged with pull request #11, branch `007-expected-revenue`, into `main` on Jan 1 (merge commit a9fc498). Next is 010.
