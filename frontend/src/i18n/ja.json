@@ -292,7 +292,12 @@
     "Write a few words. The AI fills in the form, and you check it before you save.": "簡単なメモを書くと、AIがフォームに入力します。内容を確認してから保存してください。",
     "Fill in with AI": "AIで入力",
     "The form was filled in.": "フォームに入力しました。",
-    "The AI did not change the form. Please check it and fill in what is missing.": "AIによる変更はありません。フォームを確認し、不足している項目を入力してください。"
+    "The AI did not change the form. Please check it and fill in what is missing.": "AIによる変更はありません。フォームを確認し、不足している項目を入力してください。",
+    "Expected revenue": "売上見込み",
+    "Open Opportunities expected to close after {month}: {count}": "{month}より後に完了予定の対応中の商談：{count}件",
+    "Open Opportunities without an amount: {count}": "金額が未入力の対応中の商談：{count}件",
+    "There is no expected revenue to show yet.": "表示できる売上見込みはまだありません。",
+    "The expected revenue could not be loaded.": "売上見込みを読み込めませんでした。"
   },
   "server": {
     "Please log in.": "ログインしてください。",

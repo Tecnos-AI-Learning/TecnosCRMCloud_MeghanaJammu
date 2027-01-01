@@ -232,13 +232,13 @@ texts before the browser check.
 | By stage | フェーズどおり | Choice, part of a bar | Decided (2027-01-01) |
 | Commit | 確実 | Choice, part of a bar | Decided (2027-01-01) |
 | Not counted | 対象外 | Choice | Decided (2027-01-01) |
-| By stage: amount x probability. Commit: the full amount. Not counted: nothing. | フェーズどおり：金額×確度、確実：金額の全額、対象外：計上しません。 | Hint under the field (D20) | Proposed |
-| Choose a Forecast from the list. | 一覧から見込み区分を選択してください。 | Message at the field | Proposed |
+| By stage: amount x probability. Commit: the full amount. Not counted: nothing. | フェーズどおり：金額×確度、確実：金額の全額、対象外：計上しません。 | Hint under the field (D20) | Decided (2027-01-01) |
+| Choose a Forecast from the list. | 一覧から見込み区分を選択してください。 | Message at the field | Decided (2027-01-01) |
 | Expected revenue | 売上見込み | Heading of the chart | Decided (2027-01-01) |
-| Open Opportunities expected to close after {month}: {count} | {month}より後に完了予定の対応中の商談：{count}件 | Line (FR-011) | Proposed |
-| Open Opportunities without an amount: {count} | 金額が未入力の対応中の商談：{count}件 | Line (FR-012) | Proposed |
-| There is no expected revenue to show yet. | 表示できる売上見込みはまだありません。 | Instead of empty bars | Proposed |
-| The expected revenue could not be loaded. | 売上見込みを読み込めませんでした。 | Message with "Try again" | Proposed |
+| Open Opportunities expected to close after {month}: {count} | {month}より後に完了予定の対応中の商談：{count}件 | Line (FR-011) | Decided (2027-01-01) |
+| Open Opportunities without an amount: {count} | 金額が未入力の対応中の商談：{count}件 | Line (FR-012) | Decided (2027-01-01) |
+| There is no expected revenue to show yet. | 表示できる売上見込みはまだありません。 | Instead of empty bars | Decided (2027-01-01) |
+| The expected revenue could not be loaded. | 売上見込みを読み込めませんでした。 | Message with "Try again" | Decided (2027-01-01) |
 
 A month is shown as "Jan 2027" and 2027年1月.
 

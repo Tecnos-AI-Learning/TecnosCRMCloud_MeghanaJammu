@@ -40,6 +40,16 @@ Written by `npm run texts:list`. Never edit it by hand: corrections go into `fro
 | --- | --- |
 | Save anyway | このまま保存 |
 
+### components/ExpectedRevenue.jsx
+
+| English | Japanese |
+| --- | --- |
+| Expected revenue | 売上見込み |
+| Open Opportunities expected to close after {month}: {count} | {month}より後に完了予定の対応中の商談：{count}件 |
+| Open Opportunities without an amount: {count} | 金額が未入力の対応中の商談：{count}件 |
+| There is no expected revenue to show yet. | 表示できる売上見込みはまだありません。 |
+| The expected revenue could not be loaded. | 売上見込みを読み込めませんでした。 |
+
 ### components/Header.jsx
 
 | English | Japanese |

@@ -128,6 +128,7 @@ PROTECTED_ENDPOINTS = [
     ("POST", "/api/ai/visit-summary", {"opportunity_id": 1, "language": "en"}),
     # 008 phase 3 (T043): the rough note, endpoint 59.
     ("POST", "/api/ai/rough-note", {"opportunity_id": 1, "note": "hello"}),
+    ("GET", "/api/expected-revenue", None),  # 007 phase 2 (T016): endpoint 60
 ]
 
 

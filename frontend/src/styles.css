@@ -1635,6 +1635,105 @@ h1[tabindex="-1"]:focus {
   pointer-events: auto;
 }
 
+/* ---- The expected revenue on Home (007 research.md §7) ----
+   One entry for each bar, the same at every width: its name and total, the bar on its own line, then the parts as text.
+   So all bars have the same length for the same money. Long amounts wrap inside the card. Every text is 14 px or more. */
+.expected-revenue {
+  max-width: 900px;
+  margin-top: 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+/* The heading gets the focus after "Try again" (tabindex="-1"): no ring, it is not something to press. */
+.expected-revenue__heading:focus {
+  outline: none;
+}
+
+.expected-revenue ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.expected-revenue .expected-revenue__key,
+.expected-revenue__amounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 1.25rem;
+  font-size: 14px;
+}
+
+.expected-revenue .expected-revenue__key {
+  margin-bottom: 1rem;
+}
+
+.expected-revenue__bars > li {
+  margin-bottom: 0.9rem;
+}
+
+.expected-revenue__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+  margin: 0;
+}
+
+.expected-revenue__head > span {
+  min-width: 0;
+}
+
+.expected-revenue .overdue-mark {
+  margin-left: 0;
+}
+
+.expected-revenue__total {
+  font-weight: 600;
+}
+
+.expected-revenue__bar {
+  display: flex;
+  height: 18px;
+  margin: 0.2rem 0;
+  background: var(--color-subtle);
+}
+
+/* The width is the share of the largest total. A small part is still a few pixels wide; the others then give way. */
+.expected-revenue__part {
+  min-width: 5px;
+}
+
+/* The parts differ also without color: full, striped, with a border. */
+.expected-revenue__part--won {
+  background: var(--color-brand);
+}
+
+.expected-revenue__part--commit {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--color-brand-dark) 0 4px,
+    var(--color-brand-soft-hover) 4px 8px
+  );
+}
+
+.expected-revenue__part--by_stage {
+  background: var(--color-brand-soft);
+  border: 2px solid var(--color-brand);
+}
+
+.expected-revenue__swatch {
+  display: inline-block;
+  width: 22px;
+  height: 14px;
+  margin-right: 0.4rem;
+  vertical-align: -0.1em;
+}
+
+.expected-revenue__line {
+  margin: 0.25rem 0 0;
+  font-size: 14px;
+}
+
 /* ---- Japanese (015 research.md §10) ----
    Only :lang(ja), so nothing changes in English. Buttons, headings and labels break only between words, not in the
    middle of one; a text that is wider than its place still breaks instead of leaving it. */

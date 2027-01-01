@@ -1,6 +1,6 @@
 // Times on screen are always Japan time, whatever the computer's own time zone
 // (research.md §10). The API sends UTC with a Z, e.g. "2026-12-22T01:00:00Z".
-// 015: `language` is 'ja' for the Japanese form; without it the form is English. Pages take both functions from
+// 015: `language` is 'ja' for the Japanese form; without it the form is English. Pages take the format functions from
 // useLanguage(), which gives the language by itself (015 contracts/texts.md, rule 9).
 
 const JST_FORMAT = new Intl.DateTimeFormat('en-GB', {
@@ -51,6 +51,20 @@ export function formatDate(value, language) {
   const [year, month, day] = match.slice(1).map(Number)
   const format = language === 'ja' ? DATE_ONLY_FORMAT_JA : DATE_ONLY_FORMAT
   return format.format(new Date(Date.UTC(year, month - 1, day)))
+}
+
+// A month (007: the bars of the expected revenue), built and formatted in UTC like a date.
+const MONTH_FORMAT = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'short', year: 'numeric' })
+
+const MONTH_FORMAT_JA = new Intl.DateTimeFormat('ja-JP', { timeZone: 'UTC', month: 'long', year: 'numeric' })
+
+// "2027-01" -> "Jan 2027", in Japanese "2027年1月". Empty text for a missing or unreadable value.
+export function formatMonth(value, language) {
+  const match = /^(\d{4})-(\d{2})$/.exec(value ?? '')
+  if (!match) return ''
+  const [year, month] = match.slice(1).map(Number)
+  const format = language === 'ja' ? MONTH_FORMAT_JA : MONTH_FORMAT
+  return format.format(new Date(Date.UTC(year, month - 1, 1)))
 }
 
 const TODAY_FORMAT = new Intl.DateTimeFormat('en-GB', {
