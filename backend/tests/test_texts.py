@@ -97,6 +97,7 @@ LISTS = {
     "not_a_fit_reasons": lead.NOT_A_FIT_REASONS,
     "opportunity_stages": opportunity.STAGE_NAMES,
     "lost_reasons": opportunity.LOST_REASONS,
+    "forecasts": opportunity.FORECASTS,
     "activity_types": activity.ACTIVITY_TYPES,
 }
 
@@ -458,7 +459,7 @@ def test_the_code_was_really_read(needed):
         "Too many failed attempts. Login is blocked for {minutes} minutes; please try again later.",
     } <= needed.messages
     assert len(needed.labels) == 18
-    assert sum(len(words) for words in needed.lists.values()) == 47
+    assert sum(len(words) for words in needed.lists.values()) == 50
 
 
 @pytest.mark.parametrize("part", ["server", "labels", "lists"])

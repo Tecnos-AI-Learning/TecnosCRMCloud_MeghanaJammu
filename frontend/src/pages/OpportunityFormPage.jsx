@@ -7,6 +7,8 @@
 //   Account the user may not see ("account": null) is an extra first entry "Account not
 //   available", chosen; while it is chosen the Account counts as unchanged.
 // - Stage drop-down: the open stages only (GET /api/choices/stages), New chosen on create.
+// - Forecast (007 FR-002 to FR-004): directly after the stage, with a hint. New: "By stage" is chosen, and it is
+//   always sent. Edit: sent only when the user changed it, as the stage. Not there for a closed Opportunity.
 // - Amount: a text field, sent as typed (the server reads "1,200,000", full-width digits ...).
 // - Expected close date: <input type="date">; a half-typed or impossible date gives an empty
 //   value, so the form checks validity.badInput first: "Enter a valid date." without sending.
@@ -46,6 +48,7 @@ import { NewIcon, SaveIcon } from '../components/Icons.jsx'
 import NoPermission from '../components/NoPermission.jsx'
 import OwnerSelect from '../components/OwnerSelect.jsx'
 import RecordNotFound from '../components/RecordNotFound.jsx'
+import { DEFAULT_FORECAST, FORECASTS } from '../forecasts.js'
 import { useLanguage } from '../i18n/language.jsx'
 import { mark } from '../i18n/translate.js'
 import { loadLostReasons, loadOpenStages } from '../opportunityChoices.js'
@@ -103,6 +106,7 @@ function OpportunityForm({ id, fromAccountId = null }) {
   const [accountId, setAccountId] = useState('') // as text; '' = none chosen yet
   const [initialAccountId, setInitialAccountId] = useState('')
   const [stage, setStage] = useState('New')
+  const [forecast, setForecast] = useState(DEFAULT_FORECAST)
   const [ownerId, setOwnerId] = useState('')
   const [ownerChanged, setOwnerChanged] = useState(false)
   const [lostReasons, setLostReasons] = useState([]) // a Lost one only
@@ -136,6 +140,7 @@ function OpportunityForm({ id, fromAccountId = null }) {
           setAccountId(current)
           setInitialAccountId(current)
           setStage(loaded.stage)
+          setForecast(loaded.forecast)
           setOwnerId(String(loaded.owner.id))
           setLostReasons(reasons)
           setLostReason(loaded.lost_reason ?? '')
@@ -223,10 +228,12 @@ function OpportunityForm({ id, fromAccountId = null }) {
         ...form,
         account_id: accountId ? Number(accountId) : null,
         stage,
+        forecast,
       }
     }
     const body = { opened_stage: opportunity.stage, ...form }
     if (stage !== opportunity.stage) body.stage = stage
+    if (forecast !== opportunity.forecast) body.forecast = forecast
     if (accountId !== initialAccountId && accountId !== ACCOUNT_NOT_AVAILABLE) {
       body.account_id = Number(accountId)
     }
@@ -344,6 +351,24 @@ function OpportunityForm({ id, fromAccountId = null }) {
                 ))}
               </select>
               <FieldError message={fields.stage} />
+            </div>
+          )}
+
+          {!isClosed && (
+            <div className="form-field">
+              <label htmlFor="forecast">{t('Forecast')}</label>
+              <select id="forecast" value={forecast} onChange={(e) => setForecast(e.target.value)}
+                aria-invalid={Boolean(fields.forecast)} aria-describedby="forecast-hint">
+                {FORECASTS.map((choice) => (
+                  <option key={choice} value={choice}>
+                    {tw('forecasts', choice)}
+                  </option>
+                ))}
+              </select>
+              <p className="field-hint muted" id="forecast-hint">
+                {t('By stage: amount x probability. Commit: the full amount. Not counted: nothing.')}
+              </p>
+              <FieldError message={fields.forecast} />
             </div>
           )}
 

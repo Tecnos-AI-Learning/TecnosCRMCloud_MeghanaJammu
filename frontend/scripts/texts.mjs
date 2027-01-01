@@ -117,6 +117,7 @@ const BACK_CONSTANT = 'BACK_SENTENCES'
 
 const FIXED_LIST_FIELDS = new Set([
   'stage', 'role', 'source', 'industry', 'lost_reason', 'not_a_fit_reason', 'type',
+  'forecast',
 ])
 // These functions keep dates and names in English; a finished file takes them from useLanguage().
 const ONLY_FOR_LANGUAGE_FILE = new Set(['formatDate', 'formatDateTime', 'contactFullName'])
@@ -160,6 +161,11 @@ export const CONFIG = {
       file: 'activityTypes.js',
       values: ['Call', 'Visit', 'Email', 'Note'],
       reason: 'stored values; ActivityForm.jsx shows them with tw',
+    },
+    {
+      file: 'forecasts.js',
+      values: ['By stage', 'Commit', 'Not counted'],
+      reason: 'stored values; the pages show them with tw',
     },
     { file: 'api.js', values: ['tecnos_crm_token', 'tecnos_crm_login_message'], reason: 'keys of the browser storage' },
     {

@@ -38,27 +38,27 @@ developer, not by the chat. Tasks for the whole feature have no story label.
 
 ### Database
 
-- [ ] T001 [US1] **(developer)** Stop the backend, then the first block of commands in quickstart section 1, in a terminal: the backup `before-0008.sql` (outside the project), its last line says "Dump completed", and the two numbers of `opportunities` (count, latest `updated_at`) are written down. **No later task starts before the developer says that this is done** (US1-8; §1)
-- [ ] T002 [US1] The model and the migration together. `backend/app/models/opportunity.py`: `FORECASTS`, `DEFAULT_FORECAST` and the column, as in `data-model.md`, `Opportunity.forecast`, with `default` and `server_default`. New `backend/alembic/versions/0008_forecast.py`: one step, the server default stays; the way back removes the column. Then, in `backend`, one after the other: `uv run alembic upgrade head`, `uv run alembic current` (0008, head), `uv run alembic check` (no differences) (FR-001; US1-8; §1, §2)
-- [ ] T003 [US1] **(developer)** The last command of quickstart section 1: the same two numbers as in T001, and every Opportunity has "By stage". If not: stop and restore the backup. T004 starts after it (FR-001; US1-8)
+- [X] T001 [US1] **(developer)** Stop the backend, then the first block of commands in quickstart section 1, in a terminal: the backup `before-0008.sql` (outside the project), its last line says "Dump completed", and the two numbers of `opportunities` (count, latest `updated_at`) are written down. **No later task starts before the developer says that this is done** (US1-8; §1)
+- [X] T002 [US1] The model and the migration together. `backend/app/models/opportunity.py`: `FORECASTS`, `DEFAULT_FORECAST` and the column, as in `data-model.md`, `Opportunity.forecast`, with `default` and `server_default`. New `backend/alembic/versions/0008_forecast.py`: one step, the server default stays; the way back removes the column. Then, in `backend`, one after the other: `uv run alembic upgrade head`, `uv run alembic current` (0008, head), `uv run alembic check` (no differences) (FR-001; US1-8; §1, §2)
+- [X] T003 [US1] **(developer)** The last command of quickstart section 1: the same two numbers as in T001, and every Opportunity has "By stage". If not: stop and restore the backup. T004 starts after it (FR-001; US1-8)
 
 ### Tests
 
-- [ ] T004 [US1] New `backend/tests/test_forecast_field.py`, part 1, create and edit: each choice and a missing one; only the Forecast changed, and nothing else has changed; an edit without it; unknown, `""` and `null` give 422 with the field and the exact message, and nothing changes, for an open and for a closed deal (FR-001, FR-003; US1-1 to US1-4, US1-10; §3)
-- [ ] T005 [US1] Same file, part 2: a closed deal with a valid Forecast and a new name (the name is saved, the Forecast stays); a form opened as open and saved after the close, with only the Forecast changed (409, nothing saved); Won, Lost and Move keep the value, reopen sets "By stage"; Convert gives "By stage"; a CEO reads it and gets 403 for a change; the list and the board do not have the field (FR-001, FR-004, FR-005, FR-021; US1-5 to US1-7, US1-9, US1-10; §3)
-- [ ] T006 [P] [US1] The allowed changes in two old tests, nothing else. `backend/tests/test_opportunities.py`: "forecast" in `OUT_KEYS`. `backend/tests/test_texts.py`: the line `"forecasts": opportunity.FORECASTS` in `LISTS`, and 47 to 50 in `test_the_code_was_really_read` (FR-020; D17, SC-006)
+- [X] T004 [US1] New `backend/tests/test_forecast_field.py`, part 1, create and edit: each choice and a missing one; only the Forecast changed, and nothing else has changed; an edit without it; unknown, `""` and `null` give 422 with the field and the exact message, and nothing changes, for an open and for a closed deal (FR-001, FR-003; US1-1 to US1-4, US1-10; §3)
+- [X] T005 [US1] Same file, part 2: a closed deal with a valid Forecast and a new name (the name is saved, the Forecast stays); a form opened as open and saved after the close, with only the Forecast changed (409, nothing saved); Won, Lost and Move keep the value, reopen sets "By stage"; Convert gives "By stage"; a CEO reads it and gets 403 for a change; the list and the board do not have the field (FR-001, FR-004, FR-005, FR-021; US1-5 to US1-7, US1-9, US1-10; §3)
+- [X] T006 [P] [US1] The allowed changes in two old tests, nothing else. `backend/tests/test_opportunities.py`: "forecast" in `OUT_KEYS`. `backend/tests/test_texts.py`: the line `"forecasts": opportunity.FORECASTS` in `LISTS`, and 47 to 50 in `test_the_code_was_really_read` (FR-020; D17, SC-006)
 
 ### Code
 
-- [ ] T007 [US1] `backend/app/schemas/fields.py`: the check `forecast` and its message. `backend/app/schemas/opportunity.py`: the field (`data-model.md`, `Opportunity.forecast`) in create, edit and `OpportunityOut`, not in `OpportunitySummary`. The message in the group `server` of `frontend/src/i18n/ja.json` (FR-003, FR-020, FR-021; §3, §8)
-- [ ] T008 [US1] `backend/app/services/opportunity_service.py`: create; `add_opportunity` with an optional argument, so that Convert does not change; edit saves it only when it was sent and the deal is open; `to_out`. `backend/app/services/opportunity_stages.py`: only reopen sets the default. No new right, `permissions.py` does not change (FR-001, FR-003, FR-004, FR-005; §3)
-- [ ] T009 [P] [US1] The choices on the screen: new `frontend/src/forecasts.js` (the three choices and the default; this file and the model name each other in a comment); the group `forecasts` in `frontend/src/i18n/ja.json`; in `frontend/scripts/texts.mjs` the entry for `forecasts.js` and `forecast` in `FIXED_LIST_FIELDS`; the group in the table of `specs/015-japanese/contracts/texts.md` with all three choices (FR-020; §2, §8)
-- [ ] T010 [US1] `frontend/src/pages/OpportunityFormPage.jsx`: the field Forecast **directly after Stage**, the hint under it, its error message at the field. New: "By stage" is chosen, and it is always sent. Edit: sent only when it was changed. For a closed Opportunity the field is not there. "Forecast" and the hint in `ja.json` (FR-002, FR-003, FR-004, FR-020, D20; US1-1, US1-2, US1-4, US1-5; §3)
-- [ ] T011 [US1] `frontend/src/pages/OpportunityDetailPage.jsx`: Forecast **directly after Stage**, only for an open Opportunity, shown with `tw("forecasts", …)` (FR-002, FR-004, FR-020; US1-1, US1-2, US1-5, US1-9)
+- [X] T007 [US1] `backend/app/schemas/fields.py`: the check `forecast` and its message. `backend/app/schemas/opportunity.py`: the field (`data-model.md`, `Opportunity.forecast`) in create, edit and `OpportunityOut`, not in `OpportunitySummary`. The message in the group `server` of `frontend/src/i18n/ja.json` (FR-003, FR-020, FR-021; §3, §8)
+- [X] T008 [US1] `backend/app/services/opportunity_service.py`: create; `add_opportunity` with an optional argument, so that Convert does not change; edit saves it only when it was sent and the deal is open; `to_out`. `backend/app/services/opportunity_stages.py`: only reopen sets the default. No new right, `permissions.py` does not change (FR-001, FR-003, FR-004, FR-005; §3)
+- [X] T009 [P] [US1] The choices on the screen: new `frontend/src/forecasts.js` (the three choices and the default; this file and the model name each other in a comment); the group `forecasts` in `frontend/src/i18n/ja.json`; in `frontend/scripts/texts.mjs` the entry for `forecasts.js` and `forecast` in `FIXED_LIST_FIELDS`; the group in the table of `specs/015-japanese/contracts/texts.md` with all three choices (FR-020; §2, §8)
+- [X] T010 [US1] `frontend/src/pages/OpportunityFormPage.jsx`: the field Forecast **directly after Stage**, the hint under it, its error message at the field. New: "By stage" is chosen, and it is always sent. Edit: sent only when it was changed. For a closed Opportunity the field is not there. "Forecast" and the hint in `ja.json` (FR-002, FR-003, FR-004, FR-020, D20; US1-1, US1-2, US1-4, US1-5; §3)
+- [X] T011 [US1] `frontend/src/pages/OpportunityDetailPage.jsx`: Forecast **directly after Stage**, only for an open Opportunity, shown with `tw("forecasts", …)` (FR-002, FR-004, FR-020; US1-1, US1-2, US1-5, US1-9)
 
 ### Checks
 
-- [ ] T012 [US1] One after the other, as in quickstart section 2: `test_forecast_field.py`; `test_opportunities.py` and `test_texts.py`; then `npm run texts:check`, `texts:prove`, `texts:list` and `build`. Numbers into "Results" (SC-006)
+- [X] T012 [US1] One after the other, as in quickstart section 2: `test_forecast_field.py`; `test_opportunities.py` and `test_texts.py`; then `npm run texts:check`, `texts:prove`, `texts:list` and `build`. Numbers into "Results" (SC-006)
 
 **Checkpoint 1**: the Forecast can be chosen, saved and read; the tests of T012 are green; Home is as before. Show the developer the default in the
 model and in migration 0008 side by side: the two texts are compared by eye, because `alembic check` does not do it. **Stop and report.**
@@ -126,7 +126,7 @@ Filled in while building.
 
 | Task | Result |
 |---|---|
-| T012 | |
+| T012 | 2027-01-01: `test_forecast_field.py` 56 passed (4.7 s); `test_opportunities.py` and `test_texts.py` 71 passed (5.3 s). `texts:check` OK, 0 texts without Japanese; `texts:prove` OK, 835 proofs; `texts:list` written; the build works |
 | T020 | |
 | T021 | |
 | T025 | |

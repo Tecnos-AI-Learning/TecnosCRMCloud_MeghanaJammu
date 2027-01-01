@@ -33,7 +33,7 @@ from app.errors import (
     VALIDATION_ERROR,
     AppError,
 )
-from app.models.opportunity import Opportunity
+from app.models.opportunity import DEFAULT_FORECAST, Opportunity
 from app.models.user import User
 from app.schemas import fields
 from app.schemas.opportunity import (
@@ -119,7 +119,8 @@ def mark_lost(
 
 def reopen(db: Session, user: User, opportunity_id: int, data: OpportunityReopen) -> OpportunityOut:
     """32: Won or Lost -> the chosen open stage; closed date, lost reason and note cleared;
-    amount and expected close date unchanged (US3-6, FR-018). Open -> already_open (US3-15).
+    amount and expected close date unchanged (US3-6, FR-018); Forecast back to "By stage" (007
+    FR-004). Open -> already_open (US3-15).
     Which closed stage the screen showed is not sent or checked (spec Edge Cases, accepted)."""
     with try_again_on_lock_conflict(db):
         opportunity = opportunity_service.get_locked(db, user, opportunity_id, "edit")
@@ -129,4 +130,5 @@ def reopen(db: Session, user: User, opportunity_id: int, data: OpportunityReopen
         opportunity.closed_date = None
         opportunity.lost_reason = None
         opportunity.lost_note = None
+        opportunity.forecast = DEFAULT_FORECAST
         return _save(db, user, opportunity)

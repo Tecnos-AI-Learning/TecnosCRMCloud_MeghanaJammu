@@ -30,6 +30,7 @@ The only names; `tw`, `ja.json`, `test_texts.py`, tasks.md and research.md use e
 | `not_a_fit_reasons` | No need, No budget, ... | `NOT_A_FIT_REASONS`, models/lead.py |
 | `opportunity_stages` | New, Discovery, ..., Won, Lost | `STAGES`, models/opportunity.py |
 | `lost_reasons` | Price, Competitor, ... | `LOST_REASONS`, models/opportunity.py |
+| `forecasts` | By stage, Commit, Not counted | `FORECASTS`, models/opportunity.py (007) |
 | `activity_types` | Call, Visit, Email, Note | `ACTIVITY_TYPES`, models/activity.py |
 | `rights_records` | Lead, Account, ..., Activity | `rights_overview()`, permissions.py: `record` |
 | `rights_actions` | See, Create, "Edit, Move, Won, Lost and Reopen", ... | the same: `action` |

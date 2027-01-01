@@ -51,6 +51,12 @@ LOST_REASONS = (
     "Other",
 )
 
+# How an open deal counts in the expected revenue, in this order (007 FR-001). The screen has the
+# same list in frontend/src/forecasts.js: change both together. The default is also written out
+# in migration 0008.
+FORECASTS = ("By stage", "Commit", "Not counted")
+DEFAULT_FORECAST = "By stage"
+
 # The only currency in 003 (FR-010).
 DEFAULT_CURRENCY = "JPY"
 
@@ -73,6 +79,9 @@ class Opportunity(OwnedMixin, TimestampMixin, Base):
         index=True,
     )
     stage: Mapped[str] = mapped_column(String(20), nullable=False)
+    forecast: Mapped[str] = mapped_column(
+        String(20), nullable=False, default=DEFAULT_FORECAST, server_default=DEFAULT_FORECAST
+    )
     amount: Mapped[Decimal | None] = mapped_column(Numeric(18, 2), nullable=True)
     currency_code: Mapped[str] = mapped_column(CHAR(3), nullable=False, default=DEFAULT_CURRENCY)
     expected_close_date: Mapped[date] = mapped_column(Date, nullable=False)

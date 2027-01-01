@@ -38,6 +38,7 @@ from app.models.opportunity import (
     ACCOUNT_FK_NAME,
     CLOSED_STAGES,
     DEFAULT_CURRENCY,
+    DEFAULT_FORECAST,
     PROBABILITY,
     Opportunity,
 )
@@ -129,6 +130,7 @@ def to_out(db: Session, user: User, opportunity: Opportunity) -> OpportunityOut:
     values["owner"] = RecordOwner.model_validate(opportunity.owner)
     return OpportunityOut(
         **values,
+        forecast=opportunity.forecast,
         currency_code=opportunity.currency_code,
         lost_reason=opportunity.lost_reason,
         lost_note=opportunity.lost_note,
@@ -265,6 +267,7 @@ def create_opportunity(db: Session, user: User, data: OpportunityCreate) -> Oppo
                 name=data.name,
                 account_id=data.account_id,
                 stage=data.stage,
+                forecast=data.forecast,
                 amount=data.amount,
                 expected_close_date=data.expected_close_date,
                 description=data.description,
@@ -287,14 +290,17 @@ def add_opportunity(
     expected_close_date: date,
     description: str | None,
     owner_id: int,
+    forecast: str = DEFAULT_FORECAST,
 ) -> Opportunity:
     """Build a new Opportunity (currency JPY), add it and flush it; never commits and never
     checks permissions (004 research.md §4). The stage is an argument: create_opportunity
-    passes the stage sent (any open stage, correction A), Lead Convert passes "New"."""
+    passes the stage sent (any open stage, correction A), Lead Convert passes "New".
+    Lead Convert gives no Forecast, so its Opportunity gets "By stage" (007 D13)."""
     opportunity = Opportunity(
         name=name,
         account_id=account_id,
         stage=stage,
+        forecast=forecast,
         amount=amount,
         currency_code=DEFAULT_CURRENCY,
         expected_close_date=expected_close_date,
@@ -371,6 +377,9 @@ def update_opportunity(
                 setattr(opportunity, name, getattr(data, name))
         if "stage" in sent:  # open at both moments (checked above)
             opportunity.stage = data.stage
+        # For a closed one a valid Forecast is ignored and the rest is saved (007 FR-004, D21).
+        if "forecast" in sent and not is_closed(opportunity.stage):
+            opportunity.forecast = data.forecast
         if new_owner is not None:
             opportunity.owner = new_owner
         if is_lost:
