@@ -83,6 +83,7 @@ export async function apiFetch(path, { method = 'GET', body, signal } = {}) {
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
       signal,
+      cache: 'no-store', // the browser keeps no copy of customer data (010 FR-027)
     })
   } catch {
     // The server could not be reached at all.

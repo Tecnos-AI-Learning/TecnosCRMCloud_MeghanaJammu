@@ -211,6 +211,8 @@ Filled in while building.
 | T026 | Full suite 4653 passed in 9:59, none failed; `texts:check` OK (65 files, 252 texts, 86 messages of the server); `texts:prove` 752 proofs, 255 texts; `texts:list` written, no change; build OK. `git diff --stat main -- backend/tests`: two new files, and `test_access_rules.py` and `test_role_matrix.py` with new cases only (971 lines added, none removed) |
 | T037 | `npm test` 160 passed; `texts:check` OK (68 files, 272 texts, 86 messages of the server); build OK; no backend change, so no pytest. The built page in headless Edge with invented answers: 4270 checks passed. Columns: 375 px 1; 768 px 1 (2 with the menu hidden); 1280 and 1920 px 3. Every width from 320 to 1920 px in steps of 5, menu shown and hidden: never more than 3, never fewer than at a smaller width of the same layout, never sideways. The pages of an Account and an Opportunity: HTML and picture the same as before in 16 comparisons. Found and fixed: with one column the ring after "Show more" was cut off at the bottom edge of the window, also before this change (`scroll-margin`) |
 
+*Note (2027-01-01, 010): note B of the security review (the browser may keep a copy of answers) is closed by `cache: 'no-store'` in `frontend/src/api.js` (010, FR-027, TC-08).*
+
 ## Coverage
 
 | Requirement | Tasks, checks | Requirement | Tasks, checks |

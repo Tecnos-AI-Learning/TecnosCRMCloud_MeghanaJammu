@@ -176,7 +176,7 @@ export const CONFIG = {
     },
     {
       file: 'api.js',
-      values: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'application/json', 'Bearer {}'],
+      values: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'application/json', 'Bearer {}', 'no-store'],
       reason: 'fixed words of HTTP',
     },
     {

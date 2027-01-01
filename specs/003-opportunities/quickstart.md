@@ -191,6 +191,7 @@ end of this file.
   **No Accounts yet** (spec Edge Cases, 2026-12-23): in a database with no Accounts, open "New
   Opportunity": next to the Account field "You need an Account first." with a link "New
   Account", which opens the new Account form.
+  *Note (2027-01-01, 010): "No Accounts yet" checked with the demo database without records (010, TC-01), OK.*
 - **M3 Field input**: amount "１２０００００" and "1,200,000" are saved as ¥1,200,000; "007" is
   saved as ¥7; " 500 " (spaces at both ends) as ¥500; "1,5", "12,00", "¥100", "-5", "1.5" give
   "Amount must be a whole number of yen, 0 or more."; "1000000000000" gives the
@@ -524,3 +525,4 @@ end of this file.
   `UPDATE opportunities SET closed_date = '2026-11-01' WHERE id = <id>;` on a Won one.
 - SC-003 timing with 500 Accounts and 1,000 Opportunities (300 closed in the last 30 days) is
   checked by `test_board.py` in the **test** database (bulk insert, as 002's SC-002 test).
+  *Note (2027-01-01, 010): checked by hand with the demo data (40 Opportunities, 20 Accounts), under 2 seconds (010, TC-02 and TC-04; D19 of 010). The large amount is covered by the automated test in `test_board.py`.*

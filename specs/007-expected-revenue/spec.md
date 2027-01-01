@@ -258,6 +258,7 @@ A month is shown as "Jan 2027" and 2027年1月.
   already Won.
 - **SC-004**: A user can set the Forecast of a deal in one form, in under 15 seconds.
 - **SC-005**: With the demo data, the chart is there in under 2 seconds after Home is opened.
+  *Note (2027-01-01, 010): met, checked by hand (010, TC-06).*
 - **SC-006**: Everything from before still works: the older tests pass, with only the allowed changes ("Tests and checks").
 
 ## Tests and checks
