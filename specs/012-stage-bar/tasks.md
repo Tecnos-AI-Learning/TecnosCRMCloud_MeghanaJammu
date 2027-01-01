@@ -93,7 +93,7 @@ same chat.
 - [X] T022 One fix step, only for the findings that the developer chose: the spec first if a rule changes, a test first where one is possible. Run only the tests of the touched files
 - [X] T023 The full suite **once**, in the background, with a time limit of 30 minutes (10 to 17 are normal): `uv run pytest` in `backend`. After it, in `frontend`: `npm test`, `npm run texts:check`, `npm run texts:prove`, `npm run build`. `git diff --stat main -- backend/tests` shows only `test_lead_stages.py`, with only new lines. Numbers into "Results" (SC-006)
 - [X] T024 Documents. Dated notes as in the spec, "Dated notes in older specs": `specs/003-opportunities/spec.md` (FR-003, FR-018, FR-019) and `specs/004-leads/spec.md` (the stage table, FR-005, FR-009). `PROJECT_CONTEXT.md`: the 012 row (at most 600 characters), the build order, and the open point "the dated note in the 004 spec". `PROJECT_HISTORY.md`: a few lines at the end, with the date. `README.md`: the line of 012 to "done" (the line of 009 part 2 is corrected earlier, in the first commit of 012)
-- [ ] T025 `/speckit-converge`. New tasks are done, and it runs again until it says Converged; then "Converged" goes into the 012 row of `PROJECT_CONTEXT.md`. After it, **(developer)** the pull request and the merge into `main`
+- [X] T025 `/speckit-converge`. New tasks are done, and it runs again until it says Converged; then "Converged" goes into the 012 row of `PROJECT_CONTEXT.md`. After it, **(developer)** the pull request and the merge into `main`
 
 **Checkpoint 4**: 012 is merged and the app works. **Stop and report.**
 
@@ -126,6 +126,7 @@ Filled in while building.
 | T022 | 2027-01-02: **Fix 1**, `ActionDialog.jsx`: a click or tap on the confirm button is ignored in the first 500 ms after the opening; the keyboard always works. **Fix 2**, `StageBar.jsx`: the 500 ms start at every change of the record's stage, not at the first display. **No automatic test** for both, because they need a browser. **Checked by hand** by the developer on 2027-01-02 with the demo data, as Ken, in the phone view at 375 px, on a Lead that is Not a fit, both OK: after "Other stages" and a quick double tap on New the question stayed open; after a quick double tap on Reopen in the question the Lead was in New, not in Contacted. Not checked by hand: the pause on the board and in the questions for Lost and Not a fit (the same dialog). The Edge run (T019) was before these fixes and was not repeated |
 | T023 | 2027-01-02: `uv run pytest` 5824 passed, 0 failed, in 10:16 (5823 before 012). In `frontend`, after the fixes and before the full suite; no code changed after them: `npm test` 253 passed, 0 failed; `texts:check` OK: 78 files, 314 texts, 92 messages of the server; `texts:prove` OK: 880 proofs, 318 texts; `npm run build` OK. `git diff --stat main -- backend/tests`: only `test_lead_stages.py`, 12 new lines, none removed |
 | T024 | 2027-01-02: dated notes in 003 (FR-003, FR-018, FR-019, and FR-024 for fix 1) and 004 (stage table, FR-005, FR-009); `PROJECT_CONTEXT.md`, `PROJECT_HISTORY.md`, `README.md` |
+| T025 | 2027-01-02: `/speckit-converge`: Converged, no gaps. The code was read and compared with the documents; no test was run in this step. The pull request and the merge are done by the developer after it |
 
 ## Coverage
 

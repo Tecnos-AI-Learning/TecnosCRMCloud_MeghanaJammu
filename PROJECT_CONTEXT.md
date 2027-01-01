@@ -162,7 +162,7 @@ One row for each step, at most 600 characters, without phases or findings. The s
 | 008 AI assistant | Done, Converged. Branch `008-ai-assistant`, pull request #10 (23058b2, Jan 1). 5572 backend tests and 224 frontend tests (`npm test`) passed, new package `anthropic`, no migration. Open: the test data of the checks is kept for now. Details: PROJECT_HISTORY.md |
 | 007 Expected revenue | Done, Converged. Branch `007-expected-revenue`, pull request #11 (a9fc498, Jan 1). 5670 backend tests and 228 frontend tests (`npm test`) passed, migration 0008, no new package. Details: PROJECT_HISTORY.md |
 | 010 Demo data and full check | Done, Converged. Branch `010-demo-data`, pull request #12 (21c2cc5, Jan 1). 5753 backend tests and 228 frontend tests (`npm test`) passed, no migration, no new package. Details: PROJECT_HISTORY.md |
-| 012 Stage bar | Built on the branch `012-stage-bar`; the developer's five checks, both reviews and the check by hand of the two fixes are done (Jan 2). 5824 backend tests and 253 frontend tests (`npm test`) passed, no migration, no new package. Open: `/speckit-converge` and the merge. Details: PROJECT_HISTORY.md |
+| 012 Stage bar | Done, Converged. Branch `012-stage-bar` (Jan 2). 5824 backend tests and 253 frontend tests (`npm test`) passed, no migration, no new package. Open: the merge. Details: PROJECT_HISTORY.md |
 | 014, 016 | Not built, decided by the developer on Jan 1: future work (006 is not used, see section 4) |
 
 **001 review findings (Dec 22)**: all five fixed (001 T064 to T068, `research.md` §18): login blocking counted atomically, a limit on wrong current passwords, the logout race, settings of at least 1, expired attempt rows deleted.

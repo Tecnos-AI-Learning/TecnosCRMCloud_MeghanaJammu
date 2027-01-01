@@ -475,4 +475,6 @@ Foundation design decisions (details in `specs/001-foundation/`):
 - The two fixes have no automatic test, because they need a browser. The developer checked both by hand in the phone view at 375 px,
   on a Lead that is Not a fit: both OK. Not checked by hand: the pause on the board and in the questions for Lost and Not a fit (the same dialog).
 - 5824 backend tests passed in 10:16, 253 frontend tests (`npm test`), 880 proofs, 0 texts without Japanese, the frontend builds.
-- Dated notes written in the specs of 003 and 004. Still open: `/speckit-converge` and the merge (T025).
+- Dated notes written in the specs of 003 and 004.
+- T025: Converged, no gaps: 23 scenarios, 21 requirements, the decisions D1 to D15, 24 tasks, 6 principles. Only the pull request and the merge
+  are open.
