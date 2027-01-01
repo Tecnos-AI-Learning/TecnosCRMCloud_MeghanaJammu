@@ -74,11 +74,11 @@ same chat.
 
 **Independent test**: at 375 px, do the steps of User Stories 1 and 2 with the button and the list.
 
-- [ ] T015 [US3] `frontend/src/components/StageBar.jsx`, the phone form with `useIsPhone`: name, step, segments, "Move to …" and "Other stages". The list works like `MoveToMenu`: closed at first, Escape closes it with the focus on its button; it closes when the stage changes and stays open behind a question. Both rules for a double tap also hold for "Move to …", the entries of the list and the link to the Convert page (FR-006, FR-008, FR-009, FR-011 to FR-013, FR-015 to FR-019; US3-1 to US3-7; D4, D12; §4)
-- [ ] T016 [US3] `frontend/src/styles.css`: the phone form up to 767 px, segments in wine red or empty, a large button, long names wrap, nothing scrolls to the side at 375 px (FR-005, FR-017, FR-020; US3-1; SC-005)
-- [ ] T017 [US3] The 3 approved texts "Step {step} of {count}", "Move to {stage}" and "Other stages" in `frontend/src/i18n/ja.json`, exactly as in the spec; `frontend/scripts/texts.mjs` only if `texts:check` asks for it; `npm run texts:list` writes `specs/015-japanese/word-list.md` (FR-017 to FR-019, FR-021; D14)
-- [ ] T018 [US3] The commands of quickstart section 1, one after the other. Numbers into "Results" (SC-003, FR-021)
-- [ ] T019 [US3] **One** headless Edge run with the built page and invented answers, **at most 10 minutes**, only the points in plan.md, "Tests": the widths in both languages, the focus after Cancel (also with a button at the top), the double tap. Red twice or stuck: stop and tell the developer. Result into "Results" (FR-004, FR-011, FR-015, FR-020; US3-7; SC-005)
+- [X] T015 [US3] `frontend/src/components/StageBar.jsx`, the phone form with `useIsPhone`: name, step, segments, "Move to …" and "Other stages". The list works like `MoveToMenu`: closed at first, Escape closes it with the focus on its button; it closes when the stage changes and stays open behind a question. Both rules for a double tap also hold for "Move to …", the entries of the list and the link to the Convert page (FR-006, FR-008, FR-009, FR-011 to FR-013, FR-015 to FR-019; US3-1 to US3-7; D4, D12; §4)
+- [X] T016 [US3] `frontend/src/styles.css`: the phone form up to 767 px, segments in wine red or empty, a large button, long names wrap, nothing scrolls to the side at 375 px (FR-005, FR-017, FR-020; US3-1; SC-005)
+- [X] T017 [US3] The 3 approved texts "Step {step} of {count}", "Move to {stage}" and "Other stages" in `frontend/src/i18n/ja.json`, exactly as in the spec; `frontend/scripts/texts.mjs` only if `texts:check` asks for it; `npm run texts:list` writes `specs/015-japanese/word-list.md` (FR-017 to FR-019, FR-021; D14)
+- [X] T018 [US3] The commands of quickstart section 1, one after the other. Numbers into "Results" (SC-003, FR-021)
+- [X] T019 [US3] **One** headless Edge run with the built page and invented answers, **at most 10 minutes**, only the points in plan.md, "Tests": the widths in both languages, the focus after Cancel (also with a button at the top), the double tap. Red twice or stuck: stop and tell the developer. Result into "Results" (FR-004, FR-011, FR-015, FR-020; US3-7; SC-005)
 
 **Checkpoint 3**: both pages work on PC, tablet and phone in both languages. **Stop and report.**
 
@@ -88,7 +88,7 @@ same chat.
 
 **Goal**: checked, reviewed, proved, documented, Converged and merged.
 
-- [ ] T020 **(developer)** B1 to B5 in quickstart section 2. Result into "Results" (US1-1 to US1-10, US2-1 to US2-6, US3-1 to US3-7; FR-001 to FR-021; SC-001 to SC-005). Then the commit, when the developer says so: the reviews read the committed branch
+- [X] T020 **(developer)** B1 to B5 in quickstart section 2. Result into "Results" (US1-1 to US1-10, US2-1 to US2-6, US3-1 to US3-7; FR-001 to FR-021; SC-001 to SC-005). Then the commit, when the developer says so: the reviews read the committed branch
 - [ ] T021 `/code-review high` and `/security-review`, **each in its own chat, report only**. Areas: what can be clicked for each state and right; the lock; the focus after Cancel; the double tap; a refusal and the new load; `showSaved` on the Lead page
 - [ ] T022 One fix step, only for the findings that the developer chose: the spec first if a rule changes, a test first where one is possible. Run only the tests of the touched files
 - [ ] T023 The full suite **once**, in the background, with a time limit of 30 minutes (10 to 17 are normal): `uv run pytest` in `backend`. After it, in `frontend`: `npm test`, `npm run texts:check`, `npm run texts:prove`, `npm run build`. `git diff --stat main -- backend/tests` shows only `test_lead_stages.py`, with only new lines. Numbers into "Results" (SC-006)
@@ -118,6 +118,10 @@ Filled in while building.
 | Checkpoint 1 | 2027-01-02: the developer's short look at the bar after phase 1: OK |
 | T011 | 2027-01-02: the new test passed at once, without a change of the server |
 | T014 | 2027-01-02: `uv run pytest tests/test_lead_stages.py` 151 passed, 0 failed (150 before). `npm test` 253 passed, 0 failed. `texts:check` OK: 78 files, 311 texts, 92 messages of the server; no new exception. `npm run build` OK. No browser run in this phase |
+| T015 to T017 | 2027-01-02: built. No new exception in `texts.mjs`. Not in the plan: the arrow on "Other stages" is one more name in `Icons.jsx` (`OpenListIcon`, an icon that was already used) |
+| T018 | 2027-01-02: `uv run pytest tests/test_lead_stages.py tests/test_texts.py` 169 passed, 0 failed. `npm test` 253 passed, 0 failed. `texts:check` OK: 78 files, 314 texts, 92 messages of the server (at first red with 5 places in `StageBar.jsx`; the code was changed, not the check). `texts:prove` OK: 880 proofs, 318 texts. `texts:list` wrote the 3 new texts. `npm run build` OK, also after the last change of the styles. `npm test`, `texts:prove` and the build ran at the same time |
+| T019 | 2027-01-02: headless Edge, built page, invented answers, well under the 10 minutes, script included: 19 checks, all OK. **Widths**: both pages at 375 (list open), 768 (menu open) and 1280 px in both languages: nothing scrolls to the side, no name is cut off or covers another. **Cancel**: the focus is back on "Lost" in the phone list (still open), on the dot Proposal of a Lost Opportunity on the PC, and on "Mark as Not a fit" at the top. **Double tap** at 375 px, 120 ms apart, with details 1 and 2 and with 1 and 1: one request each; the second tap hit "Move to Won" and "Move to Converted", and no question and no Convert page opened. The script was started 4 times: twice it stopped because of a mistake in the script, once complete, and once complete again after a small change of the button padding |
+| T020 | 2027-01-02: the developer's browser checks B1 to B5 with the demo data, in a shortened form: all OK. The widths and the Japanese names at 768 and 1280 px were not repeated by hand, because the Edge run (T019) checked them. B5 by hand: the double tap at 375 px and the list with the keyboard, on an Opportunity |
 
 ## Coverage
 

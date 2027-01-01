@@ -73,9 +73,11 @@ export const MoveLeftIcon = makeIcon(ArrowLeft, 20)
 export const MoveRightIcon = makeIcon(ArrowRight, 20)
 export const GripIcon = makeIcon(GripVertical) // the sign for dragging, not a button
 
-// The stage bar (012): inside the dots, the name of the stage is below
+// The stage bar (012): inside the dots, the name of the stage is below; on a phone ✕ is before the name, and the arrow
+// is on "Other stages"
 export const FinishedIcon = makeIcon(Check, 14)
 export const EndMarkIcon = makeIcon(X, 14)
+export const OpenListIcon = makeIcon(ChevronDown)
 
 // The types of an Activity; VisitIcon also on "Prepare me for a visit" (008)
 export const CallIcon = makeIcon(Phone)

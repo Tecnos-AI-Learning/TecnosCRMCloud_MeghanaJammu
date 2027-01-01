@@ -1461,6 +1461,93 @@ h1[tabindex="-1"]:focus {
   }
 }
 
+/* The phone form, up to 767 px (StageBar.jsx sets the class): the stage in words, the segments, the two buttons and the
+   list, which has the look of "Move to…" on the board. Long names wrap, so nothing widens the page at 375 px. */
+.stage-bar--phone {
+  display: block;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.stage-bar__now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+}
+
+.stage-bar__now-name {
+  min-width: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.stage-bar__now-name > .icon {
+  margin-right: 0.3em;
+  vertical-align: -0.1em;
+}
+
+.stage-bar__segments {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.stage-bar__segment {
+  flex: 1 1 0;
+  height: 6px;
+  background: var(--color-border);
+  border-radius: 3px;
+}
+
+.stage-bar__segment--filled {
+  background: var(--color-brand);
+}
+
+.stage-bar__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* Easy to tap; a little narrower than other buttons, so both fit side by side at 375 px. */
+.stage-bar__buttons .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding-right: 0.45rem;
+  padding-left: 0.45rem;
+}
+
+.stage-bar__buttons .btn > .icon {
+  flex: none;
+  margin: 0 0 0 0.3em;
+}
+
+/* An entry of the list: a button, or the link to the Convert page. */
+.stage-bar__choice {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.stage-bar__choice:disabled,
+.stage-bar__choice[aria-disabled="true"] {
+  opacity: 0.6;
+  background: var(--color-brand-soft);
+  cursor: default;
+}
+
+.stage-bar__choice[aria-disabled="true"] {
+  pointer-events: none;
+}
+
 /* ---- Activities section and form (009 T023, research.md §8, §12) ----
    Plain list at every width, no table. Long words wrap anywhere, so nothing widens the page at
    375 / 768 / 1280 px. Every text is 14 px or more (written in px: the root font is 15 px). */

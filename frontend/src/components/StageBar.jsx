@@ -13,20 +13,42 @@
 //   each tap as 1. An ignored click on the link does not navigate. The keyboard (0) always works.
 // - Screen reader: a group named "Stage"; aria-current on the current stage; "New, finished" on a finished one; and one
 //   hidden role="status", always there and empty at first, so "Stage changed to …" is read when it comes.
-// - On a phone it shows nothing yet (its own form comes with T015).
+// - Phone (useIsPhone, up to 767 px; FR-017 to FR-020): instead of the dots the name of the current stage, "Step 3 of 5",
+//   small segments (only decoration), "Move to …" for the next stage and the button "Other stages" with a list of
+//   everything else that can be clicked. The clicks, the link and the lock follow the same rules as on a PC.
+//   - The list is closed at first. Escape closes it with the focus on its button, and it closes when the stage of the
+//     record changes. It stays open behind a question, so Cancel finds the clicked entry again, and while locked.
+// - The hidden sentence is the same element in both forms, so a change of the window's size does not read it again.
 //
 // e.g. <StageBar kind="opportunity" stages={stages} stage={o.stage} canEdit={o.allowed.edit} locked={busy}
 //        savedStage={savedStage} onChoose={(stage, element) => …} />
 
-import { useLayoutEffect, useRef } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useLanguage } from '../i18n/language.jsx'
 import { useIsPhone } from '../screen.js'
 import { stageBar } from '../stageBar.js'
-import { EndMarkIcon, FinishedIcon } from './Icons.jsx'
+import { EndMarkIcon, FinishedIcon, OpenListIcon } from './Icons.jsx'
 
 // So long after a saved click the next click or tap is ignored, as for "Done" (009 research.md §8).
 const SAVED_PAUSE_MS = 500
+
+// What can be clicked, in both forms: the link to the Convert page or a button.
+function StageAction({ item, convertTo, onConvertClick, onStageClick, className, children }) {
+  if (item.opensConvert) {
+    return (
+      <Link to={convertTo} className={className} aria-disabled={item.disabled || undefined} onClick={onConvertClick}>
+        {children}
+      </Link>
+    )
+  }
+  return (
+    <button type="button" className={className} disabled={item.disabled}
+      onClick={(event) => onStageClick(event, item.stage)}>
+      {children}
+    </button>
+  )
+}
 
 export default function StageBar({
   kind,
@@ -49,9 +71,14 @@ export default function StageBar({
     if (savedStage) savedAt.current = performance.now()
   }, [savedStage])
 
-  if (isPhone) return null
+  // Phone: the stage at which "Other stages" was opened; null = closed. Another stage closes the list.
+  const [openedAt, setOpenedAt] = useState(null)
+  if (openedAt !== null && openedAt !== stage) setOpenedAt(null)
+  const listOpen = openedAt === stage
+  const listId = useId()
+  const listButtonRef = useRef(null)
 
-  const { steps, endMark } = stageBar({ kind, stages, stage, canEdit, canConvert, locked })
+  const { steps, endMark, stepNumber, next, others } = stageBar({ kind, stages, stage, canEdit, canConvert, locked })
 
   function nameOf(englishStage) {
     return kind === 'lead' ? tw('lead_stages', englishStage) : tw('opportunity_stages', englishStage)
@@ -67,6 +94,12 @@ export default function StageBar({
     if (locked || isSecondClick(event)) event.preventDefault()
     else onConvert?.()
   }
+
+  function handleStageClick(event, clickedStage) {
+    if (!isSecondClick(event)) onChoose(clickedStage, event.currentTarget)
+  }
+
+  const clicks = { convertTo, onConvertClick: handleConvertClick, onStageClick: handleStageClick }
 
   // The dot and the name of one stage. A finished one is read as one sentence instead of its name.
   function dotAndName(item) {
@@ -85,7 +118,7 @@ export default function StageBar({
     )
   }
 
-  // One stage: a link, a button or text.
+  // PC and tablet, one stage: a link, a button or text.
   function stageItem(item) {
     if (!item.canClick) {
       // "step" only for a step: the end mark is not one.
@@ -96,37 +129,96 @@ export default function StageBar({
         </span>
       )
     }
-    if (item.opensConvert) {
-      return (
-        <Link to={convertTo} className="stage-bar__item stage-bar__item--action"
-          aria-disabled={item.disabled || undefined} onClick={handleConvertClick}>
-          {dotAndName(item)}
-        </Link>
-      )
-    }
     return (
-      <button type="button" className="stage-bar__item stage-bar__item--action" disabled={item.disabled}
-        onClick={(event) => {
-          if (!isSecondClick(event)) onChoose(item.stage, event.currentTarget)
-        }}>
+      <StageAction item={item} {...clicks} className="stage-bar__item stage-bar__item--action">
         {dotAndName(item)}
-      </button>
+      </StageAction>
+    )
+  }
+
+  function dotsForm() {
+    return (
+      <>
+        <ol className="stage-bar__steps">
+          {steps.map((step) => (
+            <li
+              key={step.stage}
+              className={`stage-bar__step${step.finished ? ' stage-bar__step--finished' : ''}${step.current ? ' stage-bar__step--current' : ''}`}
+            >
+              {stageItem(step)}
+            </li>
+          ))}
+        </ol>
+        <div className={`stage-bar__end${endMark.current ? ' stage-bar__end--current' : ''}`}>{stageItem(endMark)}</div>
+      </>
+    )
+  }
+
+  function handleEscape(event) {
+    if (event.key !== 'Escape' || !listOpen) return
+    event.preventDefault()
+    event.stopPropagation()
+    setOpenedAt(null)
+    listButtonRef.current?.focus()
+  }
+
+  function phoneForm() {
+    return (
+      <>
+        <div className="stage-bar__now">
+          <span className="stage-bar__now-name">
+            {endMark.current && <EndMarkIcon />}
+            {nameOf(stage)}
+          </span>
+          {stepNumber !== null && (
+            <span className="muted">{t('Step {step} of {count}', { step: stepNumber, count: steps.length })}</span>
+          )}
+        </div>
+        <div className="stage-bar__segments" aria-hidden="true">
+          {steps.map((step) => (
+            <span
+              key={step.stage}
+              className={`stage-bar__segment${step.finished || step.current ? ' stage-bar__segment--filled' : ''}`}
+            />
+          ))}
+        </div>
+        {(next || others.length > 0) && (
+          <div onKeyDown={handleEscape}>
+            <div className="stage-bar__buttons">
+              {next && (
+                <StageAction item={next} {...clicks} className="btn btn-primary">
+                  {t('Move to {stage}', { stage: nameOf(next.stage) })}
+                </StageAction>
+              )}
+              {others.length > 0 && (
+                <button type="button" className="btn" ref={listButtonRef} disabled={locked}
+                  aria-expanded={listOpen} aria-controls={listOpen ? listId : undefined}
+                  onClick={() => setOpenedAt(listOpen ? null : stage)}>
+                  {t('Other stages')}
+                  <OpenListIcon />
+                </button>
+              )}
+            </div>
+            {listOpen && others.length > 0 && (
+              <ul id={listId} className="move-to__list" aria-label={t('Other stages')}>
+                {others.map((item) => (
+                  <li key={item.stage}>
+                    <StageAction item={item} {...clicks} className="move-to__stage stage-bar__choice">
+                      {nameOf(item.stage)}
+                    </StageAction>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </>
     )
   }
 
   return (
-    <div className="stage-bar" role="group" aria-label={t('Stage')}>
-      <ol className="stage-bar__steps">
-        {steps.map((step) => (
-          <li
-            key={step.stage}
-            className={`stage-bar__step${step.finished ? ' stage-bar__step--finished' : ''}${step.current ? ' stage-bar__step--current' : ''}`}
-          >
-            {stageItem(step)}
-          </li>
-        ))}
-      </ol>
-      <div className={`stage-bar__end${endMark.current ? ' stage-bar__end--current' : ''}`}>{stageItem(endMark)}</div>
+    <div className={`stage-bar${isPhone ? ' stage-bar--phone' : ''}`} role="group" aria-label={t('Stage')}>
+      {isPhone ? phoneForm() : dotsForm()}
       <p className="visually-hidden" role="status">
         {savedStage && t('Stage changed to {stage}.', { stage: nameOf(savedStage) })}
       </p>
