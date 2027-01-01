@@ -43,7 +43,7 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
 | 6 | 008 AI assistant | done |
 | 7 | 007 Expected revenue (`specs/007-expected-revenue`): a Forecast field and one chart on Home | done |
 | 8 | 010 Demo data and full check | done |
-| 9 | 009 part 2 (My Day, quiet panel, edit, move, final phase), then **010 is run again** | **now** |
+| 9 | 009 part 2 (My Day, quiet panel that can be moved and dragged, final phase), then **010 is run again** | **now** |
 | 10 | 012 Stage bar | later |
 | 11 | 014 Log stage changes automatically (an extra) | later |
 | 12 | 016 Licenses (`specs/016-licenses`) | optional, decided on Jan 2 |
@@ -68,7 +68,7 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
 - **013 Activities page** ([specs/013-activities-page](specs/013-activities-page/)): a read-only list of all visible Activities in the menu, newest first, with a link to each record, filters, "Show more" and the total number. The decisions (D1 to D19) are in its spec. Its cards stand side by side, up to 3 (D19).
 - **011 Opportunity filter and sort** ([specs/011-opportunity-filters](specs/011-opportunity-filters/)): on the list and the board, filters for owner, Account, amount, expected close date and "Overdue only", on the list also the stage, and "Sort by". All in the browser; numbers and totals follow the filters. After Back, Forward and a refresh the values are there again.
 - **008 AI assistant** ([specs/008-ai-assistant](specs/008-ai-assistant/)): "Prepare me for a visit" on the Account and Opportunity pages, and a rough note that fills in the "Log activity" form. It reads only what the user may see, answers in the chosen language, and saves nothing by itself. Without a key the app works as before.
-  - For later features ([plan.md](specs/008-ai-assistant/plan.md), "What each change also affects"): 007 decided that the Forecast is not sent to the AI (D15). 014 decides if its automatic entries are (one place: `ai_data.py`, with a test that compares exactly). 009 part 2 decides if its edit form uses `RoughNote.jsx`.
+  - For later features ([plan.md](specs/008-ai-assistant/plan.md), "What each change also affects"): 007 decided that the Forecast is not sent to the AI (D15). 014 decides if its automatic entries are (one place: `ai_data.py`, with a test that compares exactly). 009 part 2 has no edit form, so nothing is to be decided about `RoughNote.jsx` there *(2027-01-01)*.
 - **007 Expected revenue** ([specs/007-expected-revenue](specs/007-expected-revenue/)): the field Forecast on an Opportunity ("By stage", "Commit", "Not counted") and one chart on Home, the expected revenue of this month and the next five, with "Overdue" in front. Everyone sees only the money of the Opportunities they may see. The rules and decisions (D1 to D21) are in its spec.
 - **010 Demo data and full check** ([specs/010-demo-data](specs/010-demo-data/)): two commands, run in `backend`. `uv run python -m demo.fill` fills a database of its own (`tecnos_crm_demo`, never another one), and `uv run python -m demo.run` starts the app with it.
   - Eight users (Administrator, CEO, two Sales Managers, four Sales Reps) and Japanese records with invented names. All dates are counted from the day of the run.
@@ -77,11 +77,12 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
 
 ### Features that are not finished
 
-**009 part 2: My Day, quiet panel, edit, move** (phases 4 to 8 of `specs/009-activities/tasks.md`)
-- Home shows follow-ups due, overdue deals and quiet deals. Quiet = open, with no change or Activity for 14 days. My Day stands above the chart of 007.
-- On other pages, a panel shows the user's top 3 quiet deals; it can be made small but not closed. One button moves it between bottom right and bottom left (tablet and PC only, no dragging). On a phone the panel is part of the page and starts small. The panel is required; only moving it can be cut.
+**009 part 2: My Day and the quiet panel** (phases 4, 5, 7 and 8 of `specs/009-activities/tasks.md`; decisions of 2027-01-01: E1 to E8 in its spec)
+- Home shows follow-ups due, overdue deals and quiet deals. Quiet = open, with no change or Activity for 14 days. My Day stands above the chart of 007. It shows only the user's own records. Its Japanese name is 今日のやること.
+- On other pages, a panel shows the user's top 3 quiet deals; it can be made small but not closed. On tablet and PC the user can drag it anywhere in the page area, and one button (also for the keyboard) moves it to the bottom corner on the other side; the place is remembered. On a phone the panel is part of the page and starts small. None of these is cut.
 - An Activity has a type (call, visit, email or note), a next action and a due date, and logging takes about 10 seconds. It belongs to exactly one Account or one Opportunity and is deleted with it. A follow-up belongs to the record's owner, not to the person who logged it. Leads are not part of My Day.
-- Part 2 is built on a new branch from `main` that the developer creates. T035 sets `MY_DAY_EXISTS` to `true`. T046 to T052 are done again for the whole feature and only then ticked. `/speckit-converge` runs only at the end of part 2; 009 is done only when part 2 is Converged.
+- Editing an Activity is not built *(2027-01-01, developer)*: delete it and log it again.
+- Part 2 is built on the branch `009-my-day`. T035 sets `MY_DAY_EXISTS` to `true`. T046 to T052 are done again for the whole feature and only then ticked. `/speckit-converge` runs only at the end of part 2; 009 is done only when part 2 is Converged.
 
 **012 Stage bar on the Lead and Opportunity pages** (`specs/012-stage-bar`): clickable, our own design
 - PC and tablet: dots joined by a wine red line, with a check mark on finished stages.
@@ -104,7 +105,7 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
 
 ### Cut order, planned additions, out of scope
 
-**If we run late, cut in this order** (none of these is cut now): (1) moving the quiet panel (009), (2) editing an Activity (009; delete it and log it again). Logging, Done, My Day and the panel itself are not cut. The licenses are no longer part of 005; they are optional (016). **Tests and browser checks are never skipped to save time.**
+**If we run late, cut in this order** (none of these is cut now): (1) moving the quiet panel (009), (2) editing an Activity (009; delete it and log it again). *(2027-01-01, developer:)* both are decided: moving is built, with dragging; editing is not built. Logging, Done, My Day and the panel itself are not cut. The licenses are no longer part of 005; they are optional (016). **Tests and browser checks are never skipped to save time.** *(2027-01-01, developer:)* since 2026-12-31 they are made in a short way: the main rules and rights, about five checks by hand for each feature, and one full suite before the merge. What is not made is written down.
 
 **Planned additions (only if time is left, after the demo data and full check):**
 - Linking Contacts to an Opportunity (which people take part in a deal): out of scope in 003's spec; a possible later addition.
@@ -115,7 +116,7 @@ A training assignment: build a sales CRM web app (similar in features to a Sales
 - **Every business record has an owner (a user) from the start**, so roles (005) only changed who can see and do what, with no changes to the business tables. (005 added a role and a manager to the `users` table.)
 - **One central permission-check layer exists from 001.** Since 005 it holds the rights of the four roles. Every new screen and endpoint must use it.
 
-**Out of scope** (put on a "future work" slide): record types, page layouts, permission sets and permission set groups, custom roles made by an administrator, a report builder, profile picture, photo forms (an Account or Contact form filled in from a photo), data-science features (predicting win probability or revenue). **In scope**: the AI assistant (008) and the simple calculation of 007 (amount x probability of the stage, Commit or Not counted). Only predictions with data science stay out.
+**Out of scope** (put on a "future work" slide): record types, page layouts, permission sets and permission set groups, custom roles made by an administrator, a report builder, profile picture, photo forms (an Account or Contact form filled in from a photo), data-science features (predicting win probability or revenue), editing an Activity *(2027-01-01)*. **In scope**: the AI assistant (008) and the simple calculation of 007 (amount x probability of the stage, Commit or Not counted). Only predictions with data science stay out.
 
 ## 5. Decisions so far
 
@@ -160,7 +161,7 @@ One row for each step, at most 600 characters, without phases or findings. The s
 | 003 Opportunities + pipeline board | Done, Converged. Branch `003-opportunities`, pull request #1 (edf88e3, Dec 23). 1113 tests passed. Open: M16 (first-time user). Details: PROJECT_HISTORY.md |
 | 001 review fixes, company style, `REVIEW.md` | Done. Branch `001-review-fixes`, pull request #2 (c764ed6, Dec 23). 1171 tests passed. Open: the company logo question. Details: PROJECT_HISTORY.md |
 | 004 Leads + lead conversion | Done, Converged. Branch `004-leads`, pull request #3 (2f17dbd, Dec 24). 1987 tests passed. Open: M13 (first-time user). Details: PROJECT_HISTORY.md |
-| 009 Activities, part 1 | Part 1 done, 009 is **not done**. Branch `009-activities`, pull request #4 (e8ea41a, Dec 28). 2514 tests passed, migration 0006. Open: part 2 (phases 4 to 8), T046 to T052, `/speckit-converge`, M13. Details: PROJECT_HISTORY.md |
+| 009 Activities, part 1 | Part 1 done, 009 is **not done**. Branch `009-activities`, pull request #4 (e8ea41a, Dec 28). 2514 tests passed, migration 0006. Open: part 2 (phases 4, 5, 7, 8; branch `009-my-day`), T046 to T052, `/speckit-converge`, M13. Details: PROJECT_HISTORY.md |
 | Icons and app logo (001, T072 to T076) | Done. Branch `001-icons-logo`, pull request #5 (838d048, Dec 28). No backend change, so the tests were not run again; the frontend builds. Details: PROJECT_HISTORY.md |
 | 005 Roles and access | Done, Converged. Branch `005-roles-access`, pull request #6 (142c9b0, Dec 29). 4384 tests passed, migration 0007. Licenses are left for later (016). Details: PROJECT_HISTORY.md |
 | 015 Japanese switch | Done, Converged. Branch `015-japanese`, pull request #7 (e13b5ec, Dec 30). 4489 tests passed, no migration, no new package. Details: PROJECT_HISTORY.md |
@@ -168,7 +169,7 @@ One row for each step, at most 600 characters, without phases or findings. The s
 | 011 Opportunity filter and sort | Done, Converged. Branch `011-opportunity-filters`, pull request #9 (9f6e2ee, Dec 31). 4704 backend tests and 165 frontend tests (`npm test`) passed, no migration, no new package. Details: PROJECT_HISTORY.md |
 | 008 AI assistant | Done, Converged. Branch `008-ai-assistant`, pull request #10 (23058b2, Jan 1). 5572 backend tests and 224 frontend tests (`npm test`) passed, new package `anthropic`, no migration. Open: the test data of the checks is kept for now. Details: PROJECT_HISTORY.md |
 | 007 Expected revenue | Done, Converged. Branch `007-expected-revenue`, pull request #11 (a9fc498, Jan 1). 5670 backend tests and 228 frontend tests (`npm test`) passed, migration 0008, no new package. Details: PROJECT_HISTORY.md |
-| 010 Demo data and full check | In progress. Branch `010-demo-data`. Built, TC-01 to TC-08 all OK, both reviews done (Jan 1). 5753 backend tests and 228 frontend tests (`npm test`) passed, no migration, no new package. Converged. Next: the merge. Details: PROJECT_HISTORY.md |
+| 010 Demo data and full check | Done, Converged. Branch `010-demo-data`, pull request #12 (21c2cc5, Jan 1). 5753 backend tests and 228 frontend tests (`npm test`) passed, no migration, no new package. Details: PROJECT_HISTORY.md |
 | 012, 014, 016 | Not started, 016 is optional (006 is not used, see section 4) |
 
 **001 review findings (Dec 22)**: all five fixed (001 T064 to T068, `research.md` §18): login blocking counted atomically, a limit on wrong current passwords, the logout race, settings of at least 1, expired attempt rows deleted.
@@ -189,7 +190,7 @@ One row for each step, at most 600 characters, without phases or findings. The s
 - [x] API answers have no `Cache-Control`, so a browser may keep a copy on the PC (security review of 013, note B; the smallest fix is `cache: 'no-store'` in `api.js`). (2027-01-01, 010)
 
 **009 part 2**
-- [ ] Phases 4 to 8 on a new branch from `main`; T035 sets `MY_DAY_EXISTS` to `true`.
+- [ ] Phases 4, 5, 7 and 8 on the branch `009-my-day` (phase 6, edit, is cut); T035 sets `MY_DAY_EXISTS` to `true`.
 - [ ] T046 to T052 for the whole feature (not ticked), with `/speckit-converge` at the end.
 
 **To settle in a later spec**

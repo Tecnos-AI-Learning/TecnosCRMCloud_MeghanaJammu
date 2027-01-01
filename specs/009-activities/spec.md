@@ -18,6 +18,9 @@ assigning a follow-up to another person, a list page of all Activities, a team v
 dragging the panel." (Full list of decisions A1 to D21 given by the developer on 2026-12-24; they
 are under Clarifications.)
 
+*Note (2027-01-01, developer): two points of this input have changed. The panel can be dragged (E2), and an
+Activity cannot be edited (E1). See "Session 2027-01-01".*
+
 ## Clarifications
 
 ### Session 2026-12-24
@@ -46,6 +49,7 @@ All points below are final decisions of the developer (2026-12-24).
   with a link to its Opportunity (FR-010).
 - A8: Anyone who may edit the Account or Opportunity of an Activity may edit and delete the
   Activity. Delete asks first; the 5-second undo does not apply to Activities (FR-014, FR-015).
+  *(2027-01-01, developer, E1:)* editing an Activity is not built; deleting stays.
 - A9: When an Account or Opportunity is deleted, its Activities are deleted with it, also those
   written by other users. An Account with Opportunities still cannot be deleted. The delete question
   of both pages gets the sentence "Its Activities will be deleted too." without a number, always, so
@@ -92,20 +96,28 @@ All points below are final decisions of the developer (2026-12-24).
   header) with one button that works with mouse and keyboard. No dragging. Small or open, and left
   or right, are remembered in this browser, like the hidden menu of 003; if the browser refuses
   storage, it still works for this visit (FR-031, FR-032, FR-036).
+  *(2027-01-01, developer, E2, E3:)* "No dragging" is no longer valid. On tablet and PC the panel can also be
+  dragged anywhere in the page area, and its place is remembered. The button stays.
 - D18: On a phone the panel does not float. It is part of the page at the top of the page content,
   starts small on every page and cannot be moved (FR-033).
 - D19: The panel must never make anything unusable: pages have enough free space at the bottom to
   scroll their last button or field above the panel; an element that gets the keyboard focus is not
   hidden behind it; messages at the top, the undo bar, dialogs, the phone menu and the board's
   sticky message are never covered (FR-034).
+  *(2027-01-01, developer, E3:)* this is fully valid in the two bottom corners. At a free place the panel may
+  cover something, but never messages, the undo bar, dialogs, the phone menu or the board's sticky message.
 - D20: After an Activity is logged, or a deal is changed, the panel is right at the latest when the
   next page opens (FR-035).
 - D21: Moving the panel is its own last part, so it can be cut alone (User Story 9).
+  *(2027-01-01, developer, E2:)* it is not cut. Moving and dragging are built.
 
 **Cut order**, if time runs out: (1) moving the panel (User Story 9), (2) editing an Activity (User
 Story 8; the user deletes it and logs it again). Logging, Done, My Day and the panel itself are not
 cut. In the cut order of the whole project (PROJECT_CONTEXT.md, section 4) these are numbers 2 and
 3, after "photo to fields" (008).
+
+*Note (2027-01-01, developer): this cut order is decided. Moving the panel is built, with dragging (E2). Editing
+an Activity is not built (E1).*
 
 **After the review of the spec** (developer, 2026-12-24)
 
@@ -152,6 +164,7 @@ Also confirmed: text 4,000 and next action 255 characters; Activity date from th
 due date up to the year 2100; at most 15 seconds in the browser check of SC-001; the data amounts of
 SC-002; an owner change wakes a quiet deal; follow-ups of an inactive owner are on nobody's My Day;
 editing an Activity is number 3 in the project's cut order.
+*(2027-01-01, developer, E1: it is cut.)*
 
 **Question of `/speckit-clarify`**
 
@@ -159,6 +172,74 @@ editing an Activity is number 3 in the project's cut order.
   three lists of My Day ("Account not available" when the user may not see it); not in the panel, which
   shows only the name and the quiet days (FR-021, FR-023, FR-024, FR-029, FR-039, User Story 3
   scenarios 3, 6, 7 and 15).
+
+### Session 2027-01-01
+
+Decisions of the developer before part 2 (My Day and the quiet panel). Where an older sentence says something
+else, these are valid. (The label **E** in tasks.md and quickstart.md is something else: the edit phase.)
+
+- **E1**: **Editing an Activity is not built.** It is future work. This is User Story 8, FR-015, build phase 6 and
+  endpoint 53; the number 53 stays unused. Every sentence about the edit form or an "Edit" button of an Activity
+  has no effect now (for example P3, N4, N5, User Story 5 scenario 4, FR-011, FR-019, FR-046, FR-049). To correct
+  a mistake, the user deletes the Activity and logs it again. "Edit" as the name of a right stays everywhere: Done
+  and Not done need the right to edit the record.
+- **E2**: **The panel floats, and on tablet and PC the user can drag it anywhere in the page area.** This replaces
+  "no dragging" in the input text, D17, D21, User Story 9, FR-036 and the out-of-scope list, and changes FR-031 and
+  FR-034. User Story 9 is no longer the first to be cut: it is built.
+- **E3**: The details of dragging:
+  - **Drag**: by the title line, with the mouse or a finger. A click on a button in the title line never starts a
+    drag. A very small movement is not a drag. No library.
+  - **Limits**: the panel always stays completely inside the page area, never over the header or the sidebar. This
+    is also so after the window size changes, after the menu is shown or hidden, and when the panel is opened or its
+    content changes. Its upper limit is always below the height of the header, also when the page is scrolled. The
+    header and the sidebar are measured; there are no fixed numbers.
+  - **Remembered**: the place is remembered in this browser as in FR-032, also after a logout. Only the place is
+    saved, never the content. A missing, damaged or refused value means: bottom right.
+  - **Button**: one button stays, for the keyboard. It moves the panel to the bottom corner on the other side: "Move
+    to the left" when the middle of the panel is in the right half of the page area, otherwise "Move to the right".
+    It also works from a free place. The focus stays on the button.
+  - **Covering**: in the two bottom corners FR-034 is valid as before. At a free place the panel may cover something,
+    also an element with the focus; the user moves it or makes it small.
+  - **Layers**: in every place the undo bar, messages, dialogs, the open phone menu and the sticky message of the
+    board are above the panel.
+  - It can be small, never closed. On a phone it does not float, cannot be dragged and has no move button: it is at
+    the top of the page and starts small (FR-033).
+- **E4**: The panel shows only the user's three quietest deals, on every page except Home. Overdue deals and
+  follow-ups are only on My Day.
+- **E5**: The Japanese name of My Day is 今日のやること. It replaces the old word 今日の予定, also in the sentence "This
+  follow-up will appear in {name}'s My Day.".
+- **E6**: Under the title of My Day stands one line: "Only your own records are shown here.", because the chart
+  below also counts other people's records for some roles.
+- **E7**: My Day stands above the chart of 007. Both load by themselves: when one fails or is slow, the other still
+  works.
+- **E8**: Each follow-up of endpoint 51 has `allowed`, in the same form as an Activity today. "Done" and "Not done"
+  are shown only when `allowed.edit` is true, so a CEO never sees them, also not on an own record.
+
+**The texts of part 2 in English and Japanese** (rules: `specs/015-japanese/contracts/texts.md`). They were compared
+with `frontend/src/i18n/ja.json` on 2027-01-01: "record" is データ and "owner" is 所有者 there, so the words below fit.
+
+| English | Japanese |
+|---|---|
+| My Day | 今日のやること |
+| Only your own records are shown here. | 自分が所有するデータだけを表示しています。 |
+| Follow-ups due | 期限が来た次のアクション |
+| Overdue deals | 期限切れの商談 |
+| Quiet deals | 動きのない商談 |
+| {count} days | {count}日間 |
+| No follow-ups due. | 期限が来た次のアクションはありません。 |
+| No overdue deals. | 期限切れの商談はありません。 |
+| No quiet deals. | 動きのない商談はありません。 |
+| Make small | 小さくする |
+| Open (the button of the panel) | 開く |
+| Move to the left | 左に移動 |
+| Move to the right | 右に移動 |
+| This follow-up will appear in {name}'s My Day. | 次のアクションは、{name}の「今日のやること」に表示されます。 |
+
+- **"Open" needs a context.** In `ja.json` the text "Open" exists already as 対応中 (the group of open Leads). So the
+  button of the panel uses `tw("panel", "Open")`, with 開く in `contexts`, group `panel`. The entry 対応中 does not change.
+- These exist already and are used again: "Late" = 期限超過, "Done" = 完了, "Not done" = 未完了, "Account not available" =
+  会社を表示できません, "Welcome, {name}".
+- "This is Tecnos CRM Cloud. Use the menu to get started." goes away in phase 4, also from `ja.json`.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -383,6 +464,12 @@ the owner of a record; check that Leads never appear.
     message "Something went wrong, please try again." instead of the lists, and never an empty text.
 17. **Given** a follow-up due today on the user's Won or Lost Opportunity, **When** My Day opens,
     **Then** it is in "Follow-ups due" until it is marked as done.
+18. *(2027-01-01, E6)* **Given** any user, **When** My Day opens, **Then** the line "Only your own records are
+    shown here." stands under its title.
+19. *(2027-01-01, E7)* **Given** My Day with the chart of 007 below it, **When** the lists or the chart are slow or
+    cannot be loaded, **Then** the other one is shown and works as normal.
+20. *(2027-01-01, E8)* **Given** a user without the right to edit the record of a follow-up (for example a CEO, also
+    on an own record), **When** My Day shows it, **Then** it has neither "Done" nor "Not done".
 
 ---
 
@@ -523,6 +610,8 @@ log in as another user.
    button to open it again is shown; it offers no way to close it.
 5. **Given** a tablet or PC, **When** a page opens, **Then** the panel floats at the bottom right of
    the page area, never over the sidebar or the header, with the sidebar shown or hidden.
+   *Note (2027-01-01, developer, E2): bottom right is the first place. A place the user chose is kept (User
+   Story 9).*
 6. **Given** a tablet or PC on which the user made the panel small, **When** they open another page,
    refresh, or log out and in again in this browser, **Then** it is still small; the same is true for
    open. **When** the browser refuses storage, **Then** the choice still works for this visit.
@@ -535,6 +624,9 @@ log in as another user.
 9. **Given** a tablet or PC with the panel open, **When** a keyboard-only user moves through any page
    with Tab, **Then** the element with the focus is never hidden behind the panel; the panel's own
    links and buttons can be reached and used in the same way.
+   *Note (2027-01-01, developer, E3): scenarios 8 and 9 are valid in the two bottom corners. At a free place the
+   panel may cover an element, also one with the focus. The free space at the end of the page follows the height of
+   the panel in every place.*
 10. **Given** the panel, **When** a message at the top of a page, the undo bar, a dialog, the open
     phone menu or the board's sticky message is shown, **Then** the panel does not cover it.
 11. **Given** a quiet deal in the panel, **When** the user logs an Activity dated today on it or
@@ -558,7 +650,10 @@ log in as another user.
 
 ---
 
-### User Story 8 - Edit an Activity (Priority: P3; second to be cut)
+### User Story 8 - Edit an Activity (Priority: P3; cut on 2027-01-01, not built)
+
+*Note (2027-01-01, developer, E1): this story is **not built**. It is future work, and its text stays only for that.
+None of its scenarios is a requirement of 009.*
 
 A salesperson corrects a typing mistake or moves a due date.
 
@@ -605,7 +700,10 @@ My Day; edit an Activity of an Opportunity on its Account's page when the two ha
 
 ---
 
-### User Story 9 - Move the quiet panel (Priority: P4; first to be cut)
+### User Story 9 - Move the quiet panel (Priority: P4; built, with dragging)
+
+*Note (2027-01-01, developer, E2, E3): this story is **built**, and the panel can also be dragged. "Can be cut alone"
+below is no longer valid.*
 
 The panel is in the way of something at the bottom right, so the user moves it to the left.
 
@@ -627,6 +725,25 @@ tablet and a PC width; refresh and log in again; check a phone width.
 3. **Given** the panel at the bottom left, **When** the checks of User Story 7, scenarios 8 to 10 are
    repeated, **Then** they still hold.
 4. **Given** a phone, **When** the panel is shown, **Then** it has no move button.
+
+*Added on 2027-01-01 (developer, E3), all on a tablet or PC except scenario 11:*
+
+5. **Given** the panel, **When** the user drags its title line with the mouse or a finger and lets go, **Then** the
+   panel stays at this place; **When** they press a button in the title line, or move only a very little, **Then**
+   nothing is dragged and the button works.
+6. **Given** a drag towards the header, the sidebar or the edge of the window, also on a scrolled page, **When** the
+   panel reaches the limit, **Then** it stops there and is completely inside the page area.
+7. **Given** the panel at any place, **When** the window gets smaller, the menu is shown or hidden, the panel is
+   opened or its content changes, **Then** it is still completely inside the page area.
+8. **Given** the panel at a free place, **When** the user opens another page, refreshes, or logs out and in again in
+   this browser, **Then** it is at the same place; **When** the saved place is missing, damaged or cannot be read,
+   **Then** the panel is at the bottom right.
+9. **Given** the panel at a free place, **When** the user chooses the move button, **Then** the panel goes to the
+   bottom corner on the other side and the focus stays on the button. The button says "Move to the left" when the
+   middle of the panel is in the right half of the page area, otherwise "Move to the right".
+10. **Given** the panel at any place, **When** the undo bar, a message, a dialog or the board's sticky message is
+    shown at the same place, **Then** it is above the panel.
+11. **Given** a phone, **When** the user drags the title line, **Then** the panel does not move.
 
 ---
 
@@ -696,6 +813,9 @@ tablet and a PC width; refresh and log in again; check a phone width.
 - The panel appearing after the page never takes the keyboard focus.
 - If the window is made wider or narrower than a phone, the panel follows the rules of the new width;
   the choices remembered for tablet and PC are not changed by a phone.
+- *(2027-01-01, E3)* When the window gets smaller, the panel is moved inside for the eye only; the saved place does
+  not change. In a large window it is at its old place again.
+- *(2027-01-01, E3)* A drag that the browser breaks off ends at the last place of the panel.
 - If the database cannot be reached, users see "Something went wrong, please try again." (as in 001).
 
 ## Requirements *(mandatory)*
@@ -781,6 +901,7 @@ tablet and a PC width; refresh and log in again; check a phone width.
   edit its type, date, text, next action and due date in the section, with the rules of FR-003 to
   FR-006. Of two edits, the last save wins. An edit MUST NOT change whether the follow-up is done, and
   its "Done" mark MUST stay visible; only emptying next action and due date MUST also remove "done".
+  *Note (2027-01-01, developer, E1): **not built**. This is no requirement of 009 any more; it is future work.*
 
 **Follow-ups**
 
@@ -810,10 +931,14 @@ tablet and a PC width; refresh and log in again; check a phone width.
 - **FR-020**: Home MUST be My Day: a greeting with the user's full name and the lists "Follow-ups due",
   "Overdue deals" and "Quiet deals", for every user, each limited to records that the user owns and
   may see. This replaces the welcome page of 001 FR-019.
+  *Note (2027-01-01, developer, E6, E7): under the title MUST stand the line "Only your own records are shown
+  here.". My Day MUST stand above the chart of 007, and each of the two MUST work when the other is slow or fails.*
 - **FR-021**: "Follow-ups due" MUST show the follow-ups with a due date of today or earlier, earliest
   due date first, also those on Won and Lost Opportunities, each with next action, due date, its record
   as a link (for an Opportunity also the name of its Account), "Late" when the due date is before
   today, and "Done".
+  *Note (2027-01-01, developer, E8): "Done" and "Not done" MUST be shown only when the user may edit the record
+  (`allowed.edit` of the follow-up). A CEO never sees them.*
 - **FR-022**: On My Day a row marked as done MUST stay visible with "Not done" until My Day is loaded
   again.
 - **FR-023**: "Overdue deals" MUST show the Opportunities that are overdue by 003 FR-012, earliest
@@ -849,6 +974,8 @@ tablet and a PC width; refresh and log in again; check a phone width.
   There MUST be no way to close it.
 - **FR-031**: On tablet and PC the panel MUST float at the bottom right of the page area, never over the
   sidebar or the header.
+  *Note (2027-01-01, developer, E2): bottom right is the place without a remembered choice. The user can move and
+  drag the panel (FR-036). "Never over the sidebar or the header" MUST hold in every place.*
 - **FR-032**: On tablet and PC, small or open MUST be remembered in this browser, as the hidden menu
   in 003 FR-035. Without a remembered choice the panel MUST be open. When the browser refuses
   storage, the choice MUST work for this visit.
@@ -861,6 +988,10 @@ tablet and a PC width; refresh and log in again; check a phone width.
   hidden behind it; messages at the top, a message at an Activity (FR-047), the undo bar, dialogs,
   the open phone menu and the board's sticky message MUST NOT be covered; it MUST NOT take the focus
   when it appears.
+  *Note (2027-01-01, developer, E3): in the two bottom corners this is valid as before. At a free place the panel
+  MAY cover something, also an element with the focus. In **every** place messages, the undo bar, dialogs, the open
+  phone menu and the board's sticky message MUST be above the panel, and the free space at the end of the page MUST
+  follow the height of the panel.*
 - **FR-035**: After an Activity is logged or a deal is changed, the panel MUST be right at the latest
   when the next page opens: every page that opens MUST load the panel again, and the panel MUST be right
   as soon as this answer arrives (until then: FR-048).
@@ -868,6 +999,10 @@ tablet and a PC width; refresh and log in again; check a phone width.
   the panel between the bottom right and the bottom left of the page area, by mouse and keyboard. The
   place MUST be remembered as in FR-032. There MUST be no dragging. FR-031 and FR-034 MUST hold in
   both places.
+  *Note (2027-01-01, developer, E2, E3): this is **built, not cut**, and "There MUST be no dragging" is no longer
+  valid. On tablet and PC the user MUST also be able to drag the panel by its title line, with mouse or finger,
+  anywhere in the page area. The rules are in E3: what starts a drag, the limits, the remembered place, the button
+  from a free place, covering and layers. On a phone there MUST be no dragging and no move button.*
 
 **Permissions**
 
@@ -962,10 +1097,15 @@ tablet and a PC width; refresh and log in again; check a phone width.
   its record.
 - **Panel choice**: small or open, and left or right, remembered per browser (not per user), used on
   tablet and PC only.
+  *(2027-01-01, E3:)* "left or right" is now the place: bottom right, bottom left or a free place.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
+
+*Note (2027-01-01, developer): part 2 is checked by hand in a short way, with the five checks of
+[quickstart.md](./quickstart.md). The full rounds over all pages and widths that SC-009, SC-010, SC-013 and SC-014
+describe are not made for part 2.*
 
 - **SC-001**: A user can log an Activity with the default type and date in about 10 seconds (at most 15
   in the browser check). **Measured from** the moment the Account's or Opportunity's page is shown
@@ -1031,6 +1171,8 @@ tablet and a PC width; refresh and log in again; check a phone width.
   assigning a follow-up to another person, a list page of all Activities, a team view of My Day,
   dragging the panel, search or filters for Activities, roles (005), the AI assistant (008), demo data
   (010), and any Salesforce names or design.
+  *Note (2027-01-01, developer): dragging the panel is no longer out of scope, it is built (E2). Editing an Activity
+  is now out of scope (E1).*
   *Note (2026-12-28, developer): the list page of all Activities stays out of scope of 009. It becomes its own
   feature, 013 Activities page (`specs/013-activities-page`): a read-only list in the menu, newest first, with
   a link to each record.*

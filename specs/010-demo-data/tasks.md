@@ -125,7 +125,7 @@ Expected: `The demo database has 8 users and 0 records. All of them will be remo
 - [x] T022 The full suite **once**, in the background, with a time limit of 30 minutes: `uv run pytest` in `backend`. After it, in `frontend`: `npm test`, `npm run texts:check`, `npm run texts:prove`, `npm run build`. `git diff --stat main -- backend/tests frontend/tests` shows only the two new files. Numbers into "Results" (SC-007)
 - [x] T023 Documents. `PROJECT_CONTEXT.md`: in "Still open" tick the closed points ("No Accounts yet", SC-003 of 003, SC-003 of 004, `Cache-Control`), but **"Run 010 again" stays open**; the 010 row (at most 600 characters), and the "Open" points in the rows of 003, 004 and 007 that are closed; section 4 (the build order, and 010 moves to "Finished features"). `PROJECT_HISTORY.md`: a few lines at the end, with the date. `README.md`: 010 done, what is next. Dated notes, one line each, where a point is closed: `specs/003-opportunities/quickstart.md` (M2, SC-003), `specs/004-leads/quickstart.md` (SC-003), `specs/007-expected-revenue/spec.md` (SC-005), `specs/013-activities-page/tasks.md` (one new line at the end of its results: note B of the security review, the copy of answers in the browser; until now it stands only in `PROJECT_CONTEXT.md`). A point whose TC was not OK stays open. Check that the results of TC-01 to TC-08 stand below (US3-1)
 - [x] T024 `/speckit-converge`. New tasks are done, and it runs again until it says Converged; then "Converged" goes into the 010 row of `PROJECT_CONTEXT.md`
-- [ ] T025 **(developer)** The pull request and the merge into `main`
+- [x] T025 **(developer)** The pull request and the merge into `main`
 
 **Checkpoint 3**: 010 is merged and the app works. The fill command is run again after 009 part 2 and on January 4 or 5 (quickstart.md, "The morning
 of January 5"). **Stop and report.**
@@ -154,6 +154,7 @@ Filled in while building.
 | T020 | 2027-01-01: /security-review: no findings. /code-review high: 1 very low finding, only in the tests: test_demo_target.py used the PC's real date. Fixed in T021 with the fixture clock. T019 had no wrong results. |
 | T022 | 2027-01-01: full suite `uv run pytest`: 5753 passed, 0 failed, 9 minutes 31 seconds. `npm test`: 228 passed, 0 failed. `texts:check`: OK (74 files). `texts:prove`: OK (846 proofs). `build`: OK. Changed test files against `main`: only `test_demo_data.py` and `test_demo_target.py` |
 | T024 | 2027-01-01: Converged, no findings: 27 FR, 7 SC, 19 scenarios, 11 edge cases, D1 to D19 |
+| T025 | 2027-01-01, by the developer: pull request #12, branch `010-demo-data`, merged into `main` (merge commit 21c2cc5) |
 
 **TC-01 to TC-08** (T019)
 

@@ -21,6 +21,8 @@ not by user story). Every task has its story label, except the tasks of phase 8.
 
 - **[P]**: can run in parallel (different files, no dependency on an unfinished task)
 - **[E]**: edit phase (phase 6) only; **[V]**: move phase (phase 7) only. Each can be cut with one note
+  *(2027-01-01, developer: **[E]** is cut. **[V]** is built, not cut. E1 to E8 are something else: the decisions of
+  2027-01-01 in spec.md.)*
 - **[Story]**: US1–US9 of spec.md
 - Paths from the repository root: `backend/app/`, `backend/tests/`, `frontend/src/`, `specs/`
 
@@ -78,6 +80,29 @@ valid (new build order: PROJECT_CONTEXT.md section 4).
   - E: a login in another tab loads this tab again: 001 T070.
   - F: the comment about the endpoints 46 to 50 in `backend/app/main.py`.
   - Accepted: two risks (research §3). Moved to 005: PROJECT_CONTEXT.md section 4, "Connected effects".
+
+### Part 2, valid now
+
+*(2027-01-01, developer.)* Where an older line of this file says something else, this is valid. The decisions E1 to E8 are
+in spec.md, "Session 2027-01-01".
+
+- **Branch** `009-my-day`. The alembic head is **0008**. Part 2 has no migration and no new package.
+- **Phases**: 4, 5, 7, 8. **Phase 6 (edit) is cut** (E1). **Phase 7 is built**, with dragging (E2, E3; T045 and T053), and ends with the Edge run (T054).
+- **After each phase**: only the tests of that phase, at most 10 minutes. Then, in `frontend`: `npm test`, `npm run
+  texts:check`, `npm run build`. "Then the full suite" in phases 4, 5 and 7 is not valid. Red twice for the same reason,
+  or stuck: stop and tell the developer.
+- **The full suite runs once**, in phase 8, in the background, at most 30 minutes. Never two pytest runs at the same time.
+- **Not made**: lock proofs, "broken copies", sweeps over all pages and widths. **One** short headless Edge run for
+  the whole part, at most 10 minutes: T054. The timing tests of SC-002 stay; they are short.
+- **No "Quiet test" deals by SQL.** The demo data of 010 has quiet deals.
+- **Browser checks**: the rounds M6 to M10 and M12 are **not made** for part 2. The **five checks** in quickstart.md ("The
+  five checks of part 2") replace them; the developer makes them in T051. This is the short way, decided by the developer.
+  The old rounds stay written, with the note that they are not made. Never write that an old round was made. M11 is cut. M13 stays open.
+- **Texts**: every task brings its texts in English and Japanese together (word table in spec.md; 015
+  `contracts/texts.md`). `ja.json` and `specs/015-japanese/word-list.md` (`npm run texts:list`) change from phase 4 on.
+- **Endpoint lists**: `BUILT_ENDPOINTS` in `backend/tests/test_record_permissions.py` is `range(10, 51)` today. T031 adds
+  51, T038 adds 52; the same in `PROTECTED_ENDPOINTS` in `test_access_rules.py`. This only adds cases: no old test
+  becomes less strict and none is deleted.
 
 ## Rules for every task
 
@@ -216,11 +241,11 @@ questions. No Done yet (phase 3). **Two stop points**: after 2a and after 2b.
 **Goal**: Home shows follow-ups due, overdue deals and quiet deals of the logged-in user.
 
 - [ ] T030 [US3] `jst_date()` in `backend/app/clock.py` (`today_jst()` uses it too) and create `backend/app/services/deals.py`: `QUIET_AFTER_DAYS`, `last_contact`, `quiet_deals(db, user)` with the order of data-model.md "Orders" (research §6; FR-026 to FR-028)
-- [ ] T031 [US3] Create `backend/app/schemas/my_day.py`, `backend/app/services/my_day.py` (the four queries of research §7; "own" added after `visible_records`; a hidden Account is `null`) and `backend/app/routers/my_day.py` with 51; include it in `backend/app/main.py` and in both endpoint lists (FR-018, FR-020 to FR-025, FR-039)
+- [ ] T031 [US3] Create `backend/app/schemas/my_day.py`, `backend/app/services/my_day.py` (the four queries of research §7; "own" added after `visible_records`; a hidden Account is `null`) and `backend/app/routers/my_day.py` with 51; include it in `backend/app/main.py` and in both endpoint lists (FR-018, FR-020 to FR-025, FR-039). *(2027-01-01, E8:)* each follow-up has `allowed` from `permissions.allowed(user, "activity", record)`; query (3) loads the record as an object, so there are still 4 queries (research §7). `BUILT_ENDPOINTS` becomes `range(10, 52)`
 - [ ] T032 [P] [US3] Write `backend/tests/test_quiet_deals.py`: US3-7 to US3-11; 13, 14 and 15 days; just before and after midnight in Japan; US6-5; a save or move without a change; a new deal; a changed owner (Edge Cases; FR-026 to FR-028, SC-004)
-- [ ] T033 [P] [US3] Write `backend/tests/test_my_day.py`: US3-2 to US3-6, US3-12, US3-14, US3-17, US6-6; due yesterday, today and tomorrow; equal places by name and id; an inactive owner's record; the same number of queries with 3 and with 30 rows (FR-017, FR-018, FR-021 to FR-025, SC-004)
+- [ ] T033 [P] [US3] Write `backend/tests/test_my_day.py`: US3-2 to US3-6, US3-12, US3-14, US3-17, US6-6; due yesterday, today and tomorrow; equal places by name and id; an inactive owner's record; the same number of queries with 3 and with 30 rows (FR-017, FR-018, FR-021 to FR-025, SC-004). *(2027-01-01, E8:)* `allowed` of a follow-up: a Sales Rep, a Sales Manager and an Administrator get `edit` true on an own record, a CEO false (US3-20). The test of the number of queries also runs as a Sales Manager
 - [ ] T034 [P] [US4] Endpoint 51 in `backend/tests/test_activity_permissions.py` (`spy`, `refuse`, `hide`: US3-15, US4-8) and the My Day part of SC-002 in `backend/tests/test_activity_timing.py` (FR-038, FR-042)
-- [ ] T035 [US3] `frontend/src/pages/HomePage.jsx` becomes My Day (research §9): title and "Welcome, <full name>"; the three lists with links, "Late", Account names and "Account not available"; the empty texts; a failed load; loaded on every opening, also "Home" on Home; Done / Not done in the row with the messages and focus of FR-047; a load never overwrites a newer Done. *(2026-12-28, developer:)* also set `MY_DAY_EXISTS` in `frontend/src/components/ActivitiesSection.jsx` to `true`, so the form says "This follow-up will appear in <full name>'s My Day." again (research §8 (n); FR-019, US2-6; checked in M6) (US3-1 to US3-7, US3-12, US3-13, US3-15 to US3-17, US2-7, US2-8, US5-6, FR-020 to FR-025, FR-047)
+- [ ] T035 [US3] `frontend/src/pages/HomePage.jsx` becomes My Day (research §9): title and "Welcome, <full name>"; the three lists with links, "Late", Account names and "Account not available"; the empty texts; a failed load; loaded on every opening, also "Home" on Home; Done / Not done in the row with the messages and focus of FR-047; a load never overwrites a newer Done. *(2026-12-28, developer:)* also set `MY_DAY_EXISTS` in `frontend/src/components/ActivitiesSection.jsx` to `true`, so the form says "This follow-up will appear in <full name>'s My Day." again (research §8 (n); FR-019, US2-6; checked in M6) (US3-1 to US3-7, US3-12, US3-13, US3-15 to US3-17, US2-7, US2-8, US5-6, FR-020 to FR-025, FR-047). *(2027-01-01, E5 to E8:)* under the title the line "Only your own records are shown here."; My Day stands above `<ExpectedRevenue />`, and each works when the other is slow or fails; "Done" and "Not done" only with `allowed.edit`; the old sentence "This is Tecnos CRM Cloud. Use the menu to get started." goes away, also from `frontend/src/i18n/ja.json`. All texts of this page in English and Japanese, and 今日の予定 becomes 今日のやること in the sentence of the form (US3-18 to US3-20). *(2027-01-01, developer, analyze A2:)* when "Not done" succeeds and its row is gone, My Day loads again, once; a failed answer for a row that is gone shows nothing (research §9)
 - [ ] T036 [US5] `frontend/src/styles.css`: My Day as plain lists that wrap, at 375, 768 and 1280 px (US5-1, US5-2, FR-043)
 - [ ] T037 [US3] Dated notes (research §11): `specs/001-foundation/quickstart.md` M4, `specs/003-opportunities/quickstart.md` M13 (c) and `specs/003-opportunities/research.md` §16 (c)
 
@@ -230,6 +255,8 @@ questions. No Done yet (phase 3). **Two stop points**: after 2a and after 2b.
 **End of phase 4**: "End of every phase".
 
 **Browser checks (developer)**:
+
+*(2027-01-01, developer: not valid any more. The five checks in T051 replace this list.)*
 1. Make the "Quiet test" deals (quickstart "Test data"; once, they are used again in phases 5 to 8).
 2. M6, complete, with the new "Slow 4G" check.
 3. M9 and M10 for My Day.
@@ -241,10 +268,10 @@ questions. No Done yet (phase 3). **Two stop points**: after 2a and after 2b.
 **Goal**: the user's three quietest deals on every page except Home, fixed at the right. Nothing on any
 page becomes unusable.
 
-- [ ] T038 [US7] Endpoint 52 in `backend/app/services/my_day.py`, `backend/app/schemas/my_day.py` and `backend/app/routers/my_day.py`: the first three of `deals.quiet_deals`, 2 queries; in both endpoint lists (US7-1, FR-028, FR-029)
+- [ ] T038 [US7] Endpoint 52 in `backend/app/services/my_day.py`, `backend/app/schemas/my_day.py` and `backend/app/routers/my_day.py`: the first three of `deals.quiet_deals`, 2 queries; in both endpoint lists (US7-1, FR-028, FR-029). *(2027-01-01:)* `BUILT_ENDPOINTS` becomes `range(10, 53)`
 - [ ] T039 [P] [US7] Endpoint 52 in `backend/tests/test_quiet_deals.py` (US7-1, US7-11; the same three as My Day, SC-005; the same number of queries with 3 and with 30 rows), `backend/tests/test_activity_permissions.py` (US4-8, US7-12) and `backend/tests/test_activity_timing.py` (the panel part of SC-002)
-- [ ] T040 [US7] Create `frontend/src/components/QuietPanel.jsx` and put it in `frontend/src/components/Layout.jsx`, inside `<main>`, not on Home (research §10): loads on every page change, the newest answer counts, the old content stays until then; an error or no deals removes it; content tied to the login token; small / open with the remembered choice; small on every page on a phone; the focus is never lost and never taken (when the panel goes away: the page's `h1`, made focusable, or `<main>`) (US7-2 to US7-7, US7-11 to US7-13, US7-15 to US7-17, FR-029, FR-030, FR-032, FR-033, FR-035, FR-048)
-- [ ] T041 [US7] The place of the panel and "nothing becomes unusable", in `frontend/src/components/QuietPanel.jsx` and `frontend/src/styles.css` (research §10): fixed at the bottom right of the page area; **at most about half of the window high, the deals scroll inside, the title line and its buttons always visible**; the measured height as free space at the end of the page, which follows when the panel is small or gone; the `focusin` rule; the layers; a message at an Activity is scrolled clear of the panel (US7-5, US7-8 to US7-10, US7-14, FR-031, FR-034)
+- [ ] T040 [US7] Create `frontend/src/components/QuietPanel.jsx` and put it in `frontend/src/components/Layout.jsx`, inside `<main>`, not on Home (research §10): loads on every page change, the newest answer counts, the old content stays until then; an error or no deals removes it; content tied to the login token; small / open with the remembered choice; small on every page on a phone; the focus is never lost and never taken (when the panel goes away: the page's `h1`, made focusable, or `<main>`) (US7-2 to US7-7, US7-11 to US7-13, US7-15 to US7-17, FR-029, FR-030, FR-032, FR-033, FR-035, FR-048). *(2027-01-01:)* its texts in English and Japanese. "Open" exists already as 対応中, so the button uses `tw("panel", "Open")` with 開く in `contexts` (spec, word table)
+- [ ] T041 [US7] The place of the panel and "nothing becomes unusable", in `frontend/src/components/QuietPanel.jsx` and `frontend/src/styles.css` (research §10): fixed at the bottom right of the page area; **at most about half of the window high, the deals scroll inside, the title line and its buttons always visible**; the measured height as free space at the end of the page, which follows when the panel is small or gone; the `focusin` rule; the layers; a message at an Activity is scrolled clear of the panel (US7-5, US7-8 to US7-10, US7-14, FR-031, FR-034). *(2027-01-01, E3; belongs together with T045 and T053:)* the free space at the end of the page follows the height of the panel **in every place**. **Layers** (research §10 "Layers"): the panel gets `z-index: 1`; `.undo-bar`, `.alert` and `.duplicate-warning` have no layer today and get `position: relative` and `z-index: 2`. Check that they stay below the dimmed page (9) and the phone menu (10)
 
 **pytest files**: `test_quiet_deals.py`, `test_activity_permissions.py`, `test_activity_timing.py`, then
 the full suite.
@@ -252,6 +279,8 @@ the full suite.
 **End of phase 5**: "End of every phase".
 
 **Browser checks (developer)**:
+
+*(2027-01-01, developer: not valid any more. The five checks in T051 replace this list.)*
 1. Check that the "Quiet test" deals are still quiet (quickstart "Before a later phase").
 2. M7.
 3. M8 on four pages only: the board, an Account's page, the Lead form and the Users list. (All pages: phase 8.)
@@ -259,19 +288,23 @@ the full suite.
 5. M10 for the panel's button and links (keyboard only).
 
 **Now decide about phases 6 and 7** (see "Time" above).
+*(2027-01-01, developer: decided. Phase 6 is cut, phase 7 is built.)*
 
 ---
 
-## Phase 6: Edit an Activity (build step 6) [E] — can be cut (second)
+## Phase 6: Edit an Activity (build step 6) [E] — cut, 2027-01-01
+
+*(2027-01-01, developer, E1.)* **Phase 6 (edit) cut.** T042 to T044 are not built and are not missing work, so they have no
+checkbox. M11 and all **E** rows are cut too. Endpoint 53 does not exist. Editing an Activity is future work.
 
 **Goal**: correct an Activity in its place.
 
 **To cut this phase**: one dated note here, "Phase 6 (edit) cut". T042–T044, M11 and the **E** rows are
 then left out, and endpoint 53 does not exist. Nothing else changes.
 
-- [ ] T042 [E] [US8] `ActivityUpdate` in `backend/app/schemas/activity.py` (contracts "53 edit"; ids, `owner_id` and `is_done` are ignored), the edit in `backend/app/services/activity_service.py` through `get_locked(..., "edit")` (rules on the values after the edit; an emptied next action and due date set `is_done` to false; the answer is built after the flush and before the commit, as in T010 *(2026-12-24, developer, review before phase 2a; research §3)*), endpoint 53 in `backend/app/routers/activities.py` and in both endpoint lists (US8-1 to US8-7, FR-015)
-- [ ] T043 [P] [E] [US8] Write `backend/tests/test_activity_edit.py`: US8-1 to US8-6, US8-9 (the owner in the answer), the "Last changed" of the record stays. Also: older-snapshot tests for edit in `backend/tests/test_activity_concurrency.py` (deleted → 404, US8-7; both fields emptied by someone else and only the next action sent → 422) with the lock proof of T015, 1213 and 1205; 53 in `backend/tests/test_activity_permissions.py` (US4-1, US4-3, US4-6); US8-8 in `backend/tests/test_quiet_deals.py`
-- [ ] T044 [E] [US8] `frontend/src/components/ActivityForm.jsx` and `frontend/src/components/ActivitiesSection.jsx`: "Edit" opens the form in the Activity's place; "Logged by" and the record are not in it; the sentence names the owner of the Activity's own record; one form at a time; the form survives a load, also when its Activity is gone; after a save the right order, all shown if needed; the focus on "Edit"; a failed save without a field error as in T020: message above "Save" and "Cancel", focus back on "Save" *(2026-12-24, developer, analyze review Q1)*; in `frontend/src/styles.css` only what the edit form needs beyond T023 (US8-1 to US8-3, US8-5, US8-7, US8-9 to US8-11, US5-4, FR-015, FR-019, FR-046, FR-049)
+- T042 (cut, 2027-01-01) [E] [US8] `ActivityUpdate` in `backend/app/schemas/activity.py` (contracts "53 edit"; ids, `owner_id` and `is_done` are ignored), the edit in `backend/app/services/activity_service.py` through `get_locked(..., "edit")` (rules on the values after the edit; an emptied next action and due date set `is_done` to false; the answer is built after the flush and before the commit, as in T010 *(2026-12-24, developer, review before phase 2a; research §3)*), endpoint 53 in `backend/app/routers/activities.py` and in both endpoint lists (US8-1 to US8-7, FR-015)
+- T043 (cut, 2027-01-01) [P] [E] [US8] Write `backend/tests/test_activity_edit.py`: US8-1 to US8-6, US8-9 (the owner in the answer), the "Last changed" of the record stays. Also: older-snapshot tests for edit in `backend/tests/test_activity_concurrency.py` (deleted → 404, US8-7; both fields emptied by someone else and only the next action sent → 422) with the lock proof of T015, 1213 and 1205; 53 in `backend/tests/test_activity_permissions.py` (US4-1, US4-3, US4-6); US8-8 in `backend/tests/test_quiet_deals.py`
+- T044 (cut, 2027-01-01) [E] [US8] `frontend/src/components/ActivityForm.jsx` and `frontend/src/components/ActivitiesSection.jsx`: "Edit" opens the form in the Activity's place; "Logged by" and the record are not in it; the sentence names the owner of the Activity's own record; one form at a time; the form survives a load, also when its Activity is gone; after a save the right order, all shown if needed; the focus on "Edit"; a failed save without a field error as in T020: message above "Save" and "Cancel", focus back on "Save" *(2026-12-24, developer, analyze review Q1)*; in `frontend/src/styles.css` only what the edit form needs beyond T023 (US8-1 to US8-3, US8-5, US8-7, US8-9 to US8-11, US5-4, FR-015, FR-019, FR-046, FR-049)
 
 **pytest files**: `test_activity_edit.py`, `test_activity_concurrency.py`,
 `test_activity_permissions.py`, `test_quiet_deals.py`, then the full suite.
@@ -285,20 +318,35 @@ then left out, and endpoint 53 does not exist. Nothing else changes.
 
 ---
 
-## Phase 7: Move the panel (build step 7) [V] — can be cut (first)
+## Phase 7: Move and drag the panel (build step 7) [V] — built, not cut (2027-01-01)
 
-**Goal**: one button moves the panel between bottom right and bottom left. Frontend only.
+**Goal**: one button moves the panel between bottom right and bottom left. Frontend only. *(2027-01-01, E2:)* and the user
+can drag it anywhere in the page area.
 
 **To cut this phase**: one dated note here, "Phase 7 (move) cut". T045, M12 and the **V** rows are then
 left out, and the panel stays at the right. Nothing else changes.
+*(2027-01-01, developer, E2: no longer valid. This phase is built.)*
 
-- [ ] T045 [V] [US9] `frontend/src/components/QuietPanel.jsx` and `frontend/src/styles.css`: the move button in the title line (tablet and PC only), the left place beside the shown or hidden menu, the remembered place in `localStorage`, the focus stays on the button (US9-1 to US9-4, FR-036, research §10)
+- [ ] T045 [V] [US9] `frontend/src/components/QuietPanel.jsx` and `frontend/src/styles.css`: the move button in the title line (tablet and PC only), the left place beside the shown or hidden menu, the remembered place in `localStorage`, the focus stays on the button (US9-1 to US9-4, FR-036, research §10). *(2027-01-01, E3:)* the place comes from the measured page area; the free space at the end of the page (T041) also follows in the left place. Names of the button: "Move to the left", "Move to the right", in English and Japanese
+- [ ] T053 [V] [US9] *(2027-01-01, E2, E3)* **Dragging**, after T045, exactly as research §10 "Dragging", "Free space and focus with a free place" and "Layers". `frontend/src/panelPlace.js`: small functions without React for the limits, the half of the page area and the saved value; `frontend/src/components/QuietPanel.jsx` and `frontend/src/styles.css`: pointer events on the title line (never from a button, not for a very small movement), always completely inside the measured page area (also after a new window size, the menu, opening, new content, and on a scrolled page), the remembered place (missing, damaged or refused: bottom right), the button from a free place, the `focusin` rule only in the two bottom corners, the free space in every place, the layers of T041 with the panel at the top of the page; nothing of this on a phone. Tests in `frontend/tests/panelPlace.test.js`: each limit, a window that is too small, damaged values, left or right half. *(2027-01-01, developer, analyze A3:)* in a window that is too small the top and left limits win (research §10) (US9-5 to US9-11, US7-5, US7-8 to US7-10, FR-031, FR-034, FR-036)
+- [ ] T054 [V] [US9] *(2027-01-01, developer)* **The one headless Edge run of part 2**, after T053: with the built page and invented answers, without login, password, database or real backend, at most 10 minutes. Red twice or stuck: stop and tell the developer. It is **extra**: it does not count for constitution V and does not replace the five checks. It checks:
+  - My Day fails and the chart works, and the other way round (US3-19);
+  - no "Done" when `allowed.edit` is false (US3-20);
+  - a failed "Done" shows its message in the row (FR-047);
+  - a page message and the undo bar are above a panel at the top (US9-10);
+  - the panel stays inside the page area after a smaller window and a hidden menu (US9-7);
+  - another login token: nothing of the old content (US7-17);
+  - the sentence about My Day in the form (FR-019);
+  - *(analyze A2)* "Not done", then at once "Home", with the old list arriving first: the follow-up is there again at the end (US3-4)
 
-**pytest files**: none new; the full suite.
+**pytest files**: none new; the full suite. *(2027-01-01: no pytest in this phase, only `npm test`, `npm run texts:check` and
+`npm run build`.)*
 
 **End of phase 7**: "End of every phase".
 
 **Browser checks (developer)**:
+
+*(2027-01-01, developer: not valid any more. The five checks in T051 replace this list.)*
 1. Check that the "Quiet test" deals are still quiet.
 2. M12.
 
@@ -309,11 +357,11 @@ left out, and the panel stays at the right. Nothing else changes.
 **Goal**: reviewed, fully tested and Converged. The two reviews **only report**, each in its own chat.
 
 - [ ] T046 Add to `REVIEW.md` "Always check": every change of an existing Activity uses `activity_service.get_locked` (the record first, then the Activity); an Activity's rights follow its record, never the user who logged it (research §11)
-- [ ] T047 Own check of the 009 backend: `git diff main -- backend/app/permissions.py` shows only `"activity"`; no permission rule elsewhere; no SQL from strings; every read through `visible_records`; every change through `get_locked`; the quiet rule only in `backend/app/services/deals.py`; wording as in the spec, no Salesforce names (FR-028, FR-037, FR-044)
-- [ ] T048 `/code-review high` on `009-activities` in a **new chat, report only**, area by area: (1) permissions and hidden records in 46–53; (2) locks and cascade; (3) quiet rule and dates; (4) section and open form; (5) panel and login change
-- [ ] T049 `/security-review` on `009-activities` in **another new chat, report only**, with the same five areas
-- [ ] T050 The developer sorts the findings (fix / accept). Then **one** fix prompt: documents first (spec or research, if a rule changes), then the code and tests; the full suite (SC-011), `alembic current` = `0006 (head)`, `alembic check` and the build again
-- [ ] T051 Developer: check that the "Quiet test" deals are still quiet, then the **full browser round of quickstart M1–M10** over all pages and the three widths (SC-009, SC-010, SC-013, SC-014), **M11** if phase 6 was built and **M12** if phase 7 was built. **M13** (SC-012, first-time user) stays open for later, before Jan 5
+- [ ] T047 Own check of the 009 backend: `git diff main -- backend/app/permissions.py` shows only `"activity"` *(2027-01-01, developer: in part 2 **no difference** in this file is expected, because `"activity"` is already in `main`; endpoint 53 does not exist)*; no permission rule elsewhere; no SQL from strings; every read through `visible_records`; every change through `get_locked`; the quiet rule only in `backend/app/services/deals.py`; wording as in the spec, no Salesforce names (FR-028, FR-037, FR-044)
+- [ ] T048 `/code-review high` on `009-activities` in a **new chat, report only**, area by area: (1) permissions and hidden records in 46–53; (2) locks and cascade; (3) quiet rule and dates; (4) section and open form; (5) panel and login change. *(2027-01-01, developer:)* on the branch **`009-my-day`**, **only part 2** (the difference to `main`). Areas: (1) rights and hidden records in 51 and 52; (2) the quiet rule and the dates; (3) the panel, the stored place and the login change. Findings: only what a user would notice, or what touches rights or data
+- [ ] T049 `/security-review` on `009-activities` in **another new chat, report only**, with the same five areas. *(2027-01-01, developer:)* on **`009-my-day`**, only part 2, with the three areas and the limit of T048
+- [ ] T050 The developer sorts the findings (fix / accept). Then **one** fix prompt: documents first (spec or research, if a rule changes), then the code and tests; the full suite (SC-011), `alembic current` = `0006 (head)`, `alembic check` and the build again. *(2027-01-01, developer:)* `alembic current` = **`0008 (head)`**. The full suite runs here, once, in the background, at most 30 minutes; also `npm test` and `npm run texts:check`
+- [ ] T051 Developer: check that the "Quiet test" deals are still quiet, then the **full browser round of quickstart M1–M10** over all pages and the three widths (SC-009, SC-010, SC-013, SC-014), **M11** if phase 6 was built and **M12** if phase 7 was built. **M13** (SC-012, first-time user) stays open for later, before Jan 5. *(2027-01-01, developer:)* **replaced**: run `demo.fill` again, then make the **five checks of part 2** in quickstart.md. No other round (M6 to M10, M12) is made, and M11 is cut. M13 stays open
 - [ ] T052 `PROJECT_CONTEXT.md` 009 row: tasks done, commits, number of tests, checks done and open (M13); then `/speckit-converge`
 
 **End of phase 8**: 009 is merged into `main` only after a Converged result and when the developer says so.
@@ -326,6 +374,9 @@ left out, and the panel stays at the right. Nothing else changes.
   Day). Phase 5 needs 4 (the quiet rule). **Phase 6 needs 3 and 4 (the quiet
   rule in its test); phase 7 needs 5; no phase needs 6 or 7.**
   Phase 8 needs 1–5, and 6 and 7 if built.
+  *(2027-01-01, developer: phase 6 is cut. The order is 4, 5, 7, 8. In phase 7: T045, then T053, then T054; T045 and T053 build on T041, and T054
+  needs the finished screens of phases 4, 5 and 7. Phase 8
+  needs 1 to 5 and 7.)*
 - Inside a phase: schemas → services → routers with the endpoint lists → tests → components → pages →
   styles → notes in earlier documents.
 - **Parallel**: phase 1 T006 and T007; phase 2 T013–T017, T019; phase 3 T026 and
@@ -335,6 +386,10 @@ left out, and the panel stays at the right. Nothing else changes.
 
 T = task, M = quickstart manual check. **E** = phase 6 only, **V** = phase 7 only. Test files: short
 names of quickstart.md "Coverage".
+
+*(2027-01-01, developer.)* **For part 2** (T030 to T041, T045, T053): only "the five checks of part 2" in quickstart.md (check 1 to 5) are made by
+hand. Where a row names M6 to M10 or M12, this is the old written check of the scenario: it stays written, but it is **not made** for part 2.
+T054 (Edge) is extra and does not count as a check. The rows with **E** are cut: they are not missing work.
 
 | Spec item | Tasks | Test file / check |
 |---|---|---|
@@ -350,11 +405,14 @@ names of quickstart.md "Coverage".
 | US2-1, US2-2, US2-3, US2-4, US2-5 | T025, T026, T028 | done; M5 |
 | US2-6 | T010, T013, T029 | act; M5 |
 | US2-7, US2-8 | T026, T027, T028, T035 | done, conc, perm; M5, M6 |
-| US3-1, US3-13, US3-16 | T035 | M6 |
-| US3-2, US3-3, US3-4, US3-5, US3-6 | T031, T033, T035 | day; M6 |
-| US3-7, US3-8, US3-9, US3-10, US3-11 | T030, T032, T035 | quiet; M6 |
+| US3-1, US3-13, US3-16 | T035 | check 1, check 4, check 5 |
+| US3-2, US3-3, US3-4, US3-5, US3-6 | T031, T033, T035 | day; check 1; M6, not made |
+| US3-7, US3-8, US3-9, US3-10, US3-11 | T030, T032, T035 | quiet; check 1; M6, not made |
 | US3-12, US3-14, US3-17 | T031, T033, T035 | day; M6 |
 | US3-15 | T031, T034, T035 | perm |
+| US3-18 *(2027-01-01)* | T035 | check 1 |
+| US3-19 *(2027-01-01)* | T035; extra: T054 | M6, not made by hand |
+| US3-20 *(2027-01-01)* | T031, T033, T035; extra: T054 | day |
 | US4-1, US4-2 | T009, T013, T016 | act, fields |
 | US4-3, US4-4, US4-5, US4-6, US4-7 | T004, T007, T016, T027 | perm |
 | US4-8 | T031, T034, T038, T039 | perm |
@@ -367,15 +425,20 @@ names of quickstart.md "Coverage".
 | US6-1, US6-2 | T010, T013, T021 | act; M5 |
 | US6-3, US6-4 | T015, T021 | conc; M5 |
 | US6-5, US6-6 | T030, T032, T033 | quiet, day |
-| US7-1, US7-11, US7-12 | T038, T039, T040 | quiet, perm; M7 |
-| US7-2, US7-3, US7-4, US7-6, US7-7, US7-13 | T040 | M7 |
-| US7-5, US7-8, US7-9, US7-10, US7-14 | T041 | M7, M8 |
-| US7-15, US7-16, US7-17 | T040 | M8 |
-| US8-1, US8-2, US8-3, US8-4, US8-5, US8-6 **E** | T042, T043, T044 | edit, conc; M11 |
-| US8-7 **E** | T042, T043, T044 | conc; M11 |
-| US8-8 **E** | T043 | quiet |
-| US8-9, US8-10, US8-11 **E** | T043, T044 | edit; M11 |
-| US9-1, US9-2, US9-3, US9-4 **V** | T045 | M12 |
+| US7-1, US7-11, US7-12 | T038, T039, T040 | quiet, perm; check 2, check 4; M7, not made |
+| US7-3, US7-4, US7-6, US7-7 | T040 | check 2, check 4, check 5; M7, not made |
+| US7-2, US7-13 | T040 | M7, not made |
+| US7-5, US7-8, US7-9, US7-10, US7-14 | T041 | M7, M8, not made; check 3 (US7-10, only the undo bar) |
+| US7-15, US7-16 | T040 | M8, not made |
+| US7-17 | T040; extra: T054 | check 4 |
+| US8-1, US8-2, US8-3, US8-4, US8-5, US8-6 **E** | cut, 2027-01-01 (T042, T043, T044) | none |
+| US8-7 **E** | cut, 2027-01-01 (T042, T043, T044) | none |
+| US8-8 **E** | cut, 2027-01-01 (T043) | none |
+| US8-9, US8-10, US8-11 **E** | cut, 2027-01-01 (T043, T044) | none |
+| US9-1, US9-2, US9-3, US9-4 **V** | T045 | check 3, check 5 |
+| US9-5, US9-6, US9-7, US9-8, US9-9 **V** *(2027-01-01)* | T053; extra: T054 (US9-7) | `panelPlace.test.js`; check 3 |
+| US9-11 **V** *(2027-01-01)* | T053 | check 5 |
+| US9-10 **V** *(2027-01-01)* | T041, T053; extra: T054 | check 3 (the undo bar); M8, M12, not made (the others) |
 | Edge: trimming, lengths, date limits, midnight | T003, T006, T016 | fields |
 | Edge: same date and time, same text twice, inactive person who logged | T010, T013 | act |
 | Edge: double click, a message goes away, "Show all" after a delete, a reload keeps the form | T020, T021, T028 | M3, M5 |
@@ -392,13 +455,13 @@ names of quickstart.md "Coverage".
 | FR-008, FR-009, FR-010, FR-011 | T010, T013, T020, T021, T022 | act; M1, M3 |
 | FR-012, FR-013 | T011, T014, T022 | del; M4 |
 | FR-014 | T010, T013, T021 | act; M5 |
-| FR-015 **E** | T042, T043, T044 | edit; M11 |
+| FR-015 **E** | cut, 2027-01-01 (T042, T043, T044) | none |
 | FR-016, FR-019 | T025, T026, T028, T029 | done, act; M5 |
 | FR-017, FR-018, FR-020, FR-021, FR-022, FR-023, FR-024, FR-025 | T031, T033, T035 | day; M6 |
 | FR-026, FR-027, FR-028 | T026, T030, T032, T038 | quiet, done |
 | FR-029, FR-030, FR-032, FR-033, FR-035, FR-048 | T038, T039, T040 | quiet; M7, M8 |
-| FR-031, FR-034 | T041 | M7, M8 |
-| FR-036 **V** | T045 | M12 |
+| FR-031, FR-034 | T041, T045, T053 | M7, M8 |
+| FR-036 **V** | T045, T053 | `panelPlace.test.js`; check 3 |
 | FR-037, FR-038, FR-039, FR-042 | T004, T007, T016, T027, T034, T039 | perm |
 | FR-040; a hidden record is never locked (FR-039, SC-006) | T010, T011, T015, T027 | conc |
 | FR-041 | T012 and each task that adds an endpoint | access |
@@ -423,6 +486,7 @@ names of quickstart.md "Coverage".
 | Addition 1 (an older load never overwrites a newer change) | T021, T028, T035 | M5, M6 |
 | Addition 2 (maximum height of the panel) | T041 | M8 |
 | Addition 3 (46 with a fixed number of queries) | T010, T013 | act |
-| Addition 4 ("Quiet test" deals used again) | checks of phases 4 to 8 | quickstart "Test data" |
+| Addition 4 ("Quiet test" deals used again) | not valid since 2027-01-01 | demo data of 010 |
+| E1 to E8 (2027-01-01) | E1: no task; E2, E3: T041, T045, T053; E4: T038, T040; E5 to E7: T035; E8: T031, T033, T035 | day; five checks |
 | REVIEW.md, own check, independent review, status (plan phase 8) | T046, T047, T048, T049, T050, T052 | — |
 | Dated notes in 001 to 004 (research §11) | T018, T024, T025, T037 | — |

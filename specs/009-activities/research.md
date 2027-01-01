@@ -133,6 +133,8 @@ unchanged: error format, `get_current_user`, owner rules, field rules, the locke
 - **Decision** ([contracts/api.md](./contracts/api.md)): 46 list of a record, 47 log, 48 delete, 49
   Done, 50 Not done, 51 My Day, 52 quiet deals for the panel, 53 edit. **Edit has the last number**, so
   cutting it leaves no gap in the lists of the tests.
+  *(2027-01-01, developer, E1:)* 53 is **not built** and its number stays unused. The sentences about 53 and the edit
+  form in this file (§1, §3, §5, §8) are only for a later feature.
 - **46 sends all visible Activities**; the page shows 5 and "Show all (N)". SC-003 needs 200 within 2
   seconds; "Show all" then needs no request at all, and the number cannot disagree with the list. A
   timing test checks it.
@@ -193,6 +195,15 @@ unchanged: error format, `get_current_user`, owner rules, field rules, the locke
   with the record's name; (4) the visible Account names for all three lists.
 - **52 panel, 2 queries**: (1) and (2) only.
 - A test counts the queries with 3 and with 30 rows: the number must be the same.
+- *(2027-01-01, developer, E8.)* **51 with `allowed` still needs 4 queries.** Checked in `backend/app/permissions.py`:
+  - `allowed(user, "activity", record)` asks `can` for `edit` and `delete`; both ask for the right to edit the record.
+  - `can` compares `record.owner_id` with the user **before** it looks at the team. Only for a Sales Manager and a record
+    of **another** user does it read `record.owner`, and only this could need a query.
+  - My Day has only own records. So `allowed` needs no query for any role, also not for a Sales Manager, and the owner
+    need not be loaded. For a CEO the answer is "no" at once.
+  - **Condition**: query (3) loads the record of each follow-up as an object (Account or Opportunity), in the same query.
+    `can` refuses anything else with `ValueError`, and a record loaded later would be one query for each row.
+  - The test with 3 and with 30 rows also runs as a Sales Manager.
 - *(2026-12-24, developer, plan review.)* **46 Activities of a record** also needs a fixed number of
   queries, for any number of Activities, Opportunities and people. The people who logged, the records'
   names and the records' owners are loaded with the Activities, never one query for each. A test
@@ -323,6 +334,15 @@ unchanged: error format, `get_current_user`, owner rules, field rules, the locke
   also needed here**: the user can choose Done and at once "Home", so a load and a Done run at the same
   time. My Day uses the same rule. A successful Done answer for a row that is no longer in the list
   changes nothing.
+  - *(2027-01-01, developer, analyze A2.)* **"Not done" is different**: when it succeeds and its row is no longer in the list, My
+    Day loads again, once. Otherwise a list that was read before the save and arrived first would leave out a follow-up that is
+    open again. A **failed** answer (Done or Not done) for a row that is gone shows nothing.
+- *(2027-01-01, developer, E6 to E8.)* **With the chart of 007 on the same page**:
+  - the order is: title, the line "Only your own records are shown here.", the greeting, the three lists, the chart;
+  - `ExpectedRevenue.jsx` loads by itself already. My Day keeps its own state for loading and for its error, so neither
+    waits for the other. "Home" on Home loads the lists again and does not need to load the chart again;
+  - the row shows "Done" / "Not done" only with `allowed.edit`, as `ActivitiesSection.jsx` does;
+  - the sentence "This is Tecnos CRM Cloud. Use the menu to get started." is removed from the page and from `ja.json`.
 
 ## 10. The quiet panel in the Layout
 
@@ -340,10 +360,12 @@ unchanged: error format, `get_current_user`, owner rules, field rules, the locke
     next page change the old panel is not drawn.
 - **Small / open, left / right** (tablet and PC): two keys in `localStorage`, in `try/catch`, read
   before the first display, exactly as `tecnos_crm_menu_hidden`.
+  *(2027-01-01, E3: the second key now holds the place, see "Dragging" below.)*
 - **Phone**: part of the page at the top. "Open" is remembered only for the present `location.key`, so
   a new page shows it small at once, without a flash.
 - **Tablet and PC**: `position: fixed` at the bottom. Right: the window's right edge. Left: the
   sidebar's width plus a gap, or only the gap when the menu is hidden.
+  *(2027-01-01, E3: both are measured from the page area, and there are free places; see "Dragging" below.)*
 - **Nothing becomes unusable** (FR-034):
   - the panel's real height is measured (`ResizeObserver`) and written to a CSS variable. `<main>`
     gets this height plus a gap as bottom padding, so the last button can be scrolled above it;
@@ -354,6 +376,7 @@ unchanged: error format, `get_current_user`, owner rules, field rules, the locke
     everything by themselves;
   - page messages and the undo bar are at the top of the page; "Undo" gets the focus, so the rule
     above also covers it.
+    *(2027-01-01, E3: no longer enough, because the panel can be dragged to the top. See "Layers" below.)*
 - *(2026-12-24, developer, plan review.)* **Maximum height** (floating panel only, tablet and PC):
   - the panel is at most about half of the window high (`max-height: 50vh`). Three deals with very long
     names could otherwise fill the page area;
@@ -369,6 +392,38 @@ unchanged: error format, `get_current_user`, owner rules, field rules, the locke
   - *(2026-12-24, analyze.)* Only the record pages and the Convert page have a heading that can get the
     focus. So the panel sets `tabindex="-1"` on the page's `h1` before it focuses it. A screen without an
     `h1` ("The requested item was not found.", a page still loading) uses `<main>` in the same way.
+- *(2027-01-01, developer, E2, E3.)* **Dragging** (tablet and PC):
+  - **Pointer events**, one code for mouse and finger: `pointerdown` on the title line, `setPointerCapture`, `pointermove`,
+    `pointerup`. A `pointerdown` on a button is ignored. A drag begins only after 5 px. `pointercancel` ends the drag at the
+    last place. The title line has `touch-action: none`, otherwise the finger scrolls the page, and `user-select: none`.
+  - **The page area is measured**: left = the left edge of `<main>` (so the sidebar, shown or hidden, is counted); top = the
+    height of the header; right and bottom = the edges of the window without its scroll bars. The header is not sticky
+    and scrolls away, but the top limit stays: otherwise the panel would cover it when the user scrolls back.
+  - **Measured again** when the window, the header, `<main>` or the panel changes its size (`ResizeObserver` and `resize`).
+    Then the shown place is moved inside. The saved place does not change.
+  - **The same small gap to the edges everywhere.** So a panel dragged completely into a bottom corner is exactly in that
+    corner. It is then saved as this corner, and the rules of the corner are valid.
+  - **Saved**: one key, `left`, `right`, or two numbers for a free place (the distance of the upper left corner of the panel
+    from the left and the top of the window). Saved at the end of a drag and by the button. Anything that is not one of
+    the two words or two finite numbers means bottom right.
+  - **In a corner** the panel is fixed to the bottom, so it grows upwards. At a free place it grows downwards and is moved
+    up when it would leave the page area.
+  - **The maximum height** is never more than the space between the header and the bottom of the window.
+  - *(2027-01-01, developer, analyze A3.)* **A window that is too small for the panel**: the top and left limits win. The panel never
+    covers the header or the menu, and it may go past the bottom or right edge.
+  - The calculation is in small functions without React (`frontend/src/panelPlace.js`), so `npm test` can check it.
+- *(2027-01-01, developer, E3.)* **Free space and focus with a free place**: the free space at the end of the page follows the
+  height of the panel **in every place**. `scroll-padding-bottom` and the `focusin` rule are used only in the two bottom
+  corners; at a free place the page does not scroll by itself.
+- *(2027-01-01, developer, E3.)* **Layers.** In `styles.css` today only three things have a layer: the board's message area (2),
+  the dimmed page (9) and the phone menu (10). The panel gets 1, so it would cover everything without a layer.
+  - **These get `position: relative` and `z-index: 2`**: `.undo-bar`; `.alert` (the messages at the top of a page, in a form, at
+    an Activity, and the notices); `.duplicate-warning` (the warning about duplicates, which does not use `.alert`).
+  - They stay below 9 and 10, so the open phone menu is still above them. `<main>` has no layer of its own, so all these
+    numbers are compared directly.
+  - The board's message area keeps 2. An `.alert` inside it stays inside its layer.
+  - Dialogs are opened with `showModal()` and are above everything without a number.
+  - The small error next to a form field is a part of the page, not a message in this sense. It gets no layer.
 - **Alternatives**: a panel in every page (reloads and flickers); content in a module variable
   (survives a logout); a fixed bottom padding (wrong with long names or larger text).
 
@@ -395,6 +450,8 @@ unchanged: error format, `get_current_user`, owner rules, field rules, the locke
   argument for the request builders, the list test renamed), each with the phase that adds the
   endpoint. `conftest.py` gets `make_activity`. No other 001–004 test changes. There are no automated
   frontend tests, so no test checks the old Home text or the questions.
+  *(2027-01-01:)* 53 is cut, so the lists end at 52. Frontend tests (`npm test`) exist since 011; none of them checks
+  the Home text.
 - **REVIEW.md** (phase 8): the locked read of Activities; an Activity's rules follow its record.
 
 ## 12. Where the spec and today's code do not fit

@@ -436,3 +436,8 @@ Foundation design decisions (details in `specs/001-foundation/`):
 - `/security-review`: no findings. `/code-review high`: one very low finding in the tests (the PC's real date), fixed.
 - 5753 backend tests passed in 9:31, 228 frontend tests (`npm test`), 846 proofs, the frontend builds.
 - T024: Converged, no findings: 27 FR, 7 SC, 19 scenarios, 11 edge cases, D1 to D19.
+
+## 2027-01-01: 010 merged (T025)
+
+- Pull request #12, branch `010-demo-data`, merged into `main` on Jan 1 at 17:32 (merge commit 21c2cc5).
+- 010 is done. Next is 009 part 2 (My Day and the quiet panel), on the branch `009-my-day`.

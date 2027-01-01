@@ -52,6 +52,7 @@ four words in `frontend/src/activityTypes.js`; the server checks them.
 
 - Done (49) and Not done (50): the same state again saves nothing and gives no error.
 - Edit (53): keeps `is_done`; emptying both fields sets it to false.
+  *(2027-01-01, developer, E1:)* not built; endpoint 53 does not exist.
 - "Late" = follow-up with `due_date` before today in Japan. Worked out, not stored.
 
 ## Worked out, never stored

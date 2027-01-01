@@ -36,7 +36,8 @@ of [001](../../001-foundation/contracts/api.md#errors). Times are UTC with a `Z`
     { "id": 51, "next_action": "Send the offer", "due_date": "2026-12-20", "is_late": true,
       "is_done": false,
       "record": { "type": "opportunity", "id": 31, "name": "Kobe Steel renewal" },
-      "account": { "id": 7, "name": "Kobe Steel Works" } } ],
+      "account": { "id": 7, "name": "Kobe Steel Works" },
+      "allowed": { "edit": true, "delete": true } } ],
   "overdue_deals": [
     { "id": 31, "name": "Kobe Steel renewal", "expected_close_date": "2026-12-10",
       "account": { "id": 7, "name": "Kobe Steel Works" } } ],
@@ -46,6 +47,9 @@ of [001](../../001-foundation/contracts/api.md#errors). Times are UTC with a `Z`
 
 - `account: null` for an Opportunity = the user may not see it: "Account not available". For a
   follow-up on an Account, `account` is always `null` and the screen shows nothing for it.
+- *(2027-01-01, developer, E8)* `allowed` of a follow-up has the same form as `allowed` of an Activity in 46
+  (`permissions.allowed(user, "activity", record)`, 005 FR-027). The screen shows "Done" and "Not done" only when
+  `allowed.edit` is true. For a CEO both values are `false`. It needs no extra query ([research.md](../research.md) §7).
 
 **Quiet deals of the panel** (52): `[{ "id": 32, "name": "Osaka line 2", "quiet_days": 20 }]`, at most
 three, in the order of My Day.
@@ -64,10 +68,13 @@ tests from the phase that builds them.
 | 50 | `POST /api/activities/{id}/not-done` | as 49 | 200 Activity | FR-016 | 3 |
 | 51 | `GET /api/my-day` | `require(read)` for account, opportunity and activity, and `visible_records` for each | 200 My Day | FR-020–FR-028 | 4 |
 | 52 | `GET /api/my-day/quiet-deals` | `require(read)` for opportunity and activity, and `visible_records` for each | 200 list | FR-029, FR-035 | 5 |
-| 53 | `PATCH /api/activities/{id}` | as 49 | 200 Activity | FR-015 | 6, can be cut |
+| 53 | `PATCH /api/activities/{id}` | as 49 | 200 Activity | FR-015 | 6, **cut (2027-01-01), not built** |
 
 `create`, `edit` and `delete` of an Activity all need the right to **edit its record**; this rule is
 only in `permissions.py` ([research.md §2](../research.md#2-permissions-the-activity-follows-its-record)).
+
+*(2027-01-01, developer, E1)* **Endpoint 53 does not exist.** Its number stays unused. Every other line of this file about
+53 or an edit is only for a later feature.
 
 **Changed endpoints** (phase 2):
 

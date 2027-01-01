@@ -44,6 +44,7 @@ Decisions of the developer in `/speckit-clarify`:
   unknown type or filter, or a wrong place in the list) is refused in the standard error format, never with a server error.
 - **D10**: Also when the date of an Activity can be changed (009 part 2), "Show more" never shows an entry twice: one that is
   already on the page is not added again. One that moved up to a newer date appears when the page is loaded again.
+  *Note (2027-01-01, developer): editing an Activity is not built (009 E1), so no date changes today. The rule stays.*
 - **D11**: To read the full text of an older entry, the user opens the record and chooses "Show all" there. Accepted.
 - **D12**: The "← Back" link of a record's page stays as it is. The browser's Back button opens the Activities page again
   with "All", "All types" and the newest 50. Accepted.
@@ -332,6 +333,7 @@ Type = 種類, "No Activities yet." and "Logged by {name}".
   visible Activity who chooses a filter reads "No Activities match the filters."
 - Today the date of an Activity never changes after it is logged. 009 part 2 makes this possible; FR-014 already covers it
   (D10).
+  *Note (2027-01-01, developer): 009 part 2 does not make this possible; editing an Activity is not built (009 E1).*
 - To read the full text of an older entry, the user opens the record and chooses "Show all" there (D11).
 - The "← Back" link of a record's page stays as it is. The browser's Back button opens the Activities page again with "All",
   "All types" and the newest 50 (D12).
