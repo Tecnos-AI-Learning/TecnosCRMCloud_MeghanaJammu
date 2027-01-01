@@ -59,10 +59,10 @@ same chat.
 
 **Independent test**: on a PC, move one Lead to Qualified with the bar, mark it as Not a fit, reopen it and open the Convert page.
 
-- [ ] T011 [P] [US2] `backend/tests/test_lead_stages.py`, one new test beside `test_open_stage_changes_also_backwards`: an edit with only `opened_stage` and `stage` changes the stage and no other field, except "Last changed". It must pass without a change of the server; if not, stop (FR-007; US2-1)
-- [ ] T012 [P] [US2] `frontend/src/components/LeadReopenDialog.jsx`: a starting value `initialStage`, as in `ReopenDialog.jsx`: the stage is chosen and the warning is shown at once. Without it the question is as today. Also its header comment (FR-009, FR-010; US2-4)
-- [ ] T013 [US2] `frontend/src/pages/LeadDetailPage.jsx`: first move the lines for a saved Lead out of `handleDialogClose` into `showSaved`, with the same result. Then the bar as in T006 to T008: `loadLeadLists()`, `PATCH /leads/{id}` with only `opened_stage` and `stage`, `chooseStage`, `dialog`, `savedStage`, the focus after Cancel. Converted opens the Convert page with the rule of the link at the top and needs `allowed.convert`. Also the header comment (FR-001, FR-002, FR-004, FR-006 to FR-010, FR-012 to FR-016; US2-1 to US2-6; §2, §3, §5, §7)
-- [ ] T014 [US2] In `backend`: `uv run pytest tests/test_lead_stages.py`. In `frontend`: `npm run texts:check`, `npm run build`. `frontend/scripts/texts.mjs` only if `texts:check` asks for an exception, with its reason. Numbers into "Results" (FR-007, FR-021)
+- [X] T011 [P] [US2] `backend/tests/test_lead_stages.py`, one new test beside `test_open_stage_changes_also_backwards`: an edit with only `opened_stage` and `stage` changes the stage and no other field, except "Last changed". It must pass without a change of the server; if not, stop (FR-007; US2-1)
+- [X] T012 [P] [US2] `frontend/src/components/LeadReopenDialog.jsx`: a starting value `initialStage`, as in `ReopenDialog.jsx`: the stage is chosen and the warning is shown at once. Without it the question is as today. Also its header comment (FR-009, FR-010; US2-4)
+- [X] T013 [US2] `frontend/src/pages/LeadDetailPage.jsx`: first move the lines for a saved Lead out of `handleDialogClose` into `showSaved`, with the same result. Then the bar as in T006 to T008: `loadLeadLists()`, `PATCH /leads/{id}` with only `opened_stage` and `stage`, `chooseStage`, `dialog`, `savedStage`, the focus after Cancel. Converted opens the Convert page with the rule of the link at the top and needs `allowed.convert`. Also the header comment (FR-001, FR-002, FR-004, FR-006 to FR-010, FR-012 to FR-016; US2-1 to US2-6; §2, §3, §5, §7)
+- [X] T014 [US2] In `backend`: `uv run pytest tests/test_lead_stages.py`. In `frontend`: `npm run texts:check`, `npm run build`. `frontend/scripts/texts.mjs` only if `texts:check` asks for an exception, with its reason. Numbers into "Results" (FR-007, FR-021)
 
 **Checkpoint 2**: both pages have the bar on a PC; the phone is as before. **Stop and report.**
 
@@ -116,6 +116,8 @@ Filled in while building.
 | T001, T002 | 2027-01-02: first red (`stageBar.js` did not exist), then green: 15 new tests |
 | T010 | 2027-01-02: `npm test` 253 passed, 0 failed (238 before). `texts:check` OK: 78 files, 311 texts, 92 messages of the server. `texts:prove` OK: 874 proofs, 315 texts. `npm run build` OK. No pytest and no browser run in this phase |
 | Checkpoint 1 | 2027-01-02: the developer's short look at the bar after phase 1: OK |
+| T011 | 2027-01-02: the new test passed at once, without a change of the server |
+| T014 | 2027-01-02: `uv run pytest tests/test_lead_stages.py` 151 passed, 0 failed (150 before). `npm test` 253 passed, 0 failed. `texts:check` OK: 78 files, 311 texts, 92 messages of the server; no new exception. `npm run build` OK. No browser run in this phase |
 
 ## Coverage
 

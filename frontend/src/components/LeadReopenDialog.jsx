@@ -1,8 +1,10 @@
 // The Reopen question on a Lead's page (004 US3-3, FR-009, FR-020; research.md §11), on the
 // shared ActionDialog, as 003's ReopenDialog. Nothing page-specific lives here.
 // - An open-stage choice inside a .form-field (New, Contacted, Qualified from
-//   GET /api/choices/lead-lists), none chosen at first. If the stages cannot be loaded, the
-//   message is shown inside the dialog; the next opening asks again (leadChoices.js).
+//   GET /api/choices/lead-lists), none chosen at first, or `initialStage` already chosen with its
+//   warning (a click in the stage bar, 012 FR-009), also before the list is loaded. If the stages
+//   cannot be loaded, the message is shown inside the dialog; the next opening asks again
+//   (leadChoices.js).
 // - Once a stage is chosen, the warning
 //   "Reopen this Lead in <stage>? Its reason and note will be cleared."
 // - onConfirm({ stage }) is the caller's request and returns its promise; onClose and
@@ -18,11 +20,11 @@ import { loadOpenLeadStages } from '../leadChoices.js'
 import ActionDialog from './ActionDialog.jsx'
 import FieldError from './FieldError.jsx'
 
-export default function LeadReopenDialog({ onConfirm, onClose, returnFocus }) {
+export default function LeadReopenDialog({ initialStage = '', onConfirm, onClose, returnFocus }) {
   const { t, tw } = useLanguage()
   const [stages, setStages] = useState([])
   const [listError, setListError] = useState(null)
-  const [stage, setStage] = useState('')
+  const [stage, setStage] = useState(initialStage)
   const stageRef = useRef(null)
   const id = useId()
 
@@ -39,6 +41,9 @@ export default function LeadReopenDialog({ onConfirm, onClose, returnFocus }) {
       cancelled = true
     }
   }, [])
+
+  // A stage given by the caller stays a choice even before (or without) the loaded list.
+  const names = initialStage && !stages.includes(initialStage) ? [initialStage, ...stages] : stages
 
   return (
     <ActionDialog
@@ -57,8 +62,8 @@ export default function LeadReopenDialog({ onConfirm, onClose, returnFocus }) {
             <select id={`${id}-stage`} ref={stageRef} value={stage}
               onChange={(e) => setStage(e.target.value)}
               aria-invalid={Boolean(fieldErrors.stage)}>
-              <option value="">{t('Choose a stage')}</option>
-              {stages.map((s) => (
+              {!initialStage && <option value="">{t('Choose a stage')}</option>}
+              {names.map((s) => (
                 <option key={s} value={s}>
                   {tw('lead_stages', s)}
                 </option>
